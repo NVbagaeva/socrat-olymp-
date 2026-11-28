@@ -1,10 +1,8 @@
-'use client';
-
-import { useMemo, useState } from 'react';
-import { Tex } from '@/components/ui/Tex';
 import { IRRACIONALNYE_7 } from '@/content/teoriya7-irr';
 import { renderGraph, THEME } from '@/lib/graph/renderer.js';
 import '@/lib/graph/families/sqrt.js';
+import { typeset } from '@/lib/tex';
+import { GrafikIrr7Klient } from './GrafikIrr7Klient';
 
 const G = IRRACIONALNYE_7.grafik;
 
@@ -61,34 +59,22 @@ function scene(chuzhoe: boolean) {
   };
 }
 
+/**
+ * Оба состояния рисунка и формулы набираются на сборке: в браузер
+ * уходит только переключатель (GrafikIrr7Klient), без KaTeX и движка
+ * графиков. Раньше этот клиентский компонент тянул katex.js в первую
+ * загрузку вкладки «О задании» №7, хотя рисунок стоит только в теории.
+ */
 export function GrafikIrr7() {
-  const [chuzhoe, setChuzhoe] = useState(true);
-  const svg = useMemo(() => renderGraph(scene(chuzhoe)) as string, [chuzhoe]);
   return (
-    <figure className="z7-irr-graf">
-      <figcaption className="z7-irr-graf__title">{G.title}</figcaption>
-      <ul className="z7-irr-graf__legenda">
-        {G.legenda
-          .filter((l) => chuzhoe || l.ton !== 'chuzhoy')
-          .map((l) => (
-            <li className={`z7-irr-graf__l z7-irr-graf__l--${l.ton}`} key={l.tex}>
-              <span className="z7-irr-graf__liniya" aria-hidden="true" />
-              <Tex text={`$${l.tex}$`} />
-            </li>
-          ))}
-      </ul>
-      <span className="z7-irr-graf__svg" dangerouslySetInnerHTML={{ __html: svg }} />
-      <button
-        type="button"
-        className="z7-krug__knopka z7-irr-graf__knopka"
-        aria-pressed={chuzhoe}
-        onClick={() => setChuzhoe(!chuzhoe)}
-      >
-        {chuzhoe ? G.skryt : G.pokazat}
-      </button>
-      <p className="z7-irr-graf__podpis">
-        <Tex text={G.podpis} />
-      </p>
-    </figure>
+    <GrafikIrr7Klient
+      title={G.title}
+      legenda={G.legenda.map((l) => ({ ton: l.ton, html: typeset(`$${l.tex}$`) }))}
+      svgS={renderGraph(scene(true)) as string}
+      svgBez={renderGraph(scene(false)) as string}
+      skryt={G.skryt}
+      pokazat={G.pokazat}
+      podpisHtml={typeset(G.podpis)}
+    />
   );
 }
