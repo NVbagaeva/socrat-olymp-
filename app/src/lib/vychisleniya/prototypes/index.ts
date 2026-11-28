@@ -1,5 +1,5 @@
 /**
- * Реестр прототипов задания №8: 26 прототипов по пяти группам.
+ * Реестр прототипов задания №8: 28 прототипов по пяти группам.
  */
 
 import type { Prototype } from '../types';
@@ -8,6 +8,7 @@ import { P8B, P8E, P8F, P8G } from './korni';
 import { P8H, P8I, P8J, P8K, P8L } from './logarifmy';
 import { P8A, P8C, P8D } from './stepeni';
 import { P8M, P8N, P8O, P8P } from './trig-chetvert';
+import { P8R2, P8S2 } from './trig-dvoynoy';
 import { P8Q, P8R, P8S, P8T, P8U, P8V } from './trig-preobr';
 
 export const PROTOTYPES: Prototype[] = [
@@ -37,6 +38,8 @@ export const PROTOTYPES: Prototype[] = [
   P8X,
   P8Y,
   P8Z,
+  P8R2,
+  P8S2,
 ];
 
 export function prototypeById(id: string): Prototype | undefined {
