@@ -21,7 +21,11 @@ export const ADRES_PUSH =
 export function vapidKlyuchi() {
   const ecdh = crypto.createECDH('prime256v1');
   ecdh.generateKeys();
-  return { public: b64u(ecdh.getPublicKey()), private: b64u(ecdh.getPrivateKey()) };
+  /* getPrivateKey отбрасывает ведущие нули: примерно раз на 256 ключ
+     выходит из 31 байта, а JWK P-256 требует ровно 32. */
+  const priv = ecdh.getPrivateKey();
+  const d = Buffer.concat([Buffer.alloc(32 - priv.length), priv]);
+  return { public: b64u(ecdh.getPublicKey()), private: b64u(d) };
 }
 
 function zakrytyy(klyuchi) {
