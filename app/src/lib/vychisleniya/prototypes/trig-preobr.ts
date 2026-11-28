@@ -12,7 +12,7 @@ import { keys, naydi, podtip, priznakiDlya, shag } from './common';
 type Fn = 'sin' | 'cos' | 'tg';
 
 /** Табличное значение как рациональное число × √r: {v, r}. */
-interface Tab {
+export interface Tab {
   v: number;
   r: 1 | 2 | 3;
 }
@@ -59,7 +59,7 @@ export function table(f: Fn, angle: number): Tab | null {
 }
 
 /** Угол в радианах из градусов. */
-function toRad(degrees: number): number {
+export function toRad(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
@@ -138,7 +138,7 @@ function soZnakom(sign: number, body: string): string {
 }
 
 /** Табличное значение множителем: отрицательное — в скобках. */
-function mnozhitel(t: Tab): string {
+export function mnozhitel(t: Tab): string {
   const s = tabTex(t);
   if (t.v >= 0) {
     return s;
@@ -147,7 +147,7 @@ function mnozhitel(t: Tab): string {
 }
 
 /** Коэффициент перед функцией: единица не пишется. */
-function bezEdinicy(s: string): string {
+export function bezEdinicy(s: string): string {
   return s === '1' ? '' : s;
 }
 
@@ -157,14 +157,14 @@ function plusMinus(x: number): string {
 }
 
 /** Дробь из множителей: \dfrac{25 \cdot 3}{2}; единицы не пишутся. */
-function drob(sign: number, nums: number[], den: number): string {
+export function drob(sign: number, nums: number[], den: number): string {
   const n = nums.filter((x) => x !== 1);
   const top = n.length === 0 ? '1' : n.join(' \\cdot ');
   return soZnakom(sign, den === 1 ? top : `\\dfrac{${top}}{${den}}`);
 }
 
 /** Цепочка равенств; одинаковые звенья подряд не повторяются. */
-function cep(parts: string[]): string {
+export function cep(parts: string[]): string {
   return parts.filter((p, i) => i === 0 || p !== parts[i - 1]).join(' = ');
 }
 
@@ -195,7 +195,7 @@ function vDesyatichnuyu(sign: number, a: number, m: number): { tex: string[]; ch
 }
 
 /** Значение функции угла и как угол сводится к табличному. */
-interface Znachenie {
+export interface Znachenie {
   /** f(угол) = … = табличное значение. */
   tex: string;
   /** Чётность, период, формула приведения по порядку; пусто у острого угла. */
@@ -208,7 +208,7 @@ interface Znachenie {
  * обороты), формула приведения (знак — по четверти). У острого угла
  * объяснять нечего: значение из таблицы.
  */
-function znachenie(f: Fn, angle: number, radians: boolean): Znachenie {
+export function znachenie(f: Fn, angle: number, radians: boolean): Znachenie {
   const T = (x: number): string => angleTex(x, radians);
   const F = fn(f);
   const chain = [`${F}${T(angle)}`];
@@ -774,12 +774,12 @@ function hiddenCoef(c: number, rr: number, hidden: boolean): string {
 }
 
 /** Шаг сведения удвоенного угла к острому — если угол не острый. */
-function svodim(z: Znachenie): Shag[] {
+export function svodim(z: Znachenie): Shag[] {
   return z.chto === '' ? [] : [shag(z.chto, z.tex)];
 }
 
 /** Начало подписи подстановки: табличное значение или найденное на прошлом шаге. */
-function podstavlyaemZnachenie(z: Znachenie): string {
+export function podstavlyaemZnachenie(z: Znachenie): string {
   return z.chto === ''
     ? `Подставляем табличное значение $${z.tex}$`
     : 'Подставляем найденное значение';
