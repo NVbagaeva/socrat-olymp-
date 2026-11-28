@@ -66,16 +66,8 @@ function candidate(prototypeId: string, seed: string, level: Level | null): C8 |
 
 let pool: C8[] | null = null;
 
-/**
- * Прототипы, которых нет в «Собрать вариант»: задача варианта выбирается
- * по коду из всего пула, и выросший пул пересобрал бы задачи по кодам,
- * которые учителя уже выдали (check-variant-kody). В тренажёре и
- * генераторе листов они есть.
- */
-const NE_V_VARIANTE = new Set(['8.R2', '8.S2']);
-
 function bankPool(): C8[] {
-  pool ??= BANK.filter((entry) => !NE_V_VARIANTE.has(entry.prototype)).flatMap((entry) =>
+  pool ??= BANK.flatMap((entry) =>
     entry.variants.flatMap((v) => {
       const c = candidate(entry.prototype, v.seed, v.level);
       return c === null ? [] : [c];
