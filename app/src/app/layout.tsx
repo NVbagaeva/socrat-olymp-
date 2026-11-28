@@ -7,6 +7,7 @@ import { NavigationGuard } from '@/components/NavigationGuard';
 import { OnboardingLazy } from '@/components/onboarding/OnboardingLazy';
 import { PodpisiChertezhey } from '@/components/PodpisiChertezhey';
 import { caveat, inter, interGreek, ptSerif } from '@/lib/fonts';
+import { COOKIE_NOTICE_SCRIPT } from '@/lib/legal/cookieScript';
 import { MOTION_LEVEL_SCRIPT } from '@/lib/motion';
 import { TEMA_SCRIPT } from '@/lib/tema';
 import { ogStranicy, SITE_URL } from '@/lib/og';
@@ -58,6 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: MOTION_LEVEL_SCRIPT }} />
         {/* Тема до первой отрисовки — без белой вспышки (lib/tema.ts). */}
         <script dangerouslySetInnerHTML={{ __html: TEMA_SCRIPT }} />
+        {/* Баннер cookie в HTML: уже ответившим — спрятан до отрисовки. */}
+        <script dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_SCRIPT }} />
       </head>
       <body>
         <ChunkReloadGuard />
