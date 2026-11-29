@@ -1,0 +1,7 @@
+/zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/ tls=0.80 ttfb=1.07 ttfb_minus_tls=0.27 raw=225825 gzip=24608 br_request=225825
+/zadaniya/grafiki-funkciy/exponential/razbor/exp-value/ tls=0.48 ttfb=0.75 ttfb_minus_tls=0.27 raw=138144 gzip=0 br_request=138144
+/zadaniya/stereometriya-dokazatelstvo/ tls=0.29 ttfb=0.55 ttfb_minus_tls=0.27 raw=127028 gzip=21895 br_request=127028
+/zadaniya/stereometriya/ tls=0.40 ttfb=0.69 ttfb_minus_tls=0.29 raw=0 gzip=62012 br_request=628838
+/zadaniya/uravneniya/ tls=0.67 ttfb=0.95 ttfb_minus_tls=0.27 raw=1249729 gzip=77075 br_request=0
+/zadaniya/stereometriya/trenazher/ tls=0.47 ttfb=0.74 ttfb_minus_tls=0.26 raw=0 gzip=0 br_request=134537
+/zadaniya/ tls=0.32 ttfb=0.62 ttfb_minus_tls=0.30 raw=61098 gzip=10428 br_request=61098
