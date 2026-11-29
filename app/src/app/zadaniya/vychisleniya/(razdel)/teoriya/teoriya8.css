@@ -39,3 +39,15 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
+.t8-razbor + .vteor-razdel,
+.t8-razdel > :last-child {
+  margin-bottom: var(--space-6);
+}
+.t8-dekor {
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+  font-size: 1.4em;
+  text-align: center;
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Teoriya8 } from '@/components/tasks/vychisleniya/Teoriya8';
 import { VYCHISLENIYA, vychisleniyaTitle } from '@/content/vychisleniya';
+import '../../../veroyatnost.css';
 import './teoriya8.css';
 
 const VKLADKA = VYCHISLENIYA.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';

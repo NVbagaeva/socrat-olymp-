@@ -97,6 +97,17 @@ export function Teoriya8({ vkladka }: { vkladka: string }) {
       vkladka={vkladka}
       razdely={TEORIYA_8.map((r) => ({ id: r.id, title: r.title.replace(/\$[^$]*\$/g, '…') }))}
       tela={Object.fromEntries(TEORIYA_8.map((r) => [r.id, <Telo r={r} key={r.id} />]))}
+      dekor={{
+        kartinka: (
+          <div
+            className="t8-dekor"
+            dangerouslySetInnerHTML={{
+              __html: display('\\cos(\\alpha - \\beta)'),
+            }}
+          />
+        ),
+        note: 'Всё — из одной формулы',
+      }}
     />
   );
 }
