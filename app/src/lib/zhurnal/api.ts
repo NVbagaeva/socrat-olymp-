@@ -116,6 +116,37 @@ export interface DenKlassa {
   active_ms: number;
 }
 
+/** Посещение: задачи подряд без перерыва больше 30 минут (uchitel_uchenik_mesta). */
+export interface Poseshchenie {
+  nachalo: string;
+  konets: string;
+  active_ms: number;
+  zadach: number;
+  solved: number;
+  right: number;
+  razdely: number[];
+  mesta: string[];
+}
+
+/** Место решения: тренажёр по типам, опорные по блокам, остальное по разделам. */
+export interface Mesto {
+  place: string;
+  task_no: number;
+  /** Тип (тренажёр) или блок/ДЗ/вариант (place_ref). */
+  gruppa: string;
+  zadach: number;
+  solved: number;
+  right: number;
+  hinted: number;
+  active_ms: number;
+  last: string;
+}
+
+export interface UchenikMesta {
+  poseshcheniya: Poseshchenie[];
+  mesta: Mesto[];
+}
+
 export interface Period {
   /** ГГГГ-ММ-ДД по Москве, включительно. */
   from: string;
@@ -157,6 +188,9 @@ export const uchitelKlassDni = (classId: string, p: Period) =>
 
 export const uchitelUchenik = (studentId: string, p: Period) =>
   rpc<UchenikView>('uchitel_uchenik', { p_student: studentId, ...periodArgs(p) });
+
+export const uchitelUchenikMesta = (studentId: string, p: Period) =>
+  rpc<UchenikMesta>('uchitel_uchenik_mesta', { p_student: studentId, ...periodArgs(p) });
 
 export const uchitelLenta = (studentId: string, p: Period, before: string | null = null) =>
   rpc<ZadachaView[]>('uchitel_lenta', { p_student: studentId, ...periodArgs(p), p_before: before });

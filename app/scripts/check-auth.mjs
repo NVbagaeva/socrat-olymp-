@@ -588,6 +588,7 @@ function makeMock() {
       const ZHURNAL_RPC = [
         'uchitel_klass',
         'uchitel_klass_dni',
+        'uchitel_uchenik_mesta',
         'uchitel_uchenik',
         'uchitel_lenta',
         'uchitel_zadacha',
@@ -1218,6 +1219,52 @@ function makeMock() {
       }
       if (!moyStudent(me.id, b.p_student)) return perr(403, '42501', 'not_your_student');
       const uid = b.p_student;
+      if (name === 'uchitel_uchenik_mesta') {
+        /* Посещения (перерыв больше 30 минут — новый заход) и места, как в базе. */
+        const rows = zhurnal
+          .filter((z) => z.user_id === uid && vPeriode(z, b))
+          .sort((x, y) => x.started_at.localeCompare(y.started_at));
+        const zakr = (z) => SOLVED.includes(z.outcome);
+        const pos = [];
+        for (const z of rows) {
+          const nach = Date.parse(z.started_at);
+          const kon = nach + z.total_ms;
+          const last = pos.at(-1);
+          if (last !== undefined && nach - last.kon <= 30 * 60000) {
+            last.kon = Math.max(last.kon, kon);
+            last.rows.push(z);
+          } else pos.push({ nach, kon, rows: [z] });
+        }
+        const mesta = new Map();
+        for (const z of rows) {
+          const gruppa = z.place === 'trenazher' ? z.kind : (z.place_ref ?? '');
+          const k = `${z.place}|${z.task_no}|${gruppa}`;
+          const g = mesta.get(k) ?? { place: z.place, task_no: z.task_no, gruppa, zadach: 0, solved: 0, right: 0, hinted: 0, active_ms: 0, last: z.started_at };
+          g.zadach += 1;
+          if (zakr(z)) g.solved += 1;
+          if (z.outcome === 'right') g.right += 1;
+          if (z.outcome === 'hinted' || z.outcome === 'revealed') g.hinted += 1;
+          g.active_ms += z.active_ms;
+          if (z.started_at > g.last) g.last = z.started_at;
+          mesta.set(k, g);
+        }
+        return {
+          status: 200,
+          body: {
+            poseshcheniya: pos.reverse().map((p) => ({
+              nachalo: new Date(p.nach).toISOString(),
+              konets: new Date(p.kon).toISOString(),
+              active_ms: p.rows.reduce((a, z) => a + z.active_ms, 0),
+              zadach: p.rows.length,
+              solved: p.rows.filter(zakr).length,
+              right: p.rows.filter((z) => z.outcome === 'right').length,
+              razdely: [...new Set(p.rows.map((z) => z.task_no))].sort((x, y) => x - y),
+              mesta: [...new Set(p.rows.map((z) => z.place))].sort(),
+            })),
+            mesta: [...mesta.values()],
+          },
+        };
+      }
       if (name === 'uchitel_uchenik') {
         return {
           status: 200,
@@ -4118,14 +4165,26 @@ async function runProgress() {
     await page.goto(`${SITE}/kabinet/progress/uchenik/?id=${a}&klass=${klass}`, {
       waitUntil: 'networkidle',
     });
+    /* Карточка ученика: вкладки. Посещения и тренажёр — свои таблицы. */
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Посещения")').click();
+    await page.waitForSelector('.pu-tablitsa tbody tr');
+    check((await page.locator('.pu-tablitsa tbody tr').count()) >= 1, `ученик ${width}: посещения`);
+    await snap('uchenik-poseshcheniya');
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Тренажёр")').click();
+    await page.waitForSelector('.pu-mesto .pu-tablitsa tbody tr');
+    check((await page.locator('.pu-mesto').count()) >= 1, `ученик ${width}: тренажёр по типам`);
+    await snap('uchenik-trenazher');
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Обзор")').click();
+    await page.waitForSelector('.pu-dinamika');
+    check(
+      (await page.locator('.pu-dinamika').count()) === 1,
+      `ученик ${width}: динамика тестового балла`,
+    );
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Что решал")').click();
     await page.waitForSelector('.pu-lenta');
     check(
       (await page.locator('.pu-bystro').count()) === 1,
       `ученик ${width}: одна пометка «очень быстро»`,
-    );
-    check(
-      (await page.locator('.pu-dinamika').count()) === 1,
-      `ученик ${width}: динамика тестового балла`,
     );
     if (width === 1280) {
       const [dl] = await Promise.all([
