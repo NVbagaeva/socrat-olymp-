@@ -58,6 +58,7 @@ export const SKILLS: Skill[] = [
     nazvanie: 'Двойной угол: минус, приведение, квадраты',
     prototypes: ['8.R2', '8.S2'],
   },
+  { id: 'S13', group: 'IV', nazvanie: 'Формулы сложения', prototypes: ['8.Q2'] },
 ];
 
 export interface LevelInfo {

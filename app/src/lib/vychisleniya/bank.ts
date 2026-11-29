@@ -457,4 +457,19 @@ export const BANK: BankEntry[] = [
       { n: 10, seed: '8.T2#10', level: 'advanced' },
     ],
   },
+  {
+    prototype: '8.Q2',
+    variants: [
+      { n: 1, seed: '8.Q2#1', level: 'base' },
+      { n: 2, seed: '8.Q2#2', level: 'advanced' },
+      { n: 3, seed: '8.Q2#3', level: 'base' },
+      { n: 4, seed: '8.Q2#4', level: 'base' },
+      { n: 5, seed: '8.Q2#5', level: 'advanced' },
+      { n: 6, seed: '8.Q2#6', level: 'base' },
+      { n: 7, seed: '8.Q2#7', level: 'advanced' },
+      { n: 8, seed: '8.Q2#8', level: 'base' },
+      { n: 9, seed: '8.Q2#9', level: 'base' },
+      { n: 10, seed: '8.Q2#10', level: 'advanced' },
+    ],
+  },
 ];

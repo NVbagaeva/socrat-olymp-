@@ -67,6 +67,7 @@ export const GRUPPY8: Gruppa8[] = [
         nazvanie: 'Табличные значения и приведение',
         prototypes: ['8.Q', '8.T', '8.U', '8.V', '8.T2'],
       },
+      { nazvanie: 'Формулы сложения', prototypes: ['8.Q2'] },
     ],
     prototypes: [
       '8.M',
@@ -82,6 +83,7 @@ export const GRUPPY8: Gruppa8[] = [
       '8.U',
       '8.V',
       '8.T2',
+      '8.Q2',
     ],
   },
   {
