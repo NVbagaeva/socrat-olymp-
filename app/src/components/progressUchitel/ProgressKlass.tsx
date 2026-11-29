@@ -16,7 +16,7 @@ import { PROGRESS } from '@/content/progressUchitel';
 import { useSessionUser } from '@/lib/auth/session';
 import { klassHref } from '@/lib/dz/links';
 import { downloadXlsx, xlsx } from '@/lib/xlsx';
-import type { KlassView } from '@/lib/zhurnal/api';
+import type { DenKlassa, KlassView } from '@/lib/zhurnal/api';
 import { ZHURNAL_RAZDELY } from '@/lib/zhurnal/config';
 import { progressPechatHref, progressUchenikHref } from '@/lib/zhurnal/links';
 import {
@@ -26,6 +26,7 @@ import {
   nomerEgeRazdela,
   periodIz,
   podpisRazdela,
+  segodnyaMsk,
   razdelyDlyaPokaza,
   stupen,
   zadach,
@@ -34,9 +35,21 @@ import {
 } from '@/lib/zhurnal/vid';
 import { imyaFayla, strokiKlassa } from '@/lib/zhurnal/vygruzka';
 import { Filtry, errorCode, param, zhurnalApi } from './common';
+import { ZhurnalDaty } from './ZhurnalDaty';
 import './progressUchitel.css';
 
 const t = PROGRESS.klass;
+
+type Vid = 'daty' | 'zadaniya';
+const VID_KLYUCH = 'budetege:progress-klass:vid';
+
+function vidIzPamyati(): Vid {
+  try {
+    return window.localStorage.getItem(VID_KLYUCH) === 'zadaniya' ? 'zadaniya' : 'daty';
+  } catch {
+    return 'daty';
+  }
+}
 
 export function ProgressKlass() {
   const user = useSessionUser();
@@ -44,7 +57,43 @@ export function ProgressKlass() {
   const [taskNo, setTaskNo] = useState<number | null>(null);
   const [data, setData] = useState<KlassView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /* Журнал по датам — вид по умолчанию; выбор помнится в этом браузере. */
+  const [vid, setVid] = useState<Vid>(() =>
+    typeof window === 'undefined' ? 'daty' : vidIzPamyati(),
+  );
+  /* Ответ — с ключом запроса: при смене периода прежние клетки не показываются. */
+  const [dniOtvet, setDniOtvet] = useState<{ kluch: string; dni: DenKlassa[] } | null>(null);
+  const kluchDney = `${period}|${taskNo ?? ''}`;
+  const dni = dniOtvet?.kluch === kluchDney ? dniOtvet.dni : null;
   const classId = param('id');
+
+  function pokazat(next: Vid) {
+    setVid(next);
+    try {
+      window.localStorage.setItem(VID_KLYUCH, next);
+    } catch {
+      /* без памяти вида — не беда */
+    }
+  }
+
+  useEffect(() => {
+    if (user === null || user.role !== 'tutor' || classId === null || vid !== 'daty') return;
+    let alive = true;
+    const kluch = `${period}|${taskNo ?? ''}`;
+    void (async () => {
+      try {
+        const api = await zhurnalApi();
+        const got = await api.uchitelKlassDni(classId, { ...periodIz(period), taskNo });
+        if (alive) setDniOtvet({ kluch, dni: got });
+      } catch (e) {
+        if (alive)
+          setError(errorCode(e) === 'forbidden' ? PROGRESS.tolkoUchitel : PROGRESS.oshibka);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [user, classId, period, taskNo, vid]);
 
   useEffect(() => {
     if (user === null || user.role !== 'tutor' || classId === null) return;
@@ -58,7 +107,8 @@ export function ProgressKlass() {
           setError(null);
         }
       } catch (e) {
-        if (alive) setError(errorCode(e) === 'forbidden' ? PROGRESS.tolkoUchitel : PROGRESS.oshibka);
+        if (alive)
+          setError(errorCode(e) === 'forbidden' ? PROGRESS.tolkoUchitel : PROGRESS.oshibka);
       }
     })();
     return () => {
@@ -67,7 +117,8 @@ export function ProgressKlass() {
   }, [user, classId, period]);
 
   if (user === null) return <NeedLogin text={PROGRESS.nuzhenVkhodUchitelya} />;
-  if (user.role !== 'tutor') return <EmptyState title={PROGRESS.tolkoUchitel} description={PROGRESS.tolkoUchitelLead} />;
+  if (user.role !== 'tutor')
+    return <EmptyState title={PROGRESS.tolkoUchitel} description={PROGRESS.tolkoUchitelLead} />;
   if (error !== null) return <EmptyState title={error} description={PROGRESS.oshibkaLead} />;
   if (data === null || classId === null) return <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>;
 
@@ -82,7 +133,10 @@ export function ProgressKlass() {
 
   function excel() {
     if (data === null) return;
-    downloadXlsx(imyaFayla(data.class.name, from, to), xlsx(PROGRESS.excel.list, strokiKlassa(data), [28, 30, 10, 10, 12, 18]));
+    downloadXlsx(
+      imyaFayla(data.class.name, from, to),
+      xlsx(PROGRESS.excel.list, strokiKlassa(data), [28, 30, 10, 10, 12, 18]),
+    );
   }
 
   return (
@@ -98,7 +152,10 @@ export function ProgressKlass() {
           <Button variant="secondary" size="sm" onClick={excel}>
             {PROGRESS.vygruzka.excel}
           </Button>
-          <Link className="btn btn--secondary btn--sm" href={progressPechatHref({ klass: classId, from, to, z: taskNo })}>
+          <Link
+            className="btn btn--secondary btn--sm"
+            href={progressPechatHref({ klass: classId, from, to, z: taskNo })}
+          >
             {PROGRESS.vygruzka.pdf}
           </Link>
         </div>
@@ -106,8 +163,40 @@ export function ProgressKlass() {
 
       <Filtry period={period} onPeriod={setPeriod} taskNo={taskNo} onTaskNo={setTaskNo} />
 
+      <div className="pu-chips" role="group" aria-label={t.vidyPodpis}>
+        {(['daty', 'zadaniya'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={clsx('pu-chip', v === vid && 'pu-chip--on')}
+            aria-pressed={v === vid}
+            onClick={() => pokazat(v)}
+          >
+            {t.vidy[v]}
+          </button>
+        ))}
+      </div>
+
       {data.ucheniki.length === 0 ? (
         <EmptyState title={t.pusto} description={t.pustoLead} />
+      ) : vid === 'daty' ? (
+        <Card title={t.daty}>
+          <p className="t-caption pu-lead">{t.datyLead}</p>
+          {dni === null ? (
+            <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>
+          ) : (
+            <ZhurnalDaty
+              classId={classId}
+              ucheniki={data.ucheniki}
+              dni={dni}
+              from={from}
+              to={to}
+              taskNo={taskNo}
+              segodnya={segodnyaMsk()}
+            />
+          )}
+          {data.skryto > 0 ? <p className="t-caption">{t.skryto(data.skryto)}</p> : null}
+        </Card>
       ) : (
         <Card title={t.karta}>
           <p className="t-caption pu-lead">{t.kartaLead}</p>
@@ -141,7 +230,11 @@ export function ProgressKlass() {
                       return (
                         <td
                           key={n}
-                          className={clsx('pu-cell', `pu-cell--${s}`, solved > 0 && solved < 3 && 'pu-cell--malo')}
+                          className={clsx(
+                            'pu-cell',
+                            `pu-cell--${s}`,
+                            solved > 0 && solved < 3 && 'pu-cell--malo',
+                          )}
                           title={
                             p === null
                               ? t.legenda.net
@@ -205,7 +298,9 @@ export function ProgressKlass() {
                   <Link href={progressUchenikHref(u.id, classId)}>{u.name}</Link>
                   <span className="t-caption">
                     {(u.ne_nachal_dz ?? [])
-                      .map((h) => (h.due_at === null ? h.title : `${h.title} — до ${dataRu(h.due_at, true)}`))
+                      .map((h) =>
+                        h.due_at === null ? h.title : `${h.title} — до ${dataRu(h.due_at, true)}`,
+                      )
                       .join('; ')}
                   </span>
                 </li>

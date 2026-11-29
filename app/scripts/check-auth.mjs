@@ -587,6 +587,7 @@ function makeMock() {
          видит только учеников своих классов, ученику не уходит «очень быстро». */
       const ZHURNAL_RPC = [
         'uchitel_klass',
+        'uchitel_klass_dni',
         'uchitel_uchenik',
         'uchitel_lenta',
         'uchitel_zadacha',
@@ -1160,7 +1161,24 @@ function makeMock() {
     const role = profiles.get(me.id)?.role;
     if (name.startsWith('uchitel_')) {
       if (role !== 'tutor')
-        return perr(403, '42501', name === 'uchitel_klass' ? 'forbidden' : 'not_your_student');
+        return perr(403, '42501', name.startsWith('uchitel_klass') ? 'forbidden' : 'not_your_student');
+      if (name === 'uchitel_klass_dni') {
+        /* Журнал по датам: ученик × день из записей журнала, как свёртка zhurnal_dni. */
+        const c = classes.find((x) => x.id === b.p_class && x.tutor_id === me.id);
+        if (c === undefined) return perr(403, '42501', 'forbidden');
+        const ids = new Set(members.filter((m) => m.class_id === c.id).map((m) => m.user_id));
+        const m = new Map();
+        for (const z of zhurnal) {
+          if (!ids.has(z.user_id) || !vPeriode(z, { ...b, p_task_no: b.p_task_no ?? null })) continue;
+          const k = `${z.user_id}|${day(z.started_at)}`;
+          const g = m.get(k) ?? { id: z.user_id, day: day(z.started_at), solved: 0, right: 0, active_ms: 0 };
+          if (SOLVED.includes(z.outcome)) g.solved += 1;
+          if (z.outcome === 'right') g.right += 1;
+          g.active_ms += z.active_ms;
+          m.set(k, g);
+        }
+        return { status: 200, body: [...m.values()] };
+      }
       if (name === 'uchitel_klass') {
         const c = classes.find((x) => x.id === b.p_class && x.tutor_id === me.id);
         if (c === undefined) return perr(403, '42501', 'forbidden');
@@ -4063,6 +4081,27 @@ async function runProgress() {
     };
 
     await page.goto(`${SITE}/kabinet/progress/klass/?id=${klass}`, { waitUntil: 'networkidle' });
+    /* Журнал по датам — вид по умолчанию: ученики × дни, отметка открывает день. */
+    await page.waitForSelector('.pu-zh');
+    const imenaZh = await page.locator('.pu-zh tbody th').allTextContents();
+    check(imenaZh.join('|') === 'Аня Смирнова|Борис Ким', `журнал ${width}: свои ученики (${imenaZh.join('|')})`);
+    check((await page.locator('.pu-zh thead .pu-zh__den').count()) === 30, `журнал ${width}: 30 дней в шапке`);
+    check((await page.locator('.pu-zh .is-segodnya').count()) >= 3, `журнал ${width}: сегодня отмечено`);
+    const otmetka = page.locator('.pu-zh__otmetka').first();
+    check((await otmetka.count()) === 1, `журнал ${width}: есть отметка с решёнными задачами`);
+    if ((await otmetka.count()) === 1) {
+      await otmetka.click();
+      await page.locator('.modal .pu-lenta').waitFor();
+      check((await page.locator('.modal .pu-lenta a').count()) > 0, `журнал ${width}: окно дня — задачи со ссылками`);
+      if (SHOTS !== null) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: path.join(SHOTS, `progress-zhurnal-den-${width}.png`),
+          style: '.help-fab, .help-fab * { visibility: hidden !important; }' });
+      }
+      await page.keyboard.press('Escape');
+    }
+    await snap('zhurnal');
+    await page.locator('.pu-chip:has-text("По заданиям")').click();
     await page.waitForSelector('.pu-karta');
     const imena = await page.locator('.pu-karta tbody th').allTextContents();
     check(

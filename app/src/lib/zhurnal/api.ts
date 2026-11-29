@@ -107,6 +107,15 @@ export interface KlassView {
   skryto: number;
 }
 
+/** Журнал класса по датам: ученик × день (свёртка zhurnal_dni). */
+export interface DenKlassa {
+  id: string;
+  day: string;
+  solved: number;
+  right: number;
+  active_ms: number;
+}
+
 export interface Period {
   /** ГГГГ-ММ-ДД по Москве, включительно. */
   from: string;
@@ -137,6 +146,14 @@ const periodArgs = (p: Period) => ({ p_from: p.from, p_to: p.to, p_task_no: p.ta
 
 export const uchitelKlass = (classId: string, p: Period) =>
   rpc<KlassView>('uchitel_klass', { p_class: classId, p_from: p.from, p_to: p.to });
+
+export const uchitelKlassDni = (classId: string, p: Period) =>
+  rpc<DenKlassa[]>('uchitel_klass_dni', {
+    p_class: classId,
+    p_from: p.from,
+    p_to: p.to,
+    p_task_no: p.taskNo,
+  });
 
 export const uchitelUchenik = (studentId: string, p: Period) =>
   rpc<UchenikView>('uchitel_uchenik', { p_student: studentId, ...periodArgs(p) });
