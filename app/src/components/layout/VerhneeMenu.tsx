@@ -21,8 +21,8 @@ export interface VerhneeMenuProps {
 const SKRYTIE: Record<string, string> = {
   uchitelyam: 'verh-menu__p--1',
   help: 'verh-menu__p--2',
-  /* Лаборатория: до 1280px — только в бургере (там она есть всегда). */
-  lab: 'verh-menu__p--2',
+  /* Лаборатория: когда тесно — только в бургере (там она есть всегда), verh-menu.css. */
+  lab: 'verh-menu__p--lab',
 };
 
 /** id текущего пункта по адресу страницы — для страниц сайта. */
