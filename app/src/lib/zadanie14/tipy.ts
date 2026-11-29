@@ -42,7 +42,8 @@ export type Metod14 =
   | 'otbor-nerav-2'
   | 'sravnenie-korni'
   | 'sravnenie-log'
-  | 'pokaz-chisla';
+  | 'pokaz-chisla'
+  | 'log-chisla';
 
 /** Уравнение в формате №14: пункт а — решить, пункт б — отобрать корни. */
 export interface Uravnenie14 {
