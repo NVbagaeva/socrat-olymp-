@@ -63,7 +63,10 @@ export const GRUPPY8: Gruppa8[] = [
     podgruppy: [
       { nazvanie: 'Значение по известной функции', prototypes: ['8.M', '8.N', '8.O'] },
       { nazvanie: 'Формулы двойного угла', prototypes: ['8.P', '8.R', '8.S', '8.R2', '8.S2'] },
-      { nazvanie: 'Табличные значения и приведение', prototypes: ['8.Q', '8.T', '8.U', '8.V'] },
+      {
+        nazvanie: 'Табличные значения и приведение',
+        prototypes: ['8.Q', '8.T', '8.U', '8.V', '8.T2'],
+      },
     ],
     prototypes: [
       '8.M',
@@ -78,6 +81,7 @@ export const GRUPPY8: Gruppa8[] = [
       '8.T',
       '8.U',
       '8.V',
+      '8.T2',
     ],
   },
   {

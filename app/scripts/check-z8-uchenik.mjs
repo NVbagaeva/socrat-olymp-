@@ -2,7 +2,7 @@
 /* scripts/check-z8-uchenik.mjs — №8 глазами ученика, в браузере.
 
    Запуск после pnpm build: pnpm test:z8-uchenik [папка-для-снимков]
-   Снимки для описания PR (375, 390, 430, 768, 1280, без проверок):
+   Снимки для описания PR (375, 390, 430, 768, 1290, без проверок):
      node scripts/check-z8-uchenik.mjs --gallery папка
 
    Гость (без входа), телефон с сенсорным экраном и компьютер:
@@ -12,7 +12,7 @@
      • «1/4» при верном значении — подсказка «Значение верное, но…»,
        попытка не тратится; «5 см», «3 1/2», «1e3» — подсказка о формате;
        ответ с запятой засчитывается;
-     • тренажёр берёт задачи банка, «решено X из 280» — разные задачи;
+     • тренажёр берёт задачи банка, «решено X из 290» — разные задачи;
      • неверный ответ и открытое решение — задача в «Моих ошибках»;
        «Работа над ошибками» даёт новые аналоги, после двух верных
        подряд задача уходит из списка; «Прорешать те же задачи» нет;
@@ -22,7 +22,7 @@
        истории тренировок;
      • на телефоне поле ответа, «−» и кнопки задачи не уходят под «?»
        и закреплённые панели — ни в начале страницы, ни в конце;
-     • горизонтальной прокрутки нет на 375, 390, 430, 768, 1280;
+     • горизонтальной прокрутки нет на 375, 390, 430, 768, 1290;
        ошибок в консоли нет. */
 
 import fs from 'node:fs';
@@ -266,7 +266,7 @@ function taskWithDelimost() {
 async function runGallery(dir) {
   fs.mkdirSync(dir, { recursive: true });
   const withDelimost = taskWithDelimost();
-  for (const width of [375, 390, 430, 768, 1280]) {
+  for (const width of [375, 390, 430, 768, 1290]) {
     const phone = width < 500;
     const { context, page } = await newPage({
       viewport: { width, height: phone ? 812 : 900 },
@@ -386,7 +386,7 @@ if (GALLERY !== null) {
 try {
   /* 1. Прежний формат и «О задании». */
   {
-    const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } });
+    const { context, page } = await newPage({ viewport: { width: 1290, height: 900 } });
     await page.goto(ABOUT, { waitUntil: 'networkidle' });
     await page.evaluate(
       ([key]) =>
@@ -420,7 +420,7 @@ try {
     const log = await store(page, LOG);
     check(log !== null && Object.keys(log.archive).length === 1, 'прежний формат свёрнут в журнал');
     check((await store(page, LEGACY)) !== null, 'прежний ключ не стёрт (на случай отката)');
-    await shot(page, 'o-zadanii-progress-1280', true);
+    await shot(page, 'o-zadanii-progress-1290', true);
     await context.close();
   }
 
@@ -585,8 +585,8 @@ try {
     await toProgress(page);
     const counter = await page.locator('.trn-progress .z8-counter').innerText();
     check(
-      /Решено\s*5\s*из\s*280/.test(counter),
-      `«решено X из 280» — разные задачи банка: ${counter}`,
+      /Решено\s*5\s*из\s*290/.test(counter),
+      `«решено X из 290» — разные задачи банка: ${counter}`,
     );
     check(
       (await page.locator('[data-section="mistakes8"] .tp-row').count()) === 1,
@@ -678,7 +678,7 @@ try {
   }
 
   /* 4. Ширины: тренажёр и «О задании» без горизонтальной прокрутки. */
-  for (const width of [375, 390, 430, 768, 1280]) {
+  for (const width of [375, 390, 430, 768, 1290]) {
     const { context, page } = await newPage({
       viewport: { width, height: width < 500 ? 844 : 900 },
       hasTouch: width < 500,
