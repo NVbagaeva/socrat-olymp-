@@ -47,6 +47,9 @@ values = {
     "JWT_SECRET": jwt_secret,
     "ANON_KEY": api_key("anon", jwt_secret),
     "SERVICE_ROLE_KEY": api_key("service_role", jwt_secret),
+    # Supabase Realtime: ключ шифрования (ровно 16 знаков) и ключ сессий.
+    "REALTIME_DB_ENC_KEY": secrets.token_hex(8),
+    "REALTIME_SECRET_KEY_BASE": secrets.token_hex(48),
 }
 with open(sys.argv[1], "w") as out:
     for key, value in values.items():

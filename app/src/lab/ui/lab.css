@@ -1474,3 +1474,47 @@
 .lab-canvas[data-mode='lasso'] {
   cursor: crosshair;
 }
+
+/* ── Совместная работа ── */
+.lab-hbtn--accent {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.lab-collab-badge {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  z-index: 11;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lab-collab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-tertiary);
+}
+.lab-collab-badge[data-status='online'] .lab-collab-dot {
+  background: #16a34a;
+}
+.lab-collab-badge[data-status='offline'] .lab-collab-dot {
+  background: #dc2626;
+}
+.lab-peer-name {
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+}

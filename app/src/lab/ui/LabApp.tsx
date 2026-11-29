@@ -18,6 +18,7 @@ import { ContextBar } from './ContextBar';
 import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
 import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
+import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
 
 export interface LabAppProps {
@@ -106,9 +107,10 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const root = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState(true);
   const [sheet, setSheet] = useState(false);
-  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task'>(null);
+  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab'>(null);
 
   useKeyboard();
+  const collab = useCollabProvider();
 
   /* Первая доска — сетка в центре экрана */
   const screen = useLab((s) => s.screen);
@@ -144,8 +146,9 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const embed = variant === 'embed';
   const showChrome = !lesson && !embed;
   return (
+    <CollabContext.Provider value={collab}>
     <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
-      {showChrome && <Header onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
+      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
       <div className="lab-body">
         {showChrome && !readOnly && (
           <>
@@ -195,6 +198,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
             </div>
           )}
           <Toast />
+          {!embed && <CollabBadge onOpen={() => setDialog('collab')} />}
         </main>
         {aside && !lesson && <aside className="lab-aside">{aside}</aside>}
       </div>
@@ -217,17 +221,21 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           }}
         />
       )}
+      {dialog === 'collab' && <CollabDialog onClose={() => setDialog(null)} />}
     </div>
+    </CollabContext.Provider>
   );
 }
 
 function Header({
+  onCollab,
   onTask,
   onShare,
   onBoards,
   onLesson,
   svgRef,
 }: {
+  onCollab: () => void;
   onTask: () => void;
   onShare: () => void;
   onBoards: () => void;
@@ -314,6 +322,10 @@ function Header({
         <button type="button" className="lab-hbtn" onClick={onBoards}>
           <Icon name="boards" size={18} />
           <span>Мои доски</span>
+        </button>
+        <button type="button" className="lab-hbtn lab-hbtn--accent" onClick={onCollab}>
+          <Icon name="people" size={18} />
+          <span>Вместе</span>
         </button>
         <button type="button" className="lab-hbtn" onClick={onShare}>
           <Icon name="share" size={18} />

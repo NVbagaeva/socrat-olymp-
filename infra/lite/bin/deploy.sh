@@ -14,6 +14,12 @@ mkdir -p "$STATE_DIR"
 [ -f "$STATE_DIR/installed-at" ] || date -u +%s > "$STATE_DIR/installed-at"
 
 "$LITE_DIR/bin/gen-env.sh"
+# Ключи Realtime (совместная доска) — серверам, развёрнутым до него,
+# дописываются один раз; значения не печатаются.
+if ! grep -q '^REALTIME_DB_ENC_KEY=' "$LITE_DIR/.env.generated"; then
+  printf "REALTIME_DB_ENC_KEY='%s'\nREALTIME_SECRET_KEY_BASE='%s'\n" "$(openssl rand -hex 8)" "$(openssl rand -hex 48)" >> "$LITE_DIR/.env.generated"
+  log "Дописаны ключи Realtime в .env.generated"
+fi
 load_env
 
 if [ "${SKIP_TIMERS:-}" != "1" ]; then

@@ -103,6 +103,26 @@ export class LabStore {
     this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
   }
 
+  /** Изменения от других участников: без шага истории, выделение у удалённых снимается. */
+  applyRemote(upsert: Item[], remove: string[], title?: string) {
+    const del = new Set(remove);
+    const byId = new Map(upsert.map((i) => [i.id, i]));
+    const items = this.state.board.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
+    const have = new Set(items.map((i) => i.id));
+    for (const i of upsert) if (!have.has(i.id)) items.push(i);
+    this.set({
+      board: { ...this.state.board, items, ...(title !== undefined ? { title } : {}) },
+      selection: this.state.selection.filter((id) => !del.has(id)),
+    });
+  }
+
+  /** Совместная работа: живые события (штрих в процессе, курсор) рассылает Collab. */
+  live: ((m: { cursor?: P2; ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean }; end?: boolean }) => void) | null = null;
+
+  setLive(fn: LabStore['live']) {
+    this.live = fn;
+  }
+
   setTitle(title: string) {
     this.setBoard({ ...this.state.board, title }, true);
   }

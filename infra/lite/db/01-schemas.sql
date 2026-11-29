@@ -18,6 +18,10 @@ alter default privileges for role supabase_auth_admin in schema auth
   grant execute on functions to anon, authenticated, service_role;
 
 -- Учёт применённых миграций (bin/migrate.sh).
+-- Служебная схема Supabase Realtime (совместная доска лаборатории).
+create schema _realtime;
+revoke all on schema _realtime from public;
+
 create schema lite;
 revoke all on schema lite from public;
 create table lite.migrations (

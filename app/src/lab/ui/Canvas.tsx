@@ -20,6 +20,7 @@ import type { BoardSettings, Item, Viewport } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
 import { pressureOutline, smooth, smoothPath, thin, type SP } from './strokes';
+import { PeersLayer } from './CollabUi';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -303,6 +304,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
+    if (store.live && e.pointerType !== 'touch') store.live({ cursor: toWorld(e) });
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, toScreen(e));
     const g = gesture.current;
@@ -371,6 +373,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           g.pts.push([p.x, p.y, pressure(ce)]);
         }
         setPreview(<StrokePreview pts={g.pts} color={color} width={width} marker={g.marker} straight={!!g.edge} />);
+        store.live?.({ cursor: world, ink: { pts: g.pts.length > 400 ? g.pts.filter((_, i) => i % 2 === 0) : g.pts, color, width: g.marker ? width * 4 : width, marker: g.marker } });
         return;
       }
       case 'line':
@@ -459,6 +462,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       case 'draw': {
         setPreview(null);
         finishStroke(store, g.pts, g.marker, !!g.edge);
+        store.live?.({ end: true });
         break;
       }
       case 'line': {
@@ -515,6 +519,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         <g transform={`translate(${vp.x} ${vp.y}) scale(${vp.zoom})`}>
           <ItemsLayer />
           <SelectionLayer />
+          <PeersLayer />
           <g pointerEvents="none">{preview}</g>
         </g>
       </svg>
