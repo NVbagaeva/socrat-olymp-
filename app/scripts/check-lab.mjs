@@ -1,0 +1,448 @@
+#!/usr/bin/env node
+/* scripts/check-lab.mjs — онлайн-доска «Математическая лаборатория» (pnpm test:lab-site).
+
+   Запуск: pnpm build && pnpm test:lab-site   (или --base http://localhost:3000 для dev-сервера)
+
+   Открывает /lab/ в Chromium и проверяет то, что руками проверять долго:
+     — панель рисования: один ластик, его окно («Точный» / «Объектом», размер),
+       толщина своя у каждого инструмента, панель переносится к краю и
+       помнит место, сворачивается в кружок;
+     — рисование: штрих попадает на доску, оборванный жест (pointercancel) — нет;
+     — ластик: точный режет штрих на части, «объектом» убирает целиком;
+     — жесты пальцами: два пальца на выделенном объекте двигают, вращают и
+       масштабируют его одним шагом истории, два пальца мимо — доску;
+       тап двумя пальцами — отмена, тремя — повтор; ручки рамки берутся
+       пальцем с запасом; долгий тап по пустому месту — рамка выделения;
+     — картинки: несколько файлов разом, бросок файла в точку доски;
+     — штрихи за краем экрана не выводятся, для экспорта — выводятся все;
+     — доска сохраняется в IndexedDB и переживает перезагрузку, старая
+       доска из localStorage переносится. */
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { APP } from './lib/load-ts.mjs';
+import { bezBanneraCookie } from './lib/cookie-notice.mjs';
+import { serve, openLab, touches } from './lab/server.mjs';
+
+const arg = (name, def) => {
+  const i = process.argv.indexOf('--' + name);
+  return i > 0 ? process.argv[i + 1] : def;
+};
+let base = arg('base', '');
+let close = () => {};
+if (!base) ({ base, close } = await serve(path.resolve(arg('out', path.join(APP, 'out')))));
+
+const browser = bezBanneraCookie(await chromium.launch());
+const fails = [];
+let passed = 0;
+const ok = (cond, what) => {
+  if (cond) passed++;
+  else {
+    fails.push(what);
+    console.log('  ✗ ' + what);
+  }
+};
+const near = (a, b, eps) => Math.abs(a - b) <= eps;
+const st = (page, fn) => page.evaluate(fn);
+const items = (page) => st(page, () => window.__lab.getState().board.items.map((i) => ({ id: i.id, type: i.type, x: i.x, y: i.y, scale: i.scale, rotation: i.rotation, flip: !!i.flip, n: i.props.points?.length ?? 0 })));
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVQYV2P8z8Dwn4EIwDiqkL4KAZKnCAGmGQ2DAAAAAElFTkSuQmCC', 'base64');
+
+async function section(name, fn) {
+  console.log('• ' + name);
+  try {
+    await fn();
+  } catch (e) {
+    fails.push(`${name}: ${String(e).split('\n')[0]}`);
+    console.log('  ✗ упало: ' + String(e).split('\n')[0]);
+  }
+}
+
+/* ── Компьютер: панель, рисование, ластик, картинки ── */
+{
+  const { page, context, errors } = await openLab(browser, base, { w: 1280, h: 800, touch: false });
+  const box = await page.locator('.lab-canvas').boundingBox();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const drawLine = async (x1, y1, x2, y2, steps = 30) => {
+    await page.mouse.move(x1, y1);
+    await page.mouse.down();
+    for (let i = 1; i <= steps; i++) await page.mouse.move(x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps);
+    await page.mouse.up();
+  };
+
+  await section('панель: инструменты и один ластик', async () => {
+    ok((await page.locator('.lab-pens .lab-pen').count()) === 4, 'в ряду четыре инструмента');
+    ok((await page.locator('.lab-dock [aria-label^="Ластик"]').count()) === 1, 'ластик на панели один');
+    await page.locator('.lab-pen[aria-label="Ластик"]').click();
+    ok((await st(page, () => window.__lab.getState().mode)) === 'eraser', 'тап по ластику включает ластик');
+    ok((await page.locator('.lab-penpop').count()) === 0, 'первый тап окно не открывает');
+    await page.locator('.lab-pen[aria-label="Ластик"]').click();
+    ok(await page.getByRole('radio', { name: 'Точный' }).isVisible(), 'повторный тап открывает окно ластика');
+    await page.getByRole('radio', { name: 'Объектом' }).click();
+    ok((await st(page, () => window.__lab.getState().eraser)) === 'object', 'режим «Объектом» включается');
+    await page.getByRole('radio', { name: 'Точный' }).click();
+  });
+
+  await section('панель: толщина своя у каждого инструмента', async () => {
+    await st(page, () => {
+      const l = window.__lab;
+      l.setBrush('gel');
+      l.setWidth(8);
+      l.setBrush('pencil');
+      l.setWidth(1.5);
+      l.setMode('eraser');
+      l.setEraserSize(40);
+      l.setBrush('gel');
+    });
+    ok((await st(page, () => window.__lab.getState().width)) === 8, 'ручка помнит свою толщину после карандаша и ластика');
+    await st(page, () => window.__lab.setBrush('pencil'));
+    ok((await st(page, () => window.__lab.getState().width)) === 1.5, 'карандаш помнит свою');
+    await st(page, () => {
+      window.__lab.setEraserSize(10);
+      window.__lab.setBrush('gel');
+      window.__lab.setWidth(3);
+    });
+  });
+
+  await section('рисование и ластик', async () => {
+    await st(page, () => window.__lab.clearBoard());
+    await drawLine(cx - 200, cy, cx + 200, cy);
+    let its = await items(page);
+    ok(its.length === 1 && its[0].type === 'stroke' && its[0].n > 8, 'штрих на доске');
+    ok(await page.evaluate(() => {
+      const c = document.querySelector('.lab-ink');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
+      return true;
+    }), 'после отпускания слой живого штриха чист');
+    // Точный ластик поперёк середины — два куска
+    await st(page, () => window.__lab.setMode('eraser'));
+    await drawLine(cx, cy - 60, cx, cy + 60, 12);
+    its = await items(page);
+    ok(its.length === 2 && its.every((i) => i.type === 'stroke'), `точный ластик делит штрих на два куска (вышло ${its.length})`);
+    await st(page, () => window.__lab.undo());
+    ok((await items(page)).length === 1, 'отмена возвращает целый штрих одним шагом');
+    // Ластик «объектом» — целиком
+    await st(page, () => window.__lab.setEraser('object'));
+    await drawLine(cx - 100, cy - 60, cx - 100, cy + 60, 12);
+    ok((await items(page)).length === 0, 'ластик «объектом» убирает штрих целиком');
+    await st(page, () => {
+      window.__lab.undo();
+      window.__lab.setEraser('precise');
+    });
+    ok((await items(page)).length === 1, 'и это отменяется');
+  });
+
+  await section('панель: перенос к краю, память, сворачивание', async () => {
+    const grip = await page.locator('.lab-tray__grip').boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.move(box.x + 30, box.y + box.height / 2, { steps: 8 });
+    ok((await page.locator('.lab-dock').getAttribute('data-drag')) === '1', 'панель едет за указателем');
+    await page.mouse.up();
+    ok((await page.locator('.lab-dock').getAttribute('data-side')) === 'left', 'панель прилипла к левому краю');
+    const tray = await page.locator('.lab-tray').boundingBox();
+    ok(tray.height > tray.width * 2, 'у бокового края панель вертикальная');
+    ok(await page.evaluate(() => { const t = document.querySelector('.lab-tray'); t.scrollTop = 50; t.scrollLeft = 50; const moved = t.scrollTop + t.scrollLeft; t.scrollTop = t.scrollLeft = 0; return moved === 0; }), 'у панели нет скрытой прокрутки');
+    ok(tray.y >= box.y && tray.y + tray.height <= box.y + box.height + 1, 'и целиком помещается в холст');
+    ok((await items(page)).length === 1, 'перенос панели ничего не нарисовал');
+    await page.reload();
+    await page.waitForSelector('.lab-tray');
+    ok((await page.locator('.lab-dock').getAttribute('data-side')) === 'left', 'место панели запоминается');
+    await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    await page.getByRole('button', { name: 'Свернуть в кружок' }).click();
+    ok((await page.locator('.lab-dock__bubble').count()) === 1 && (await page.locator('.lab-tray').count()) === 0, 'панель сворачивается в кружок');
+    await page.locator('.lab-dock__bubble').click();
+    ok((await page.locator('.lab-tray').count()) === 1, 'и разворачивается тапом');
+    await st(page, () => window.__lab.setDock('bottom'));
+  });
+
+  await section('сохранение в браузере', async () => {
+    await page.waitForFunction(() => !!window.__lab);
+    ok((await items(page)).length === 1, 'доска пережила перезагрузку (автосохранение)');
+    const inIdb = await page.evaluate(
+      () =>
+        new Promise((res) => {
+          const r = indexedDB.open('lab');
+          r.onsuccess = () => {
+            const q = r.result.transaction('boards').objectStore('boards').get('autosave');
+            q.onsuccess = () => res(!!q.result && q.result.items.length === 1);
+            q.onerror = () => res(false);
+          };
+          r.onerror = () => res(false);
+        }),
+    );
+    ok(inIdb, 'автосохранение лежит в IndexedDB');
+  });
+
+  await section('картинки: несколько файлов и бросок в точку', async () => {
+    await st(page, () => window.__lab.clearBoard());
+    await page.locator('.lab-round[aria-label="Картинка"]').click();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Из файлов' }).click()]);
+    ok(chooser.isMultiple(), 'можно выбрать несколько файлов');
+    await chooser.setFiles([
+      { name: 'a.png', mimeType: 'image/png', buffer: PNG },
+      { name: 'b.png', mimeType: 'image/png', buffer: PNG },
+    ]);
+    await page.waitForFunction(() => window.__lab.getState().board.items.length === 2);
+    const s1 = await st(page, () => ({ sel: window.__lab.getState().selection.length, mode: window.__lab.getState().mode }));
+    ok(s1.sel === 2 && s1.mode === 'select', 'обе картинки на доске и выделены');
+    await st(page, () => window.__lab.undo());
+    ok((await items(page)).length === 0, 'вставка нескольких картинок — один шаг отмены');
+    // Бросок файла: картинка встаёт под указателем
+    const at = { x: box.x + 200, y: box.y + 150 };
+    await page.evaluate(
+      async ({ b64, at }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const dt = new DataTransfer();
+        dt.items.add(new File([bytes], 'c.png', { type: 'image/png' }));
+        window.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true }));
+        window.__zone = document.querySelector('.lab-main').dataset.drop;
+        window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
+      },
+      { b64: PNG.toString('base64'), at },
+    );
+    await page.waitForFunction(() => window.__lab.getState().board.items.length === 1);
+    ok((await st(page, () => window.__zone)) === '1', 'пока файл над доской, зона подсвечена');
+    const pos = await st(page, () => {
+      const s = window.__lab.getState();
+      const i = s.board.items[0];
+      return { x: i.x * s.board.viewport.zoom + s.board.viewport.x, y: i.y * s.board.viewport.zoom + s.board.viewport.y };
+    });
+    ok(near(pos.x, at.x - box.x, 2) && near(pos.y, at.y - box.y, 2), 'брошенная картинка встала под указателем');
+  });
+
+  await section('штрихи за экраном не выводятся, для экспорта — все', async () => {
+    await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      const c = l.viewCenter();
+      const pts = [[0, 0, 0.5], [30, 10, 0.5], [60, 0, 0.5]];
+      l.addItem({ type: 'stroke', x: c.x, y: c.y, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
+      l.addItem({ type: 'stroke', x: c.x + 9000, y: c.y, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
+    });
+    await page.waitForTimeout(100);
+    ok((await page.locator('[data-layer="items"] [data-item]').count()) === 1, 'на холсте только штрих у экрана');
+    await st(page, () => window.__lab.setRenderAll(true));
+    await page.waitForTimeout(100);
+    ok((await page.locator('[data-layer="items"] [data-item]').count()) === 2, 'для экспорта выводятся все');
+    await st(page, () => window.__lab.setRenderAll(false));
+  });
+
+  await section('отражение и поворот', async () => {
+    const r = await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      const id = l.addItem({ type: 'image', props: { src: '', w: 100, h: 60 } });
+      l.updateItem(id, { rotation: 30 });
+      l.select([id]);
+      l.flipSelection(true);
+      const a = { ...l.itemById(id) };
+      l.flipSelection(true);
+      const b = { ...l.itemById(id) };
+      l.rotateSelection(90);
+      return { a: [a.flip, a.rotation], b: [!!b.flip, b.rotation], c: l.itemById(id).rotation };
+    });
+    ok(r.a[0] === true && r.a[1] === 210, 'отражение сверху вниз = отражение + пол-оборота');
+    ok(r.b[0] === false && r.b[1] === 30, 'дважды — как было');
+    ok(r.c === 120, 'поворот на 90°');
+  });
+
+  ok(errors.length === 0, 'нет ошибок страницы (компьютер): ' + errors.slice(0, 2).join(' | '));
+  await context.close();
+}
+
+/* ── Планшет: жесты пальцами ── */
+{
+  const { page, cdp, context, errors } = await openLab(browser, base, { w: 1024, h: 768, touch: true });
+  const t = touches(cdp);
+  const box = await page.locator('.lab-canvas').boundingBox();
+  const cx = Math.round(box.x + box.width / 2);
+  const cy = Math.round(box.y + box.height / 2);
+  const view = () => st(page, () => window.__lab.getState().board.viewport);
+  const fresh = () =>
+    st(page, () => {
+      const l = window.__lab;
+      l.loadBoard({ schemaVersion: 1, title: '', items: [], viewport: l.getState().board.viewport, settings: { background: 'grid', snap: false, grid: 20 } });
+      l.setMode('select');
+      l.setFingerDraw(true);
+      const c = l.viewCenter();
+      return l.addItem({ type: 'image', x: c.x, y: c.y, props: { src: '', w: 240, h: 160 } }, { select: false });
+    });
+  const tapAt = async (x, y) => {
+    await t.start([{ x, y }]);
+    await t.end();
+  };
+
+  await section('два пальца на выделенном объекте: перенос, поворот, масштаб', async () => {
+    const id = await fresh();
+    await page.waitForTimeout(80);
+    await tapAt(cx, cy);
+    ok((await st(page, () => window.__lab.getState().selection.length)) === 1, 'тап выделяет объект');
+    const v0 = await view();
+    // Пальцы по горизонтали на объекте → разводим вдвое и поворачиваем на 90°, сдвигая центр на (60, 40)
+    await t.start([{ x: cx - 50, y: cy, id: 0 }]);
+    await t.start([{ x: cx - 50, y: cy, id: 0 }, { x: cx + 50, y: cy, id: 1 }]);
+    const N = 24;
+    for (let i = 1; i <= N; i++) {
+      const a = (Math.PI / 2) * (i / N);
+      const r = 50 * (1 + i / N);
+      const mx = cx + (60 * i) / N;
+      const my = cy + (40 * i) / N;
+      await t.move([{ x: mx - r * Math.cos(a), y: my - r * Math.sin(a), id: 0 }, { x: mx + r * Math.cos(a), y: my + r * Math.sin(a), id: 1 }]);
+    }
+    await page.waitForTimeout(60);
+    await t.end();
+    const it = (await items(page)).find((i) => i.id === id);
+    const v1 = await view();
+    ok(near(it.rotation, 90, 1), `поворот на 90° (вышло ${it.rotation.toFixed(1)})`);
+    ok(near(it.scale, 2, 0.06), `масштаб ×2 (вышло ${it.scale.toFixed(2)})`);
+    const c = await st(page, () => window.__lab.viewCenter());
+    ok(near(it.x - c.x, 60 / v1.zoom, 3) && near(it.y - c.y, 40 / v1.zoom, 3), 'объект уехал вместе с пальцами');
+    ok(v0.x === v1.x && v0.y === v1.y && v0.zoom === v1.zoom, 'доска при этом не сдвинулась');
+    await st(page, () => window.__lab.undo());
+    const back = (await items(page)).find((i) => i.id === id);
+    ok(back.rotation === 0 && back.scale === 1 && near(back.x, c.x, 0.01), 'всё это — один шаг отмены');
+  });
+
+  await section('два пальца мимо объекта двигают доску', async () => {
+    const id = await fresh();
+    await page.waitForTimeout(80);
+    const v0 = await view();
+    const before = (await items(page)).find((i) => i.id === id);
+    await t.start([{ x: cx - 330, y: cy - 250, id: 0 }]);
+    await t.start([{ x: cx - 330, y: cy - 250, id: 0 }, { x: cx - 250, y: cy - 250, id: 1 }]);
+    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4, y: cy - 250, id: 0 }, { x: cx - 250 + i * 4, y: cy - 250, id: 1 }]);
+    await page.waitForTimeout(60);
+    await t.end();
+    const v1 = await view();
+    const after = (await items(page)).find((i) => i.id === id);
+    ok(v1.zoom > v0.zoom * 1.5, `щипок приближает доску (×${(v1.zoom / v0.zoom).toFixed(2)})`);
+    ok(after.scale === before.scale && after.x === before.x, 'объекты не тронуты');
+    await st(page, () => {
+      const s = window.__lab.getState().screen;
+      window.__lab.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+    });
+  });
+
+  await section('тап двумя пальцами — отмена, тремя — повтор', async () => {
+    await fresh();
+    await st(page, () => {
+      const l = window.__lab;
+      l.addItem({ type: 'stroke', x: 0, y: 0, props: { points: [[0, 0, 0.5], [9, 9, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+    });
+    const n0 = (await items(page)).length;
+    await t.start([{ x: cx - 300, y: cy + 200, id: 0 }, { x: cx - 240, y: cy + 200, id: 1 }]);
+    await t.end();
+    ok((await items(page)).length === n0 - 1, 'тап двумя пальцами отменил последнее действие');
+    await t.start([{ x: cx - 300, y: cy + 200, id: 0 }, { x: cx - 240, y: cy + 200, id: 1 }, { x: cx - 180, y: cy + 200, id: 2 }]);
+    await t.end();
+    ok((await items(page)).length === n0, 'тап тремя пальцами вернул его');
+  });
+
+  await section('оборванный жест не оставляет штриха; второй палец — тоже', async () => {
+    await fresh();
+    await st(page, () => window.__lab.setBrush('gel'));
+    const n0 = (await items(page)).length;
+    await t.start([{ x: cx - 300, y: cy - 200 }]);
+    for (let i = 1; i <= 10; i++) await t.move([{ x: cx - 300 + i * 10, y: cy - 200 }]);
+    await t.cancel();
+    ok((await items(page)).length === n0, 'pointercancel: штрих не сохранён');
+    await t.start([{ x: cx - 300, y: cy - 200 }]);
+    for (let i = 1; i <= 10; i++) await t.move([{ x: cx - 300 + i * 10, y: cy - 200 }]);
+    await t.end();
+    ok((await items(page)).length === n0 + 1, 'обычный штрих пальцем сохраняется');
+    await st(page, () => window.__lab.setFingerDraw(false));
+    await t.start([{ x: cx - 300, y: cy - 150 }]);
+    for (let i = 1; i <= 10; i++) await t.move([{ x: cx - 300 + i * 10, y: cy - 150 }]);
+    await t.end();
+    ok((await items(page)).length === n0 + 1, '«Рисовать пальцем» выключено — палец двигает доску, а не рисует');
+    await st(page, () => {
+      const s = window.__lab.getState().screen;
+      window.__lab.setFingerDraw(true);
+      window.__lab.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+    });
+  });
+
+  await section('ручки рамки берутся пальцем с запасом', async () => {
+    const id = await fresh();
+    await page.waitForTimeout(80);
+    await tapAt(cx, cy);
+    const h = await page.locator('[data-sel="rotate"] .lab-sel-handle').boundingBox();
+    const hx = h.x + h.width / 2;
+    const hy = h.y + h.height / 2;
+    // Палец попал на 14 px мимо видимой ручки поворота
+    await t.start([{ x: hx + 14, y: hy - 6 }]);
+    for (let i = 1; i <= 10; i++) await t.move([{ x: hx + 14 + i * 12, y: hy - 6 + i * 12 }]);
+    await page.waitForTimeout(60);
+    await t.end();
+    const it = (await items(page)).find((i) => i.id === id);
+    ok(it.rotation > 20 && it.rotation < 120, `поворот за ручку с промахом в 14 px (вышло ${it.rotation.toFixed(0)}°)`);
+    const corners = await page.locator('[data-sel="scale"]').count();
+    ok(corners === 4, 'масштаб — за любой из четырёх углов');
+  });
+
+  await section('долгий тап по пустому месту — рамка выделения', async () => {
+    await fresh();
+    await page.waitForTimeout(80);
+    const v0 = await view();
+    await t.start([{ x: cx - 220, y: cy - 180 }]);
+    await page.waitForTimeout(600);
+    for (let i = 1; i <= 10; i++) await t.move([{ x: cx - 220 + i * 40, y: cy - 180 + i * 34 }]);
+    await page.waitForTimeout(60);
+    await t.end();
+    const v1 = await view();
+    ok((await st(page, () => window.__lab.getState().selection.length)) === 1, 'рамка выделила объект');
+    ok(v0.x === v1.x && v0.y === v1.y, 'доска не сдвинулась');
+  });
+
+  ok(errors.length === 0, 'нет ошибок страницы (планшет): ' + errors.slice(0, 2).join(' | '));
+  await context.close();
+}
+
+/* ── Телефон: панель помещается; старая доска из localStorage переносится ── */
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await context.addInitScript(() => {
+    if (localStorage.getItem('lab:idb')) return;
+    const pts = [[0, 0, 0.5], [30, 10, 0.5], [60, 0, 0.5]];
+    const item = { id: 'old1', type: 'stroke', x: 0, y: 0, rotation: 0, scale: 1, z: 1, locked: false, v: 1, props: { points: pts, color: '#16326b', width: 3, marker: false } };
+    localStorage.setItem('lab:board:autosave', JSON.stringify({ schemaVersion: 1, title: 'Старая', items: [item], viewport: { x: 0, y: 0, zoom: 1 }, settings: { background: 'grid', snap: false, grid: 20 } }));
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${base}/lab/`);
+  await page.waitForSelector('.lab-tray', { timeout: 60000 });
+  await section('телефон 390 px', async () => {
+    const tray = await page.locator('.lab-tray').boundingBox();
+    ok(tray.x >= 0 && tray.x + tray.width <= 390, `панель помещается по ширине (${Math.round(tray.width)} px)`);
+    const fits = await page.evaluate(() => {
+      const el = document.querySelector('.lab-tray');
+      return el.scrollWidth <= el.clientWidth + 1;
+    });
+    ok(fits, 'панель не приходится прокручивать');
+    const small = await page.evaluate(() => [...document.querySelectorAll('.lab-tray button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().width < 30 || b.getBoundingClientRect().height < 30)).length);
+    ok(small === 0, 'кнопок мельче 30 px нет');
+    for (const side of ['left', 'right', 'top']) {
+      await page.evaluate((s) => window.__lab.setDock(s), side);
+      await page.waitForTimeout(250);
+      const r = await page.locator('.lab-tray').boundingBox();
+      const m = await page.locator('.lab-main').boundingBox();
+      ok(r.x >= m.x - 1 && r.x + r.width <= m.x + m.width + 1 && r.y >= m.y - 1 && r.y + r.height <= m.y + m.height + 1, `панель у края «${side}» целиком в холсте`);
+    }
+    await page.evaluate(() => window.__lab.setDock('bottom'));
+  });
+  await section('перенос старой доски из localStorage', async () => {
+    const r = await page.evaluate(() => ({ n: window.__lab.getState().board.items.length, title: window.__lab.getState().board.title, old: localStorage.getItem('lab:board:autosave'), flag: localStorage.getItem('lab:idb') }));
+    ok(r.n === 1 && r.title === 'Старая', 'старая доска открылась');
+    ok(r.old === null && r.flag === '1', 'и переехала в IndexedDB');
+  });
+  ok(errors.length === 0, 'нет ошибок страницы (телефон): ' + errors.slice(0, 2).join(' | '));
+  await context.close();
+}
+
+await browser.close();
+close();
+console.log(fails.length ? `\nПроблем: ${fails.length}\n` + fails.map((f) => ' — ' + f).join('\n') : `\nДоска: все проверки пройдены (${passed}).`);
+process.exit(fails.length ? 1 : 0);

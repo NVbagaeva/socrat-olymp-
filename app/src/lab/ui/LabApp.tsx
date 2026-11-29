@@ -12,13 +12,14 @@ import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
 import { copyPng, download, exportPng, pngToPdf } from '../core/exportPng';
 import { labHref, labTasksHref } from '../paths';
-import { BottomBar, SideBar } from './Bars';
+import { SideBar } from './Bars';
+import { Dock } from './Dock';
 import { Canvas, isTyping } from './Canvas';
 import { ContextBar } from './ContextBar';
 import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
 import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
-import { insertImage, pasteFromClipboard } from './insertImage';
+import { insertImages, pasteFromClipboard } from './insertImage';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
 
@@ -100,15 +101,43 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     if (variant !== 'full' || noAutosave || !ready) return;
     let t: number | null = null;
     let last = store.getState().board;
+    let warned = false;
+    const save = () => {
+      t = null;
+      void boardStore
+        .save(AUTOSAVE_ID, store.getState().board)
+        .then(() => store.markSaved())
+        .catch(() => {
+          // Молча терять работу нельзя: один раз говорим, что доска не сохраняется
+          if (!warned) store.toast('Доска не сохраняется: в браузере кончилось место. Скачайте её: Экспорт → Файл доски');
+          warned = true;
+        });
+    };
+    // Вкладку закрывают или сворачивают раньше, чем сработала задержка, — сохранить сразу
+    const hurry = (leaving: boolean) => {
+      if (t === null || (!leaving && document.visibilityState !== 'hidden')) return;
+      window.clearTimeout(t);
+      t = null;
+      if (boardStore.saveNow) boardStore.saveNow(AUTOSAVE_ID, store.getState().board);
+      else save();
+    };
+    const onVisibility = () => hurry(false);
+    const onHide = () => hurry(true);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onHide);
     const unsub = store.subscribe(() => {
       const b = store.getState().board;
       if (b === last || store.getState().readOnly) return;
+      // Сдвинули или приблизили доску — сохранять не к спеху; изменили содержимое — через 0,6 с
+      const viewOnly = b.items === last.items && b.title === last.title && b.settings === last.settings;
       last = b;
       if (t) window.clearTimeout(t);
-      t = window.setTimeout(() => void boardStore.save(AUTOSAVE_ID, b).then(() => store.markSaved()).catch(() => {}), 600);
+      t = window.setTimeout(save, viewOnly ? 2000 : 600);
     });
     return () => {
       unsub();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onHide);
       if (t) window.clearTimeout(t);
     };
   }, [store, variant, noAutosave, ready]);
@@ -196,9 +225,12 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
         )}
         <main className="lab-main" aria-label="Холст">
           {ready ? <Canvas svgRef={svgRef} /> : <div className="lab-loading">Загружаю доску…</div>}
+          <div className="lab-dropzone" aria-hidden="true">
+            <Icon name="image" size={28} /> Отпустите — картинка встанет сюда
+          </div>
           {!lesson && <ContextBar />}
           <TextEditor />
-          {!lesson && !readOnly && !embed && <BottomBar />}
+          {!lesson && !readOnly && !embed && <Dock />}
           <SideBar onFullscreen={fullscreen} />
           {lesson && (
             <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
@@ -299,7 +331,15 @@ function Header({
     try {
       const s = store.getState();
       const name = s.board.title || 'доска';
-      const blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
+      // На холсте выведены только штрихи у экрана — для картинки нужны все
+      store.setRenderAll(true);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      let blob: Blob;
+      try {
+        blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
+      } finally {
+        store.setRenderAll(false);
+      }
       if (as === 'copy') {
         await copyPng(blob);
         store.toast('Картинка скопирована — вставьте её в документ или чат');
@@ -499,26 +539,56 @@ function useKeyboard() {
     };
     const onPaste = (e: ClipboardEvent) => {
       if (isTyping(e.target) || store.getState().readOnly) return;
-      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
       e.preventDefault();
-      if (file) void insertImage(store, file);
+      if (files.length) void insertImages(store, files);
       else store.paste();
     };
-    // Картинку можно и перетащить на доску из папки или другого окна
+    // Картинки можно перетащить на доску из папки или другого окна: встают там, где их отпустили
+    const zone = () => document.querySelector<HTMLElement>('.lab-main');
+    let over = 0;
+    const lit = (on: boolean) => {
+      const el = zone();
+      if (!el) return;
+      if (on) el.dataset.drop = '1';
+      else delete el.dataset.drop;
+    };
     const onDrop = (e: DragEvent) => {
-      const file = [...(e.dataTransfer?.files ?? [])].find((f) => f.type.startsWith('image/'));
-      if (!file || store.getState().readOnly) return;
+      over = 0;
+      lit(false);
+      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+      if (!files.length || store.getState().readOnly) return;
       e.preventDefault();
-      void insertImage(store, file);
+      const el = document.querySelector('.lab-canvas');
+      let at: { x: number; y: number } | undefined;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const v = store.getState().board.viewport;
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) at = { x: (e.clientX - r.left - v.x) / v.zoom, y: (e.clientY - r.top - v.y) / v.zoom };
+      }
+      void insertImages(store, files, at);
     };
     const onDragOver = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    const onDragEnter = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files') || store.getState().readOnly) return;
+      over++;
+      lit(true);
+    };
+    const onDragLeave = () => {
+      over = Math.max(0, over - 1);
+      if (!over) lit(false);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('paste', onPaste);
     window.addEventListener('drop', onDrop);
     window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragleave', onDragLeave);
     return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragleave', onDragLeave);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('paste', onPaste);
       window.removeEventListener('drop', onDrop);

@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { P2 } from '../math/vec';
 import { distToSegment, pointInPolygon, projectOnLine } from '../math/geometry2d';
 import { getTool } from '../core/registry';
@@ -13,6 +13,7 @@ import {
   unionRect,
   screenToWorld,
   worldToLocal,
+  worldToScreen,
   zoomAt,
   type Rect,
 } from '../core/transform';
@@ -20,26 +21,51 @@ import type { BoardSettings, Item, Viewport } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
 import { smooth, thin, type Brush, type SP } from './strokes';
+import { LiveInk } from './liveInk';
 import { StrokeArt, BrushFilters } from './StrokeArt';
 import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
-/** Инструменты, которые крутят двумя пальцами. */
-const TWIST = new Set(['ruler', 'setSquare', 'protractor']);
-
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
 
+/** Положение объекта в начале жеста. rigid — построение по точкам: у него меняется только место. */
+type Start = { x: number; y: number; scale: number; rotation: number; rigid: boolean };
+
+/** Инструменты, которые двумя пальцами крутят и двигают в любом режиме (перо вдоль линейки). */
+const TWIST = new Set(['ruler', 'setSquare', 'protractor']);
+
+const GEO_TYPES = new Set(['gpoint', 'gline', 'gcircle', 'gangle']);
+
+/** Что двигать вместе с выделением: построение едет вместе со своими точками, само оно считается из них. */
+function collect(store: LabStore, ids: readonly string[]): Map<string, Start> {
+  const out = new Map<string, Start>();
+  const add = (it: Item, rigid: boolean) => out.set(it.id, { x: it.x, y: it.y, scale: it.scale, rotation: it.rotation, rigid });
+  for (const id of ids) {
+    const it = store.itemById(id);
+    if (!it || it.locked) continue;
+    const deps = it.type === 'gline' ? [it.props.a, it.props.b] : it.type === 'gcircle' ? [it.props.c, it.props.p] : null;
+    if (deps) {
+      for (const d of deps as string[]) {
+        const pt = store.itemById(d);
+        if (pt && !pt.locked && !(pt.props as { of?: unknown }).of) add(pt, true);
+      }
+    } else add(it, GEO_TYPES.has(it.type));
+  }
+  return out;
+}
+
 type Gesture =
-  | { kind: 'pan'; vp: Viewport; start: P2 }
+  | { kind: 'pan'; vp: Viewport; start: P2; world?: P2 }
   | { kind: 'pinch'; vp: Viewport; dist: number; mid: P2 }
   | { kind: 'twist'; id: string; a0: number; r0: number; mid: P2; pos: P2 }
-  | { kind: 'move'; start: P2; starts: Map<string, P2>; moved: boolean }
+  | { kind: 'move'; start: P2; starts: Map<string, Start>; moved: boolean }
   | { kind: 'marquee'; start: P2; cur: P2 }
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
   | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; brush: Brush; shape: Shape | null; hold: number | null; still: P2 }
+  | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
   | { kind: 'lasso'; pts: P2[] }
@@ -55,23 +81,74 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const width = useLab((s) => s.width);
   const wrap = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, P2>());
-  /** Инструмент (линейка, угольник, транспортир) под первым пальцем — для поворота двумя пальцами. */
-  const firstInstr = useRef<string | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const space = useRef(false);
   const longPress = useRef<number | null>(null);
-  /** Удержание на объекте: через 0,4 с — перемещение вместо рисования. */
-  const grabArm = useRef<{ id: string; at: P2 } | null>(null);
-  const lastWorld = useRef<P2 | null>(null);
   /** Был стилус — пальцы больше не рисуют, только двигают доску (ладонь на экране). */
   const penSeen = useRef(false);
+  /** Стилус на экране: касания (ладонь) в это время не считаются. */
+  const penId = useRef<number | null>(null);
+  /** Положение холста на странице — на время жеста, чтобы не мерить на каждое событие. */
+  const rect = useRef<{ left: number; top: number } | null>(null);
+  /** Тап двумя/тремя пальцами: отмена/повтор. */
+  const tap = useRef<{ t: number; n: number; moved: boolean; starts: Map<number, P2> } | null>(null);
+  /** Инструмент (линейка, угольник, транспортир) под первым пальцем — для поворота двумя пальцами. */
+  const firstInstr = useRef<string | null>(null);
+  /** Удержание на объекте в режиме рисования: через 0,4 с — перемещение вместо рисования. */
+  const grabArm = useRef<{ id: string; at: P2 } | null>(null);
+  const lastWorld = useRef<P2 | null>(null);
+  const ink = useRef<LiveInk | null>(null);
+  const inkEl = useRef<HTMLCanvasElement>(null);
+  const ringEl = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<ReactNode>(null);
+
+  /* Работа раз в кадр: сдвиг доски, перенос объектов, ластик — последнее состояние побеждает. */
+  const job = useRef<(() => void) | null>(null);
+  const raf = useRef<number | null>(null);
+  const flush = useCallback(() => {
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
+    const j = job.current;
+    job.current = null;
+    j?.();
+  }, []);
+  const frame = useCallback(
+    (fn: () => void) => {
+      job.current = fn;
+      if (raf.current === null) raf.current = requestAnimationFrame(flush);
+    },
+    [flush],
+  );
+  useEffect(() => () => void (raf.current !== null && cancelAnimationFrame(raf.current)), []);
+
+  /* Пока доска едет, дорогие эффекты (фактура кистей, размытие панелей) выключены: lab.css, [data-moving]. */
+  const calm = useRef<number | null>(null);
+  const moving = useCallback(() => {
+    const root = wrap.current?.closest<HTMLElement>('.lab-main');
+    if (!root) return;
+    if (calm.current !== null) window.clearTimeout(calm.current);
+    else root.dataset.moving = '1';
+    calm.current = window.setTimeout(() => {
+      calm.current = null;
+      delete root.dataset.moving;
+    }, 160);
+  }, []);
+  const view = useCallback(
+    (v: Viewport) => {
+      moving();
+      frame(() => store.setViewport(v));
+    },
+    [frame, moving, store],
+  );
 
   /* Размер холста */
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => store.setScreen(el.clientWidth, el.clientHeight));
+    const ro = new ResizeObserver(() => {
+      rect.current = null;
+      store.setScreen(el.clientWidth, el.clientHeight);
+    });
     ro.observe(el);
     store.setScreen(el.clientWidth, el.clientHeight);
     return () => ro.disconnect();
@@ -107,21 +184,22 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
+      flush();
       const v = store.getState().board.viewport;
       const p = { x: e.clientX - r.left, y: e.clientY - r.top };
       if (e.shiftKey && !e.ctrlKey) {
-        store.setViewport({ ...v, x: v.x - e.deltaY, y: v.y });
+        view({ ...v, x: v.x - e.deltaY, y: v.y });
         return;
       }
       const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
-      store.setViewport(zoomAt(v, p, k));
+      view(zoomAt(v, p, k));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [store]);
+  }, [store, view, flush]);
 
   const toScreen = useCallback((e: { clientX: number; clientY: number }): P2 => {
-    const r = wrap.current!.getBoundingClientRect();
+    const r = (rect.current ??= wrap.current!.getBoundingClientRect());
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }, []);
   const toWorld = useCallback(
@@ -132,6 +210,55 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const clearLong = () => {
     if (longPress.current !== null) window.clearTimeout(longPress.current);
     longPress.current = null;
+  };
+
+  const hideRing = () => {
+    if (ringEl.current) ringEl.current.style.display = 'none';
+  };
+  const showRing = (p: P2, r: number) => {
+    const el = ringEl.current;
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.width = el.style.height = `${2 * r}px`;
+    el.style.transform = `translate(${p.x - r}px, ${p.y - r}px)`;
+  };
+
+  /** Бросить жест без следа: недорисованный штрих не сохраняется, объекты возвращаются на место. */
+  const dropGesture = () => {
+    const g = gesture.current;
+    gesture.current = null;
+    job.current = null;
+    clearLong();
+    grabArm.current = null;
+    setPreview(null);
+    ink.current?.clear();
+    hideRing();
+    if (!g) return;
+    if (g.kind === 'draw') {
+      if (g.hold !== null) window.clearTimeout(g.hold);
+      store.live?.({ end: true });
+    } else if (g.kind === 'erase') {
+      // Касание вторым пальцем сразу после первого — это жест, а не стирание
+      if (tap.current && performance.now() - tap.current.t < 300) store.cancelGesture();
+      else store.endGesture();
+    } else if (g.kind !== 'pan' && g.kind !== 'pinch' && g.kind !== 'marquee' && g.kind !== 'lasso' && g.kind !== 'line') store.cancelGesture();
+  };
+
+  const instrAt = (el: Element) => {
+    const id = el.closest('[data-item]')?.getAttribute('data-item');
+    const it = id ? store.itemById(id) : null;
+    return it && TWIST.has(it.type) && !it.locked ? it.id : null;
+  };
+
+  /** Ластик вдоль отрезка a→b: штрихи — по настройке (частями или целиком), остальные рисунки — целиком. */
+  const eraseStep = (client: P2, a: P2, b: P2) => {
+    const s = store.getState();
+    // «Точный» трогает только линии пера; «объектом» — ещё и отрезки, фигуры, картинки под ластиком
+    if (s.eraser === 'object') {
+      const el = document.elementFromPoint(client.x, client.y);
+      if (el) eraseAt(store, el);
+    }
+    store.eraseCircle(a, b, s.eraserSize / s.board.viewport.zoom, s.eraser === 'object');
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -145,29 +272,79 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       if (itemId && store.getState().mode === 'select' && !store.getState().selection.includes(itemId)) store.select([itemId]);
       return;
     }
+    // Стилус главнее пальцев: ладонь, уже лежащая на экране, жест пера не ломает.
+    if (e.pointerType === 'pen') {
+      if (!penSeen.current) {
+        penSeen.current = true;
+        if (store.getState().fingerDraw) store.setFingerDraw(false);
+      }
+      if (pointers.current.size) {
+        flush();
+        dropGesture();
+        pointers.current.clear();
+      }
+      tap.current = null;
+      penId.current = e.pointerId;
+    } else if (e.pointerType === 'touch' && penId.current !== null) return;
+
+    flush();
     const s = store.getState();
-    wrap.current!.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, toScreen(e));
+    rect.current = null;
+    try {
+      wrap.current!.setPointerCapture(e.pointerId);
+    } catch {
+      /* указатель уже отпущен */
+    }
+    const scr = toScreen(e);
+    pointers.current.set(e.pointerId, scr);
     const world = toWorld(e);
 
-    const instrAt = (el: Element) => {
-      const id = el.closest('[data-item]')?.getAttribute('data-item');
-      const it = id ? store.itemById(id) : null;
-      return it && TWIST.has(it.type) && !it.locked ? it.id : null;
-    };
-    if (pointers.current.size === 1) firstInstr.current = instrAt(e.target as Element);
-    // Второй палец — щипок (пан + зум), текущий жест отменяется.
+    if (e.pointerType === 'touch') {
+      if (pointers.current.size === 1) tap.current = { t: performance.now(), n: 1, moved: false, starts: new Map([[e.pointerId, scr]]) };
+      else if (tap.current) {
+        tap.current.n = Math.max(tap.current.n, pointers.current.size);
+        tap.current.starts.set(e.pointerId, scr);
+      }
+    } else tap.current = null;
+
+    if (pointers.current.size === 1) firstInstr.current = instrAt(target);
     if (pointers.current.size === 2) {
       clearLong();
-      if (gesture.current && gesture.current.kind !== 'pan') store.endGesture();
-      setPreview(null);
-      const [a, b] = [...pointers.current.values()] as [P2, P2];
-      // Оба пальца (или хотя бы один) на линейке — крутим и двигаем её, а не доску
-      const tid = firstInstr.current ?? instrAt(e.target as Element);
-      const it = tid ? store.itemById(tid) : null;
-      if (it && e.pointerType === 'touch') {
+      grabArm.current = null;
+      const g0 = gesture.current;
+      const ids = [...pointers.current.keys()] as [number, number];
+      const a = pointers.current.get(ids[0])!;
+      const b = pointers.current.get(ids[1])!;
+      // Оба пальца на выделенном — двигаем, вращаем и масштабируем его, а не доску.
+      if (g0?.kind === 'move' && !s.readOnly && s.mode === 'select') {
+        const sel = s.selection.map((id) => store.itemById(id)).filter((i): i is Item => !!i && !i.locked);
+        const r = unionRect(sel.map(itemBounds));
+        const pad = 32 / s.board.viewport.zoom;
+        const items = collect(store, s.selection);
+        if (r && items.size && world.x > r.x - pad && world.x < r.x + r.w + pad && world.y > r.y - pad && world.y < r.y + r.h + pad) {
+          const wa = screenToWorld(s.board.viewport, a);
+          const wb = screenToWorld(s.board.viewport, b);
+          const ang = Math.atan2(wb.y - wa.y, wb.x - wa.x);
+          let kMin = 0;
+          let kMax = Infinity;
+          let free = 0;
+          for (const o of items.values()) {
+            if (o.rigid) continue;
+            free++;
+            kMin = Math.max(kMin, 0.1 / o.scale);
+            kMax = Math.min(kMax, 12 / o.scale);
+          }
+          gesture.current = { kind: 'xform', ids, mid: mid(wa, wb), dist: Math.hypot(wb.x - wa.x, wb.y - wa.y) || 1, prev: ang, turn: 0, items, kMin, kMax, single: free === 1, snapped: false };
+          return;
+        }
+      }
+      dropGesture();
+      // Палец на линейке, угольнике или транспортире — крутим и двигаем инструмент, а не доску
+      const tid = firstInstr.current ?? instrAt(target);
+      const tool = tid ? store.itemById(tid) : null;
+      if (tool && e.pointerType === 'touch' && !s.readOnly) {
         store.beginGesture();
-        gesture.current = { kind: 'twist', id: it.id, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: it.rotation, mid: mid(a, b), pos: { x: it.x, y: it.y } };
+        gesture.current = { kind: 'twist', id: tool.id, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: tool.rotation, mid: mid(a, b), pos: { x: tool.x, y: tool.y } };
         return;
       }
       gesture.current = { kind: 'pinch', vp: s.board.viewport, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: mid(a, b) };
@@ -175,12 +352,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     if (pointers.current.size > 2) return;
 
-    if (e.pointerType === 'pen') penSeen.current = true;
     const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
-    const palm = e.pointerType === 'touch' && penSeen.current && drawMode;
+    const palm = e.pointerType === 'touch' && !s.fingerDraw && drawMode;
     const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
-      gesture.current = { kind: 'pan', vp: s.board.viewport, start: toScreen(e) };
+      gesture.current = { kind: 'pan', vp: s.board.viewport, start: scr };
       return;
     }
 
@@ -189,7 +365,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
 
     if (s.readOnly) {
       if (itemId && handle) startHandle(itemId, handle, world);
-      else gesture.current = { kind: 'pan', vp: s.board.viewport, start: toScreen(e) };
+      else gesture.current = { kind: 'pan', vp: s.board.viewport, start: scr };
       return;
     }
 
@@ -223,21 +399,22 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
 
     // Удержание на объекте в любом режиме рисования — объект «берётся» и двигается
     if (itemId && !handle && s.mode !== 'select' && s.mode !== 'pan') {
-      const it = store.itemById(itemId);
-      if (it && !it.locked) {
-        const startW = world;
-        grabArm.current = { id: itemId, at: startW };
+      const held = store.itemById(itemId);
+      if (held && !held.locked) {
+        grabArm.current = { id: itemId, at: world };
+        lastWorld.current = world;
         longPress.current = window.setTimeout(() => {
+          longPress.current = null;
           const arm = grabArm.current;
           grabArm.current = null;
           if (!arm || !pointers.current.size) return;
-          setPreview(null);
-          store.select([arm.id]);
-          store.beginGesture();
-          const cur = lastWorld.current ?? arm.at;
+          // Начатый штрих или стирание бросаем: объект остаётся целым
+          dropGesture();
           const now = store.itemById(arm.id);
           if (!now) return;
-          gesture.current = { kind: 'move', start: cur, starts: new Map([[arm.id, { x: now.x, y: now.y }]]), moved: true };
+          store.select([arm.id]);
+          store.beginGesture();
+          gesture.current = { kind: 'move', start: lastWorld.current ?? arm.at, starts: collect(store, [arm.id]), moved: true };
           navigator.vibrate?.(12);
         }, 420);
       }
@@ -245,8 +422,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (s.mode === 'eraser') {
       store.beginGesture();
       gesture.current = { kind: 'erase', last: world };
-      if (s.eraseKind === 'object') eraseAt(store, target);
-      else store.eraseCircle(world, world, eraserRadius(store));
+      eraseStep({ x: e.clientX, y: e.clientY }, world, world);
+      showRing(scr, s.eraserSize);
       return;
     }
     if (s.mode === 'geo') {
@@ -275,7 +452,13 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       const edge = findEdge(store, world);
       const p0 = edge ? projectClamp(world, edge) : world;
-      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, brush: s.mode === 'marker' ? 'highlighter' : s.brush, shape: null, hold: null, still: p0 };
+      const brush: Brush = s.mode === 'marker' ? 'highlighter' : s.brush;
+      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, brush, shape: null, hold: null, still: p0 };
+      if (inkEl.current) {
+        ink.current ??= new LiveInk(inkEl.current);
+        ink.current.begin({ brush, color: s.color, width: s.width, opacity: s.opacity, zoom: s.board.viewport.zoom });
+        if (!edge) ink.current.add(scr, pressure(e));
+      }
       return;
     }
     if (s.mode === 'line' || s.mode === 'arrow') {
@@ -312,28 +495,24 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         selection = selection.includes(itemId) ? selection.filter((x) => x !== itemId) : [...selection, itemId];
       } else if (!selection.includes(itemId)) selection = [itemId];
       store.select(selection);
-      const starts = new Map<string, P2>();
-      for (const id of selection) {
-        const it = store.itemById(id);
-        if (!it || it.locked) continue;
-        // Построение двигается вместе со своими точками, само оно считается из них
-        const deps = it.type === 'gline' ? [it.props.a, it.props.b] : it.type === 'gcircle' ? [it.props.c, it.props.p] : null;
-        if (deps) {
-          for (const d of deps as string[]) {
-            const pt = store.itemById(d);
-            if (pt && !pt.locked && !(pt.props as { of?: unknown }).of) starts.set(pt.id, { x: pt.x, y: pt.y });
-          }
-        } else starts.set(id, { x: it.x, y: it.y });
-      }
       store.beginGesture();
-      gesture.current = { kind: 'move', start: world, starts, moved: false };
+      gesture.current = { kind: 'move', start: world, starts: collect(store, selection), moved: false };
       return;
     }
-    // Пустое место: мышь — рамка выделения, палец — пан.
+    // Пустое место: мышь — рамка выделения; палец — сдвиг доски, а если задержать — рамка.
     store.select([]);
     store.setEditing(null);
-    if (e.pointerType === 'touch') gesture.current = { kind: 'pan', vp: s.board.viewport, start: toScreen(e) };
-    else gesture.current = { kind: 'marquee', start: world, cur: world };
+    if (e.pointerType === 'touch') {
+      gesture.current = { kind: 'pan', vp: s.board.viewport, start: scr };
+      longPress.current = window.setTimeout(() => {
+        longPress.current = null;
+        if (gesture.current?.kind !== 'pan' || pointers.current.size !== 1 || tap.current?.moved) return;
+        flush();
+        gesture.current = { kind: 'marquee', start: world, cur: world };
+        navigator.vibrate?.(10);
+        setPreview(<circle cx={world.x} cy={world.y} r={16 / store.getState().board.viewport.zoom} className="lab-marquee" />);
+      }, 450);
+    } else gesture.current = { kind: 'marquee', start: world, cur: world };
   };
 
   function startHandle(id: string, handle: string, world: P2) {
@@ -365,21 +544,64 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (patch && Object.keys(patch).length) store.updateProps(g.id, patch as Record<string, unknown>, false);
   }
 
+  /** Два пальца на выделенном: перенос, поворот и масштаб вокруг точки между пальцами. */
+  function applyXform(g: Extract<Gesture, { kind: 'xform' }>, a: P2, b: P2) {
+    const vp = store.getState().board.viewport;
+    const wa = screenToWorld(vp, a);
+    const wb = screenToWorld(vp, b);
+    const m = mid(wa, wb);
+    const k = Math.max(g.kMin, Math.min(g.kMax, Math.hypot(wb.x - wa.x, wb.y - wa.y) / g.dist));
+    // Поворот «прилипает» к 45°: у одного объекта — его итоговый угол, у группы — сам поворот
+    let deg = (g.turn * 180) / Math.PI;
+    const base = g.single ? [...g.items.values()].find((o) => !o.rigid)!.rotation : 0;
+    const near = Math.round((base + deg) / 45) * 45;
+    const snap = Math.abs(base + deg - near) < 5;
+    if (snap) deg = near - base;
+    if (snap && !g.snapped && Math.abs(deg) > 1) navigator.vibrate?.(8);
+    g.snapped = snap;
+    const th = (deg * Math.PI) / 180;
+    const cs = Math.cos(th) * k;
+    const sn = Math.sin(th) * k;
+    const patches = new Map<string, Partial<Item>>();
+    for (const [id, o] of g.items) {
+      const dx = o.x - g.mid.x;
+      const dy = o.y - g.mid.y;
+      const pos = { x: m.x + dx * cs - dy * sn, y: m.y + dx * sn + dy * cs };
+      patches.set(id, o.rigid ? pos : { ...pos, scale: o.scale * k, rotation: (((o.rotation + deg) % 360) + 360) % 360 });
+    }
+    store.updateItems(patches, false);
+    const shown = Math.round((((base + deg) % 360) + 360) % 360);
+    setPreview(
+      Math.abs(deg) > 0.5 ? (
+        <text x={m.x} y={m.y - 44 / vp.zoom} fontSize={15 / vp.zoom} textAnchor="middle" className="lab-angle-tip">
+          {g.single ? `${shown}°` : `${deg > 0 ? '+' : ''}${Math.round(deg)}°`}
+        </text>
+      ) : null,
+    );
+  }
+
   const onPointerMove = (e: React.PointerEvent) => {
     if (store.live && e.pointerType !== 'touch') store.live({ cursor: toWorld(e) });
     if (!pointers.current.has(e.pointerId)) return;
-    pointers.current.set(e.pointerId, toScreen(e));
-    lastWorld.current = toWorld(e);
-    if (grabArm.current) {
-      const z = store.getState().board.viewport.zoom;
-      if (Math.hypot(lastWorld.current.x - grabArm.current.at.x, lastWorld.current.y - grabArm.current.at.y) * z > 6) {
-        grabArm.current = null;
+    const scr = toScreen(e);
+    pointers.current.set(e.pointerId, scr);
+    const tp = tap.current;
+    if (tp && !tp.moved) {
+      const s0 = tp.starts.get(e.pointerId);
+      if (s0 && Math.hypot(scr.x - s0.x, scr.y - s0.y) > 10) {
+        tp.moved = true;
         clearLong();
       }
     }
+    const world = toWorld(e);
+    lastWorld.current = world;
+    if (grabArm.current && Math.hypot(world.x - grabArm.current.at.x, world.y - grabArm.current.at.y) * store.getState().board.viewport.zoom > 6) {
+      grabArm.current = null;
+      clearLong();
+    }
     const g = gesture.current;
     if (!g) return;
-    const world = toWorld(e);
+    const shift = e.shiftKey;
     switch (g.kind) {
       case 'pinch': {
         const pts = [...pointers.current.values()];
@@ -388,26 +610,39 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         const m = mid(a, b);
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         const k = d / (g.dist || 1);
-        const z = zoomAt({ ...g.vp, x: g.vp.x + (m.x - g.mid.x), y: g.vp.y + (m.y - g.mid.y) }, m, k);
-        store.setViewport(z);
+        view(zoomAt({ ...g.vp, x: g.vp.x + (m.x - g.mid.x), y: g.vp.y + (m.y - g.mid.y) }, m, k));
         return;
       }
+      case 'pan':
+        view({ ...g.vp, x: g.vp.x + scr.x - g.start.x, y: g.vp.y + scr.y - g.start.y });
+        return;
       case 'twist': {
         const pts = [...pointers.current.values()];
         if (pts.length < 2) return;
         const [a, b] = pts as [P2, P2];
-        const m = mid(a, b);
-        const z = store.getState().board.viewport.zoom;
-        let r = g.r0 + ((Math.atan2(b.y - a.y, b.x - a.x) - g.a0) * 180) / Math.PI;
-        // Прилипание к круглым углам (каждые 15°) в пределах 2°
-        const near = Math.round(r / 15) * 15;
-        if (Math.abs(r - near) < 2) r = near;
-        store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360, x: g.pos.x + (m.x - g.mid.x) / z, y: g.pos.y + (m.y - g.mid.y) / z }, false);
+        frame(() => {
+          const m = mid(a, b);
+          const z = store.getState().board.viewport.zoom;
+          let r = g.r0 + ((Math.atan2(b.y - a.y, b.x - a.x) - g.a0) * 180) / Math.PI;
+          // Прилипание к круглым углам (каждые 15°) в пределах 2°
+          const near = Math.round(r / 15) * 15;
+          if (Math.abs(r - near) < 2) r = near;
+          store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360, x: g.pos.x + (m.x - g.mid.x) / z, y: g.pos.y + (m.y - g.mid.y) / z }, false);
+        });
         return;
       }
-      case 'pan': {
-        const p = toScreen(e);
-        store.setViewport({ ...g.vp, x: g.vp.x + p.x - g.start.x, y: g.vp.y + p.y - g.start.y });
+      case 'xform': {
+        const a = pointers.current.get(g.ids[0]);
+        const b = pointers.current.get(g.ids[1]);
+        if (!a || !b) return;
+        // Угол копится по шагам — поворот больше пол-оборота не «перескакивает»
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        let d = ang - g.prev;
+        if (d > Math.PI) d -= 2 * Math.PI;
+        if (d < -Math.PI) d += 2 * Math.PI;
+        g.turn += d;
+        g.prev = ang;
+        frame(() => applyXform(g, a, b));
         return;
       }
       case 'move': {
@@ -415,138 +650,177 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         const dy = world.y - g.start.y;
         if (!g.moved && Math.hypot(dx, dy) * store.getState().board.viewport.zoom < 3) return;
         g.moved = true;
-        clearLong();
-        const patches = new Map<string, Partial<Item>>();
-        const single = g.starts.size === 1;
-        for (const [id, p] of g.starts) {
-          let np = { x: p.x + dx, y: p.y + dy };
-          if (single) np = store.snap(np);
-          patches.set(id, np);
-        }
-        store.updateItems(patches, false);
+        frame(() => {
+          const patches = new Map<string, Partial<Item>>();
+          const single = g.starts.size === 1;
+          for (const [id, p] of g.starts) {
+            let np = { x: p.x + dx, y: p.y + dy };
+            if (single) np = store.snap(np);
+            patches.set(id, np);
+          }
+          store.updateItems(patches, false);
+        });
         return;
       }
       case 'marquee':
         g.cur = world;
-        setPreview(<Marquee a={g.start} b={world} />);
+        frame(() => setPreview(<Marquee a={g.start} b={world} />));
         return;
       case 'handle':
         g.moved = true;
-        runHandle(g, 'move', world, e.shiftKey);
+        frame(() => runHandle(g, 'move', world, shift));
         return;
-      case 'rotate': {
-        const a = Math.atan2(world.y - g.center.y, world.x - g.center.x);
-        let r = g.r0 + ((a - g.a0) * 180) / Math.PI;
-        if (e.shiftKey || store.getState().board.settings.snap) r = Math.round(r / 15) * 15;
-        store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360 }, false);
+      case 'rotate':
+        frame(() => {
+          const a = Math.atan2(world.y - g.center.y, world.x - g.center.x);
+          let r = g.r0 + ((a - g.a0) * 180) / Math.PI;
+          if (shift || store.getState().board.settings.snap) r = Math.round(r / 15) * 15;
+          else {
+            // Без привязки угол всё равно «прилипает» к 0°, 45°, 90°…
+            const near = Math.round(r / 45) * 45;
+            if (Math.abs(r - near) < 3) r = near;
+          }
+          store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360 }, false);
+        });
         return;
-      }
-      case 'scale': {
-        const d = Math.hypot(world.x - g.center.x, world.y - g.center.y);
-        const sc = Math.max(0.2, Math.min(6, (g.s0 * d) / (g.d0 || 1)));
-        store.updateItem(g.id, { scale: sc }, false);
+      case 'scale':
+        frame(() => {
+          const d = Math.hypot(world.x - g.center.x, world.y - g.center.y);
+          const sc = Math.max(0.1, Math.min(12, (g.s0 * d) / (g.d0 || 1)));
+          store.updateItem(g.id, { scale: sc }, false);
+        });
         return;
-      }
       case 'draw': {
         const evs = typeof e.nativeEvent.getCoalescedEvents === 'function' ? e.nativeEvent.getCoalescedEvents() : [];
         const list = evs.length ? evs : [e.nativeEvent];
         if (g.shape?.kind === 'line') {
           // Выпрямленная линия: тянем её конец
-          g.shape = { kind: 'line', a: g.shape.a, b: world };
-          setPreview(<ShapePreview shape={g.shape} color={color} width={width} brush={g.brush} />);
+          const sh: Shape = { kind: 'line', a: g.shape.a, b: world };
+          g.shape = sh;
+          frame(() => setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} />));
           return;
         }
         if (g.shape) return;
+        const vp = store.getState().board.viewport;
         for (const ce of list) {
           let p = toWorld(ce);
           if (g.edge) p = projectClamp(p, g.edge);
-          g.pts.push([p.x, p.y, pressure(ce)]);
+          const l = g.pts[g.pts.length - 1]!;
+          // Точки ближе полупикселя экрана ничего не добавляют к линии
+          if (Math.hypot(p.x - l[0], p.y - l[1]) * vp.zoom < 0.5) continue;
+          const pr = pressure(ce);
+          g.pts.push([p.x, p.y, pr]);
+          if (!g.edge) ink.current?.add(toScreen(ce), pr);
+        }
+        if (g.edge) {
+          const a = g.pts[0]!;
+          const b = g.pts[g.pts.length - 1]!;
+          ink.current?.line(worldToScreen(vp, { x: a[0], y: a[1] }), worldToScreen(vp, { x: b[0], y: b[1] }));
         }
         // Перо задержали на месте — выпрямить / распознать фигуру
-        const zoomNow = store.getState().board.viewport.zoom;
-        if (!g.edge && Math.hypot(world.x - g.still.x, world.y - g.still.y) * zoomNow > 4) {
+        if (!g.edge && Math.hypot(world.x - g.still.x, world.y - g.still.y) * vp.zoom > 4) {
           g.still = world;
           if (g.hold !== null) window.clearTimeout(g.hold);
           g.hold = window.setTimeout(() => {
             const sh = recognize(g.pts.map(([x, y]) => ({ x, y })));
             if (sh && gesture.current === g) {
               g.shape = sh;
+              ink.current?.clear();
               setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} />);
               navigator.vibrate?.(10);
             }
           }, 550);
         }
-        setPreview(<StrokePreview pts={g.pts} color={color} width={width} brush={g.brush} straight={!!g.edge} />);
-        store.live?.({ cursor: world, ink: { pts: g.pts.length > 400 ? g.pts.filter((_, i) => i % 2 === 0) : g.pts, color, width, marker: g.brush === 'highlighter' } });
+        if (store.live) {
+          // Другим участникам — не больше ~160 точек, сколько бы ни было в штрихе
+          const step = Math.ceil(g.pts.length / 160);
+          store.live({ cursor: world, ink: { pts: step > 1 ? g.pts.filter((_, i) => i % step === 0) : g.pts, color, width, marker: g.brush === 'highlighter' } });
+        }
         return;
       }
-      case 'line':
-        g.b = store.snap(world);
-        setPreview(
-          <line x1={g.a.x} y1={g.a.y} x2={g.b.x} y2={g.b.y} stroke={color} strokeWidth={width} strokeLinecap="round" />,
-        );
+      case 'line': {
+        const b = (g.b = store.snap(world));
+        frame(() => setPreview(<line x1={g.a.x} y1={g.a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={width} strokeLinecap="round" />));
         return;
+      }
       case 'erase': {
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        if (store.getState().eraseKind === 'object') {
-          if (el) eraseAt(store, el);
-        } else store.eraseCircle(g.last, world, eraserRadius(store));
-        g.last = world;
-        setPreview(<circle cx={world.x} cy={world.y} r={eraserRadius(store)} className="lab-eraser-ring" />);
+        const client = { x: e.clientX, y: e.clientY };
+        showRing(scr, store.getState().eraserSize);
+        frame(() => {
+          eraseStep(client, g.last, world);
+          g.last = world;
+        });
         return;
       }
       case 'lasso':
         g.pts.push(world);
-        setPreview(<polygon points={g.pts.map((q) => `${q.x},${q.y}`).join(' ')} className="lab-lasso" />);
+        frame(() => setPreview(<polygon points={g.pts.map((q) => `${q.x},${q.y}`).join(' ')} className="lab-lasso" />));
         return;
-      case 'group': {
-        const c = g.center;
-        const patches = new Map<string, Partial<Item>>();
-        if (g.op === 'scale') {
-          const f = Math.max(0.1, Math.hypot(world.x - c.x, world.y - c.y) / (Math.hypot(g.start.x - c.x, g.start.y - c.y) || 1));
-          for (const [id, o] of g.items) patches.set(id, { x: c.x + (o.x - c.x) * f, y: c.y + (o.y - c.y) * f, scale: Math.max(0.05, o.scale * f) });
-        } else {
-          let d = Math.atan2(world.y - c.y, world.x - c.x) - Math.atan2(g.start.y - c.y, g.start.x - c.x);
-          if (e.shiftKey) d = (Math.round((d * 180) / Math.PI / 15) * 15 * Math.PI) / 180;
-          const cs = Math.cos(d);
-          const sn = Math.sin(d);
-          for (const [id, o] of g.items)
-            patches.set(id, { x: c.x + (o.x - c.x) * cs - (o.y - c.y) * sn, y: c.y + (o.x - c.x) * sn + (o.y - c.y) * cs, rotation: (((o.rotation + (d * 180) / Math.PI) % 360) + 360) % 360 });
-        }
-        store.updateItems(patches, false);
+      case 'group':
+        frame(() => {
+          const c = g.center;
+          const patches = new Map<string, Partial<Item>>();
+          if (g.op === 'scale') {
+            const f = Math.max(0.1, Math.hypot(world.x - c.x, world.y - c.y) / (Math.hypot(g.start.x - c.x, g.start.y - c.y) || 1));
+            for (const [id, o] of g.items) patches.set(id, { x: c.x + (o.x - c.x) * f, y: c.y + (o.y - c.y) * f, scale: Math.max(0.05, o.scale * f) });
+          } else {
+            let d = Math.atan2(world.y - c.y, world.x - c.x) - Math.atan2(g.start.y - c.y, g.start.x - c.x);
+            if (shift) d = (Math.round((d * 180) / Math.PI / 15) * 15 * Math.PI) / 180;
+            const cs = Math.cos(d);
+            const sn = Math.sin(d);
+            for (const [id, o] of g.items)
+              patches.set(id, { x: c.x + (o.x - c.x) * cs - (o.y - c.y) * sn, y: c.y + (o.x - c.x) * sn + (o.y - c.y) * cs, rotation: (((o.rotation + (d * 180) / Math.PI) % 360) + 360) % 360 });
+          }
+          store.updateItems(patches, false);
+        });
         return;
-      }
     }
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
     if (!pointers.current.has(e.pointerId)) return;
+    flush();
     pointers.current.delete(e.pointerId);
+    if (penId.current === e.pointerId) penId.current = null;
     clearLong();
     grabArm.current = null;
     const g = gesture.current;
-    if (g?.kind === 'twist') {
+    if (g?.kind === 'pinch') {
+      // Отпустили один палец — оставшийся продолжает сдвиг.
+      const rest = [...pointers.current.values()][0];
+      if (rest) {
+        gesture.current = { kind: 'pan', vp: store.getState().board.viewport, start: rest };
+        return;
+      }
+    }
+    if (g?.kind === 'xform' || g?.kind === 'twist') {
+      setPreview(null);
       store.endGesture();
       gesture.current = null;
       return;
     }
-    if (g?.kind === 'pinch') {
-      // Отпустили один палец — оставшийся продолжает пан.
-      const rest = [...pointers.current.values()][0];
-      gesture.current = rest ? { kind: 'pan', vp: store.getState().board.viewport, start: rest } : null;
-      return;
-    }
     if (pointers.current.size) return;
     gesture.current = null;
+    // Тап двумя пальцами — отменить, тремя — повторить
+    const tp = tap.current;
+    tap.current = null;
+    if (tp && tp.n >= 2 && !tp.moved && performance.now() - tp.t < 350 && !store.getState().readOnly) {
+      if (tp.n === 2) store.undo();
+      else store.redo();
+      return;
+    }
     if (!g) return;
     const world = toWorld(e);
     switch (g.kind) {
       case 'move':
       case 'rotate':
       case 'scale':
-      case 'erase':
       case 'group':
         setPreview(null);
+        store.endGesture();
+        break;
+      case 'erase':
+        hideRing();
         store.endGesture();
         break;
       case 'lasso': {
@@ -574,6 +848,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         setPreview(null);
         if (g.hold !== null) window.clearTimeout(g.hold);
         finishStroke(store, g.shape ? shapePoints(g.shape) : g.edge ? [g.pts[0]!, g.pts[g.pts.length - 1]!] : g.pts, g.brush, !!g.edge || !!g.shape);
+        ink.current?.clear();
         store.live?.({ end: true });
         break;
       }
@@ -604,6 +879,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
   };
 
+  /** Жест оборвала система (звонок, жест браузера): ничего недоделанного на доске не остаётся. */
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    dropGesture();
+    pointers.current.clear();
+    tap.current = null;
+    penId.current = null;
+  };
+
   const onDoubleClick = (e: React.MouseEvent) => {
     const id = (e.target as Element).closest('[data-item]')?.getAttribute('data-item');
     const it = id ? store.itemById(id) : undefined;
@@ -622,7 +906,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerCancel={onPointerCancel}
       onDoubleClick={onDoubleClick}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -631,12 +915,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         <g transform={`translate(${vp.x} ${vp.y}) scale(${vp.zoom})`}>
           <ItemsLayer />
           <SelectionLayer />
-          <PeersLayer />
+          <Peers />
           <GeoFirstMark />
           <RightAngles />
           <g pointerEvents="none">{preview}</g>
         </g>
       </svg>
+      <canvas ref={inkEl} className="lab-ink" aria-hidden="true" />
+      <div ref={ringEl} className="lab-eraser-cursor" aria-hidden="true" />
     </div>
   );
 }
@@ -646,6 +932,8 @@ function isTyping(t: EventTarget | null) {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 }
 export { isTyping };
+
+const Peers = memo(PeersLayer);
 
 const mid = (a: P2, b: P2): P2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const rectOf = (a: P2, b: P2): Rect => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
@@ -683,15 +971,13 @@ function findEdge(store: LabStore, p: P2): [P2, P2] | null {
   return best;
 }
 
-/** Ластик объектов: убирает рисунок, штрих или фигуру целиком. */
+/** Ластик объектов: рисунок, отрезок или картинка под ластиком убираются целиком (штрихи — в store.eraseCircle). */
 function eraseAt(store: LabStore, el: Element) {
   const id = el.closest('[data-item]')?.getAttribute('data-item');
   if (!id) return;
   const it = store.itemById(id);
-  if (it && (it.type === 'stroke' || getTool(it.type)?.erasable) && !it.locked) store.removeItems([id]);
+  if (it && it.type !== 'stroke' && getTool(it.type)?.erasable && !it.locked) store.removeItems([id]);
 }
-
-const eraserRadius = (store: LabStore) => Math.max(6, store.getState().width * 3) / store.getState().board.viewport.zoom;
 
 /** Объект внутри лассо: для штриха — большая часть точек, для остального — центр. */
 function inLasso(it: Item, poly: P2[]): boolean {
@@ -713,10 +999,18 @@ function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolea
   const s = store.getState();
   let pts = straight ? raw : smooth(thin(raw, 1.5 / s.board.viewport.zoom), 2);
   if (!pts.length) return;
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const p of pts) {
+    x1 = Math.min(x1, p[0]);
+    y1 = Math.min(y1, p[1]);
+    x2 = Math.max(x2, p[0]);
+    y2 = Math.max(y2, p[1]);
+  }
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
   pts = pts.map((p) => [round1(p[0] - cx), round1(p[1] - cy), Math.round(p[2] * 100) / 100]);
   store.addItem(
     {
@@ -729,15 +1023,6 @@ function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolea
   );
 }
 const round1 = (x: number) => Math.round(x * 10) / 10;
-
-function StrokePreview({ pts, color, width, brush, straight }: { pts: SP[]; color: string; width: number; brush: Brush; straight: boolean }) {
-  if (straight) {
-    const a = pts[0]!;
-    const b = pts[pts.length - 1]!;
-    return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={color} strokeWidth={width} strokeLinecap="round" />;
-  }
-  return <StrokeArt pts={pts} color={color} width={width} brush={brush} />;
-}
 
 /** Точки штриха для распознанной фигуры (рисуется той же кистью). */
 function shapePoints(sh: Shape): SP[] {
@@ -799,65 +1084,121 @@ function Background({ kind, size, vp }: { kind: string; size: number; vp: Viewpo
   );
 }
 
+/**
+ * Видимая область в мировых координатах с запасом, округлённая до
+ * четверти экрана: штрихи за её пределами на холст не выводятся, а
+ * список пересобирается только при переходе через границу четверти.
+ */
+function viewCell(s: { board: { viewport: Viewport }; screen: { w: number; h: number } }): string {
+  const v = s.board.viewport;
+  const step = Math.max(s.screen.w, s.screen.h) / zoomStep(v.zoom) / 4 || 1;
+  const x0 = Math.floor(-v.x / v.zoom / step) - 1;
+  const y0 = Math.floor(-v.y / v.zoom / step) - 1;
+  const x1 = Math.ceil((s.screen.w - v.x) / v.zoom / step) + 1;
+  const y1 = Math.ceil((s.screen.h - v.y) / v.zoom / step) + 1;
+  return `${x0 * step} ${y0 * step} ${(x1 - x0) * step} ${(y1 - y0) * step}`;
+}
+
 const ItemsLayer = memo(function ItemsLayer() {
   const items = useLab((s) => s.board.items);
   const selection = useLab((s) => s.selection);
   const zoom = useLab((s) => zoomStep(s.board.viewport.zoom));
   const settings = useLab((s) => s.board.settings);
-  const sel = new Set(selection);
+  const all = useLab((s) => s.renderAll);
+  const cell = useLab(viewCell);
+  const sorted = useMemo(() => sortByZ(items), [items]);
+  const sel = useMemo(() => new Set(selection), [selection]);
+  const box = useMemo<Rect>(() => {
+    const [x, y, w, h] = cell.split(' ').map(Number) as [number, number, number, number];
+    return { x, y, w, h };
+  }, [cell]);
   return (
     <g data-layer="items">
       <BrushFilters />
-      {sortByZ(items).map((it) => (
-        <ItemView key={it.id} item={it} selected={sel.has(it.id)} zoom={zoom} settings={settings} />
-      ))}
+      {sorted.map((it) =>
+        it.type !== 'stroke' || all || sel.has(it.id) || rectsIntersect(box, itemBounds(it)) ? (
+          <ItemView key={it.id} item={it} selected={sel.has(it.id)} zoom={zoom} settings={settings} />
+        ) : null,
+      )}
     </g>
   );
 });
 
-const ItemView = memo(function ItemView({ item, selected, zoom, settings }: { item: Item; selected: boolean; zoom: number; settings: BoardSettings }) {
-  const store = useStore();
-  const tool = getTool(item.type);
-  if (!tool) return null;
-  const update = (patch: Record<string, unknown>, commit = true) => store.updateProps(item.id, patch, commit);
+type ItemViewProps = { item: Item; selected: boolean; zoom: number; settings: BoardSettings };
+
+const ItemView = memo(
+  function ItemView({ item, selected, zoom, settings }: ItemViewProps) {
+    const store = useStore();
+    const tool = getTool(item.type);
+    if (!tool) return null;
+    const update = (patch: Record<string, unknown>, commit = true) => store.updateProps(item.id, patch, commit);
+    return (
+      <g data-item={item.id} transform={itemTransform(item)} className={tool.erasable ? 'lab-item lab-item--draw' : 'lab-item'}>
+        {tool.render({ item, props: item.props, selected, zoom, settings, update, api: store.api })}
+      </g>
+    );
+  },
+  // Штрих не зависит ни от масштаба, ни от настроек доски: при смене ступени зума тысячи штрихов не перерисовываются
+  (a, b) => a.item === b.item && a.selected === b.selected && (a.item.type === 'stroke' || (a.zoom === b.zoom && a.settings === b.settings)),
+);
+
+/** Ручка рамки: видимая часть маленькая, зона касания — до 44 px. */
+function SelHandle({ kind, x, y, k, hit, shape, title }: { kind: string; x: number; y: number; k: number; hit: number; shape: 'round' | 'square'; title: string }) {
   return (
-    <g data-item={item.id} transform={itemTransform(item)} className={tool.erasable ? 'lab-item lab-item--draw' : 'lab-item'}>
-      {tool.render({ item, props: item.props, selected, zoom, settings, update, api: store.api })}
+    <g data-sel={kind} className={shape === 'square' ? 'lab-sel-h lab-sel-h--scale' : 'lab-sel-h'}>
+      <circle cx={x} cy={y} r={hit * k} fill="transparent" stroke="none" />
+      {shape === 'round' ? (
+        <circle className="lab-sel-handle" cx={x} cy={y} r={8 * k} strokeWidth={1.5 * k} />
+      ) : (
+        <rect className="lab-sel-handle" x={x - 6.5 * k} y={y - 6.5 * k} width={13 * k} height={13 * k} rx={3 * k} strokeWidth={1.5 * k} />
+      )}
+      <title>{title}</title>
     </g>
   );
-});
+}
 
-function SelectionLayer() {
+const SelectionLayer = memo(function SelectionLayer() {
   const selection = useLab((s) => s.selection);
   const items = useLab((s) => s.board.items);
   const zoom = useLab((s) => s.board.viewport.zoom);
   const readOnly = useLab((s) => s.readOnly);
+  const store = useStore();
   if (readOnly || !selection.length) return null;
   const k = 1 / zoom;
-  const many = selection.length > 1 ? unionRect(items.filter((i) => selection.includes(i.id) && !i.locked).map(itemBounds)) : null;
+  // items — подписка: рамка едет вместе с объектами; сами объекты берём по указателю
+  void items;
+  const picked = selection.map((id) => store.itemById(id)).filter((i): i is Item => !!i);
+  const many = picked.length > 1 ? unionRect(picked.filter((i) => !i.locked).map(itemBounds)) : null;
   return (
     <g data-ui="selection">
       {many && (
         <g>
           <rect x={many.x - 8 * k} y={many.y - 8 * k} width={many.w + 16 * k} height={many.h + 16 * k} className="lab-sel" strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} pointerEvents="none" />
-          <circle data-sel="grotate" className="lab-sel-handle" cx={many.x + many.w / 2} cy={many.y - 30 * k} r={9 * k} strokeWidth={1.5 * k}>
-            <title>Повернуть всё выделенное</title>
-          </circle>
-          <rect data-sel="gscale" className="lab-sel-handle lab-sel-handle--scale" x={many.x + many.w + 2 * k} y={many.y + many.h + 2 * k} width={14 * k} height={14 * k} strokeWidth={1.5 * k}>
-            <title>Масштаб всего выделенного</title>
-          </rect>
+          <line x1={many.x + many.w / 2} y1={many.y - 8 * k} x2={many.x + many.w / 2} y2={many.y - 34 * k} className="lab-sel" strokeWidth={1.5 * k} pointerEvents="none" />
+          <SelHandle kind="grotate" shape="round" x={many.x + many.w / 2} y={many.y - 34 * k} k={k} hit={22} title="Повернуть всё выделенное" />
+          {(
+            [
+              [many.x - 8 * k, many.y - 8 * k],
+              [many.x + many.w + 8 * k, many.y - 8 * k],
+              [many.x - 8 * k, many.y + many.h + 8 * k],
+              [many.x + many.w + 8 * k, many.y + many.h + 8 * k],
+            ] as const
+          ).map(([x, y], i) => (
+            <SelHandle key={i} kind="gscale" shape="square" x={x} y={y} k={k} hit={Math.max(12, Math.min(22, (Math.min(many.w, many.h) * zoom) / 3))} title="Масштаб всего выделенного" />
+          ))}
         </g>
       )}
-      {selection.map((id) => {
-        const it = items.find((i) => i.id === id);
-        const tool = it && getTool(it.type);
-        if (!it || !tool) return null;
+      {picked.map((it) => {
+        const tool = getTool(it.type);
+        if (!tool) return null;
         const b = tool.bounds(it.props);
         const pad = 6 / it.scale / zoom;
-        const single = selection.length === 1 && !it.locked;
+        const single = picked.length === 1 && !it.locked;
         const sk = k / it.scale;
+        // Маленький объект: зоны ручек не должны закрывать его самого
+        const hit = Math.max(12, Math.min(22, (Math.min(b.w, b.h) * it.scale * zoom) / 3));
         return (
-          <g key={id} transform={itemTransform(it)}>
+          <g key={it.id} transform={itemTransform(it)}>
             <rect
               className={it.locked ? 'lab-sel lab-sel--locked' : 'lab-sel'}
               x={b.x - pad}
@@ -870,21 +1211,18 @@ function SelectionLayer() {
             />
             {single && (
               <>
-                <line x1={0} y1={b.y - pad} x2={0} y2={b.y - pad - 22 * sk} className="lab-sel" strokeWidth={1.5 * sk} pointerEvents="none" />
-                <circle data-sel="rotate" className="lab-sel-handle" cx={0} cy={b.y - pad - 22 * sk} r={7 * sk} strokeWidth={1.5 * sk}>
-                  <title>Повернуть</title>
-                </circle>
-                <rect
-                  data-sel="scale"
-                  className="lab-sel-handle lab-sel-handle--scale"
-                  x={b.x + b.w + pad - 6 * sk}
-                  y={b.y + b.h + pad - 6 * sk}
-                  width={12 * sk}
-                  height={12 * sk}
-                  strokeWidth={1.5 * sk}
-                >
-                  <title>Масштаб</title>
-                </rect>
+                <line x1={0} y1={b.y - pad} x2={0} y2={b.y - pad - 28 * sk} className="lab-sel" strokeWidth={1.5 * sk} pointerEvents="none" />
+                <SelHandle kind="rotate" shape="round" x={0} y={b.y - pad - 28 * sk} k={sk} hit={22} title="Повернуть" />
+                {(
+                  [
+                    [b.x - pad, b.y - pad],
+                    [b.x + b.w + pad, b.y - pad],
+                    [b.x - pad, b.y + b.h + pad],
+                    [b.x + b.w + pad, b.y + b.h + pad],
+                  ] as const
+                ).map(([x, y], i) => (
+                  <SelHandle key={i} kind="scale" shape="square" x={x} y={y} k={sk} hit={hit} title="Масштаб" />
+                ))}
               </>
             )}
           </g>
@@ -892,7 +1230,7 @@ function SelectionLayer() {
       })}
     </g>
   );
-}
+});
 
 /* ── Построения: тап ставит или берёт точку, второй тап строит объект ── */
 const LETTERS = 'ABCDEFGHIKLMNOPQRSTUVWXYZ';
@@ -976,7 +1314,7 @@ function geoTap(store: LabStore, w: P2, hitId: string | null) {
   else store.addItem({ type: 'gline', x: A.x, y: A.y, z, props: { a: first, b: second, kind: tool, color: s.color, width: Math.max(2, s.width * 0.8) } }, { select: false });
 }
 
-function GeoFirstMark() {
+const GeoFirstMark = memo(function GeoFirstMark() {
   const ids = useLab((s) => (s.mode === 'geo' ? s.geoPts : null));
   const items = useLab((s) => s.board.items);
   const zoom = useLab((s) => s.board.viewport.zoom);
@@ -989,16 +1327,16 @@ function GeoFirstMark() {
       })}
     </g>
   );
-}
+});
 
 /**
  * Прямой угол квадратиком — сам: два построения по точкам с общей
  * точкой, перпендикулярные (радиус в точку касания и касательная,
  * высота и основание…).
  */
-function RightAngles() {
+const RightAngles = memo(function RightAngles() {
   const items = useLab((s) => s.board.items);
-  const zoom = useLab((s) => s.board.viewport.zoom);
+  const zoom = useLab((s) => zoomStep(s.board.viewport.zoom));
   const lines = items.filter((i) => i.type === 'gline' && i.props.autoRight !== false);
   const pts = new Map(items.filter((i) => i.type === 'gpoint').map((i) => [i.id, i]));
   const marks: React.ReactNode[] = [];
@@ -1035,4 +1373,4 @@ function RightAngles() {
       marks.push(<path key={key} d={`M${a.x} ${a.y}L${c.x} ${c.y}L${b.x} ${b.y}`} className="lab-right-angle" style={{ stroke: String(L1.props.color) }} />);
     }
   return <g pointerEvents="none">{marks}</g>;
-}
+});

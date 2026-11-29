@@ -146,7 +146,9 @@ export function ContextBar() {
         )}
         <Btn icon="copy" label="Дублировать (Ctrl+D)" onClick={store.duplicate} />
         <Btn icon="rotate" label="Повернуть на 15°" onClick={() => store.rotateSelection(15)} />
-        <Btn icon="flip" label="Отразить" onClick={() => store.flipSelection()} />
+        <Btn icon="rotate90" label="Повернуть на 90°" onClick={() => store.rotateSelection(90)} />
+        <Btn icon="flip" label="Отразить слева направо" onClick={() => store.flipSelection()} />
+        <Btn icon="flipV" label="Отразить сверху вниз" onClick={() => store.flipSelection(true)} />
         <Btn icon="front" label="На передний план" onClick={() => store.toFront()} />
         <Btn icon="back" label="На задний план" onClick={() => store.toBack()} />
         <Btn icon={locked ? 'lock' : 'unlock'} label={locked ? 'Открепить' : 'Закрепить'} pressed={locked} onClick={() => store.toggleLock()} />

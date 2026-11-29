@@ -71,11 +71,17 @@ export const pts = (p: readonly P2[]) => p.map((q) => `${q.x},${q.y}`).join(' ')
 
 export function boundsOf(points: readonly P2[], pad = 0) {
   if (!points.length) return { x: -10, y: -10, w: 20, h: 20 };
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const x = Math.min(...xs) - pad;
-  const y = Math.min(...ys) - pad;
-  return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const p of points) {
+    if (p.x < x1) x1 = p.x;
+    if (p.y < y1) y1 = p.y;
+    if (p.x > x2) x2 = p.x;
+    if (p.y > y2) y2 = p.y;
+  }
+  return { x: x1 - pad, y: y1 - pad, w: x2 - x1 + 2 * pad, h: y2 - y1 + 2 * pad };
 }
 
 /** Значок плитки — маленький SVG-рисунок. */
