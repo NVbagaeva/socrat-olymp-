@@ -1,33 +1,49 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { fitViewport, unionRect, itemBounds, zoomAt } from '../core/transform';
 import type { Background } from '../core/types';
 import type { Mode } from '../core/store';
 import { useLab, useStore } from '../core/useLab';
-import { PALETTE } from '../tools/kit';
+import { BRUSHES, type Brush } from './strokes';
 import { Icon } from './icons';
 
-const MODES: { mode: Mode; icon: string; label: string }[] = [
-  { mode: 'select', icon: 'select', label: 'Выделение' },
+const LEFT: { mode: Mode; icon: string; label: string }[] = [
+  { mode: 'select', icon: 'select', label: 'Выделение (V)' },
   { mode: 'lasso', icon: 'lasso', label: 'Лассо: обвести и выделить написанное' },
   { mode: 'pan', icon: 'hand', label: 'Рука (пробел)' },
-  { mode: 'pen', icon: 'pen', label: 'Перо' },
-  { mode: 'marker', icon: 'marker', label: 'Маркер' },
+];
+const RIGHT: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'eraser', icon: 'eraser', label: 'Ластик' },
+  { mode: 'fill', icon: 'fill', label: 'Заливка: тап по фигуре или замкнутому штриху' },
   { mode: 'line', icon: 'line', label: 'Отрезок' },
   { mode: 'arrow', icon: 'arrow', label: 'Стрелка' },
   { mode: 'text', icon: 'text', label: 'Текст' },
   { mode: 'formula', icon: 'formula', label: 'Формула (LaTeX)' },
 ];
+const BRUSH_ICON: Record<Brush, string> = { gel: 'gel', ballpoint: 'ballpoint', fountain: 'fountain', pencil: 'pencil', pastel: 'pastel', highlighter: 'marker' };
 
-/** Нижняя плавающая панель: режимы рисования, цвет, толщина. */
+export const SWATCHES = ['#101728', '#16326b', '#1f5fd0', '#0e8fb0', '#0a9a6e', '#7cb342', '#e6b800', '#d97d0b', '#dc2626', '#e0559a', '#7c4dcc', '#8d6e63', '#9aa3b2', '#ffffff'];
+
+function ModeBtn({ m, mode, onClick }: { m: { mode: Mode; icon: string; label: string }; mode: Mode; onClick: () => void }) {
+  return (
+    <button type="button" className="lab-ibtn" aria-pressed={mode === m.mode} aria-label={m.label} title={m.label} onClick={onClick}>
+      <Icon name={m.icon} />
+    </button>
+  );
+}
+
+/** Нижняя плавающая панель: режимы, кисти, цвет, толщина. */
 export function BottomBar() {
   const store = useStore();
   const mode = useLab((s) => s.mode);
   const color = useLab((s) => s.color);
   const width = useLab((s) => s.width);
+  const brush = useLab((s) => s.brush);
+  const recent = useLab((s) => s.recent);
+  const [palette, setPalette] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const drawing = mode === 'pen' || mode === 'marker';
 
   const insertImage = (f: File) => {
     if (f.size > 3_000_000) {
@@ -45,63 +61,93 @@ export function BottomBar() {
     };
     reader.readAsDataURL(f);
   };
+  const pick = (c: string) => {
+    store.setColor(c);
+    for (const id of store.getState().selection) {
+      const it = store.itemById(id);
+      if (it && 'color' in it.props) store.updateProps(id, { color: c });
+    }
+  };
 
   return (
-    <div className="lab-bottom" role="toolbar" aria-label="Рисование">
-      {MODES.map((m) => (
-        <button
-          key={m.mode}
-          type="button"
-          className="lab-ibtn"
-          aria-pressed={mode === m.mode}
-          aria-label={m.label}
-          title={m.label}
-          onClick={() => store.setMode(m.mode)}
-        >
-          <Icon name={m.icon} />
-        </button>
-      ))}
-      <button type="button" className="lab-ibtn" aria-label="Вставить изображение" title="Вставить изображение" onClick={() => file.current?.click()}>
-        <Icon name="image" />
-      </button>
-      <input
-        ref={file}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) insertImage(f);
-          e.target.value = '';
-        }}
-      />
-      <span className="lab-sep" aria-hidden="true" />
-      <div className="lab-palette" role="radiogroup" aria-label="Цвет">
-        {PALETTE.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={color === c}
-            aria-label={`Цвет ${c}`}
-            className="lab-swatch"
-            style={{ ['--sw' as string]: c }}
-            onClick={() => {
-              store.setColor(c);
-              const sel = store.getState().selection;
-              for (const id of sel) {
-                const it = store.itemById(id);
-                if (it && 'color' in it.props) store.updateProps(id, { color: c });
-              }
-            }}
-          />
+    <div className="lab-dock">
+      {drawing && (
+        <div className="lab-brushes" role="radiogroup" aria-label="Кисть">
+          {BRUSHES.map((b) => (
+            <button key={b.id} type="button" role="radio" aria-checked={(mode === 'marker' ? 'highlighter' : brush) === b.id} className="lab-brush" onClick={() => store.setBrush(b.id)}>
+              <span className="lab-brush__ico" style={{ color }}>
+                <Icon name={BRUSH_ICON[b.id]} size={22} />
+              </span>
+              <span>{b.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {palette && (
+        <div className="lab-palette-pop" role="dialog" aria-label="Палитра">
+          <div className="lab-palette-grid">
+            {SWATCHES.map((c) => (
+              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+            ))}
+          </div>
+          <label className="lab-custom-color">
+            <input type="color" value={color} onChange={(e) => pick(e.target.value)} />
+            <span>Свой цвет</span>
+          </label>
+          {recent.length > 0 && (
+            <div className="lab-palette-recent">
+              <span>Недавние</span>
+              {recent.map((c) => (
+                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+              ))}
+            </div>
+          )}
+          <label className="lab-width lab-width--pop">
+            <span>Толщина</span>
+            <input type="range" min={1} max={16} value={width} onChange={(e) => store.setWidth(Number(e.target.value))} />
+            <span className="lab-width__dot" style={{ width: width + 4, height: width + 4, background: color }} aria-hidden="true" />
+          </label>
+        </div>
+      )}
+      <div className="lab-bottom" role="toolbar" aria-label="Рисование">
+        {LEFT.map((m) => (
+          <ModeBtn key={m.mode} m={m} mode={mode} onClick={() => store.setMode(m.mode)} />
         ))}
+        <span className="lab-sep" aria-hidden="true" />
+        <button type="button" className="lab-ibtn lab-ibtn--brush" aria-pressed={mode === 'pen'} aria-label="Перо и кисти" title="Перо и кисти" onClick={() => store.setBrush(brush === 'highlighter' ? 'gel' : brush)}>
+          <Icon name={BRUSH_ICON[brush === 'highlighter' ? 'gel' : brush]} />
+          <span className="lab-ibtn__ink" style={{ background: color }} />
+        </button>
+        <button type="button" className="lab-ibtn" aria-pressed={mode === 'marker'} aria-label="Текстовыделитель" title="Текстовыделитель" onClick={() => store.setBrush('highlighter')}>
+          <Icon name="marker" />
+        </button>
+        {RIGHT.map((m) => (
+          <ModeBtn key={m.mode} m={m} mode={mode} onClick={() => store.setMode(m.mode)} />
+        ))}
+        <button type="button" className="lab-ibtn" aria-label="Вставить изображение" title="Вставить изображение" onClick={() => file.current?.click()}>
+          <Icon name="image" />
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) insertImage(f);
+            e.target.value = '';
+          }}
+        />
+        <span className="lab-sep" aria-hidden="true" />
+        <div className="lab-palette" role="radiogroup" aria-label="Цвет">
+          {SWATCHES.slice(0, 6).map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Цвет ${c}`} className="lab-swatch" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+          ))}
+        </div>
+        <button type="button" className="lab-ibtn lab-ibtn--palette" aria-expanded={palette} aria-label="Палитра и толщина" title="Палитра и толщина" onClick={() => setPalette(!palette)}>
+          <span className="lab-palette-cur" style={{ background: color }} />
+        </button>
       </div>
-      <label className="lab-width" title="Толщина линии">
-        <span className="lab-sr">Толщина линии</span>
-        <input type="range" min={1} max={12} value={width} onChange={(e) => store.setWidth(Number(e.target.value))} />
-        <span className="lab-width__dot" style={{ width: width + 4, height: width + 4, background: color }} aria-hidden="true" />
-      </label>
     </div>
   );
 }

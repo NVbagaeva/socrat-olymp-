@@ -74,3 +74,49 @@ export function pressureOutline(pts: readonly SP[], width: number): string {
   }
   return smoothPath(left) + 'L' + smoothPath(right.reverse()).slice(1) + 'Z';
 }
+
+export type Brush = 'gel' | 'ballpoint' | 'fountain' | 'pencil' | 'pastel' | 'highlighter';
+
+export const BRUSHES: { id: Brush; title: string }[] = [
+  { id: 'gel', title: 'Гелевая ручка' },
+  { id: 'ballpoint', title: 'Шариковая ручка' },
+  { id: 'fountain', title: 'Перо (каллиграфия)' },
+  { id: 'pencil', title: 'Карандаш' },
+  { id: 'pastel', title: 'Пастель' },
+  { id: 'highlighter', title: 'Текстовыделитель' },
+];
+
+/** Контур с шириной из функции (нажим, направление). */
+export function outlineBy(pts: readonly SP[], w: (i: number, dx: number, dy: number) => number): string {
+  if (pts.length < 2) {
+    const p = pts[0];
+    if (!p) return '';
+    const r = w(0, 1, 0) / 2;
+    return `M${p[0] - r} ${p[1]}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  }
+  const left: P2[] = [];
+  const right: P2[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)]!;
+    const b = pts[Math.min(pts.length - 1, i + 1)]!;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy) || 1;
+    const r = w(i, dx / l, dy / l) / 2;
+    left.push({ x: pts[i]![0] - (dy / l) * r, y: pts[i]![1] + (dx / l) * r });
+    right.push({ x: pts[i]![0] + (dy / l) * r, y: pts[i]![1] - (dx / l) * r });
+  }
+  return smoothPath(left) + 'L' + smoothPath(right.reverse()).slice(1) + 'Z';
+}
+
+/** Перо с плоским срезом под 45°: тонко вдоль среза, широко поперёк. */
+export function calligraphyOutline(pts: readonly SP[], width: number): string {
+  const nx = Math.cos(-Math.PI / 4);
+  const ny = Math.sin(-Math.PI / 4);
+  return outlineBy(pts, (i, dx, dy) => width * (0.25 + 1.6 * Math.abs(dx * ny - dy * nx)) * (0.7 + 0.6 * pts[i]![2]));
+}
+
+/** Шариковая ручка: почти ровная линия, нажим влияет слабо. */
+export function ballpointOutline(pts: readonly SP[], width: number): string {
+  return outlineBy(pts, (i) => width * 0.75 * (0.85 + 0.3 * pts[i]![2]));
+}

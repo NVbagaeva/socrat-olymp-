@@ -19,7 +19,9 @@ import {
 import type { BoardSettings, Item, Viewport } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
-import { pressureOutline, smooth, smoothPath, thin, type SP } from './strokes';
+import { smooth, thin, type Brush, type SP } from './strokes';
+import { StrokeArt, BrushFilters } from './StrokeArt';
+import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
@@ -33,7 +35,7 @@ type Gesture =
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
-  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; marker: boolean }
+  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; brush: Brush; shape: Shape | null; hold: number | null; still: P2 }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
   | { kind: 'lasso'; pts: P2[] }
@@ -151,7 +153,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (pointers.current.size > 2) return;
 
     if (e.pointerType === 'pen') penSeen.current = true;
-    const drawMode = s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
+    const drawMode = s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
     const palm = e.pointerType === 'touch' && penSeen.current && drawMode;
     const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
@@ -203,6 +205,17 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       store.eraseCircle(world, world, eraserRadius(store));
       return;
     }
+    if (s.mode === 'fill') {
+      // Заливка: фигуры и замкнутые штрихи — выбранным цветом; повторный тап тем же цветом снимает
+      if (itemId) {
+        const it = store.itemById(itemId);
+        if (it && !it.locked && 'color' in it.props) {
+          const same = it.props.fill === s.color;
+          store.updateProps(itemId, { fill: same ? null : s.color });
+        }
+      }
+      return;
+    }
     if (s.mode === 'lasso') {
       gesture.current = { kind: 'lasso', pts: [world] };
       return;
@@ -214,7 +227,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       const edge = findEdge(store, world);
       const p0 = edge ? projectClamp(world, edge) : world;
-      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, marker: s.mode === 'marker' };
+      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, brush: s.mode === 'marker' ? 'highlighter' : s.brush, shape: null, hold: null, still: p0 };
       return;
     }
     if (s.mode === 'line' || s.mode === 'arrow') {
@@ -367,13 +380,34 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       case 'draw': {
         const evs = typeof e.nativeEvent.getCoalescedEvents === 'function' ? e.nativeEvent.getCoalescedEvents() : [];
         const list = evs.length ? evs : [e.nativeEvent];
+        if (g.shape?.kind === 'line') {
+          // Выпрямленная линия: тянем её конец
+          g.shape = { kind: 'line', a: g.shape.a, b: world };
+          setPreview(<ShapePreview shape={g.shape} color={color} width={width} brush={g.brush} />);
+          return;
+        }
+        if (g.shape) return;
         for (const ce of list) {
           let p = toWorld(ce);
           if (g.edge) p = projectClamp(p, g.edge);
           g.pts.push([p.x, p.y, pressure(ce)]);
         }
-        setPreview(<StrokePreview pts={g.pts} color={color} width={width} marker={g.marker} straight={!!g.edge} />);
-        store.live?.({ cursor: world, ink: { pts: g.pts.length > 400 ? g.pts.filter((_, i) => i % 2 === 0) : g.pts, color, width: g.marker ? width * 4 : width, marker: g.marker } });
+        // Перо задержали на месте — выпрямить / распознать фигуру
+        const zoomNow = store.getState().board.viewport.zoom;
+        if (!g.edge && Math.hypot(world.x - g.still.x, world.y - g.still.y) * zoomNow > 4) {
+          g.still = world;
+          if (g.hold !== null) window.clearTimeout(g.hold);
+          g.hold = window.setTimeout(() => {
+            const sh = recognize(g.pts.map(([x, y]) => ({ x, y })));
+            if (sh && gesture.current === g) {
+              g.shape = sh;
+              setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} />);
+              navigator.vibrate?.(10);
+            }
+          }, 550);
+        }
+        setPreview(<StrokePreview pts={g.pts} color={color} width={width} brush={g.brush} straight={!!g.edge} />);
+        store.live?.({ cursor: world, ink: { pts: g.pts.length > 400 ? g.pts.filter((_, i) => i % 2 === 0) : g.pts, color, width, marker: g.brush === 'highlighter' } });
         return;
       }
       case 'line':
@@ -461,7 +495,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       case 'draw': {
         setPreview(null);
-        finishStroke(store, g.pts, g.marker, !!g.edge);
+        if (g.hold !== null) window.clearTimeout(g.hold);
+        finishStroke(store, g.shape ? shapePoints(g.shape) : g.edge ? [g.pts[0]!, g.pts[g.pts.length - 1]!] : g.pts, g.brush, !!g.edge || !!g.shape);
         store.live?.({ end: true });
         break;
       }
@@ -595,9 +630,9 @@ function inLasso(it: Item, poly: P2[]): boolean {
   return pointInPolygon({ x: it.x, y: it.y }, poly) !== 'outside';
 }
 
-function finishStroke(store: LabStore, raw: SP[], marker: boolean, straight: boolean) {
+function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolean) {
   const s = store.getState();
-  let pts = straight ? [raw[0]!, raw[raw.length - 1]!] : smooth(thin(raw, 1.5 / s.board.viewport.zoom), 2);
+  let pts = straight ? raw : smooth(thin(raw, 1.5 / s.board.viewport.zoom), 2);
   if (!pts.length) return;
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
@@ -609,21 +644,46 @@ function finishStroke(store: LabStore, raw: SP[], marker: boolean, straight: boo
       type: 'stroke',
       x: cx,
       y: cy,
-      props: { points: pts, color: s.color, width: marker ? s.width * 4 : s.width, marker },
+      props: { points: pts, color: s.color, width: s.width, marker: false, brush },
     },
     { select: false },
   );
 }
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
-function StrokePreview({ pts, color, width, marker, straight }: { pts: SP[]; color: string; width: number; marker: boolean; straight: boolean }) {
+function StrokePreview({ pts, color, width, brush, straight }: { pts: SP[]; color: string; width: number; brush: Brush; straight: boolean }) {
   if (straight) {
     const a = pts[0]!;
     const b = pts[pts.length - 1]!;
     return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={color} strokeWidth={width} strokeLinecap="round" />;
   }
-  if (marker) return <path d={smoothPath(pts)} fill="none" stroke={color} strokeOpacity={0.35} strokeWidth={width * 4} strokeLinecap="round" strokeLinejoin="round" />;
-  return <path d={pressureOutline(pts, width)} fill={color} />;
+  return <StrokeArt pts={pts} color={color} width={width} brush={brush} />;
+}
+
+/** Точки штриха для распознанной фигуры (рисуется той же кистью). */
+function shapePoints(sh: Shape): SP[] {
+  if (sh.kind === 'line') return [[sh.a.x, sh.a.y, 0.5], [sh.b.x, sh.b.y, 0.5]];
+  if (sh.kind === 'circle')
+    return Array.from({ length: 73 }, (_, i) => {
+      const a = (i / 72) * 2 * Math.PI;
+      return [sh.c.x + sh.r * Math.cos(a), sh.c.y + sh.r * Math.sin(a), 0.5] as SP;
+    });
+  // Многоугольник: стороны прямые, но кисть та же — уплотняем точки на сторонах
+  const out: SP[] = [];
+  const v = [...sh.pts, sh.pts[0]!];
+  for (let k = 0; k + 1 < v.length; k++)
+    for (let t = 0; t < 8; t++) out.push([v[k]!.x + ((v[k + 1]!.x - v[k]!.x) * t) / 8, v[k]!.y + ((v[k + 1]!.y - v[k]!.y) * t) / 8, 0.5]);
+  out.push([v[0]!.x, v[0]!.y, 0.5]);
+  return out;
+}
+
+function ShapePreview({ shape, color, width, brush }: { shape: Shape; color: string; width: number; brush: Brush }) {
+  const pts = shapePoints(shape);
+  return pts.length === 2 ? (
+    <line x1={pts[0]![0]} y1={pts[0]![1]} x2={pts[1]![0]} y2={pts[1]![1]} stroke={color} strokeWidth={width} strokeLinecap="round" />
+  ) : (
+    <StrokeArt pts={pts} color={color} width={width} brush={brush} />
+  );
 }
 
 function Marquee({ a, b }: { a: P2; b: P2 }) {
@@ -668,6 +728,7 @@ const ItemsLayer = memo(function ItemsLayer() {
   const sel = new Set(selection);
   return (
     <g data-layer="items">
+      <BrushFilters />
       {sortByZ(items).map((it) => (
         <ItemView key={it.id} item={it} selected={sel.has(it.id)} zoom={zoom} settings={settings} />
       ))}

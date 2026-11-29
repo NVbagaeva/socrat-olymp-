@@ -186,3 +186,21 @@ test('мини-язык измерений', () => {
   const bad = measure('AX', c.labels, c.vertices);
   assert.ok('error' in bad);
 });
+
+test('заготовки: куб через середины AB, CC₁, A₁D₁ — правильный шестиугольник; призма ABC₁ — треугольник', () => {
+  const at = (p: ReturnType<typeof cube>, a: string, b: string, t: number) => {
+    const E = edges(p);
+    const ia = p.labels.indexOf(a);
+    const ib = p.labels.indexOf(b);
+    const e = E.findIndex(([x, y]) => (x === ia && y === ib) || (x === ib && y === ia));
+    return { edge: e, t: E[e]![0] === ia ? t : 1 - t };
+  };
+  const c = cube(1);
+  const hex = sectionThrough(c, at(c, 'A', 'B', 0.5), at(c, 'C', 'C₁', 0.5), at(c, 'A₁', 'D₁', 0.5))!;
+  assert.equal(hex.type, 'правильный шестиугольник');
+  const pr = makeSolid({ kind: 'prism', n: 3, h: 1.4 });
+  const tri = sectionThrough(pr, at(pr, 'A', 'A₁', 0), at(pr, 'B', 'B₁', 0), at(pr, 'C', 'C₁', 1))!;
+  assert.equal(tri.sides, 3);
+  const t = makeSolid({ kind: 'tetrahedron', a: 1 });
+  assert.equal(sectionThrough(t, at(t, 'A', 'B', 0.5), at(t, 'B', 'C', 0.5), at(t, 'C', 'D', 0.5))!.type, 'квадрат');
+});

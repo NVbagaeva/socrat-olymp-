@@ -10,7 +10,7 @@ import { AUTOSAVE_ID, boardStore } from '../core/storage';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
-import { download, exportPng } from '../core/exportPng';
+import { copyPng, download, exportPng, pngToPdf } from '../core/exportPng';
 import { labHref, labTasksHref } from '../paths';
 import { BottomBar, SideBar } from './Bars';
 import { Canvas, isTyping } from './Canvas';
@@ -84,7 +84,7 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       if (b === last || store.getState().readOnly) return;
       last = b;
       if (t) window.clearTimeout(t);
-      t = window.setTimeout(() => void boardStore.save(AUTOSAVE_ID, b).catch(() => {}), 600);
+      t = window.setTimeout(() => void boardStore.save(AUTOSAVE_ID, b).then(() => store.markSaved()).catch(() => {}), 600);
     });
     return () => {
       unsub();
@@ -246,6 +246,7 @@ function Header({
   const title = useLab((s) => s.board.title);
   const readOnly = useLab((s) => s.readOnly);
   const [exportOpen, setExportOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   const save = async () => {
@@ -270,16 +271,21 @@ function Header({
     download(new Blob([JSON.stringify(b, null, 1)], { type: 'application/json' }), `${b.title || 'доска'}.lab.json`);
     setExportOpen(false);
   };
-  const exportImage = async (onlySelection: boolean) => {
+  const exportImage = async (onlySelection: boolean, as: 'png' | 'pdf' | 'copy' = 'png') => {
     setExportOpen(false);
     const svg = svgRef.current;
     if (!svg) return;
     try {
       const s = store.getState();
-      const blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null);
-      download(blob, `${s.board.title || 'доска'}.png`);
+      const name = s.board.title || 'доска';
+      const blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
+      if (as === 'copy') {
+        await copyPng(blob);
+        store.toast('Картинка скопирована — вставьте её в документ или чат');
+      } else if (as === 'pdf') download(await pngToPdf(blob, name), `${name}.pdf`);
+      else download(blob, `${name}.png`);
     } catch {
-      store.toast('Не получилось собрать картинку');
+      store.toast(as === 'copy' ? 'Браузер не разрешил копирование — скачайте PNG' : 'Не получилось собрать файл');
     }
   };
   const open = (f: File) => {
@@ -312,17 +318,8 @@ function Header({
           aria-label="Название доски"
         />
       </label>
+      <SavedBadge />
       <nav className="lab-head__actions" aria-label="Доска">
-        {!readOnly && (
-          <button type="button" className="lab-hbtn" onClick={save}>
-            <Icon name="save" size={18} />
-            <span>Сохранить</span>
-          </button>
-        )}
-        <button type="button" className="lab-hbtn" onClick={onBoards}>
-          <Icon name="boards" size={18} />
-          <span>Мои доски</span>
-        </button>
         <button type="button" className="lab-hbtn lab-hbtn--accent" onClick={onCollab}>
           <Icon name="people" size={18} />
           <span>Вместе</span>
@@ -332,17 +329,23 @@ function Header({
           <span>Поделиться</span>
         </button>
         <div className="lab-menu">
-          <button type="button" className="lab-hbtn" aria-expanded={exportOpen} aria-haspopup="menu" onClick={() => setExportOpen(!exportOpen)}>
+          <button type="button" className="lab-hbtn" aria-expanded={exportOpen} aria-haspopup="menu" onClick={() => { setExportOpen(!exportOpen); setMoreOpen(false); }}>
             <Icon name="download" size={18} />
             <span>Экспорт</span>
           </button>
           {exportOpen && (
             <div className="lab-menu__list" role="menu">
+              <button type="button" role="menuitem" onClick={() => exportImage(false, 'copy')}>
+                Копировать картинку
+              </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false)}>
                 PNG — вся доска
               </button>
               <button type="button" role="menuitem" disabled={!store.getState().selection.length} onClick={() => exportImage(true)}>
                 PNG — выделенное
+              </button>
+              <button type="button" role="menuitem" onClick={() => exportImage(false, 'pdf')}>
+                PDF — для печати
               </button>
               <button type="button" role="menuitem" onClick={exportJson}>
                 Файл доски (JSON)
@@ -350,10 +353,52 @@ function Header({
             </div>
           )}
         </div>
-        <button type="button" className="lab-hbtn" onClick={() => file.current?.click()}>
-          <Icon name="upload" size={18} />
-          <span>Открыть файл</span>
+        <button type="button" className="lab-hbtn" onClick={onLesson}>
+          <Icon name="lesson" size={18} />
+          <span>Режим урока</span>
         </button>
+        <div className="lab-menu">
+          <button type="button" className="lab-hbtn" aria-expanded={moreOpen} aria-haspopup="menu" aria-label="Ещё" onClick={() => { setMoreOpen(!moreOpen); setExportOpen(false); }}>
+            <Icon name="more" size={18} />
+            <span>Ещё</span>
+          </button>
+          {moreOpen && (
+            <div className="lab-menu__list lab-menu__list--right" role="menu" onClick={() => setMoreOpen(false)}>
+              {!readOnly && (
+                <button type="button" role="menuitem" onClick={save}>
+                  <Icon name="save" size={16} /> Сохранить в «Мои доски»
+                </button>
+              )}
+              <button type="button" role="menuitem" onClick={onBoards}>
+                <Icon name="boards" size={16} /> Мои доски
+              </button>
+              <button type="button" role="menuitem" onClick={() => file.current?.click()}>
+                <Icon name="upload" size={16} /> Открыть файл
+              </button>
+              <button type="button" role="menuitem" onClick={onTask}>
+                <Icon name="check" size={16} /> Сохранить как задание
+              </button>
+              <a role="menuitem" href={labTasksHref()}>
+                <Icon name="tasks" size={16} /> Интерактивные задания
+              </a>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  if (store.getState().board.items.length && !window.confirm('Очистить доску? Сохранённые доски останутся в «Моих досках».')) return;
+                  store.loadBoard({ ...emptyBoard(), viewport: store.getState().board.viewport });
+                  try {
+                    localStorage.removeItem(SAVED_ID_KEY);
+                  } catch {
+                    /* нет хранилища */
+                  }
+                }}
+              >
+                <Icon name="close" size={16} /> Новая доска
+              </button>
+            </div>
+          )}
+        </div>
         <input
           ref={file}
           type="file"
@@ -365,34 +410,6 @@ function Header({
             e.target.value = '';
           }}
         />
-        <button type="button" className="lab-hbtn" onClick={onLesson}>
-          <Icon name="lesson" size={18} />
-          <span>Режим урока</span>
-        </button>
-        <button type="button" className="lab-hbtn" onClick={onTask}>
-          <Icon name="check" size={18} />
-          <span>Сохранить как задание</span>
-        </button>
-        <a className="lab-hbtn" href={labTasksHref()}>
-          <Icon name="tasks" size={18} />
-          <span>Задания</span>
-        </a>
-        <button
-          type="button"
-          className="lab-hbtn"
-          onClick={() => {
-            if (store.getState().board.items.length && !window.confirm('Очистить доску? Сохранённые доски останутся в «Моих досках».')) return;
-            store.loadBoard({ ...emptyBoard(), viewport: store.getState().board.viewport });
-            try {
-              localStorage.removeItem(SAVED_ID_KEY);
-            } catch {
-              /* нет хранилища */
-            }
-          }}
-        >
-          <Icon name="close" size={18} />
-          <span>Новая</span>
-        </button>
       </nav>
     </header>
   );
@@ -460,4 +477,16 @@ function useKeyboard() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [store]);
+}
+
+/** «Сохранено» в шапке: автосохранение видно, а не подразумевается. */
+function SavedBadge() {
+  const savedAt = useLab((s) => s.savedAt);
+  const readOnly = useLab((s) => s.readOnly);
+  if (readOnly || !savedAt) return null;
+  return (
+    <span className="lab-saved" role="status" title="Доска сохраняется в этом браузере автоматически">
+      <Icon name="check" size={14} /> Сохранено в {new Date(savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+    </span>
+  );
 }

@@ -6,6 +6,8 @@ import { Handle, Label } from '../kit';
 interface Props {
   r: number;
   color: string;
+  /** Заливка (инструмент «Заливка»). */
+  fill?: string | null;
   info: boolean;
 }
 
@@ -22,7 +24,7 @@ export default registerTool<Props>({
   anchors: (p) => [{ x: 0, y: 0 }, { x: p.r, y: 0 }],
   render: ({ props: p, zoom, item, selected }) => (
     <>
-      <circle r={p.r} fill={p.color} fillOpacity={0.12} stroke={p.color} strokeWidth={2} />
+      <circle r={p.r} fill={p.fill ?? p.color} fillOpacity={p.fill ? 0.6 : 0.12} stroke={p.color} strokeWidth={2} />
       <circle r={3} fill={p.color} />
       {p.info && (
         <>

@@ -1,12 +1,17 @@
 import { registerTool } from '../../core/registry';
-import { pressureOutline, smoothPath, type SP } from '../../ui/strokes';
+import { smoothPath, type Brush, type SP } from '../../ui/strokes';
+import { StrokeArt } from '../../ui/StrokeArt';
 import { boundsOf } from '../kit';
 
 interface Props {
   points: SP[];
   color: string;
   width: number;
+  /** Старые доски: marker = текстовыделитель. */
   marker: boolean;
+  brush?: Brush;
+  /** Заливка замкнутого штриха (инструмент «Заливка»). */
+  fill?: string | null;
 }
 
 export default registerTool<Props>({
@@ -21,16 +26,16 @@ export default registerTool<Props>({
   anchors: (p) =>
     p.points.length === 2 ? p.points.map(([x, y]) => ({ x, y })) : [],
   bounds: (p) => boundsOf(p.points.map(([x, y]) => ({ x, y })), p.width),
-  render: ({ props: p }) =>
-    p.marker ? (
-      <path d={smoothPath(p.points)} fill="none" stroke={p.color} strokeOpacity={0.35} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round" />
-    ) : p.points.length === 2 ? (
-      <line x1={p.points[0]![0]} y1={p.points[0]![1]} x2={p.points[1]![0]} y2={p.points[1]![1]} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" />
-    ) : (
+  render: ({ props: p }) => {
+    const brush: Brush = p.brush ?? (p.marker ? 'highlighter' : 'gel');
+    if (p.points.length === 2 && brush !== 'highlighter')
+      return <line x1={p.points[0]![0]} y1={p.points[0]![1]} x2={p.points[1]![0]} y2={p.points[1]![1]} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" />;
+    return (
       <>
         {/* широкая прозрачная зона — чтобы ластик и выделение попадали */}
-        <path d={smoothPath(p.points)} fill="none" stroke="transparent" strokeWidth={Math.max(12, p.width * 3)} />
-        <path d={pressureOutline(p.points, p.width)} fill={p.color} />
+        <path d={smoothPath(p.points)} fill={p.fill ? 'transparent' : 'none'} stroke="transparent" strokeWidth={Math.max(12, p.width * 3)} />
+        <StrokeArt pts={p.points} color={p.color} width={!p.brush && p.marker ? p.width / 4 : p.width} brush={brush} fill={p.fill} />
       </>
-    ),
+    );
+  },
 });

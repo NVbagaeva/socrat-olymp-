@@ -1,4 +1,5 @@
 import type { P2 } from '../math/vec';
+import type { Brush } from '../ui/strokes';
 import { emptyBoard, maxZ, minZ, migrateItem } from './board';
 import { History } from './history';
 import { newId } from './ids';
@@ -6,7 +7,7 @@ import { getTool } from './registry';
 import { track } from './analytics';
 import type { Board, Item, ToolApi, Viewport } from './types';
 
-export type Mode = 'select' | 'lasso' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
+export type Mode = 'select' | 'lasso' | 'fill' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
 
 export interface LabState {
   board: Board;
@@ -14,6 +15,9 @@ export interface LabState {
   mode: Mode;
   color: string;
   width: number;
+  brush: Brush;
+  /** Последние выбранные цвета (палитра). */
+  recent: string[];
   canUndo: boolean;
   canRedo: boolean;
   /** Режим урока: панели скрыты. */
@@ -24,6 +28,8 @@ export interface LabState {
   /** Размер холста на экране. */
   screen: { w: number; h: number };
   toast: string | null;
+  /** Время последнего автосохранения (для индикатора). */
+  savedAt: number | null;
 }
 
 type Listener = () => void;
@@ -43,6 +49,8 @@ export class LabStore {
       mode: 'select',
       color: '#16326b',
       width: 3,
+      brush: 'gel',
+      recent: [],
       canUndo: false,
       canRedo: false,
       lesson: false,
@@ -50,6 +58,7 @@ export class LabStore {
       editing: null,
       screen: { w: 800, h: 600 },
       toast: null,
+      savedAt: null,
     };
   }
 
@@ -136,7 +145,10 @@ export class LabStore {
     this.set({ mode, editing: null, selection: mode === 'select' ? this.state.selection : [] });
   }
   setColor(color: string) {
-    this.set({ color });
+    this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
+  }
+  setBrush(brush: Brush) {
+    this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });
   }
   setWidth(width: number) {
     this.set({ width });
@@ -152,6 +164,9 @@ export class LabStore {
   }
   setEditing(id: string | null) {
     this.set({ editing: id });
+  }
+  markSaved() {
+    this.set({ savedAt: Date.now() });
   }
   toast(msg: string | null) {
     this.set({ toast: msg });

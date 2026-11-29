@@ -1,6 +1,7 @@
 import type { Category, CategoryId, ToolDef } from './types';
 
 export const CATEGORIES: Category[] = [
+  { id: 'shapes', title: 'Фигуры', color: '#0e8fb0' },
   { id: 'instruments', title: 'Чертёжные инструменты', color: '#1f5fd0' },
   { id: 'plane', title: 'Планиметрия', color: '#0a9a6e' },
   { id: 'solid', title: 'Стереометрия', color: '#7c4dcc' },

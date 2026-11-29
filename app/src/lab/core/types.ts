@@ -49,6 +49,7 @@ export interface Board {
 
 export type CategoryId =
   | 'draw'
+  | 'shapes'
   | 'instruments'
   | 'plane'
   | 'solid'

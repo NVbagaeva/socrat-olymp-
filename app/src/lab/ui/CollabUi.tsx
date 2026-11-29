@@ -5,7 +5,7 @@ import { Collab, randomRoom, type Peer } from '../core/collab';
 import { useStore } from '../core/useLab';
 import { labHref } from '../paths';
 import { Dialog } from './Dialogs';
-import { smoothPath, pressureOutline } from './strokes';
+import { StrokeArt } from './StrokeArt';
 
 export const CollabContext = createContext<{ collab: Collab | null; start: (room?: string) => Promise<void>; stop: () => void } | null>(null);
 
@@ -73,12 +73,7 @@ export function PeersLayer() {
     <g data-ui="peers" pointerEvents="none">
       {[...c.peers.values()].map((p: Peer) => (
         <g key={p.id}>
-          {p.ink &&
-            (p.ink.marker ? (
-              <path d={smoothPath(p.ink.pts)} fill="none" stroke={p.ink.color} strokeOpacity={0.35} strokeWidth={p.ink.width} strokeLinecap="round" />
-            ) : (
-              <path d={pressureOutline(p.ink.pts, p.ink.width)} fill={p.ink.color} />
-            ))}
+          {p.ink && <StrokeArt pts={p.ink.pts} color={p.ink.color} width={p.ink.width} brush={p.ink.marker ? 'highlighter' : 'gel'} />}
           {p.cursor && (
             <g transform={`translate(${p.cursor.x} ${p.cursor.y})`}>
               <path d="M0 0l0 16l4.5 -4l3.5 7l2.5 -1.2l-3.5 -6.8l6 0z" fill={p.color} stroke="#fff" strokeWidth={1} />

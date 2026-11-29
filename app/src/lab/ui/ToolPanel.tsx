@@ -90,7 +90,7 @@ function Tile({ tool, color, onAdded }: { tool: ToolDef; color: string; onAdded?
 
 export function ToolPanel({ onAdded }: { onAdded?: () => void }) {
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>({ instruments: true, plane: true });
+  const [open, setOpen] = useState<Record<string, boolean>>({ shapes: true, instruments: true, plane: true });
   const found = searchTools(q);
   return (
     <div className="lab-tools">

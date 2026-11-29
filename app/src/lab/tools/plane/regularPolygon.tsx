@@ -8,6 +8,8 @@ interface Props {
   n: number;
   r: number;
   color: string;
+  /** Заливка (инструмент «Заливка»). */
+  fill?: string | null;
   info: boolean;
 }
 
@@ -29,7 +31,7 @@ export default registerTool<Props>({
     const side = 2 * p.r * Math.sin(Math.PI / p.n);
     return (
       <>
-        <polygon points={pts(v)} fill={p.color} fillOpacity={0.22} stroke={p.color} strokeWidth={2} strokeLinejoin="round" />
+        <polygon points={pts(v)} fill={p.fill ?? p.color} fillOpacity={p.fill ? 0.6 : 0.22} stroke={p.color} strokeWidth={2} strokeLinejoin="round" />
         {p.info && (
           <Label x={0} y={0} size={13}>
             {`${NAMES[p.n] ?? `${p.n}-угольник`}: a = ${fmt(side / CM)} см, S = ${fmt(polygonArea(v) / CM / CM)} см²`}

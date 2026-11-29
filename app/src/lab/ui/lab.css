@@ -983,10 +983,6 @@
     pointer-events: auto;
   }
   .lab-bottom {
-    left: var(--space-2);
-    right: var(--space-2);
-    bottom: var(--space-2);
-    transform: none;
     max-width: none;
   }
   .lab-side {
@@ -1517,4 +1513,358 @@
   paint-order: stroke;
   stroke: var(--color-surface);
   stroke-width: 3px;
+}
+
+/* ══════════════ Оформление «премиум» ══════════════
+   Поверх базовых правил: стекло панелей, многослойные тени, крупные
+   скругления, плавные переходы. Только токены сайта — тёмная тема тоже. */
+.lab {
+  --lab-glass: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  --lab-edge: color-mix(in srgb, var(--color-text) 9%, transparent);
+  --lab-elev: 0 1px 1px rgb(16 23 40 / 0.04), 0 4px 10px rgb(16 23 40 / 0.06), 0 18px 40px -12px rgb(16 23 40 / 0.18);
+  --lab-elev-sm: 0 1px 2px rgb(16 23 40 / 0.06), 0 6px 16px -8px rgb(16 23 40 / 0.18);
+  --lab-r: 18px;
+  --lab-active: linear-gradient(180deg, var(--blue-500, #3d79e0), var(--blue-700, #1a4fb0));
+}
+.lab-head {
+  background: var(--lab-glass);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom-color: var(--lab-edge);
+}
+.lab-title input {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.lab-hbtn {
+  border-radius: 12px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.lab-hbtn--accent {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+.lab-panel {
+  background: var(--lab-glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-right-color: var(--lab-edge);
+}
+.lab-tile {
+  border: 1px solid var(--lab-edge);
+  border-top: 1px solid var(--lab-edge);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 0 rgb(16 23 40 / 0.03);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.lab-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--cat);
+  opacity: 0.85;
+}
+.lab-tile svg {
+  padding: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cat) 10%, transparent);
+}
+.lab-tile:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--lab-elev-sm);
+  border-color: color-mix(in srgb, var(--cat) 45%, transparent);
+}
+.lab-search {
+  border-radius: 14px;
+  border-color: var(--lab-edge);
+  background: var(--color-surface);
+}
+
+/* Холст: тёплая «бумага» с лёгким виньетированием */
+.lab-bg {
+  fill: var(--color-surface);
+}
+.lab-main {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--color-primary) 5%, transparent), transparent 70%),
+    var(--color-surface);
+}
+
+/* Плавающие панели — стекло */
+.lab-bottom,
+.lab-side,
+.lab-ctx,
+.lab-brushes,
+.lab-palette-pop {
+  border: 1px solid var(--lab-edge);
+  border-radius: var(--lab-r);
+  background: var(--lab-glass);
+  box-shadow: var(--lab-elev);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  backdrop-filter: saturate(1.6) blur(18px);
+}
+.lab-ibtn {
+  border-radius: 12px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.lab-ibtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.lab-ibtn[aria-pressed='true'] {
+  background: var(--lab-active);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 4px 10px -4px color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+.lab-ibtn--brush {
+  position: relative;
+}
+.lab-ibtn__ink {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* Док снизу: ряд кистей и палитра всплывают над панелью */
+.lab-dock {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 96px);
+  transform: translateX(-50%);
+}
+.lab-dock .lab-bottom {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+.lab-brushes {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  animation: lab-pop 0.18s ease-out;
+}
+.lab-brush {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 84px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.lab-brush[aria-checked='true'] {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.lab-palette-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  width: min(360px, 100%);
+  animation: lab-pop 0.18s ease-out;
+}
+.lab-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.lab-swatch--big {
+  width: 100%;
+}
+.lab-swatch--big::before {
+  inset: 6px;
+}
+.lab-custom-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.lab-custom-color input {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lab-edge);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.lab-palette-recent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.lab-width--pop {
+  padding: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.lab-width--pop input {
+  flex: 1;
+  width: auto;
+}
+.lab-palette-cur {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 1px var(--lab-edge), 0 0 0 4px conic-gradient(#dc2626, #e6b800, #0a9a6e, #1f5fd0, #7c4dcc, #dc2626);
+  background-clip: padding-box;
+}
+.lab-ibtn--palette {
+  background: conic-gradient(from 90deg, #dc2626, #e6b800, #0a9a6e, #0e8fb0, #1f5fd0, #7c4dcc, #e0559a, #dc2626);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  margin: 4px;
+}
+@keyframes lab-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-brushes,
+  .lab-palette-pop {
+    animation: none;
+  }
+}
+
+/* Окна (3D, графики, симуляция) */
+.lab-window {
+  fill: var(--color-surface);
+  stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
+  filter: drop-shadow(0 6px 14px rgb(16 23 40 / 0.10));
+}
+.lab-sel {
+  stroke: var(--color-primary);
+}
+.lab-sel-handle {
+  fill: var(--color-surface);
+  filter: drop-shadow(0 1px 2px rgb(16 23 40 / 0.25));
+}
+
+/* Диалоги */
+.lab-dialog {
+  border-radius: 22px;
+  border-color: var(--lab-edge);
+  box-shadow: 0 30px 80px -20px rgb(16 23 40 / 0.45);
+}
+.lab-dialog::backdrop {
+  background: rgb(11 31 69 / 0.28);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.lab-btn {
+  border-radius: 12px;
+  background: var(--lab-active);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -6px color-mix(in srgb, var(--color-primary) 80%, transparent);
+}
+.lab-btn--ghost {
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+@media (max-width: 767.98px) {
+  .lab-dock {
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    max-width: none;
+    transform: none;
+  }
+  .lab-dock .lab-bottom {
+    width: 100%;
+  }
+  .lab-palette .lab-swatch:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+.lab-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-success, #15803d) 10%, transparent);
+  color: var(--color-success, #15803d);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .lab-saved {
+    display: none;
+  }
+}
+
+.lab-hbtn svg {
+  flex: none;
+}
+.lab-menu__list a,
+.lab-menu__list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--lab-touch);
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+.lab-menu__list a:hover {
+  background: var(--color-surface-2);
+}
+.lab-menu__list {
+  border-radius: 16px;
+  border-color: var(--lab-edge);
+  box-shadow: var(--lab-elev);
+  background: var(--color-surface);
+  animation: lab-pop 0.15s ease-out;
+}
+.lab-head {
+  overflow: visible;
+}
+@media (max-width: 767.98px) {
+  .lab-head {
+    overflow-x: auto;
+  }
+}
+.lab-menu__list--right {
+  right: 16px;
+}
+/* Стекло шапки создаёт свой слой — меню из неё должны быть поверх холста */
+.lab-head {
+  position: relative;
+  z-index: 20;
 }

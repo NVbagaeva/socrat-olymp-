@@ -3,6 +3,7 @@
  * и строчка импорта в её index.ts.
  */
 import './draw';
+import './shapes';
 import './instruments';
 import './plane';
 import './solid';

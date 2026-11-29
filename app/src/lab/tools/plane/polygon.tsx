@@ -8,6 +8,8 @@ import { Handle, Label, boundsOf, pts } from '../kit';
 interface Props {
   points: P2[];
   color: string;
+  /** Заливка (инструмент «Заливка»). */
+  fill?: string | null;
   info: boolean;
 }
 
@@ -35,7 +37,7 @@ export default registerTool<Props>({
     const c = p.points.reduce((a, q) => ({ x: a.x + q.x / p.points.length, y: a.y + q.y / p.points.length }), { x: 0, y: 0 });
     return (
       <>
-        <polygon points={pts(p.points)} fill={p.color} fillOpacity={0.18} stroke={p.color} strokeWidth={2} strokeLinejoin="round" />
+        <polygon points={pts(p.points)} fill={p.fill ?? p.color} fillOpacity={p.fill ? 0.6 : 0.18} stroke={p.color} strokeWidth={2} strokeLinejoin="round" />
         {p.points.map((q, i) => {
           const d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
           return (

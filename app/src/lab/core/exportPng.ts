@@ -64,3 +64,20 @@ export function download(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** PDF A4 (альбом) с картинкой доски по центру; pdf-lib грузится только здесь. */
+export async function pngToPdf(png: Blob, title: string): Promise<Blob> {
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  doc.setTitle(title);
+  const img = await doc.embedPng(new Uint8Array(await png.arrayBuffer()));
+  const page = doc.addPage([842, 595]);
+  const m = 28;
+  const k = Math.min((842 - 2 * m) / img.width, (595 - 2 * m) / img.height);
+  page.drawImage(img, { x: (842 - img.width * k) / 2, y: (595 - img.height * k) / 2, width: img.width * k, height: img.height * k });
+  return new Blob([(await doc.save()) as BlobPart], { type: 'application/pdf' });
+}
+
+export async function copyPng(png: Blob) {
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+}

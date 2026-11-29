@@ -190,7 +190,7 @@ function netItem(item: Item<SolidProps>, api: ToolApi) {
 }
 
 /** Тело (общий тип): плитки панели ниже добавляют его с нужным kind. */
-registerTool<SolidProps>({
+const SOLID_TOOL = registerTool<SolidProps>({
   type: 'solid',
   category: 'solid',
   title: 'Тело',
@@ -328,6 +328,83 @@ for (const pr of PRESETS) {
     render: () => null,
     create: (at, api) => {
       api.addItem({ type: 'solid', x: at.x, y: at.y, props: { kind: pr.kind, n: pr.n ?? 4, h: pr.kind === 'cone' || pr.kind === 'cylinder' ? 1.4 : pr.kind === 'pyramid' ? 1.2 : 1 } });
+    },
+  });
+}
+
+/* ── Заготовки ЕГЭ: тело с уже включёнными сечением, высотой, измерением ── */
+function edgeAt(p: SolidProps, a: string, b: string, t: number): EdgePoint {
+  const poly = polyOf(p)!;
+  const ia = poly.labels.indexOf(a);
+  const ib = poly.labels.indexOf(b);
+  const E = edges(poly);
+  const e = E.findIndex(([x, y]) => (x === ia && y === ib) || (x === ib && y === ia));
+  return { edge: Math.max(0, e), t: E[e]?.[0] === ia ? t : 1 - t };
+}
+
+const BASE = (): SolidProps => SOLID_TOOL.defaultProps();
+
+const TEMPLATES: { id: string; title: string; hint: string; props: (b: SolidProps) => Partial<SolidProps> }[] = [
+  {
+    id: 'cube-hex',
+    title: 'Куб: сечение-шестиугольник',
+    hint: 'Плоскость через середины рёбер AB, CC₁ и A₁D₁ — правильный шестиугольник.',
+    props: (b) => {
+      const p = { ...b, kind: 'cube' as const };
+      return { kind: 'cube', section: [edgeAt(p, 'A', 'B', 0.5), edgeAt(p, 'C', 'C₁', 0.5), edgeAt(p, 'A₁', 'D₁', 0.5)] };
+    },
+  },
+  {
+    id: 'cube-penta',
+    title: 'Куб: сечение-пятиугольник',
+    hint: 'Через A₁ и середины BC и CD.',
+    props: (b) => {
+      const p = { ...b, kind: 'cube' as const };
+      return { kind: 'cube', section: [edgeAt(p, 'A', 'A₁', 1), edgeAt(p, 'B', 'C', 0.5), edgeAt(p, 'C', 'D', 0.5)] };
+    },
+  },
+  { id: 'cube-diag', title: 'Куб: диагональ и угол с основанием', hint: 'Диагональ AC₁ и угол между ней и плоскостью ABC.', props: () => ({ kind: 'cube', measure: 'AC1, ABC' }) },
+  { id: 'pyr-height', title: 'Пирамида SABCD: высота', hint: 'Правильная четырёхугольная пирамида с высотой и расстоянием от S до основания.', props: () => ({ kind: 'pyramid', n: 4, h: 1.3, height: true, measure: 'S, ABC' }) },
+  { id: 'pyr-edge-angle', title: 'Пирамида: угол бокового ребра', hint: 'Угол между ребром SA и плоскостью основания.', props: () => ({ kind: 'pyramid', n: 4, h: 1.3, height: true, measure: 'SA, ABC' }) },
+  {
+    id: 'prism-tri',
+    title: 'Треугольная призма: сечение ABC₁',
+    hint: 'Сечение через ребро основания AB и вершину C₁.',
+    props: (b) => {
+      const p = { ...b, kind: 'prism' as const, n: 3 };
+      return { kind: 'prism', n: 3, h: 1.4, section: [edgeAt(p, 'A', 'A₁', 0), edgeAt(p, 'B', 'B₁', 0), edgeAt(p, 'C', 'C₁', 1)] };
+    },
+  },
+  {
+    id: 'tetra-mid',
+    title: 'Тетраэдр: сечение через середины рёбер',
+    hint: 'Через середины AB, BC и CD — квадрат.',
+    props: (b) => {
+      const p = { ...b, kind: 'tetrahedron' as const };
+      return { kind: 'tetrahedron', section: [edgeAt(p, 'A', 'B', 0.5), edgeAt(p, 'B', 'C', 0.5), edgeAt(p, 'C', 'D', 0.5)] };
+    },
+  },
+  { id: 'box-diag', title: 'Параллелепипед: диагональ', hint: 'Диагональ AC₁ прямоугольного параллелепипеда 1 × 1,5 × 1.', props: () => ({ kind: 'box', measure: 'AC1', diagonals: false }) },
+  { id: 'skew', title: 'Куб: скрещивающиеся прямые', hint: 'Угол и расстояние между прямыми AB₁ и BC₁.', props: () => ({ kind: 'cube', measure: 'AB1, BC1' }) },
+  { id: 'cyl-rev', title: 'Цилиндр: как получается', hint: 'Прямоугольник вращается вокруг стороны.', props: () => ({ kind: 'cylinder', h: 1.4, revolve: 0, animTo: 1, animKey: 'revolve' }) },
+  { id: 'cone-net', title: 'Конус: развёртка', hint: 'Конус раскрывается в сектор и круг.', props: () => ({ kind: 'cone', h: 1.4, animTo: 1, animKey: 'unfold' }) },
+];
+
+for (const t of TEMPLATES) {
+  registerTool({
+    type: `solid-tpl:${t.id}`,
+    category: 'solid',
+    title: t.title,
+    hint: t.hint,
+    keywords: ['заготовка', 'егэ', '14', 'стереометрия'],
+    icon: <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8M8 15l8-6" />,
+    version: 1,
+    defaultProps: () => ({}),
+    bounds: () => ({ x: -180, y: -170, w: 360, h: 340 }),
+    render: () => null,
+    create: (at, api) => {
+      const b = BASE();
+      api.addItem({ type: 'solid', x: at.x, y: at.y, props: { ...t.props(b) } });
     },
   });
 }
