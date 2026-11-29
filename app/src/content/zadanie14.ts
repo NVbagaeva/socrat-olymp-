@@ -102,9 +102,9 @@ export const TIPY_14: Tip14[] = [
   {
     id: 'irr',
     title: 'Иррациональные',
-    text: 'Корни: возведение в квадрат с условием и проверка.',
-    primer: '\\sqrt{2x+3}=x',
-    gotovo: false,
+    text: 'Корни: ОДЗ, возведение в квадрат с условием на знак, произведение и дробь с корнем.',
+    primer: '\\sqrt{1-\\sin x}=\\cos x',
+    gotovo: true,
   },
   {
     id: 'komb',

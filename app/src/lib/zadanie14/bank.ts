@@ -5,6 +5,7 @@
  */
 
 import { PI, cos, otrezok, promezhutok, s, sin, sqrt, tg, u, ur, v } from './dsl';
+import { BANK_IRR_14 } from './bankIrr';
 import type { Uravnenie14 } from './tipy';
 
 const COS2X = ['$1-2\\sin^2x$', '$2\\sin^2x-1$', '$1-\\sin^2x$'];
@@ -1091,4 +1092,5 @@ export const BANK_14: Uravnenie14[] = [
       ),
     ],
   }),
+  ...BANK_IRR_14,
 ];

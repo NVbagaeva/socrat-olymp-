@@ -1,5 +1,5 @@
 /**
- * «Опорные задачи» задания №14: 15 блоков навыков по 10 задач.
+ * «Опорные задачи» задания №14: 17 блоков навыков по 10 задач.
  * Первая задача блока — с полным разбором, остальные — с подсказками
  * (вопросы с кнопками). На карточке блока формул нет (правило раздела),
  * правило с формулами — в «Запомни» внутри блока, и к нему пример.
@@ -21,6 +21,8 @@ import { ZADACHI_12 } from './b12-odnorodnye-1';
 import { ZADACHI_13 } from './b13-odnorodnye-2';
 import { ZADACHI_14 } from './b14-vspomogatelnyy';
 import { ZADACHI_15 } from './b15-abc';
+import { ZADACHI_16 } from './b16-koren-mnozh';
+import { ZADACHI_17 } from './b17-koren-kvadrat';
 
 export const BLOKI_14: Blok14[] = [
   {
@@ -203,5 +205,31 @@ export const BLOKI_14: Blok14[] = [
     primer:
       '$\\sin x+\\cos x=1$ через половинный угол: $2\\sin\\dfrac{x}{2}\\cos\\dfrac{x}{2}+\\cos^2\\dfrac{x}{2}-\\sin^2\\dfrac{x}{2}=\\sin^2\\dfrac{x}{2}+\\cos^2\\dfrac{x}{2}$, откуда $2\\sin\\dfrac{x}{2}\\left(\\cos\\dfrac{x}{2}-\\sin\\dfrac{x}{2}\\right)=0$.',
     zadachi: ZADACHI_15,
+  },
+  {
+    id: 'koren-mnozh',
+    slug: 'koren-mnozh',
+    no: 16,
+    nazvanie: 'Произведение и дробь с корнем',
+    opisanie:
+      'Множитель с корнем или корень в знаменателе: условие под корнем отбираем на окружности.',
+    zapomni:
+      'Произведение с корнем равно нулю, когда один множитель равен нулю, **а другой имеет смысл**: $A\\sqrt{B}=0\\ \\Leftrightarrow\\ \\left[\\begin{aligned}&\\left\\{\\begin{aligned}&A=0,\\\\&B\\ge0,\\end{aligned}\\right.\\\\&B=0.\\end{aligned}\\right.$ Корень в знаменателе — условие строгое: $\\dfrac{A}{\\sqrt{B}}=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&A=0,\\\\&B>0.\\end{aligned}\\right.$',
+    primer:
+      '$(2\\cos x-1)\\sqrt{-\\sin x}=0$: из точек $\\cos x=\\dfrac{1}{2}$ подходит только $-\\dfrac{\\pi}{3}$, где $\\sin x\\le0$, плюс все точки $\\sin x=0$. Ответ: $x=\\pi k$, $x=-\\dfrac{\\pi}{3}+2\\pi k$.',
+    zadachi: ZADACHI_16,
+  },
+  {
+    id: 'koren-kvadrat',
+    slug: 'koren-kvadrat',
+    no: 17,
+    nazvanie: 'Корень равен выражению',
+    opisanie:
+      'Возводим в квадрат вместе с условием на знак правой части — посторонние корни не появляются.',
+    zapomni:
+      '$\\sqrt{f}=g\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&f=g^2,\\\\&g\\ge0.\\end{aligned}\\right.$ Условие $f\\ge0$ не нужно — его даёт $f=g^2$. Корень равен корню: $\\sqrt{f}=\\sqrt{g}\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&f=g,\\\\&g\\ge0.\\end{aligned}\\right.$',
+    primer:
+      '$\\sqrt{1-\\sin x}=\\cos x$: $1-\\sin x=\\cos^2x$ даёт $\\sin x=0$ или $\\sin x=1$. Условие $\\cos x\\ge0$ отсекает точку $\\pi$: там слева $1$, справа $-1$. Ответ: $x=2\\pi k$, $x=\\dfrac{\\pi}{2}+2\\pi k$.',
+    zadachi: ZADACHI_17,
   },
 ];
