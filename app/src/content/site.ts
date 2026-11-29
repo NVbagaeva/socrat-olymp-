@@ -7,8 +7,6 @@
 import { legalDocs, ofertaDoc } from '@/content/legal/documents';
 import { HOWTO_HREF } from '@/content/howto';
 import { tasksPage } from '@/content/tasks';
-import { EZH_HREF } from '@/content/ezhemesyachnye';
-import { POV_HREF } from '@/content/povyshennye';
 import { VARIANT_HREF, VARIANT_ONLAYN_HREF } from '@/content/variant';
 import { ONLINE_TEXT } from '@/content/variantOnline/text';
 import { levelInfo, type Level } from '@/lib/level';
@@ -16,7 +14,7 @@ import { AUTH_HREF, AUTH_IN_HEADER, REGISTRATION_OPEN } from '@/lib/auth/config'
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import type { NavIconName } from '@/components/ui/NavIcons';
 import { nomeraChasti } from '@/content/struktura';
-import { href, LAB, USTNYY } from '@/lib/paths';
+import { EZH_HREF, href, LAB, POV_HREF, USTNYY } from '@/lib/paths';
 
 export interface SiteLink {
   /**

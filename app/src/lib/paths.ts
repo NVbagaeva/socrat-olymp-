@@ -105,3 +105,8 @@ export const USTNYY_TAIL = {
 export const LAB = '/lab';
 export const LAB_TASKS = 'tasks';
 export const LAB_EMBED = 'embed';
+
+/** Варианты месяца и повышенной сложности. Здесь, а не в content/: шапке
+    нужен только адрес, а модули с текстами тянули бы в неё все тексты. */
+export const EZH_HREF = '/ezhemesyachnye/';
+export const POV_HREF = '/povyshennye/';

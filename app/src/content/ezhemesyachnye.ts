@@ -7,7 +7,7 @@
 import { POV_SCREEN, type PovTexts } from '@/content/povyshennye';
 import { nomeraChasti } from '@/content/struktura';
 
-export const EZH_HREF = '/ezhemesyachnye/';
+export { EZH_HREF } from '@/lib/paths';
 
 export const EZH_TITLE = 'Ежемесячный вариант';
 

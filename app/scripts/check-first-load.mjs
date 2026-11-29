@@ -86,12 +86,13 @@ const kb = (n) => Math.round(n / 1024);
    ≈0,35 КБ gz; сборка со входом — 63 542 байта при прежнем пороге 63 488.
    Код Метрики в первую загрузку не входит — отдельный кусок по согласию
    (lib/metrika/zagruzka.ts): скрипты 212 704 байта, порог прежний.
-   209 КБ: пункт «Лаборатория» в шапке и бургере (#550) — сборка со входом
-   в CI вышла за 208 КБ (запас был 288 байт); код /lab в общий кусок не входит. */
+   Пункт «Лаборатория» (#550) вывел сборку со входом за 208 КБ (213 095);
+   адреса вариантов месяца и повышенных переехали в lib/paths.ts, и тексты
+   этих разделов ушли из шапки: 211 128 байт, порог прежний. */
 const BUDGET = [
-  { page: 'zadaniya/grafiki-funkciy/rational', htmlGz: 200 * 1024, scriptsGz: 209 * 1024 },
-  { page: 'zadaniya/grafiki-funkciy/quadratic', htmlGz: 260 * 1024, scriptsGz: 209 * 1024 },
-  { page: 'zadaniya/grafiki-funkciy/linear', htmlGz: 63 * 1024, scriptsGz: 209 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/rational', htmlGz: 200 * 1024, scriptsGz: 208 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/quadratic', htmlGz: 260 * 1024, scriptsGz: 208 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/linear', htmlGz: 63 * 1024, scriptsGz: 208 * 1024 },
   /* «Как пользоваться сайтом»: мини-задача (KaTeX, тренажёр), демо
      генератора и окно со снимком — отдельными кусками, при появлении. */
   { page: 'kak-polzovatsya', htmlGz: 40 * 1024, scriptsGz: 208 * 1024 },
