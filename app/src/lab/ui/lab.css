@@ -2472,6 +2472,7 @@
   display: grid;
   place-items: start center;
   width: 96px;
+  max-width: 100%;
   height: 22px;
   padding-top: 5px;
   transform: translateX(-50%);
@@ -2542,8 +2543,18 @@
 .lab-pen svg {
   left: 3px;
 }
-.lab-pen__ferrule {
-  fill: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
+.lab-dock {
+  --lab-pen-rubber: color-mix(in srgb, var(--lab-c-f19a9a) 55%, var(--lab-c-fff));
+}
+/* Инструмент не выходит за свою ячейку: иначе панель получает скрытую прокрутку и «уползает» на несколько пикселей */
+.lab-pen {
+  overflow: clip;
+}
+.lab-pen svg {
+  filter: drop-shadow(0 1px 1.5px color-mix(in srgb, var(--color-text) 30%, transparent));
+}
+.lab-dock > svg {
+  pointer-events: none;
 }
 .lab-tray__colors .lab-swatch {
   width: 34px;

@@ -143,6 +143,7 @@ async function section(name, fn) {
     ok((await page.locator('.lab-dock').getAttribute('data-side')) === 'left', 'панель прилипла к левому краю');
     const tray = await page.locator('.lab-tray').boundingBox();
     ok(tray.height > tray.width * 2, 'у бокового края панель вертикальная');
+    ok(await page.evaluate(() => { const t = document.querySelector('.lab-tray'); t.scrollTop = 50; t.scrollLeft = 50; const moved = t.scrollTop + t.scrollLeft; t.scrollTop = t.scrollLeft = 0; return moved === 0; }), 'у панели нет скрытой прокрутки');
     ok(tray.y >= box.y && tray.y + tray.height <= box.y + box.height + 1, 'и целиком помещается в холст');
     ok((await items(page)).length === 1, 'перенос панели ничего не нарисовал');
     await page.reload();

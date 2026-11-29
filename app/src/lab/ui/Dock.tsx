@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { LC } from '../core/colors';
 import { ERASER_SIZES, type DockSide, type GeoTool, type Mode } from '../core/store';
 import { useLab, useStore } from '../core/useLab';
 import { SWATCHES } from './Bars';
@@ -54,78 +55,119 @@ const MORE: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'formula', icon: 'formula', label: 'Формула' },
 ];
 
-/** Рисунок инструмента: корпус, кончик и цветной поясок. */
-function PenArt({ id, color }: { id: Brush | 'eraser'; color: string }) {
-  const body = (
+/**
+ * Рисунок инструмента: белый корпус с объёмом (блик и тени по краям),
+ * кольцо и кончик — выбранного цвета. Каждая деталь рисуется дважды:
+ * цвет и поверх — общая «цилиндрическая» растушёвка (PenDefs).
+ */
+function Part({ d, fill, flat }: { d: string; fill: string; flat?: boolean }) {
+  return (
     <>
-      <rect x="7" y="24" width="16" height="64" rx="2" className="lab-pen__body" />
-      <rect x="7" y="24" width="4" height="64" className="lab-pen__shine" />
+      <path d={d} fill={fill} />
+      {!flat && <path d={d} fill="url(#lab-pen-shade)" />}
     </>
   );
-  const band = (y: number) => <rect x="7" y={y} width="16" height="5" fill={color} />;
+}
+const METAL = LC.silver;
+const BODY = LC.white;
+
+function PenArt({ id, color }: { id: Brush | 'eraser'; color: string }) {
+  /** Корпус от y вниз и цветное кольцо на нём. */
+  const barrel = (y: number, band: number, x = 6.5, w = 17) => (
+    <>
+      <Part d={`M${x} ${y}h${w}V92h${-w}z`} fill={BODY} />
+      <Part d={`M${x - 0.4} ${band}h${w + 0.8}v4.6h${-w - 0.8}z`} fill={color} />
+    </>
+  );
   switch (id) {
     case 'gel':
+      // Ручка: металлический конус и тонкий пишущий узел
       return (
         <>
-          {body}
-          <path d="M7 24L13 9h4l6 15z" className="lab-pen__cone" />
-          <path d="M13 9l2-6 2 6z" fill={color} />
-          {band(34)}
+          {barrel(26, 38)}
+          <Part d="M8 26.5L13 9.5h4l5 17z" fill={METAL} />
+          <Part d="M13.6 9.6L14.4 4.4a0.6 0.6 0 0 1 1.2 0l0.8 5.2z" fill={color} />
         </>
       );
     case 'ballpoint':
+      // Шариковая: белый носик, металл только у самого кончика
       return (
         <>
-          {body}
-          <path d="M7 24L14 6h2l7 18z" className="lab-pen__cone" />
-          <circle cx="15" cy="5" r="1.6" fill={color} />
-          {band(44)}
+          {barrel(28, 44)}
+          <Part d="M6.5 28.5C7 22 11 15 12.6 11h4.8C19 15 23 22 23.5 28.5z" fill={BODY} />
+          <Part d="M12.6 11.2L14 5.6h2l1.4 5.6z" fill={METAL} />
+          <circle cx="15" cy="5" r="1.5" fill={color} />
         </>
       );
     case 'fountain':
+      // Перо: стальное, с прорезью и отверстием; цвет — на кончике и кольце
       return (
         <>
-          {body}
-          <path d="M8 24C8 16 15 2 15 2s7 14 7 22z" fill={color} />
-          <path d="M15 6v12" stroke="var(--color-surface)" strokeWidth="1" />
-          <circle cx="15" cy="18" r="1.4" fill="var(--color-surface)" />
+          {barrel(40, 42, 7.5, 15)}
+          <Part d="M7.5 40.5C7.6 36 9.5 33 10.5 30h9c1 3 2.9 6 3 10.5z" fill={BODY} />
+          <Part d="M10.2 27h9.6v3.4h-9.6z" fill={METAL} />
+          <Part d="M15 1.5C14.4 6 9.6 11.5 9.2 16.5c-.2 2.6 2 6.5 2.6 10.5h6.4c.6-4 2.800-7.900 2.600-10.500C20.400 11.500 15.600 6 15 1.500z" fill={METAL} />
+          <path d="M15 4.500V15" stroke={LC.ink} strokeWidth="0.45" fill="none" />
+          <circle cx="15" cy="15.6" r="1.05" fill={LC.ink} />
+          <path d="M15 1.5c-.3 1.200-.6 2-.9 2.700h1.800c-.3-.7-.6-1.500-.9-2.700z" fill={color} />
         </>
       );
     case 'pencil':
+      // Карандаш: гранёный корпус, дерево и грифель выбранного цвета
       return (
         <>
-          {body}
-          <path d="M7 24L15 6l8 18z" className="lab-pen__wood" />
-          <path d="M12 13l3-7 3 7z" fill={color} />
-          {band(24)}
+          {barrel(27, 36)}
+          <path d="M11.8 41V92M18.2 41V92" stroke={LC.silver} strokeOpacity="0.35" strokeWidth="0.5" fill="none" />
+          <Part d="M6.800 28L15 4l8.200 24z" fill="var(--lab-c-f2b84b)" />
+          <path d="M12.400 11.600L15 4l2.600 7.600c-.9.500-1.700-.3-2.600.2-.9-.5-1.700.3-2.600-.2z" fill={color} />
+          <path d="M6.500 31V27.600q1.400-2 2.800 0 1.400-2 2.800 0 1.450-2 2.900 0 1.450-2 2.900 0 1.400-2 2.800 0 1.400-2 2.800 0V31z" fill={BODY} />
         </>
       );
     case 'pastel':
+      // Пастель: цветной мелок в белой обёртке
       return (
         <>
-          {body}
-          <path d="M8 24V12c0-5 14-5 14 0v12z" fill={color} />
-          <path d="M8 26h14" stroke="var(--color-surface)" strokeWidth="1.5" />
+          {barrel(30, 40)}
+          <Part d="M8 30.500V10.500c0-5.500 14-5.500 14 0v20z" fill={color} />
         </>
       );
     case 'highlighter':
+      // Маркер: плечи корпуса и скошенный наконечник
       return (
         <>
-          {body}
-          <path d="M7 24l3-12h10l3 12z" className="lab-pen__cone" />
-          <path d="M10 12l1-7h9l-1 7z" fill={color} fillOpacity={0.75} />
-          {band(36)}
+          {barrel(42, 50)}
+          <Part d="M6.500 42.500C6.500 34 10 33 10 25.500V23h10v2.500C20 33 23.500 34 23.500 42.500z" fill={BODY} />
+          <path d="M11 23.200V13.800L18.300 7.300a.8.8 0 0 1 1.300.6V23.200z" fill={color} />
+          <path d="M11 13.800L18.300 7.300a.8.8 0 0 1 1.300.6V9.600L11 17z" fill={LC.white} fillOpacity="0.28" />
         </>
       );
     case 'eraser':
+      // Ластик: мягкая резинка в металлическом кольце
       return (
         <>
-          {body}
-          <rect x="7" y="6" width="16" height="20" rx="4" className="lab-pen__eraser" />
-          <rect x="7" y="22" width="16" height="4" className="lab-pen__ferrule" />
+          {barrel(30, 200, 6, 18)}
+          <Part d="M8 21V10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v11z" fill="var(--lab-pen-rubber)" />
+          <Part d="M6 20.500h18v10H6z" fill={METAL} />
         </>
       );
   }
+}
+
+/** Общая растушёвка инструментов: тень по краям и блик слева от середины. Один раз на панель. */
+function PenDefs() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
+      <defs>
+        <linearGradient id="lab-pen-shade" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor={LC.grey} stopOpacity="0.42" />
+          <stop offset="0.16" stopColor={LC.grey} stopOpacity="0.12" />
+          <stop offset="0.36" stopColor={LC.white} stopOpacity="0.6" />
+          <stop offset="0.6" stopColor={LC.grey} stopOpacity="0.04" />
+          <stop offset="1" stopColor={LC.grey} stopOpacity="0.36" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
 }
 
 type Pop = null | 'tool' | 'palette' | 'more' | 'image';
@@ -267,6 +309,7 @@ export function Dock() {
     const cur = active ? brushOf(active) : null;
     return (
       <div ref={root} className="lab-dock lab-dock--min" data-side={side}>
+        <PenDefs />
         <button
           type="button"
           className="lab-dock__bubble"
@@ -297,6 +340,7 @@ export function Dock() {
   const slot = SLOTS.find((s) => s.id === active);
   return (
     <div ref={root} className="lab-dock" data-side={side}>
+      <PenDefs />
       {mode === 'geo' && (
         <div className="lab-brushes" role="radiogroup" aria-label="Построения">
           {GEO.map((g) => (
