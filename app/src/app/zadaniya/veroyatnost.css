@@ -1849,3 +1849,22 @@
   max-block-size: 140px;
   object-fit: contain;
 }
+
+/* Теория по главам (TeoriyaShell, poGlavam): соседние главы внизу
+   страницы главы. На узком экране — друг под другом. */
+.vteor-sosedi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+.vteor-sosedi .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.vteor-sosedi__sled {
+  margin-left: auto;
+  text-align: right;
+}
