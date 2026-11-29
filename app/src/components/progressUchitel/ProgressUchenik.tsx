@@ -10,22 +10,26 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Button, Card, EmptyState } from '@/components/ui';
+import { Button, Card, EmptyState, Tabs } from '@/components/ui';
 import { NeedLogin } from '@/components/dz/common';
 import { PROGRESS } from '@/content/progressUchitel';
 import { useSessionUser } from '@/lib/auth/session';
 import { klassHref } from '@/lib/dz/links';
 import { downloadXlsx, xlsx } from '@/lib/xlsx';
-import type { UchenikView, ZadachaView } from '@/lib/zhurnal/api';
+import type { UchenikMesta, UchenikView, ZadachaView } from '@/lib/zhurnal/api';
 import { progressPechatHref, progressVariantHref, progressZadachaHref } from '@/lib/zhurnal/links';
 import { PERIODY, dataRu, periodIz, type PeriodId } from '@/lib/zhurnal/vid';
 import { imyaFayla, strokiUchenika } from '@/lib/zhurnal/vygruzka';
 import { Filtry, errorCode, param, zhurnalApi } from './common';
 import { Lenta } from './Lenta';
 import { SvodkaBlok } from './SvodkaBlok';
+import { PoMestam, Poseshcheniya } from './UchenikMesta';
 import './progressUchitel.css';
 
 const t = PROGRESS.uchenik;
+
+type Vkladka = 'obzor' | 'poseshcheniya' | 'trenazher' | 'opornye' | 'drugoe' | 'lenta';
+const VKLADKI: Vkladka[] = ['obzor', 'poseshcheniya', 'trenazher', 'opornye', 'drugoe', 'lenta'];
 
 export function ProgressUchenik() {
   const user = useSessionUser();
@@ -35,6 +39,11 @@ export function ProgressUchenik() {
   const [lenta, setLenta] = useState<ZadachaView[]>([]);
   const [eshche, setEshche] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mesta, setMesta] = useState<UchenikMesta | null>(null);
+  const [vkladka, setVkladka] = useState<Vkladka>(() => {
+    const v = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
+    return (VKLADKI as string[]).includes(v) ? (v as Vkladka) : 'obzor';
+  });
   const id = param('id');
   const klass = param('klass');
 
@@ -45,14 +54,20 @@ export function ProgressUchenik() {
       try {
         const api = await zhurnalApi();
         const p = { ...periodIz(period), taskNo };
-        const [u, l] = await Promise.all([api.uchitelUchenik(id, p), api.uchitelLenta(id, p)]);
+        const [u, l, m] = await Promise.all([
+          api.uchitelUchenik(id, p),
+          api.uchitelLenta(id, p),
+          api.uchitelUchenikMesta(id, p),
+        ]);
         if (!alive) return;
         setData(u);
+        setMesta(m);
         setError(null);
         setLenta(l);
         setEshche(l.length === 50);
       } catch (e) {
-        if (alive) setError(errorCode(e) === 'not_your_student' ? PROGRESS.neTvoy : PROGRESS.oshibka);
+        if (alive)
+          setError(errorCode(e) === 'not_your_student' ? PROGRESS.neTvoy : PROGRESS.oshibka);
       }
     })();
     return () => {
@@ -61,7 +76,8 @@ export function ProgressUchenik() {
   }, [user, id, period, taskNo]);
 
   if (user === null) return <NeedLogin text={PROGRESS.nuzhenVkhodUchitelya} />;
-  if (user.role !== 'tutor') return <EmptyState title={PROGRESS.tolkoUchitel} description={PROGRESS.tolkoUchitelLead} />;
+  if (user.role !== 'tutor')
+    return <EmptyState title={PROGRESS.tolkoUchitel} description={PROGRESS.tolkoUchitelLead} />;
   if (error !== null) return <EmptyState title={error} description={PROGRESS.oshibkaLead} />;
   if (data === null || id === null) return <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>;
 
@@ -92,7 +108,11 @@ export function ProgressUchenik() {
     }
     downloadXlsx(
       imyaFayla(data.name, from, to),
-      xlsx(PROGRESS.excel.list, strokiUchenika(vse), [18, 28, 12, 18, 18, 16, 14, 9, 12, 12, 14, 14]),
+      xlsx(
+        PROGRESS.excel.list,
+        strokiUchenika(vse),
+        [18, 28, 12, 18, 18, 16, 14, 9, 12, 12, 14, 14],
+      ),
     );
   }
 
@@ -112,7 +132,10 @@ export function ProgressUchenik() {
           <Button variant="secondary" size="sm" onClick={() => void excel()}>
             {PROGRESS.vygruzka.excel}
           </Button>
-          <Link className="btn btn--secondary btn--sm" href={progressPechatHref({ u: id, from, to, z: taskNo })}>
+          <Link
+            className="btn btn--secondary btn--sm"
+            href={progressPechatHref({ u: id, from, to, z: taskNo })}
+          >
             {PROGRESS.vygruzka.pdf}
           </Link>
         </div>
@@ -122,16 +145,45 @@ export function ProgressUchenik() {
 
       <Filtry period={period} onPeriod={setPeriod} taskNo={taskNo} onTaskNo={setTaskNo} />
 
-      <SvodkaBlok s={data.svodka} to={to} dney={dney} variantHref={(v) => progressVariantHref(id, v)} />
+      <Tabs
+        className="pu-vkladki"
+        label={t.vkladki.label}
+        value={vkladka}
+        onValueChange={(v) => {
+          setVkladka(v as Vkladka);
+          /* Вкладка — в адресе: ссылкой можно поделиться, «назад» её помнит. */
+          window.history.replaceState(null, '', `#${v}`);
+        }}
+        items={VKLADKI.map((v) => ({ id: v, label: t.vkladki[v] }))}
+      />
 
-      <Card title={t.lenta}>
-        <Lenta zadachi={lenta} href={(z) => progressZadachaHref(id, z.id)} />
-        {eshche ? (
-          <Button variant="ghost" onClick={() => void dalshe()}>
-            {t.eshche}
-          </Button>
-        ) : null}
-      </Card>
+      {vkladka === 'obzor' ? (
+        <SvodkaBlok
+          s={data.svodka}
+          to={to}
+          dney={dney}
+          variantHref={(v) => progressVariantHref(id, v)}
+        />
+      ) : vkladka === 'lenta' ? (
+        <Card title={t.lenta}>
+          <Lenta zadachi={lenta} href={(z) => progressZadachaHref(id, z.id)} />
+          {eshche ? (
+            <Button variant="ghost" onClick={() => void dalshe()}>
+              {t.eshche}
+            </Button>
+          ) : null}
+        </Card>
+      ) : mesta === null ? (
+        <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>
+      ) : vkladka === 'poseshcheniya' ? (
+        <Card title={t.vkladki.poseshcheniya}>
+          <Poseshcheniya spisok={mesta.poseshcheniya} />
+        </Card>
+      ) : (
+        <Card title={t.vkladki[vkladka]}>
+          <PoMestam mesta={mesta.mesta} vid={vkladka} />
+        </Card>
+      )}
     </div>
   );
 }

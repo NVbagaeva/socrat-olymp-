@@ -7,6 +7,7 @@
  * ленте учителя.
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { Card, Metric } from '@/components/ui';
@@ -84,7 +85,7 @@ export function SvodkaBlok({
               {s.slabye.map((w) => (
                 <li key={`${w.task_no}|${w.kind}`}>
                   <span>
-                    {podpisRazdela(w.task_no)}, тип {w.kind}
+                    {podpisRazdela(w.task_no)}: {nazvanieTipa(w.task_no, w.kind)}
                   </span>
                   <span className="t-caption">
                     {Math.round((100 * w.right) / w.solved)} % из {w.solved}

@@ -36,3 +36,4 @@ supabase/migrations/20261128140000_klass_po_kodu.sql
 supabase/migrations/20261128150000_varianty_mesyaca.sql
 supabase/migrations/20261128160000_chast2_v_zhurnale.sql
 supabase/migrations/20261129120000_zhurnal_klass_dni.sql
+supabase/migrations/20261129130000_zhurnal_uchenik_mesta.sql

@@ -7,6 +7,7 @@
  * (решение В-11): KaTeX и шрифты выходят как на экране.
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import { useEffect, useState } from 'react';
 import { Button, EmptyState } from '@/components/ui';
 import { NeedLogin } from '@/components/dz/common';
@@ -135,7 +136,7 @@ export function ProgressPechat() {
                 <tr key={z.id}>
                   <td>{dataRu(z.started_at, true)}</td>
                   <td>№{nomerEgeRazdela(z.task_no)}</td>
-                  <td>{z.kind}</td>
+                  <td>{nazvanieTipa(z.task_no, z.kind)}</td>
                   <td>{MESTA[z.place] ?? z.place}</td>
                   <td>{z.outcome === undefined ? PROGRESS.uchenik.nePrisvoeno : ISKHODY[z.outcome]}</td>
                   <td>{z.last_answer ?? ''}</td>

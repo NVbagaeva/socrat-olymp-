@@ -595,3 +595,51 @@ thead .pu-zh__itog {
     left: 112px;
   }
 }
+
+/* ── Карточка ученика: вкладки и таблицы посещений и мест ───────── */
+.pu-vkladki {
+  overflow-x: auto;
+}
+.pu-tablitsa td {
+  height: 40px;
+  padding: 0 10px !important;
+  white-space: nowrap;
+}
+.pu-tablitsa th {
+  padding: 6px 10px !important;
+}
+.pu-tablitsa__tekst {
+  text-align: left !important;
+  white-space: normal !important;
+  min-width: 160px;
+}
+.pu-tablitsa__data {
+  font-weight: 600;
+}
+.pu-metka {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pu-itog-stroka {
+  margin: 0 0 var(--space-3);
+  font-weight: 600;
+}
+.pu-mesto + .pu-mesto {
+  margin-top: var(--space-5);
+}
+.pu-mesto__zag {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+/* В таблицах карточки первый столбец переносится, а не обрезается:
+   на телефоне в «Когда» видны и дата, и время. */
+.pu-tablitsa .pu-zh__imya {
+  white-space: normal;
+  line-height: 1.25;
+  padding-block: 6px !important;
+}

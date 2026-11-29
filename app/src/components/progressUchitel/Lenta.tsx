@@ -6,6 +6,7 @@
  * быстро»; у ученика — без ссылок и без пометок.
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { Badge, Tooltip } from '@/components/ui';
@@ -70,7 +71,7 @@ export function Lenta({
                   <span className="pu-lenta__glavnoe">
                     <span className="pu-lenta__zag">{zagolovok}</span>
                     <span className="t-caption">
-                      тип {z.kind}
+                      {nazvanieTipa(z.task_no, z.kind)}
                       {z.last_answer === undefined ? '' : ` · ответ «${z.last_answer}»`}
                       {detali.length === 0 ? '' : ` · ${detali.join(', ')}`}
                     </span>
