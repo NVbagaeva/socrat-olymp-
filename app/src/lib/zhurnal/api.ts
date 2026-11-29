@@ -147,6 +147,24 @@ export interface UchenikMesta {
   mesta: Mesto[];
 }
 
+/** ДЗ ученика от этого учителя (uchitel_uchenik_dz). */
+export interface DzUchenika {
+  id: string;
+  title: string;
+  kontrol: boolean;
+  publish_at: string;
+  due_at?: string;
+  status: string;
+  started_at?: string;
+  submitted_at?: string;
+  returned_at?: string;
+  elementov: number;
+  vypolneno: number;
+  otvecheno: number;
+  verno: number;
+  seconds: number;
+}
+
 export interface Period {
   /** ГГГГ-ММ-ДД по Москве, включительно. */
   from: string;
@@ -191,6 +209,9 @@ export const uchitelUchenik = (studentId: string, p: Period) =>
 
 export const uchitelUchenikMesta = (studentId: string, p: Period) =>
   rpc<UchenikMesta>('uchitel_uchenik_mesta', { p_student: studentId, ...periodArgs(p) });
+
+export const uchitelUchenikDz = (studentId: string) =>
+  rpc<DzUchenika[]>('uchitel_uchenik_dz', { p_student: studentId });
 
 export const uchitelLenta = (studentId: string, p: Period, before: string | null = null) =>
   rpc<ZadachaView[]>('uchitel_lenta', { p_student: studentId, ...periodArgs(p), p_before: before });

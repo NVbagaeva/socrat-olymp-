@@ -126,7 +126,8 @@ export const PROGRESS = {
       poseshcheniya: 'Посещения',
       trenazher: 'Тренажёр',
       opornye: 'Опорные',
-      drugoe: 'Карточки и ДЗ',
+      drugoe: 'Другое',
+      dz: 'ДЗ',
       lenta: 'Что решал',
     },
     poseshcheniya: {
@@ -139,6 +140,19 @@ export const PROGRESS = {
       verno: 'Верно',
       chto: 'Что решал',
       itog: (n: number, vremya: string) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'заход' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'захода' : 'заходов'}, активно ${vremya}`,
+    },
+    dz: {
+      lead: 'Домашние задания, которые вы выдали ученику. Нажмите на ДЗ, чтобы открыть итоги и ответы.',
+      pusto: 'Вы ещё не выдавали этому ученику ДЗ.',
+      vydano: (data: string) => `выдано ${data}`,
+      srok: (data: string) => `срок ${data}`,
+      bezSroka: 'без срока',
+      sdano: (data: string) => `сдано ${data}`,
+      kontrol: 'контрольная',
+      elementy: (a: number, b: number) => `выполнено ${a} из ${b}`,
+      zadachi: (otv: number, verno: number) => `задач с ответом: ${otv}, верно ${verno}`,
+      itog: (vsego: number, sdano: number, prosrocheno: number) =>
+        `Всего ДЗ: ${vsego} · сдано ${sdano}${prosrocheno > 0 ? ` · не сдано в срок ${prosrocheno}` : ''}`,
     },
     mesta: {
       leadTrenazher: 'Тренажёр по типам задач: сколько решено, сколько верно с первого раза, сколько с подсказкой или разбором.',
