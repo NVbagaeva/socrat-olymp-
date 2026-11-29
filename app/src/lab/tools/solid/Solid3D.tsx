@@ -1,0 +1,458 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type * as THREE from 'three';
+import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
+
+import type { ToolApi } from '../../core/types';
+import { edges, type Polyhedron } from '../../math/polyhedra';
+import { planNet, unfold } from '../../math/net';
+import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
+import { measure } from '../../math/measure';
+import type { V3 } from '../../math/vec';
+
+type Three = typeof THREE;
+type Lines = {
+  LineSegments2: typeof LS2;
+  LineSegmentsGeometry: typeof LSG;
+  LineMaterial: typeof LM;
+};
+
+let threePromise: Promise<{ T: Three; L: Lines }> | null = null;
+/** three.js — только когда на доске появилось тело. */
+export function loadThree() {
+  threePromise ??= Promise.all([
+    import('three'),
+    import('three/examples/jsm/lines/LineSegments2.js'),
+    import('three/examples/jsm/lines/LineSegmentsGeometry.js'),
+    import('three/examples/jsm/lines/LineMaterial.js'),
+  ]).then(([T, a, b, c]) => ({ T, L: { LineSegments2: a.LineSegments2, LineSegmentsGeometry: b.LineSegmentsGeometry, LineMaterial: c.LineMaterial } }));
+  return threePromise;
+}
+
+export type RenderMode = 'solid' | 'glass' | 'wire';
+
+export interface SceneSpec {
+  /** Многогранник (или null для тел вращения). */
+  poly: Polyhedron | null;
+  round?: { kind: 'cylinder' | 'cone' | 'sphere'; r: number; h: number };
+  mode: RenderMode;
+  labels: boolean;
+  unfold: number;
+  section: EdgePoint[] | null;
+  diagonals: boolean;
+  height: boolean;
+  measure: string;
+  yaw: number;
+  pitch: number;
+  color: string;
+}
+
+export interface SolidInfo {
+  section?: { type: string; area: number } | null;
+  measure?: string;
+}
+
+const SEC_NAMES = ['K', 'L', 'M'];
+
+export function Solid3D({
+  spec,
+  w,
+  h,
+  update,
+  api,
+  onInfo,
+}: {
+  spec: SceneSpec;
+  w: number;
+  h: number;
+  update: (patch: Record<string, unknown>, commit?: boolean) => void;
+  api: ToolApi;
+  onInfo?: (i: SolidInfo) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
+  const ctx = useRef<Ctx | null>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const specRef = useRef(spec);
+  useEffect(() => {
+    specRef.current = spec;
+  }, [spec]);
+
+  /* Создать рендерер один раз */
+  useEffect(() => {
+    let alive = true;
+    loadThree()
+      .then(({ T, L }) => {
+        if (!alive || !host.current) return;
+        let renderer: THREE.WebGLRenderer;
+        try {
+          renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        } catch {
+          setFailed(true);
+          return;
+        }
+        renderer.setPixelRatio(Math.min(3, (window.devicePixelRatio || 1) * 1.5));
+        host.current.prepend(renderer.domElement);
+        const scene = new T.Scene();
+        const camera = new T.PerspectiveCamera(28, w / h, 0.01, 100);
+        camera.up.set(0, 0, 1);
+        scene.add(new T.AmbientLight(0xffffff, 1.6));
+        const dl = new T.DirectionalLight(0xffffff, 1.6);
+        dl.position.set(2, -3, 4);
+        scene.add(dl);
+        const group = new T.Group();
+        scene.add(group);
+        ctx.current = { T, L, renderer, scene, camera, group };
+        setReady(true);
+      })
+      .catch(() => setFailed(true));
+    return () => {
+      alive = false;
+      const c = ctx.current;
+      if (c) {
+        c.renderer.dispose();
+        c.renderer.domElement.remove();
+      }
+      ctx.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- рендерер создаётся один раз
+  }, []);
+
+  /* Перестроить сцену при смене параметров */
+  useEffect(() => {
+    const c = ctx.current;
+    if (!c || !ready) return;
+    const info = build(c, spec, w, h);
+    drawLabels(c, spec, labelsRef.current, w, h);
+    onInfo?.(info);
+  }, [ready, spec, w, h, onInfo]);
+
+  /* Указатель: вращение или перетаскивание точки сечения по рёбрам */
+  const drag = useRef<{ kind: 'rotate' | 'sec'; i: number; x: number; y: number; yaw: number; pitch: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const c = ctx.current;
+    if (!c) return;
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    const k = w / r.width; // учёт зума холста
+    const px = (e.clientX - r.left) * k;
+    const py = (e.clientY - r.top) * k;
+    const s = specRef.current;
+    if (s.section && s.poly && s.unfold === 0) {
+      const i = s.section.findIndex((ep) => {
+        const q = project(c, edgePointPos(s.poly!, ep), w, h);
+        return Math.hypot(q.x - px, q.y - py) < 18;
+      });
+      if (i >= 0) {
+        drag.current = { kind: 'sec', i, x: px, y: py, yaw: s.yaw, pitch: s.pitch };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        api.beginGesture();
+        return;
+      }
+    }
+    drag.current = { kind: 'rotate', i: -1, x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    api.beginGesture();
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const c = ctx.current;
+    if (!d || !c) return;
+    e.stopPropagation();
+    const s = specRef.current;
+    if (d.kind === 'rotate') {
+      const yaw = d.yaw - (e.clientX - d.x) * 0.01;
+      const pitch = Math.max(-1.45, Math.min(1.45, d.pitch + (e.clientY - d.y) * 0.01));
+      update({ yaw, pitch }, false);
+      return;
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    const k = w / r.width;
+    const px = (e.clientX - r.left) * k;
+    const py = (e.clientY - r.top) * k;
+    const poly = s.poly!;
+    let best: EdgePoint | null = null;
+    let bd = Infinity;
+    edges(poly).forEach(([a, b], ei) => {
+      const A = project(c, poly.vertices[a]!, w, h);
+      const B = project(c, poly.vertices[b]!, w, h);
+      const dx = B.x - A.x;
+      const dy = B.y - A.y;
+      const l2 = dx * dx + dy * dy || 1;
+      let t = ((px - A.x) * dx + (py - A.y) * dy) / l2;
+      t = Math.max(0, Math.min(1, t));
+      const dist = Math.hypot(A.x + dx * t - px, A.y + dy * t - py);
+      if (dist < bd) {
+        bd = dist;
+        // Вершины и середины — с притяжением
+        for (const m of [0, 0.5, 1, 1 / 3, 2 / 3, 0.25, 0.75]) if (Math.abs(t - m) < 0.035) t = m;
+        best = { edge: ei, t };
+      }
+    });
+    if (best) {
+      const sec = [...s.section!];
+      sec[d.i] = best;
+      update({ section: sec }, false);
+    }
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    e.stopPropagation();
+    drag.current = null;
+    api.endGesture();
+  };
+
+  return (
+    <div
+      ref={host}
+      className="lab-solid3d"
+      style={{ width: w, height: h }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
+      <div ref={labelsRef} className="lab-solid3d__labels" aria-hidden="true" />
+      {!ready && !failed && <div className="lab-solid3d__msg">Загружаю 3D…</div>}
+      {failed && <div className="lab-solid3d__msg">Браузер не поддерживает WebGL — 3D недоступно</div>}
+    </div>
+  );
+}
+
+interface Ctx {
+  T: Three;
+  L: Lines;
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  group: THREE.Group;
+}
+
+function center(spec: SceneSpec): { c: V3; r: number } {
+  if (spec.poly) {
+    const vs = spec.poly.vertices;
+    const min = [0, 1, 2].map((k) => Math.min(...vs.map((v) => v[k]!)));
+    const max = [0, 1, 2].map((k) => Math.max(...vs.map((v) => v[k]!)));
+    const c: V3 = [(min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2];
+    const r = Math.max(...vs.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])));
+    return { c, r };
+  }
+  const rd = spec.round!;
+  const hh = rd.kind === 'sphere' ? rd.r : rd.h / 2;
+  return { c: [0, 0, hh], r: Math.hypot(rd.r, hh) };
+}
+
+function placeCamera(c: Ctx, spec: SceneSpec, w: number, h: number) {
+  const { c: cc, r } = center(spec);
+  // При развёртке объект растёт — отодвигаем камеру
+  const k = 1 + spec.unfold * 1.4;
+  const dist = (r * k) / Math.sin((c.camera.fov * Math.PI) / 360) * 1.08;
+  c.camera.aspect = w / h;
+  c.camera.position.set(
+    cc[0] + dist * Math.cos(spec.pitch) * Math.cos(spec.yaw),
+    cc[1] + dist * Math.cos(spec.pitch) * Math.sin(spec.yaw),
+    cc[2] + dist * Math.sin(spec.pitch),
+  );
+  c.camera.lookAt(cc[0], cc[1], cc[2]);
+  c.camera.near = dist / 50;
+  c.camera.far = dist * 10;
+  c.camera.updateProjectionMatrix();
+}
+
+function project(c: Ctx, v: V3, w: number, h: number) {
+  const p = new c.T.Vector3(v[0], v[1], v[2]).project(c.camera);
+  return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
+}
+
+function css(name: string, fallback: string) {
+  if (typeof document === 'undefined') return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
+  const { T, L, group } = c;
+  for (const ch of [...group.children]) {
+    group.remove(ch);
+    ch.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose?.();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+      else mat?.dispose?.();
+    });
+  }
+  c.renderer.setSize(w, h, false);
+  c.renderer.domElement.style.width = `${w}px`;
+  c.renderer.domElement.style.height = `${h}px`;
+  placeCamera(c, spec, w, h);
+  const ink = css('--color-text', '#101728');
+  const accent = css('--color-accent', '#d97d0b');
+  const faceColor = new T.Color(spec.color);
+  const info: SolidInfo = {};
+
+  const faceMat = new T.MeshLambertMaterial({
+    color: faceColor,
+    transparent: spec.mode !== 'solid',
+    opacity: spec.mode === 'solid' ? 1 : spec.mode === 'glass' ? 0.22 : 0,
+    side: T.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+    depthWrite: spec.mode !== 'wire',
+  });
+
+  const lineMat = (opts: { color: string; width: number; dashed?: boolean; hidden?: boolean }) => {
+    const m = new L.LineMaterial({
+      color: new T.Color(opts.color).getHex(),
+      linewidth: opts.width,
+      dashed: !!opts.dashed,
+      dashSize: 0.06,
+      gapSize: 0.05,
+      transparent: true,
+      worldUnits: false,
+    });
+    m.resolution.set(w, h);
+    if (opts.hidden) {
+      m.depthFunc = T.GreaterDepth;
+      m.depthWrite = false;
+      m.opacity = 0.75;
+    }
+    return m;
+  };
+  const segs = (pairs: [V3, V3][], mat: InstanceType<Lines['LineMaterial']>) => {
+    const g = new L.LineSegmentsGeometry();
+    g.setPositions(pairs.flatMap(([a, b]) => [...a, ...b]));
+    const ls = new L.LineSegments2(g, mat);
+    ls.computeLineDistances();
+    return ls;
+  };
+  /** Видимые рёбра сплошные, невидимые — пунктиром (в каркасе — все сплошные). */
+  const addEdges = (pairs: [V3, V3][], color: string, width: number) => {
+    group.add(segs(pairs, lineMat({ color, width })));
+    if (spec.mode !== 'wire') group.add(segs(pairs, lineMat({ color, width: width * 0.8, dashed: true, hidden: true })));
+  };
+
+  if (spec.poly) {
+    const p = spec.poly;
+    const faces3 = spec.unfold > 0 ? unfold(p, spec.unfold, planNet(p)) : p.faces.map((f) => f.map((i) => p.vertices[i]!));
+    const pos: number[] = [];
+    for (const f of faces3) for (let i = 1; i + 1 < f.length; i++) pos.push(...f[0]!, ...f[i]!, ...f[i + 1]!);
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const mesh = new T.Mesh(geo, faceMat);
+    mesh.renderOrder = 0;
+    group.add(mesh);
+    const pairs: [V3, V3][] =
+      spec.unfold > 0
+        ? faces3.flatMap((f) => f.map((v, i) => [v, f[(i + 1) % f.length]!] as [V3, V3]))
+        : edges(p).map(([a, b]) => [p.vertices[a]!, p.vertices[b]!]);
+    addEdges(pairs, ink, 2.2);
+
+    if (spec.unfold === 0) {
+      if (spec.diagonals) {
+        const onFace = (a: number, b: number) => p.faces.some((f) => f.includes(a) && f.includes(b));
+        const d: [V3, V3][] = [];
+        for (let a = 0; a < p.vertices.length; a++)
+          for (let b = a + 1; b < p.vertices.length; b++) if (!onFace(a, b)) d.push([p.vertices[a]!, p.vertices[b]!]);
+        if (d.length) addEdges(d, '#7c4dcc', 1.6);
+      }
+      if (spec.height) {
+        // Высота из самой верхней вершины на плоскость основания (z = 0)
+        const top = p.vertices.reduce((m, v) => (v[2] > m[2] ? v : m));
+        if (top[2] > 1e-6) addEdges([[top, [top[0], top[1], 0]]], '#c0392b', 1.8);
+      }
+      if (spec.section) {
+        const s = sectionThrough(p, spec.section[0]!, spec.section[1]!, spec.section[2]!);
+        info.section = s ? { type: s.type, area: s.area } : null;
+        if (s) {
+          const sp: number[] = [];
+          for (let i = 1; i + 1 < s.points.length; i++) sp.push(...s.points[0]!, ...s.points[i]!, ...s.points[i + 1]!);
+          const sg = new T.BufferGeometry();
+          sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
+          const sm = new T.Mesh(sg, new T.MeshBasicMaterial({ color: new T.Color(accent), transparent: true, opacity: 0.45, side: T.DoubleSide, depthWrite: false }));
+          sm.renderOrder = 2;
+          group.add(sm);
+          addEdges(s.points.map((q, i) => [q, s.points[(i + 1) % s.points.length]!] as [V3, V3]), accent, 2.6);
+        }
+        const r = center(spec).r;
+        for (const ep of spec.section) {
+          const q = edgePointPos(p, ep);
+          const ball = new T.Mesh(new T.SphereGeometry(r * 0.035, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(accent), depthTest: false }));
+          ball.position.set(q[0], q[1], q[2]);
+          ball.renderOrder = 5;
+          group.add(ball);
+        }
+      }
+      if (spec.measure.trim()) {
+        const m = measure(spec.measure, p.labels, p.vertices);
+        if ('error' in m) info.measure = m.error;
+        else {
+          info.measure = m.text;
+          if (m.segments.length) addEdges(m.segments, '#dc2626', 2.6);
+        }
+      }
+    }
+  } else if (spec.round) {
+    const { kind, r, h: hh } = spec.round;
+    let geo: THREE.BufferGeometry;
+    if (kind === 'sphere') geo = new T.SphereGeometry(r, 48, 32);
+    else geo = new T.CylinderGeometry(kind === 'cone' ? 0 : r, r, hh, 64, 1, false);
+    const mesh = new T.Mesh(geo, faceMat);
+    if (kind === 'sphere') mesh.position.set(0, 0, r);
+    else {
+      mesh.rotation.x = Math.PI / 2;
+      mesh.position.set(0, 0, hh / 2);
+    }
+    group.add(mesh);
+    // Контуры: окружности оснований и образующие
+    const circ = (z: number, rr: number): [V3, V3][] =>
+      Array.from({ length: 64 }, (_, i) => {
+        const a = (i / 64) * 2 * Math.PI;
+        const b = ((i + 1) / 64) * 2 * Math.PI;
+        return [
+          [rr * Math.cos(a), rr * Math.sin(a), z],
+          [rr * Math.cos(b), rr * Math.sin(b), z],
+        ] as [V3, V3];
+      });
+    const pairs: [V3, V3][] = [];
+    if (kind === 'sphere') {
+      pairs.push(...circ(r, r));
+    } else {
+      pairs.push(...circ(0, r));
+      if (kind === 'cylinder') pairs.push(...circ(hh, r));
+      // образующие на контуре — перпендикулярно направлению взгляда
+      const view: V3 = [Math.cos(spec.yaw), Math.sin(spec.yaw), 0];
+      const side: V3 = [-view[1], view[0], 0];
+      for (const sgn of [1, -1]) {
+        const base: V3 = [side[0] * r * sgn, side[1] * r * sgn, 0];
+        pairs.push([base, kind === 'cone' ? [0, 0, hh] : [base[0], base[1], hh]]);
+      }
+      if (spec.height) addEdges([[[0, 0, 0], [0, 0, hh]]], '#c0392b', 1.8);
+    }
+    addEdges(pairs, ink, 2);
+  }
+  c.renderer.render(c.scene, c.camera);
+  return info;
+}
+
+function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: number, h: number) {
+  if (!el) return;
+  el.replaceChildren();
+  if (!spec.poly || spec.unfold > 0) return;
+  const add = (text: string, v: V3, cls = '') => {
+    const q = project(c, v, w, h);
+    const s = document.createElement('span');
+    s.textContent = text;
+    s.className = cls;
+    s.style.transform = `translate(${q.x + 6}px, ${q.y - 18}px)`;
+    el.append(s);
+  };
+  if (spec.labels) spec.poly.vertices.forEach((v, i) => add(spec.poly!.labels[i]!, v));
+  if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(spec.poly!, ep), 'is-sec'));
+}

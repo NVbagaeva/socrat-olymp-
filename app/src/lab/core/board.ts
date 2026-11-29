@@ -1,0 +1,97 @@
+import { getTool } from './registry';
+import { CM, SCHEMA_VERSION, type Board, type Item } from './types';
+
+export function emptyBoard(): Board {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    title: 'Новая доска',
+    items: [],
+    viewport: { x: 0, y: 0, zoom: 1 },
+    settings: { background: 'grid', snap: false, grid: CM / 2 },
+  };
+}
+
+type Migration = (b: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * Миграции схемы: ключ — версия, С которой поднимаем. Старые ссылки
+ * открываются: доска проходит цепочку до SCHEMA_VERSION.
+ */
+const MIGRATIONS: Record<number, Migration> = {
+  // 0 → 1: черновой формат без settings и с полем `objects`.
+  0: (b) => ({
+    ...b,
+    items: (b.items ?? b.objects ?? []) as unknown[],
+    settings: b.settings ?? { background: 'grid', snap: false, grid: CM / 2 },
+    schemaVersion: 1,
+  }),
+};
+
+export class BoardError extends Error {}
+
+/** Привести любой JSON к текущей доске; мусор отбрасывается, а не роняет холст. */
+export function migrateBoard(raw: unknown): Board {
+  if (!raw || typeof raw !== 'object') throw new BoardError('Это не доска лаборатории');
+  let b = raw as Record<string, unknown>;
+  let v = typeof b.schemaVersion === 'number' ? b.schemaVersion : 0;
+  if (v > SCHEMA_VERSION) throw new BoardError('Доска сделана в более новой версии лаборатории — обновите страницу');
+  while (v < SCHEMA_VERSION) {
+    const m = MIGRATIONS[v];
+    if (!m) throw new BoardError(`Нет миграции со схемы ${v}`);
+    b = m(b);
+    v = b.schemaVersion as number;
+  }
+  const base = emptyBoard();
+  const items = Array.isArray(b.items) ? b.items : [];
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    title: typeof b.title === 'string' ? b.title.slice(0, 120) : base.title,
+    viewport: { ...base.viewport, ...(b.viewport as object) },
+    settings: { ...base.settings, ...(b.settings as object) },
+    items: items.map(migrateItem).filter((i): i is Item => i !== null),
+  };
+}
+
+function num(x: unknown, d: number): number {
+  return typeof x === 'number' && Number.isFinite(x) ? x : d;
+}
+
+export function migrateItem(raw: unknown): Item | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const type = typeof r.type === 'string' ? r.type : '';
+  const tool = getTool(type);
+  if (!tool) return null;
+  const v = num(r.v, 1);
+  const defaults = tool.defaultProps() as Record<string, unknown>;
+  let props: Record<string, unknown>;
+  if (tool.deserialize) props = tool.deserialize(r.props, v) as Record<string, unknown>;
+  else props = { ...defaults, ...((r.props as object) ?? {}) };
+  return {
+    id: typeof r.id === 'string' ? r.id : Math.random().toString(36).slice(2),
+    type,
+    x: num(r.x, 0),
+    y: num(r.y, 0),
+    rotation: num(r.rotation, 0),
+    scale: num(r.scale, 1),
+    flip: r.flip === true,
+    z: num(r.z, 0),
+    locked: r.locked === true,
+    v: tool.version,
+    props,
+  };
+}
+
+export function serializeBoard(b: Board): Board {
+  return {
+    ...b,
+    items: b.items.map((i) => {
+      const tool = getTool(i.type);
+      return tool?.serialize ? { ...i, props: tool.serialize(i.props) as Record<string, unknown> } : i;
+    }),
+  };
+}
+
+export const sortByZ = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.z - b.z);
+export const maxZ = (items: readonly Item[]): number => items.reduce((m, i) => Math.max(m, i.z), 0);
+export const minZ = (items: readonly Item[]): number => items.reduce((m, i) => Math.min(m, i.z), 0);
