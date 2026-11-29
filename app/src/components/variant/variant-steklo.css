@@ -968,6 +968,15 @@ body:has(.var-stranica .var-bar) .cookie-notice {
 .var-podtip__znak {
   justify-self: center;
 }
+/* Иллюстрации методов №4–5 (и картинки групп №12) — целиком в квадрате,
+   без обрезки: их файлы крупнее значка. */
+.var-podtip__znak.stk-znak--figura picture,
+.var-podtip__znak.stk-znak--figura img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 /* Значки №10 (пиктограммы №11) — линией цвета тона группы: слой
    zadanie11.css на странице варианта не подключён, вид задан здесь. */
 .var-podtip__znak .z11-pic {
