@@ -47,7 +47,7 @@ export const GRUPPY_14 = [
     title: 'Основа: простейшие и серии',
     metody: ['prosteyshie', 'argument', 'obedinenie'],
   },
-  { id: 'OT', title: 'Отбор корней', metody: ['otbor-krug', 'otbor-nerav'] },
+  { id: 'OT', title: 'Отбор корней', metody: ['otbor-krug', 'otbor-nerav', 'otbor-nerav-2'] },
   {
     id: 'FO',
     title: 'Формулы',
@@ -59,6 +59,10 @@ export const GRUPPY_14 = [
     title: 'Однородные и вспомогательный угол',
     metody: ['odnorodnye-1', 'odnorodnye-2', 'vspomogatelnyy', 'abc'],
   },
+  { id: 'IR', title: 'Уравнения с корнем', metody: ['koren-mnozh', 'koren-kvadrat'] },
+  { id: 'LG', title: 'Уравнения с логарифмом', metody: ['log-ravno', 'log-mnozh'] },
+  { id: 'PK', title: 'Показательные уравнения', metody: ['pokaz-osnovanie', 'pokaz-zamena'] },
+  { id: 'KB', title: 'Комбинированные уравнения', metody: ['komb-drob', 'komb-sistema'] },
 ] as const;
 
 export const GENERATOR14_PRESETS: GenPreset[] = [

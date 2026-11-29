@@ -1,5 +1,5 @@
 /**
- * «Опорные задачи» задания №14: 15 блоков навыков по 10 задач.
+ * «Опорные задачи» задания №14: 28 блоков навыков по 10 задач.
  * Первая задача блока — с полным разбором, остальные — с подсказками
  * (вопросы с кнопками). На карточке блока формул нет (правило раздела),
  * правило с формулами — в «Запомни» внутри блока, и к нему пример.
@@ -21,6 +21,19 @@ import { ZADACHI_12 } from './b12-odnorodnye-1';
 import { ZADACHI_13 } from './b13-odnorodnye-2';
 import { ZADACHI_14 } from './b14-vspomogatelnyy';
 import { ZADACHI_15 } from './b15-abc';
+import { ZADACHI_16 } from './b16-koren-mnozh';
+import { ZADACHI_17 } from './b17-koren-kvadrat';
+import { ZADACHI_18 } from './b18-log-ravno';
+import { ZADACHI_19 } from './b19-log-mnozh';
+import { ZADACHI_20 } from './b20-pokaz-osnovanie';
+import { ZADACHI_21 } from './b21-pokaz-zamena';
+import { ZADACHI_22 } from './b22-komb-drob';
+import { ZADACHI_23 } from './b23-komb-sistema';
+import { ZADACHI_24 } from './b24-otbor-nerav-2';
+import { ZADACHI_25 } from './b25-sravnenie-korni';
+import { ZADACHI_26 } from './b26-sravnenie-log';
+import { ZADACHI_27 } from './b27-pokaz-chisla';
+import { ZADACHI_28 } from './b28-log-chisla';
 
 export const BLOKI_14: Blok14[] = [
   {
@@ -203,5 +216,167 @@ export const BLOKI_14: Blok14[] = [
     primer:
       '$\\sin x+\\cos x=1$ через половинный угол: $2\\sin\\dfrac{x}{2}\\cos\\dfrac{x}{2}+\\cos^2\\dfrac{x}{2}-\\sin^2\\dfrac{x}{2}=\\sin^2\\dfrac{x}{2}+\\cos^2\\dfrac{x}{2}$, откуда $2\\sin\\dfrac{x}{2}\\left(\\cos\\dfrac{x}{2}-\\sin\\dfrac{x}{2}\\right)=0$.',
     zadachi: ZADACHI_15,
+  },
+  {
+    id: 'koren-mnozh',
+    slug: 'koren-mnozh',
+    no: 16,
+    nazvanie: 'Произведение и дробь с корнем',
+    opisanie:
+      'Множитель с корнем или корень в знаменателе: условие под корнем отбираем на окружности.',
+    zapomni:
+      'Произведение с корнем равно нулю, когда один множитель равен нулю, **а другой имеет смысл**: $A\\sqrt{B}=0\\ \\Leftrightarrow\\ \\left[\\begin{aligned}&\\left\\{\\begin{aligned}&A=0,\\\\&B\\ge0,\\end{aligned}\\right.\\\\&B=0.\\end{aligned}\\right.$ Корень в знаменателе — условие строгое: $\\dfrac{A}{\\sqrt{B}}=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&A=0,\\\\&B>0.\\end{aligned}\\right.$',
+    primer:
+      '$(2\\cos x-1)\\sqrt{-\\sin x}=0$: из точек $\\cos x=\\dfrac{1}{2}$ подходит только $-\\dfrac{\\pi}{3}$, где $\\sin x\\le0$, плюс все точки $\\sin x=0$. Ответ: $x=\\pi k$, $x=-\\dfrac{\\pi}{3}+2\\pi k$.',
+    zadachi: ZADACHI_16,
+  },
+  {
+    id: 'koren-kvadrat',
+    slug: 'koren-kvadrat',
+    no: 17,
+    nazvanie: 'Корень равен выражению',
+    opisanie:
+      'Возводим в квадрат вместе с условием на знак правой части — посторонние корни не появляются.',
+    zapomni:
+      '$\\sqrt{f}=g\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&f=g^2,\\\\&g\\ge0.\\end{aligned}\\right.$ Условие $f\\ge0$ не нужно — его даёт $f=g^2$. Корень равен корню: $\\sqrt{f}=\\sqrt{g}\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&f=g,\\\\&g\\ge0.\\end{aligned}\\right.$',
+    primer:
+      '$\\sqrt{1-\\sin x}=\\cos x$: $1-\\sin x=\\cos^2x$ даёт $\\sin x=0$ или $\\sin x=1$. Условие $\\cos x\\ge0$ отсекает точку $\\pi$: там слева $1$, справа $-1$. Ответ: $x=2\\pi k$, $x=\\dfrac{\\pi}{2}+2\\pi k$.',
+    zadachi: ZADACHI_17,
+  },
+  {
+    id: 'log-ravno',
+    slug: 'log-ravno',
+    no: 18,
+    nazvanie: 'Логарифм равен числу или логарифму',
+    opisanie:
+      'Тригонометрия под логарифмом: по определению логарифма или равенству аргументов с условием.',
+    zapomni:
+      '$\\log_a f=c\\ \\Leftrightarrow\\ f=a^c$ — ОДЗ выполнится сама. $\\log_a f=\\log_a g\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&f=g,\\\\&g>0.\\end{aligned}\\right.$ Сумму логарифмов сворачиваем только после ОДЗ каждого.',
+    primer:
+      '$\\log_2(\\cos 2x)=\\log_2(\\sin x)$: $\\cos 2x=\\sin x$ при $\\sin x>0$ даёт $\\sin x=\\dfrac{1}{2}$; корень $\\sin x=-1$ посторонний.',
+    zadachi: ZADACHI_18,
+  },
+  {
+    id: 'log-mnozh',
+    slug: 'log-mnozh',
+    no: 19,
+    nazvanie: 'Произведение и дробь с логарифмом',
+    opisanie:
+      'Логарифм равен нулю, когда аргумент равен единице; нули другого множителя — только в ОДЗ.',
+    zapomni:
+      '$A\\log_a B=0\\ \\Leftrightarrow\\ \\left[\\begin{aligned}&\\left\\{\\begin{aligned}&A=0,\\\\&B>0,\\end{aligned}\\right.\\\\&B=1.\\end{aligned}\\right.$ Логарифм в знаменателе: $B>0$ и $B\\ne1$.',
+    primer:
+      '$(2\\sin x+1)\\log_2(\\cos x)=0$: $\\cos x=1$ даёт $x=2\\pi k$; из точек $\\sin x=-\\dfrac{1}{2}$ при $\\cos x>0$ — только $-\\dfrac{\\pi}{6}+2\\pi k$.',
+    zadachi: ZADACHI_19,
+  },
+  {
+    id: 'pokaz-osnovanie',
+    slug: 'pokaz-osnovanie',
+    no: 20,
+    nazvanie: 'Показательное: одно основание',
+    opisanie: 'Приводим обе части к одному основанию и приравниваем показатели.',
+    zapomni:
+      '$a^{f}=a^{g}\\ \\Leftrightarrow\\ f=g$ при $a>0,\\ a\\ne1$: показательная функция монотонна и каждое значение принимает один раз.',
+    primer:
+      '$9^{\\sin x}=\\dfrac{1}{3}$: $3^{2\\sin x}=3^{-1}$, $\\sin x=-\\dfrac{1}{2}$, $x=-\\dfrac{\\pi}{6}+2\\pi k$, $x=-\\dfrac{5\\pi}{6}+2\\pi k$.',
+    zadachi: ZADACHI_20,
+  },
+  {
+    id: 'pokaz-zamena',
+    slug: 'pokaz-zamena',
+    no: 21,
+    nazvanie: 'Показательное: замена',
+    opisanie:
+      'Замена степени новой переменной: она положительна, а при синусе или косинусе в показателе ещё и ограничена.',
+    zapomni:
+      '$t=a^{f}$, $t>0$ — показательная функция принимает только положительные значения; корни $t\\le0$ посторонние. В части 2 это обоснование пишем. Если $f=\\sin x$ или $\\cos x$, то $\\dfrac{1}{a}\\le t\\le a$ при $a>1$.',
+    primer:
+      '$4^{\\cos x}+2^{\\cos x}-6=0$: $t=2^{\\cos x}>0$, $t^2+t-6=0$, $t=2$ ($t=-3$ отбрасываем), $\\cos x=1$, $x=2\\pi k$.',
+    zadachi: ZADACHI_21,
+  },
+  {
+    id: 'komb-drob',
+    slug: 'komb-drob',
+    no: 22,
+    nazvanie: 'Комбинированные: дробь',
+    opisanie: 'Числитель равен нулю, знаменатель определён и не ноль — всё одной системой.',
+    zapomni:
+      '$\\dfrac{A}{B}=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&A=0,\\\\&B\\ \\text{определено},\\\\&B\\ne0.\\end{aligned}\\right.$ Тангенс в знаменателе — ещё $\\cos x\\ne0$; корень — подкоренное $>0$; логарифм — аргумент $>0$ и $\\ne1$.',
+    primer:
+      '$\\dfrac{\\sin 2x}{1+\\cos x}=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&\\sin 2x=0,\\\\&\\cos x\\ne-1:\\end{aligned}\\right.$ точка $\\pi$ выпадает, $x=2\\pi k$, $x=\\dfrac{\\pi}{2}+\\pi k$.',
+    zadachi: ZADACHI_22,
+  },
+  {
+    id: 'komb-sistema',
+    slug: 'komb-sistema',
+    no: 23,
+    nazvanie: 'Комбинированные: несколько ограничений',
+    opisanie:
+      'Корень, логарифм, тангенс и степень в одном уравнении: все условия — в одну систему.',
+    zapomni:
+      'Строго равносильный переход: уравнение $\\Leftrightarrow$ система, в которой и само уравнение, и **все** условия. Отбираем точки, где выполнено каждое условие, и называем, какое нарушено у выпавших.',
+    primer:
+      '$\\sqrt{\\sin x}\\cdot\\log_3(2\\cos x)=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&\\left[\\begin{aligned}&\\sin x=0,\\\\&2\\cos x=1,\\end{aligned}\\right.\\\\&\\sin x\\ge0,\\ \\cos x>0:\\end{aligned}\\right.$ $x=2\\pi k$, $x=\\dfrac{\\pi}{3}+2\\pi k$.',
+    zadachi: ZADACHI_23,
+  },
+  {
+    id: 'otbor-nerav-2',
+    slug: 'otbor-nerav-2',
+    no: 24,
+    nazvanie: 'Отбор двойным неравенством: тренировка',
+    opisanie:
+      'Подставляем серию в двойное неравенство, находим номера, при которых оно выполнено, и берём целые.',
+    zapomni:
+      'Каждую серию — в своё неравенство: $a\\le x_0+hk\\le b$. Вычитаем $x_0$ из всех частей, делим на $h>0$ — знаки сохраняются. Берём целые $k$ из полученного отрезка и подставляем в серию.',
+    primer:
+      '$x=-\\dfrac{\\pi}{2}+2\\pi k$ на $\\left[-\\dfrac{7\\pi}{2};\\,-\\dfrac{\\pi}{2}\\right]$: $-3\\pi\\le2\\pi k\\le0$, $-\\dfrac{3}{2}\\le k\\le0$, $k=-1;\\ 0$ — корни $-\\dfrac{5\\pi}{2}$ и $-\\dfrac{\\pi}{2}$.',
+    zadachi: ZADACHI_24,
+  },
+  {
+    id: 'sravnenie-korni',
+    slug: 'sravnenie-korni',
+    no: 25,
+    nazvanie: 'Отбор сравнением: числа с корнями',
+    opisanie: 'Корни — иррациональные числа: сравниваем их с концами промежутка без калькулятора.',
+    zapomni:
+      'Положительные числа сравниваем по квадратам: при $a,b\\ge0$ неравенство $a<b$ равносильно $a^2<b^2$. Отрицательные — по модулям, с обратным знаком. Корень оцениваем между соседними числами: $3{,}16^2<10$, значит $\\sqrt{10}>3{,}16$.',
+    primer:
+      '$16\\ \\vee\\ 5\\sqrt{10}$: $16^2=256$, $\\left(5\\sqrt{10}\\right)^2=250$, значит $16>5\\sqrt{10}$.',
+    zadachi: ZADACHI_25,
+  },
+  {
+    id: 'sravnenie-log',
+    slug: 'sravnenie-log',
+    no: 26,
+    nazvanie: 'Отбор сравнением: числа с логарифмами',
+    opisanie: 'Число записываем логарифмом с тем же основанием и сравниваем аргументы.',
+    zapomni:
+      '$c=\\log_a a^c$. При $a>1$ логарифм возрастает: $\\log_a m<\\log_a n\\ \\Leftrightarrow\\ m<n$. При $0<a<1$ — убывает, знак меняется. Разные основания — сравниваем оба числа с удобным числом между ними.',
+    primer: '$\\log_3 5\\ \\vee\\ 1$: $1=\\log_3 3$, $5>3$, значит $\\log_3 5>1$.',
+    zadachi: ZADACHI_26,
+  },
+  {
+    id: 'pokaz-chisla',
+    slug: 'pokaz-chisla',
+    no: 27,
+    nazvanie: 'Показательные уравнения без тригонометрии',
+    opisanie: 'Корни — числа, часто логарифмы; пункт б — отбор сравнением с концами промежутка.',
+    zapomni:
+      'Замена $t=a^x$, $t>0$, так как показательная функция положительна, — отрицательные корни отбрасываем. Корень $a^x=m$ — это $x=\\log_a m$; на промежутке он или нет, решаем сравнением логарифмов.',
+    primer:
+      '$4^x-2^{x+3}+15=0$: $t=2^x>0$, $t^2-8t+15=0$, $t=3$ или $t=5$, $x=\\log_2 3$ или $x=\\log_2 5$.',
+    zadachi: ZADACHI_27,
+  },
+  {
+    id: 'log-chisla',
+    slug: 'log-chisla',
+    no: 28,
+    nazvanie: 'Логарифмические уравнения без тригонометрии',
+    opisanie: 'Корни — числа; ОДЗ записываем и обосновываем, пункт б — отбор сравнением.',
+    zapomni:
+      'ОДЗ: аргументы $>0$, основание $>0$ и $\\ne1$. У $\\log_a f=c$ она выполнена сама — $f=a^c>0$; у $\\log_a f=\\log_a g$ хватает $g>0$. Сумму логарифмов сворачиваем только после ОДЗ каждого — иначе появятся посторонние корни.',
+    primer:
+      '$\\log_2(x+1)+\\log_2(x+3)=3$: ОДЗ $x>-1$; $(x+1)(x+3)=8$ даёт $x=1$ и $x=-5$, корень $-5$ вне ОДЗ.',
+    zadachi: ZADACHI_28,
   },
 ];

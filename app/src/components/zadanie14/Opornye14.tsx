@@ -119,9 +119,14 @@ export function Opornye14({ slug }: { slug: string }) {
                 obnovit({ itog });
                 if (itog.a === 'pusto' && (itog.b === null || itog.b === 'pusto')) return;
                 zapis?.popytka(
-                  `а) ${s.vvod.serii.filter((x) => x.trim() !== '').join('; ')}${
-                    itog.b === null ? '' : ` б) ${s.vvod.korni}`
-                  }`,
+                  z.vid === 'chisla'
+                    ? `${z.vyborA === undefined ? '' : `а) вариант ${(s.vvod.vybor ?? -1) + 1}; `}отмечено: ${z.kandidaty
+                        .filter((_, k) => s.vvod.otmetki?.[k] === true)
+                        .map((c) => c.tex)
+                        .join('; ')}`
+                    : `а) ${s.vvod.serii.filter((x) => x.trim() !== '').join('; ')}${
+                        itog.b === null ? '' : ` б) ${s.vvod.korni}`
+                      }`,
                   ok,
                 );
                 if (ok) zapis?.zakryt(true);

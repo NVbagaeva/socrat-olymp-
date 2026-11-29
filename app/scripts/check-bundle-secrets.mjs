@@ -562,8 +562,11 @@ for (const file of files) {
     }
   }
 
-  /* Банк тренажёра №8: по страницам раздела целиком. */
-  if (rel.split(path.sep).slice(0, 2).join('/') === 'zadaniya/vychisleniya') {
+  /* Банк тренажёра №8: по страницам раздела целиком, кроме вкладки
+     «Теория» — там выводы формул и разобранные примеры с ответами
+     стоят намеренно, на своих числах, не из банка (как у №2). */
+  const chasti8 = rel.split(path.sep);
+  if (chasti8.slice(0, 2).join('/') === 'zadaniya/vychisleniya' && chasti8[2] !== 'teoriya') {
     for (const otvet of otvety8) {
       for (const [chto, re] of shablony(otvet)) {
         const m = re.exec(text);

@@ -41,10 +41,20 @@ export const SKILLS: Skill[] = [
     prototypes: ['8.I', '8.J', '8.K'],
   },
   { id: 'S5', group: 'III', nazvanie: 'Синус и косинус по четверти', prototypes: ['8.M', '8.N'] },
-  { id: 'S6', group: 'III', nazvanie: 'Тангенс и двойной угол', prototypes: ['8.O', '8.P'] },
+  {
+    id: 'S6',
+    group: 'III',
+    nazvanie: 'Тангенс и двойной угол',
+    prototypes: ['8.O', '8.P', '8.O2'],
+  },
   { id: 'S7', group: 'IV', nazvanie: 'Табличные значения', prototypes: ['8.Q'] },
   { id: 'S8', group: 'IV', nazvanie: 'Формулы двойного угла', prototypes: ['8.R', '8.S'] },
-  { id: 'S9', group: 'IV', nazvanie: 'Формулы приведения', prototypes: ['8.T', '8.U', '8.V'] },
+  {
+    id: 'S9',
+    group: 'IV',
+    nazvanie: 'Формулы приведения',
+    prototypes: ['8.T', '8.U', '8.V', '8.T2'],
+  },
   { id: 'S10', group: 'V', nazvanie: 'Буквенные: дроби и степени', prototypes: ['8.W', '8.Y'] },
   { id: 'S11', group: 'V', nazvanie: 'Буквенные: корни и логарифмы', prototypes: ['8.X', '8.Z'] },
   {
@@ -53,6 +63,7 @@ export const SKILLS: Skill[] = [
     nazvanie: 'Двойной угол: минус, приведение, квадраты',
     prototypes: ['8.R2', '8.S2'],
   },
+  { id: 'S13', group: 'IV', nazvanie: 'Формулы сложения', prototypes: ['8.Q2'] },
 ];
 
 export interface LevelInfo {

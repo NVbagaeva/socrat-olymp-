@@ -30,7 +30,20 @@ export type Metod14 =
   | 'odnorodnye-1'
   | 'odnorodnye-2'
   | 'vspomogatelnyy'
-  | 'abc';
+  | 'abc'
+  | 'koren-mnozh'
+  | 'koren-kvadrat'
+  | 'log-ravno'
+  | 'log-mnozh'
+  | 'pokaz-osnovanie'
+  | 'pokaz-zamena'
+  | 'komb-drob'
+  | 'komb-sistema'
+  | 'otbor-nerav-2'
+  | 'sravnenie-korni'
+  | 'sravnenie-log'
+  | 'pokaz-chisla'
+  | 'log-chisla';
 
 /** Уравнение в формате №14: пункт а — решить, пункт б — отобрать корни. */
 export interface Uravnenie14 {
@@ -82,7 +95,39 @@ export interface Razminka14 {
   iz?: string;
 }
 
-export type Zadacha14 = Uravnenie14 | Razminka14;
+/** Число с записью: $\log_2 19$ и его значение. */
+export interface Chislo14 {
+  tex: string;
+  x: number;
+}
+
+/**
+ * Задача, где корни — числа, а не серии: показательное уравнение без
+ * тригонометрии или сравнение чисел с концами промежутка. Ответ —
+ * выбором: в пункте а вариант набора корней (если он есть), в пункте б
+ * отметки «принадлежит» у кандидатов. Какие кандидаты на промежутке,
+ * считается по значениям `x` — руками не пишется.
+ */
+export interface Chisla14 {
+  vid: 'chisla';
+  id: string;
+  /** Условие целиком (строка с $…$), без пункта б. */
+  uslovie: string;
+  /** Левая часть минус правая, если это уравнение: кандидаты — его корни. */
+  f?: (x: number) => number;
+  /** Пункт а выбором: варианты набора корней (строки с $…$). */
+  vyborA?: { nabory: string[]; verno: number };
+  /** Числа, которые проверяем в пункте б. */
+  kandidaty: Chislo14[];
+  /** Концы промежутка пункта б и какие из них входят. */
+  promezhutok: { ot: Chislo14; do: Chislo14; vkl: [boolean, boolean] };
+  metody: Metod14[];
+  reshenie: string[];
+  podskazki: HintStep[];
+  iz?: string;
+}
+
+export type Zadacha14 = Uravnenie14 | Razminka14 | Chisla14;
 
 export interface Blok14 {
   id: Metod14;

@@ -13,7 +13,7 @@
          · у задачи с пунктом б есть хотя бы один корень на промежутке;
          · формулы условия, решения и подсказок набираются KaTeX
            в строгом режиме, кнопки подсказок различны, верная — есть;
-     — блоки: 15 блоков по 10 задач, id уникальны на весь раздел;
+     — блоки: 28 блоков по 10 задач, id уникальны на весь раздел;
      — окружности (lib/zadanie14/krug.ts): подписи не пересекаются
        и не лежат на линии окружности — на рисунках всех задач.
 
@@ -146,6 +146,30 @@ function nuliF(f, odz) {
 }
 
 function proveritZadachu(z, gde) {
+  if (z.vid === 'chisla') {
+    strokaOk(z.uslovie, `${gde}: условие`);
+    z.kandidaty.forEach((c, i) => {
+      texOk(c.tex, `${gde}: кандидат ${i + 1}`);
+      checks += 1;
+      ok(Number.isFinite(c.x), `${gde}: кандидат ${c.tex} — не число`);
+      if (z.f) ok(Math.abs(z.f(c.x)) < 1e-9, `${gde}: ${c.tex} не корень уравнения (f=${z.f(c.x)})`);
+    });
+    const { ot, do: d } = z.promezhutok;
+    texOk(ot.tex, `${gde}: левый конец`);
+    texOk(d.tex, `${gde}: правый конец`);
+    ok(ot.x < d.x, `${gde}: левый конец не меньше правого`);
+    if (z.vyborA) {
+      ok(z.vyborA.verno >= 0 && z.vyborA.verno < z.vyborA.nabory.length, `${gde}: нет верного варианта а`);
+      z.vyborA.nabory.forEach((t, i) => strokaOk(t, `${gde}: вариант а ${i + 1}`));
+    }
+    z.reshenie.forEach((t, i) => strokaOk(t, `${gde}: решение ${i + 1}`));
+    ok(z.reshenie.length >= 2, `${gde}: решение короче двух шагов`);
+    z.podskazki.forEach((h, i) => {
+      strokaOk(h.question, `${gde}: подсказка ${i + 1}`);
+      h.options.forEach((o, j) => strokaOk(o, `${gde}: подсказка ${i + 1}, кнопка ${j + 1}`));
+    });
+    return;
+  }
   if (z.vid === 'razminka') {
     for (const sr of z.serii) {
       for (let k = -3; k <= 3; k += 1) {
@@ -270,7 +294,7 @@ const id = (x, gde) => {
   ok(!ids.has(x), `${gde}: повтор id ${x}`);
   ids.add(x);
 };
-ok(B.BLOKI_14.length === 15, `блоков ${B.BLOKI_14.length}, а не 15`);
+ok(B.BLOKI_14.length === 28, `блоков ${B.BLOKI_14.length}, а не 28`);
 for (const b of B.BLOKI_14) {
   ok(b.zadachi.length === 10, `блок ${b.no} «${b.nazvanie}»: задач ${b.zadachi.length}, а не 10`);
   ok(!b.opisanie.includes('$'), `блок ${b.no}: формула на карточке`);

@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { Tex } from '@/components/ui/Tex';
 import { krugiHtml, krugiOtbora, krugSerii, krugHtml } from '@/lib/zadanie14/krugHtml';
+import { naPromezhutke } from '@/lib/zadanie14/proverkaZadachi';
 import { otvetA, otvetB, otvetRazminki, razborB } from '@/lib/zadanie14/tekst';
 import type { Zadacha14 } from '@/lib/zadanie14/tipy';
 
@@ -20,6 +21,31 @@ export function Reshenie14({ z }: { z: Zadacha14 }) {
         : '',
     [z],
   );
+  if (z.vid === 'chisla') {
+    const da = naPromezhutke(z);
+    const otvet = z.kandidaty.filter((_, i) => da[i]).map((c) => `$${c.tex}$`);
+    return (
+      <div className="z14-reshenie flow">
+        <ol className="z14-shagi">
+          {z.reshenie.map((s, i) => (
+            <li key={i}>
+              <Tex text={s} />
+            </li>
+          ))}
+        </ol>
+        {z.vyborA === undefined ? null : (
+          <p className="z14-otvet">
+            <b>Ответ а: </b>
+            <Tex text={z.vyborA.nabory[z.vyborA.verno] ?? ''} />
+          </p>
+        )}
+        <p className="z14-otvet">
+          <b>{z.vyborA === undefined ? 'Ответ: ' : 'Ответ б: '}</b>
+          <Tex text={otvet.length === 0 ? 'ни одно из чисел' : otvet.join(', ')} />
+        </p>
+      </div>
+    );
+  }
   if (z.vid === 'razminka') {
     return (
       <div className="z14-reshenie flow">

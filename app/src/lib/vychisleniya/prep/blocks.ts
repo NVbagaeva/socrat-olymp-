@@ -1,10 +1,11 @@
 /**
- * Пять блоков подготовки задания №8. Состав — из документа этапа 2.
+ * Шесть блоков подготовки задания №8. Состав — из документа этапа 2.
  */
 
 import { BUKVENNYE } from './micro/bukvennye';
 import { FORMULY } from './micro/formuly';
 import { LOGARIFMY } from './micro/logarifmy';
+import { SLOZHENIE } from './micro/slozhenie';
 import { STEPENI } from './micro/stepeni';
 import { ZNAKI } from './micro/znaki';
 import type { PrepBlock, PrepMicro } from './types';
@@ -59,6 +60,16 @@ export const PREP_BLOCKS: PrepBlock[] = [
     lead: 'Формулы сокращённого умножения и подстановка',
     formuly: BUKVENNYE.map((m) => m.formula),
     zadachi: BUKVENNYE,
+  },
+  {
+    id: 'P8-6',
+    group: 'IV',
+    slug: 'formuly-slozheniya',
+    no: '06',
+    nazvanie: 'Формулы сложения',
+    lead: 'Синус и косинус суммы и разности, сумма и разность синусов и косинусов',
+    formuly: SLOZHENIE.map((m) => m.formula),
+    zadachi: SLOZHENIE,
   },
 ];
 

@@ -88,30 +88,30 @@ export const TIPY_14: Tip14[] = [
   {
     id: 'pokaz',
     title: 'Показательные',
-    text: 'Приведение к одному основанию и замена переменной.',
-    primer: '4^x-2^{x+3}+15=0',
-    gotovo: false,
+    text: 'Приведение к одному основанию, замена переменной с положительной новой переменной, однородные уравнения.',
+    primer: '4^{\\sin x}-3\\cdot2^{\\sin x}+2=0',
+    gotovo: true,
   },
   {
     id: 'log',
     title: 'Логарифмические',
-    text: 'Область допустимых значений, свойства логарифмов, замена.',
-    primer: '2\\log_9^2 x-3\\log_9 x+1=0',
-    gotovo: false,
+    text: 'ОДЗ, определение логарифма, равенство логарифмов с условием, произведение с логарифмом.',
+    primer: '\\log_2(\\cos 2x)=\\log_2(\\sin x)',
+    gotovo: true,
   },
   {
     id: 'irr',
     title: 'Иррациональные',
-    text: 'Корни: возведение в квадрат с условием и проверка.',
-    primer: '\\sqrt{2x+3}=x',
-    gotovo: false,
+    text: 'Корни: ОДЗ, возведение в квадрат с условием на знак, произведение и дробь с корнем.',
+    primer: '\\sqrt{1-\\sin x}=\\cos x',
+    gotovo: true,
   },
   {
     id: 'komb',
     title: 'Комбинированные',
-    text: 'Тригонометрия внутри дроби, логарифма, корня или показательной функции.',
+    text: 'Тригонометрия внутри дроби, логарифма, корня или показательной функции. Решаем равносильным переходом к системе со всеми условиями.',
     primer: '\\log_2(\\sin 2x)=\\log_2(\\sqrt{2}\\cos x)',
-    gotovo: false,
+    gotovo: true,
     podtipy: [
       { id: 'drob', title: 'Тригонометрия и дробно‑рациональное уравнение' },
       { id: 'log', title: 'Тригонометрия и логарифм' },
@@ -132,53 +132,7 @@ export const OTLOZHENO_14: {
   podtip?: string;
   uravnenie: string;
   promezhutok: string;
-}[] = [
-  { glava: 'pokaz', uravnenie: '4^x-2^{x+3}+15=0', promezhutok: '\\left[2;\\,\\sqrt{10}\\right]' },
-  {
-    glava: 'komb',
-    podtip: 'log',
-    uravnenie: '\\log_2(\\sin 2x)=\\log_2(\\sqrt{2}\\cos x)',
-    promezhutok: '\\left[-\\pi;\\,\\dfrac{\\pi}{2}\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'pokaz',
-    uravnenie: '3^{2\\sin^2 x+1}+3^{2\\cos^2 x}=12',
-    promezhutok: '\\left[\\dfrac{5\\pi}{2};\\,4\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'pokaz',
-    uravnenie:
-      '\\left(\\dfrac{1}{16}\\right)^{\\cos x}+3\\cdot\\left(\\dfrac{1}{4}\\right)^{\\cos x}-4=0',
-    promezhutok: '\\left[4\\pi;\\,7\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'pokaz',
-    uravnenie:
-      '\\left(\\dfrac{1}{9}\\right)^{\\cos\\left(\\frac{\\pi}{2}-x\\right)}=3^{2\\sin\\left(x+\\frac{\\pi}{2}\\right)}',
-    promezhutok: '\\left[-\\dfrac{7\\pi}{2};\\,-2\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'koren',
-    uravnenie: '(2\\sin x-1)\\left(\\sqrt{-\\cos x}+1\\right)=0',
-    promezhutok: '\\left[\\dfrac{3\\pi}{2};\\,3\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'drob',
-    uravnenie: '\\dfrac{9^{\\sin 2x}-3^{2\\sqrt{2}\\sin x}}{\\sqrt{2\\sin x}}=0',
-    promezhutok: '\\left[\\dfrac{7\\pi}{2};\\,5\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'log',
-    uravnenie: '\\log_3(\\sin 2x+\\cos(\\pi-x)+9)=2',
-    promezhutok: '\\left[2\\pi;\\,\\dfrac{7\\pi}{2}\\right]',
-  },
-];
+}[] = [];
 
 /** Вкладка, которая собирается следом за теорией. */
 export const ZAGLUSHKA_14 = {
