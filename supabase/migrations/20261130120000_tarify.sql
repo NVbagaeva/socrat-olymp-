@@ -5,7 +5,7 @@
 -- сервер, по уведомлению Robokassa) и выдача администратором.
 -- Закончился срок — доступ закрыт сразу (решение владельца 29.11.2026).
 -- Ученик, которого ведёт учитель с действующим тарифом «Учитель»,
--- получает доступ за счёт учителя.
+-- получает доступ за счёт учителя — первые 30 учеников учителя (KLASS_MAKS).
 --
 -- Цены — tarif_tsena, те же, что в app/src/lib/tarify/config.ts
 -- (сверяет scripts/check-tarify-tseny.mjs). Цену платежа считает база,
@@ -103,6 +103,11 @@ begin
     join public.profiles p on p.user_id = ts.tutor_id
     cross join lateral public.dostup_svoy(ts.tutor_id) d
    where ts.user_id = p_user and ts.ended_at is null and d.tarif = 'repetitor'
+     -- Тариф учителя открывает доступ первым 30 его ученикам (по дате связи).
+     and ts.user_id in (select t2.user_id from public.tutor_students t2
+                         where t2.tutor_id = ts.tutor_id and t2.ended_at is null
+                         order by t2.linked_at, t2.user_id
+                         limit 30)
    order by d.konets desc
    limit 1;
 

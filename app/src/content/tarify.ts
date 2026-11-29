@@ -177,4 +177,13 @@ export const TARIFY = {
     ssylka: 'Посмотреть тарифы',
     href: TARIFY_HREF,
   },
+
+  /** Карточка лимита у варианта онлайн (lib/tarify/limity.ts). */
+  stenaVariant: {
+    zagolovok: 'Бесплатный вариант уже решён',
+    tekst: `Без тарифа онлайн можно решить ${BESPLATNO.variantovOnlayn} вариант. Его результаты и разбор остаются. Чтобы решать все варианты с баллами, посмотрите тарифы.`,
+    ssylka: 'Посмотреть тарифы',
+    href: TARIFY_HREF,
+  },
+  stenaNazad: 'Назад',
 } as const;

@@ -50,6 +50,7 @@ import {
   withSolutions,
 } from '@/lib/variant/online/kabinetWork';
 import type { VariantTask } from '@/lib/variant/types';
+import { pokazatLimit, ubratLimit, variantOnlayn } from '@/lib/tarify/limity';
 import { WorkResult } from './WorkResult';
 import { WorkScreen } from './WorkScreen';
 import { podpis1, podpis2 } from '@/lib/variant/struktura';
@@ -154,6 +155,17 @@ export function WorkRun({ link, initial, outdated, series, kabinet }: WorkRunPro
     nabor === null
       ? `${kindTitle(link.kind, link.title)} · ${T.start.variant(link.variant)}`
       : `${naborTitle(nabor)} · ${naborVersiya(nabor, link.variant)}`;
+
+  /* Лимит бесплатного доступа (lib/tarify/limity.ts): вариант онлайн по
+     коду сверх лимита закрыт карточкой. Работы из кабинета (их выдал
+     учитель) и наборы повышенной сложности не считаются. */
+  const limitScope =
+    kabinet === undefined && nabor === null ? `${link.code}:${link.variant}` : null;
+  useEffect(() => {
+    if (limitScope === null || variantOnlayn(limitScope)) return undefined;
+    pokazatLimit('variant');
+    return () => ubratLimit();
+  }, [limitScope]);
 
   /* Итоги варианта остаются на месте, пока идёт работа над ошибками:
      «К результатам варианта» возвращает к ним, а не к началу. */

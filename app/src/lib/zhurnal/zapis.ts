@@ -38,6 +38,7 @@ import {
   type ZapisZadachi,
 } from './model';
 import { dosylka, otpravit, zapisatZadachu } from './ochered';
+import { pokazatLimit, ubratLimit, zadachaTrenazhera } from '@/lib/tarify/limity';
 
 /* ── Таймер страницы ───────────────────────────────────────────── */
 
@@ -159,6 +160,15 @@ export function useZapisZadachi(meta: NovayaZadacha | null): ZapisZadachiApi | n
   /* meta пересобирается на каждом рендере; запись живёт, пока тот же id. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const zapis = useMemo(() => (meta === null ? null : nachatZapis(meta)), [id]);
+  /* Лимит бесплатного тренажёра (lib/tarify/limity.ts): задача сверх
+     дневного лимита закрыта карточкой поверх экрана. */
+  const trenazher = meta?.place === 'trenazher';
+  useEffect(() => {
+    if (id === null || !trenazher) return undefined;
+    if (zadachaTrenazhera(id)) return undefined;
+    pokazatLimit('trenazher');
+    return () => ubratLimit();
+  }, [id, trenazher]);
   useEffect(
     () => () => {
       if (zapis instanceof Zapisyvatel) zapis.otpustit();

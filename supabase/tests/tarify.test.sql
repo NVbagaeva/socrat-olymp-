@@ -44,7 +44,8 @@ $$;
 \set s3 'c3000000-0000-0000-0000-000000000000'
 
 insert into vault.secrets (name, secret)
-values ('allowed_emails', 't1@x.ru,t2@x.ru,s1@x.ru,s2@x.ru,s3@x.ru');
+values ('allowed_emails', 't1@x.ru,t2@x.ru,s1@x.ru,s2@x.ru,s3@x.ru,'
+  || (select string_agg('m' || i || '@x.ru', ',') from generate_series(1, 30) i));
 insert into auth.users (id, email, raw_user_meta_data) values
   (:'t1', 't1@x.ru', pg_temp.meta('{"name":"Учитель 1"}')),
   (:'t2', 't2@x.ru', pg_temp.meta('{"name":"Учитель 2"}')),
@@ -158,6 +159,31 @@ select pg_temp.ok(public.moy_dostup() ->> 'cherez' = 'uchitel' and public.moy_do
 -- Ученик другого учителя — нет.
 select pg_temp.as_user(:'s3');
 select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, 'чужой ученик получил доступ');
+reset role;
+
+-- Тариф учителя — первым 30 ученикам: 31-й (позже всех) без доступа.
+reset role;
+insert into auth.users (id, email, raw_user_meta_data)
+select ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'm' || i || '@x.ru',
+       pg_temp.meta(jsonb_build_object('role', 'student', 'name', 'М' || i, 'birth_year', 2000))
+  from generate_series(1, 30) i;
+insert into public.tutor_students (tutor_id, user_id, linked_at)
+select :'t2', ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, now() + i * interval '1 minute'
+  from generate_series(1, 30) i;
+set role authenticated;
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean, 'первый ученик без доступа');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000029');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean, '30-й ученик без доступа');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000030');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, '31-й ученик получил доступ');
+reset role;
+-- Один ушёл — место освободилось.
+update public.tutor_students set ended_at = now()
+ where tutor_id = :'t2' and user_id = 'a0000000-0000-0000-0000-000000000001';
+set role authenticated;
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000030');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean, 'место не освободилось');
 reset role;
 
 -- Учитель перестал вести ученика — доступ закрыт.
