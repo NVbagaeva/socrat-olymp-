@@ -22,6 +22,18 @@ interface Props {
 const crop = (p: Props) => ({ x: p.cx ?? 0, y: p.cy ?? 0, w: p.cw ?? 1, h: p.ch ?? 1 });
 const MIN = 0.04;
 
+/** Рамка заданного соотношения сторон, наибольшая внутри текущей, по её центру. */
+function aspect(p: Props, ratio: number) {
+  const c = crop(p);
+  const W = c.w * p.w;
+  const H = c.h * p.h;
+  const w = Math.min(W, H * ratio);
+  const h = w / ratio;
+  const cw = w / p.w;
+  const ch = h / p.h;
+  return { cx: c.x + (c.w - cw) / 2, cy: c.y + (c.h - ch) / 2, cw, ch };
+}
+
 /**
  * Сдвиг центра объекта при входе в обрезку и выходе из неё: видимая
  * часть остаётся на месте, меняется только то, что считается центром.
@@ -88,7 +100,7 @@ export default registerTool<Props>({
           />
         </g>
         {selected &&
-          corners.map(([id, x, y]) => <Handle key={id} id={id} x={x} y={y} zoom={zoom} scale={item.scale} r={id.length === 2 ? 7 : 5} kind={id.length === 2 ? 'point' : 'hollow'} />)}
+          corners.map(([id, x, y]) => <Handle key={id} id={id} x={x} y={y} zoom={zoom} scale={item.scale} r={id.length === 2 ? 11 : 8} kind={id.length === 2 ? 'point' : 'hollow'} />)}
       </>
     );
   },
@@ -125,9 +137,12 @@ export default registerTool<Props>({
     item.props.cropping
       ? [
           { kind: 'button', label: 'Готово', run: (it, api) => shiftCenter(it, api, false) },
+          { kind: 'button', label: 'Квадрат', run: (it) => aspect(it.props, 1) },
+          { kind: 'button', label: '4:3', run: (it) => aspect(it.props, 4 / 3) },
+          { kind: 'button', label: '16:9', run: (it) => aspect(it.props, 16 / 9) },
           {
             kind: 'button',
-            label: 'Сбросить обрезку',
+            label: 'Вся картинка',
             run: () => ({ cx: 0, cy: 0, cw: 1, ch: 1 }),
           },
         ]

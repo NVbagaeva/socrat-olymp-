@@ -28,9 +28,12 @@ export async function insertImage(store: LabStore, blob: Blob) {
     // Скриншоты (PNG) остаются PNG, пока не тяжелее 1,5 МБ: текст на них чище
     let src = canvas.toDataURL('image/png');
     if (src.length > 2_000_000) src = canvas.toDataURL('image/jpeg', 0.85);
-    const show = Math.min(1, 480 / Math.max(cw, ch));
-    store.addItem({ type: 'image', props: { src, w: cw * show, h: ch * show } });
-    store.toast('Картинка на доске. Обрезать — кнопка «Обрезать» над ней');
+    // Влезает в видимую часть доски с запасом (на телефоне экран узкий)
+    const { screen, board } = store.getState();
+    const fit = Math.min(480, (screen.w * 0.7) / board.viewport.zoom, (screen.h * 0.45) / board.viewport.zoom);
+    const show = Math.min(1, fit / cw, fit / ch);
+    store.addItem({ type: 'image', props: { src, w: cw * show, h: ch * show, cropping: true } });
+    store.toast('Тяните рамку за углы, чтобы обрезать. Нажмите «Готово», когда хватит');
   } catch {
     store.toast('Не получилось открыть картинку');
   } finally {

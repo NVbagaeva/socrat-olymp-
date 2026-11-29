@@ -9,7 +9,7 @@ import type { GeoTool, Mode } from '../core/store';
 import { useLab, useStore } from '../core/useLab';
 import type { Brush } from './strokes';
 import { Icon } from './icons';
-import { insertImage } from './insertImage';
+import { insertImage, pasteFromClipboard } from './insertImage';
 
 const LEFT: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'select', icon: 'select', label: 'Выделение (V)' },
@@ -150,6 +150,8 @@ export function BottomBar() {
   const canRedo = useLab((s) => s.canRedo);
   const geo = useLab((s) => s.geo);
   const file = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const [pic, setPic] = useState(false);
   const [penPop, setPenPop] = useState(false);
   const [palette, setPalette] = useState(false);
   const [more, setMore] = useState(false);
@@ -176,6 +178,7 @@ export function BottomBar() {
     setPenPop(false);
     setPalette(false);
     setMore(false);
+    setPic(false);
   };
 
   return (
@@ -270,6 +273,32 @@ export function BottomBar() {
           ))}
         </div>
       )}
+      {pic && (
+        <div className="lab-brushes lab-more" role="group" aria-label="Картинка">
+          {[
+            { id: 'file', label: 'Фото или файл', icon: 'image' },
+            { id: 'camera', label: 'Снять камерой', icon: 'camera' },
+            { id: 'paste', label: 'Из буфера', icon: 'paste' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="lab-brush"
+              onClick={() => {
+                setPic(false);
+                if (m.id === 'file') file.current?.click();
+                else if (m.id === 'camera') camera.current?.click();
+                else void pasteFromClipboard(store);
+              }}
+            >
+              <span className="lab-brush__ico">
+                <Icon name={m.icon} size={22} />
+              </span>
+              <span>{m.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="lab-tray" role="toolbar" aria-label="Рисование">
         <div className="lab-tray__undo">
           <button type="button" className="lab-round" aria-label="Отменить" data-tip="Отменить последнее действие (Ctrl+Z)" disabled={!canUndo} onClick={store.undo}>
@@ -301,8 +330,11 @@ export function BottomBar() {
           ))}
         </div>
         <div className="lab-tray__mini">
-          <button type="button" className="lab-round lab-round--wheel" aria-expanded={palette} aria-label="Палитра" data-tip="Все цвета и свой цвет" onClick={() => { setPalette(!palette); setMore(false); setPenPop(false); }} />
-          <button type="button" className="lab-round" aria-expanded={more} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка, картинка" onClick={() => { setMore(!more); setPalette(false); setPenPop(false); }}>
+          <button type="button" className="lab-round lab-round--wheel" aria-expanded={palette} aria-label="Палитра" data-tip="Все цвета и свой цвет" onClick={() => { setPalette(!palette); setMore(false); setPic(false); setPenPop(false); }} />
+          <button type="button" className="lab-round" aria-expanded={pic} aria-label="Вставить картинку" data-tip="Картинка: фото, файл, камера или скриншот из буфера" onClick={() => { setPic(!pic); setMore(false); setPalette(false); setPenPop(false); }}>
+            <Icon name="image" size={18} />
+          </button>
+          <button type="button" className="lab-round" aria-expanded={more} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка, картинка" onClick={() => { setMore(!more); setPic(false); setPalette(false); setPenPop(false); }}>
             <Icon name="more" size={18} />
           </button>
         </div>
@@ -310,6 +342,18 @@ export function BottomBar() {
           ref={file}
           type="file"
           accept="image/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void insertImage(store, f);
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={camera}
+          type="file"
+          accept="image/*"
+          capture="environment"
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];

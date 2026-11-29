@@ -2458,3 +2458,19 @@
     clip-path: inset(-400px -400px 0 -400px round 0 0 24px 24px);
   }
 }
+/* Телефон: панель свойств компактнее — не закрывает пол-доски */
+@media (max-width: 599.98px) {
+  .lab-ctx {
+    max-height: 34vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lab-ctx .lab-ibtn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .lab-ctx__row--tool button {
+    padding: 6px 12px;
+    font-size: 0.875rem;
+  }
+}
