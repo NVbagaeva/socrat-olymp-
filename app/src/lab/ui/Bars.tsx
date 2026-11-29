@@ -41,7 +41,7 @@ export const SWATCHES = [LC.ink, LC.navy, LC.blue, LC.teal, LC.green, LC.lime, L
 
 
 /* ── Нижняя панель как в iPad: ручки с кончиком текущего цвета ── */
-type PenId = Brush | 'eraser' | 'lasso';
+type PenId = Brush | 'eraser' | 'objeraser' | 'lasso';
 const PENS: { id: PenId; title: string }[] = [
   { id: 'gel', title: 'Гелевая ручка' },
   { id: 'ballpoint', title: 'Шариковая ручка' },
@@ -50,10 +50,11 @@ const PENS: { id: PenId; title: string }[] = [
   { id: 'pastel', title: 'Пастель' },
   { id: 'highlighter', title: 'Текстовыделитель' },
   { id: 'eraser', title: 'Ластик' },
+  { id: 'objeraser', title: 'Ластик объектов' },
   { id: 'lasso', title: 'Лассо' },
 ];
 const WIDTHS = [1.5, 3, 5, 8, 13];
-const PEN_TIPS: Record<PenId, string> = {"gel": "Гелевая ручка — ровная линия с нажимом стилуса. Ещё раз — толщина и прозрачность", "ballpoint": "Шариковая ручка — тонкая, почти без нажима", "fountain": "Перо — каллиграфия: тонко вдоль среза, широко поперёк", "pencil": "Карандаш — с зерном, как на бумаге", "pastel": "Пастель — широкая мягкая линия", "highlighter": "Текстовыделитель — полупрозрачная заливка поверх", "eraser": "Ластик — стирает часть штриха; фигуры — целиком", "lasso": "Лассо — обведите написанное, чтобы выделить и перенести"};
+const PEN_TIPS: Record<PenId, string> = {"gel": "Гелевая ручка — ровная линия с нажимом стилуса. Ещё раз — толщина и прозрачность", "ballpoint": "Шариковая ручка — тонкая, почти без нажима", "fountain": "Перо — каллиграфия: тонко вдоль среза, широко поперёк", "pencil": "Карандаш — с зерном, как на бумаге", "pastel": "Пастель — широкая мягкая линия", "highlighter": "Текстовыделитель — полупрозрачная заливка поверх", "eraser": "Ластик — стирает только то, где провели: часть линии", "objeraser": "Ластик объектов — касание убирает линию, фигуру или картинку целиком", "lasso": "Лассо — обведите написанное, чтобы выделить и перенести"};
 
 /** Рисунок ручки: корпус, кончик и цветной поясок, как в наборе инструментов iPad. */
 function PenArt({ id, color }: { id: PenId; color: string }) {
@@ -126,6 +127,14 @@ function PenArt({ id, color }: { id: PenId; color: string }) {
           <path d="M11 13l8 8M19 13l-8 8" className="lab-pen__x" />
         </>
       );
+    case 'objeraser':
+      return (
+        <>
+          {body}
+          <rect x="7" y="6" width="16" height="20" rx="3" className="lab-pen__eraser" />
+          <rect x="11" y="12" width="8" height="8" rx="1" className="lab-pen__x" fill="none" />
+        </>
+      );
     case 'lasso':
       return (
         <>
@@ -156,15 +165,17 @@ export function BottomBar() {
   const [palette, setPalette] = useState(false);
   const [more, setMore] = useState(false);
 
-  const active: PenId | null = mode === 'eraser' ? 'eraser' : mode === 'lasso' ? 'lasso' : mode === 'marker' ? 'highlighter' : mode === 'pen' ? brush : null;
+  const eraseKind = useLab((s) => s.eraseKind);
+  const active: PenId | null = mode === 'eraser' ? (eraseKind === 'object' ? 'objeraser' : 'eraser') : mode === 'lasso' ? 'lasso' : mode === 'marker' ? 'highlighter' : mode === 'pen' ? brush : null;
   const choose = (id: PenId) => {
     if (active === id) {
       // Повторный тап — окно толщины и прозрачности
-      if (id !== 'lasso') setPenPop(!penPop);
+      if (id !== 'lasso' && id !== 'objeraser') setPenPop(!penPop);
       return;
     }
     setPenPop(false);
-    if (id === 'eraser' || id === 'lasso') store.setMode(id);
+    if (id === 'eraser' || id === 'objeraser') store.setEraser(id === 'eraser' ? 'part' : 'object');
+    else if (id === 'lasso') store.setMode(id);
     else store.setBrush(id);
   };
   const pick = (c: string) => {

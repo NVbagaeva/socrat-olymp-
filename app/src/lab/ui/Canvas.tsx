@@ -225,8 +225,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (s.mode === 'eraser') {
       store.beginGesture();
       gesture.current = { kind: 'erase', last: world };
-      eraseAt(store, target);
-      store.eraseCircle(world, world, eraserRadius(store));
+      if (s.eraseKind === 'object') eraseAt(store, target);
+      else store.eraseCircle(world, world, eraserRadius(store));
       return;
     }
     if (s.mode === 'geo') {
@@ -455,8 +455,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         return;
       case 'erase': {
         const el = document.elementFromPoint(e.clientX, e.clientY);
-        if (el) eraseAt(store, el);
-        store.eraseCircle(g.last, world, eraserRadius(store));
+        if (store.getState().eraseKind === 'object') {
+          if (el) eraseAt(store, el);
+        } else store.eraseCircle(g.last, world, eraserRadius(store));
         g.last = world;
         setPreview(<circle cx={world.x} cy={world.y} r={eraserRadius(store)} className="lab-eraser-ring" />);
         return;
@@ -644,12 +645,12 @@ function findEdge(store: LabStore, p: P2): [P2, P2] | null {
   return best;
 }
 
-/** Ластик: штрихи пера стираются частями (store.eraseCircle), остальные рисунки — целиком. */
+/** Ластик объектов: убирает рисунок, штрих или фигуру целиком. */
 function eraseAt(store: LabStore, el: Element) {
   const id = el.closest('[data-item]')?.getAttribute('data-item');
   if (!id) return;
   const it = store.itemById(id);
-  if (it && it.type !== 'stroke' && getTool(it.type)?.erasable && !it.locked) store.removeItems([id]);
+  if (it && (it.type === 'stroke' || getTool(it.type)?.erasable) && !it.locked) store.removeItems([id]);
 }
 
 const eraserRadius = (store: LabStore) => Math.max(6, store.getState().width * 3) / store.getState().board.viewport.zoom;

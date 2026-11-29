@@ -19,6 +19,8 @@ export interface LabState {
   color: string;
   width: number;
   brush: Brush;
+  /** Ластик: 'part' стирает куски штрихов, 'object' — объекты целиком. */
+  eraseKind: 'part' | 'object';
   /** Непрозрачность пера 0,1…1 (ползунок в окне толщины). */
   opacity: number;
   /** Инструмент построений (режим geo). */
@@ -59,6 +61,7 @@ export class LabStore {
       color: LC.navy,
       width: 3,
       brush: 'gel',
+      eraseKind: 'part',
       opacity: 1,
       geo: 'segment',
       geoPts: [],
@@ -173,6 +176,9 @@ export class LabStore {
   }
   setGeoPts(geoPts: string[]) {
     this.set({ geoPts });
+  }
+  setEraser(eraseKind: 'part' | 'object') {
+    this.set({ eraseKind, mode: 'eraser', selection: [] });
   }
   setBrush(brush: Brush) {
     this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });
