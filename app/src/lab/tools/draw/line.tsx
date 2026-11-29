@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { localToWorld, worldToLocal, type Placed } from '../../core/transform';
 import type { ToolApi } from '../../core/types';
 import type { P2 } from '../../math/vec';
@@ -26,7 +27,7 @@ export default registerTool<Props>({
   hidden: true,
   erasable: true,
   version: 1,
-  defaultProps: () => ({ x1: -80, y1: 0, x2: 80, y2: 0, kind: 'segment', color: '#16326b', width: 3, showLength: false }),
+  defaultProps: () => ({ x1: -80, y1: 0, x2: 80, y2: 0, kind: 'segment', color: LC.navy, width: 3, showLength: false }),
   bounds: (p) => boundsOf([{ x: p.x1, y: p.y1 }, { x: p.x2, y: p.y2 }], 8),
   render: ({ props: p, selected, zoom, item }) => {
     const dx = p.x2 - p.x1;

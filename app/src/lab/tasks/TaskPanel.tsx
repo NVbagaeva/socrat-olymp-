@@ -5,6 +5,8 @@ import type { LabStore } from '../core/store';
 import { track } from '../core/analytics';
 import { labTasksHref } from '../paths';
 import { runCheck } from './check';
+import { typesetText } from '@/lib/tex';
+import 'katex/dist/katex.min.css';
 import type { Check, Task } from './types';
 
 function needsAnswer(c: Check): boolean {
@@ -40,7 +42,7 @@ export function TaskPanel({ task, store, onRestart }: { task: Task; store: LabSt
         {task.ege ? ` · задание ${task.ege} ЕГЭ` : ''}
       </p>
       <h2>{task.title}</h2>
-      <p className="lab-task__text">{task.statement}</p>
+      <p className="lab-task__text" dangerouslySetInnerHTML={{ __html: typesetText(task.statement) }} />
       {withAnswer && (
         <label className="lab-task__answer">
           <span>{task.answerLabel ?? 'Ответ'}</span>
@@ -72,14 +74,14 @@ export function TaskPanel({ task, store, onRestart }: { task: Task; store: LabSt
       {hints > 0 && (
         <ol className="lab-task__hints">
           {task.hints.slice(0, hints).map((h, i) => (
-            <li key={i}>{h}</li>
+            <li key={i} dangerouslySetInnerHTML={{ __html: typesetText(h) }} />
           ))}
         </ol>
       )}
       {solved && task.solution && (
         <section className="lab-task__solution">
           <h3>Разбор</h3>
-          <p>{task.solution}</p>
+          <p dangerouslySetInnerHTML={{ __html: typesetText(task.solution) }} />
         </section>
       )}
       <button type="button" className="lab-link" onClick={onRestart}>

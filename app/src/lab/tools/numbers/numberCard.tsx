@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { fmt } from '../../math/vec';
 
@@ -14,7 +15,7 @@ export default registerTool<Props>({
   keywords: ['число', 'цифра'],
   icon: <path d="M5 3h14v18H5zM10 9l2-2v10" />,
   version: 1,
-  defaultProps: () => ({ n: 7, color: '#d97d0b' }),
+  defaultProps: () => ({ n: 7, color: LC.amber }),
   bounds: (p) => {
     const w = Math.max(56, String(p.n).length * 20 + 24);
     return { x: -w / 2, y: -36, w, h: 72 };

@@ -1,16 +1,17 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import type { P2 } from '../../math/vec';
 import { boundsOf, pts } from '../kit';
 
 /** Семь частей танграма из квадрата 4×4. */
 const RAW: { name: string; pts: [number, number][]; color: string }[] = [
-  { name: 'Большой треугольник', pts: [[0, 0], [4, 0], [2, 2]], color: '#1f5fd0' },
-  { name: 'Большой треугольник', pts: [[0, 0], [2, 2], [0, 4]], color: '#dc2626' },
-  { name: 'Средний треугольник', pts: [[4, 2], [4, 4], [2, 4]], color: '#0a9a6e' },
-  { name: 'Малый треугольник', pts: [[2, 2], [3, 1], [3, 3]], color: '#d97d0b' },
-  { name: 'Малый треугольник', pts: [[0, 4], [1, 3], [2, 4]], color: '#7c4dcc' },
-  { name: 'Квадрат', pts: [[2, 2], [3, 3], [2, 4], [1, 3]], color: '#e0559a' },
-  { name: 'Параллелограмм', pts: [[3, 1], [4, 0], [4, 2], [3, 3]], color: '#0e8fb0' },
+  { name: 'Большой треугольник', pts: [[0, 0], [4, 0], [2, 2]], color: LC.blue },
+  { name: 'Большой треугольник', pts: [[0, 0], [2, 2], [0, 4]], color: LC.red },
+  { name: 'Средний треугольник', pts: [[4, 2], [4, 4], [2, 4]], color: LC.green },
+  { name: 'Малый треугольник', pts: [[2, 2], [3, 1], [3, 3]], color: LC.amber },
+  { name: 'Малый треугольник', pts: [[0, 4], [1, 3], [2, 4]], color: LC.violet },
+  { name: 'Квадрат', pts: [[2, 2], [3, 3], [2, 4], [1, 3]], color: LC.pink },
+  { name: 'Параллелограмм', pts: [[3, 1], [4, 0], [4, 2], [3, 3]], color: LC.teal },
 ];
 const U = 40;
 
@@ -36,7 +37,7 @@ registerTool<Props>({
   anchors: (p) => tanPiece(p.piece).points,
   render: ({ props: p }) => {
     const t = tanPiece(p.piece);
-    return <polygon points={pts(t.points)} fill={t.color} fillOpacity={0.75} stroke="var(--color-surface, #fff)" strokeWidth={2} strokeLinejoin="round" />;
+    return <polygon points={pts(t.points)} fill={t.color} fillOpacity={0.75} stroke="var(--color-surface)" strokeWidth={2} strokeLinejoin="round" />;
   },
 });
 

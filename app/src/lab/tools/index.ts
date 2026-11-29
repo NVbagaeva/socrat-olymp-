@@ -4,6 +4,7 @@
  */
 import './draw';
 import './shapes';
+import './geo';
 import './instruments';
 import './plane';
 import './solid';

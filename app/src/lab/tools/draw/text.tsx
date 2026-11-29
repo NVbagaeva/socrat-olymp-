@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 
 interface Props {
@@ -17,7 +18,7 @@ export default registerTool<Props>({
   hidden: true,
   erasable: true,
   version: 1,
-  defaultProps: () => ({ text: '', size: 22, color: '#16326b', bold: false }),
+  defaultProps: () => ({ text: '', size: 22, color: LC.navy, bold: false }),
   bounds: (p) => {
     const ls = lines(p);
     const w = Math.max(40, ...ls.map((l) => l.length * p.size * 0.56));
@@ -33,7 +34,7 @@ export default registerTool<Props>({
         <rect x={-Math.max(40, ...ls.map((l) => l.length * p.size * 0.56)) / 2} y={-h / 2} width={Math.max(40, ...ls.map((l) => l.length * p.size * 0.56))} height={h} fill="transparent" />
         <text
           fontSize={p.size}
-          fill={empty ? 'var(--color-text-muted, #667389)' : p.color}
+          fill={empty ? 'var(--color-text-tertiary)' : p.color}
           fontWeight={p.bold ? 700 : 400}
           textAnchor="middle"
           className="lab-text"

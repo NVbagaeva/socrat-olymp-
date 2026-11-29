@@ -1,5 +1,7 @@
 'use client';
 
+import { LC } from '../../core/colors';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registerTool } from '../../core/registry';
 import { CM, type ContextAction, type Item, type ToolApi } from '../../core/types';
@@ -216,7 +218,7 @@ const SOLID_TOOL = registerTool<SolidProps>({
     pitch: 0.42,
     w: 360,
     hgt: 300,
-    color: '#7c4dcc',
+    color: LC.violet,
     animTo: null,
     revolve: 1,
     animKey: 'unfold',

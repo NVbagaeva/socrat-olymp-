@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { smoothPath, type Brush, type SP } from '../../ui/strokes';
 import { StrokeArt } from '../../ui/StrokeArt';
@@ -22,7 +23,7 @@ export default registerTool<Props>({
   hidden: true,
   erasable: true,
   version: 1,
-  defaultProps: () => ({ points: [], color: '#16326b', width: 3, marker: false }),
+  defaultProps: () => ({ points: [], color: LC.navy, width: 3, marker: false }),
   anchors: (p) =>
     p.points.length === 2 ? p.points.map(([x, y]) => ({ x, y })) : [],
   bounds: (p) => boundsOf(p.points.map(([x, y]) => ({ x, y })), p.width),

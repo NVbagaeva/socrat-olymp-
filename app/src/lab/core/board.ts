@@ -95,3 +95,26 @@ export function serializeBoard(b: Board): Board {
 export const sortByZ = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.z - b.z);
 export const maxZ = (items: readonly Item[]): number => items.reduce((m, i) => Math.max(m, i.z), 0);
 export const minZ = (items: readonly Item[]): number => items.reduce((m, i) => Math.min(m, i.z), 0);
+
+/** Пересчитать зависимые объекты (построения по точкам). Возвращает тот же массив, если ничего не поменялось. */
+export function deriveItems(items: Item[]): Item[] {
+  let byId: Map<string, Item> | null = null;
+  let out: Item[] | null = null;
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k]!;
+    const tool = getTool(it.type);
+    if (!tool?.derive) continue;
+    byId ??= new Map(items.map((i) => [i.id, i]));
+    const patch = tool.derive(it, byId);
+    out ??= [...items];
+    if (patch === null) {
+      out[k] = null as unknown as Item;
+      continue;
+    }
+    const next = { ...it, ...patch, props: patch.props ? { ...it.props, ...patch.props } : it.props } as Item;
+    if (JSON.stringify(next) !== JSON.stringify(it)) out[k] = next;
+  }
+  if (!out) return items;
+  const res = out.filter(Boolean);
+  return res.length === items.length && res.every((i, k) => i === items[k]) ? items : res;
+}

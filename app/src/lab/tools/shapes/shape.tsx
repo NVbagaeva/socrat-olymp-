@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { CM } from '../../core/types';
 import { perimeter, polygonArea } from '../../math/geometry2d';
@@ -108,7 +109,7 @@ registerTool<Props>({
   icon: <path d="M4 4h16v16H4z" />,
   hidden: true,
   version: 1,
-  defaultProps: () => ({ kind: 'rect', w: 4 * CM, h: 2.5 * CM, k: 0.4, color: '#1f5fd0', fill: null, info: false }),
+  defaultProps: () => ({ kind: 'rect', w: 4 * CM, h: 2.5 * CM, k: 0.4, color: LC.blue, fill: null, info: false }),
   bounds: (p) => ({ x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }),
   anchors: (p) => (p.kind === 'ellipse' ? [{ x: 0, y: 0 }] : shapeVertices(p)),
   render: ({ props: p, selected, zoom, item }) => {
@@ -132,6 +133,12 @@ registerTool<Props>({
         {selected && !item.locked && (
           <>
             <Handle id="size" x={p.w / 2} y={p.h / 2} zoom={zoom} scale={item.scale} title="Размер" />
+            {p.kind !== 'square' && (
+              <>
+                <Handle id="w" x={p.w / 2} y={0} zoom={zoom} scale={item.scale} r={6} kind="hollow" title="Растянуть по ширине" />
+                <Handle id="h" x={0} y={p.h / 2} zoom={zoom} scale={item.scale} r={6} kind="hollow" title="Растянуть по высоте" />
+              </>
+            )}
             {SKEW.has(p.kind) && (
               <Handle
                 id="k"
@@ -152,6 +159,8 @@ registerTool<Props>({
     const p = item.props;
     const g = api.settings();
     const sn = (v: number) => (g.snap ? Math.max(g.grid, Math.round(v / g.grid) * g.grid) : Math.max(10, v));
+    if (handle === 'w') return { w: sn(Math.abs(local.x) * 2) };
+    if (handle === 'h') return { h: sn(Math.abs(local.y) * 2) };
     if (handle === 'size') {
       const w = sn(Math.abs(local.x) * 2);
       return p.kind === 'square' ? { w, h: w } : { w, h: sn(Math.abs(local.y) * 2) };

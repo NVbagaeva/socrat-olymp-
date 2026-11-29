@@ -1,3 +1,4 @@
+import { LC } from './colors';
 import { itemBounds, unionRect, type Rect } from './transform';
 import type { Item } from './types';
 
@@ -29,7 +30,7 @@ export async function exportPng(svg: SVGSVGElement, items: readonly Item[], ids:
   out.setAttribute('width', String(box.w * scale));
   out.setAttribute('height', String(box.h * scale));
   const bg = document.createElementNS(ns, 'rect');
-  Object.entries({ x: box.x, y: box.y, width: box.w, height: box.h, fill: '#ffffff' }).forEach(([k, v]) =>
+  Object.entries({ x: box.x, y: box.y, width: box.w, height: box.h, fill: LC.white }).forEach(([k, v]) =>
     bg.setAttribute(k, String(v)),
   );
   out.append(bg, clone);

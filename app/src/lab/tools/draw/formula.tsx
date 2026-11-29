@@ -1,4 +1,6 @@
 'use client';
+
+import { LC } from '../../core/colors';
 import { useEffect, useState } from 'react';
 import type KatexNs from 'katex';
 import { registerTool } from '../../core/registry';
@@ -69,7 +71,7 @@ export default registerTool<Props>({
   hidden: true,
   erasable: true,
   version: 1,
-  defaultProps: () => ({ tex: '', size: 24, color: '#16326b', w: 120, h: 40 }),
+  defaultProps: () => ({ tex: '', size: 24, color: LC.navy, w: 120, h: 40 }),
   bounds: (p) => ({ x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }),
   render: ({ props: p, update }) => (
     <>

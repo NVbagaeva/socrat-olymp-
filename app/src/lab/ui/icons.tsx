@@ -13,6 +13,7 @@ const P: Record<string, ReactNode> = {
   fill: <path d="M5 11l7-7 7 7-7 7zM5 11h14M20 15c0 2-1 4-2 4s-2-2-2-4 2-4 2-4 2 2 2 4z" />,
   palette: <path d="M12 3a9 9 0 1 0 0 18c1 0 2-1 2-2s-1-2 0-3 4 0 5-2c2-5-2-11-7-11zM7.5 11h.01M10 7h.01M15 7h.01M17 11h.01" />,
   shapes: <path d="M3 13h8v8H3zM17 3l4 7h-8zM17 14a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />,
+  geo: <path d="M4 19L19 5M4 19h.01M19 5h.01M11.5 12h.01" strokeWidth="2.4" />,
   pen: <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />,
   marker: <path d="M4 20h7M6 17l-1-4 9-9 5 5-9 9zM12 6l5 5" />,
   eraser: <path d="M4 16l9-9 6 6-7 7H8zM9 20h11M10 10l6 6" />,

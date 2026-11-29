@@ -153,7 +153,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (pointers.current.size > 2) return;
 
     if (e.pointerType === 'pen') penSeen.current = true;
-    const drawMode = s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
+    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
     const palm = e.pointerType === 'touch' && penSeen.current && drawMode;
     const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
@@ -203,6 +203,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       gesture.current = { kind: 'erase', last: world };
       eraseAt(store, target);
       store.eraseCircle(world, world, eraserRadius(store));
+      return;
+    }
+    if (s.mode === 'geo') {
+      geoTap(store, world);
       return;
     }
     if (s.mode === 'fill') {
@@ -267,7 +271,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       const starts = new Map<string, P2>();
       for (const id of selection) {
         const it = store.itemById(id);
-        if (it && !it.locked) starts.set(id, { x: it.x, y: it.y });
+        if (!it || it.locked) continue;
+        // Построение двигается вместе со своими точками, само оно считается из них
+        const deps = it.type === 'gline' ? [it.props.a, it.props.b] : it.type === 'gcircle' ? [it.props.c, it.props.p] : null;
+        if (deps) {
+          for (const d of deps as string[]) {
+            const pt = store.itemById(d);
+            if (pt && !pt.locked && !(pt.props as { of?: unknown }).of) starts.set(pt.id, { x: pt.x, y: pt.y });
+          }
+        } else starts.set(id, { x: it.x, y: it.y });
       }
       store.beginGesture();
       gesture.current = { kind: 'move', start: world, starts, moved: false };
@@ -555,6 +567,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           <ItemsLayer />
           <SelectionLayer />
           <PeersLayer />
+          <GeoFirstMark />
           <g pointerEvents="none">{preview}</g>
         </g>
       </svg>
@@ -813,4 +826,74 @@ function SelectionLayer() {
       })}
     </g>
   );
+}
+
+/* ── Построения: тап ставит или берёт точку, второй тап строит объект ── */
+const LETTERS = 'ABCDEFGHIKLMNOPQRSTUVWXYZ';
+function nextLabel(store: LabStore): string {
+  const used = new Set(store.getState().board.items.filter((i) => i.type === 'gpoint').map((i) => String(i.props.label)));
+  for (let round = 0; round < 9; round++)
+    for (const l of LETTERS) {
+      const name = round ? `${l}${'₀₁₂₃₄₅₆₇₈₉'[round]}` : l;
+      if (!used.has(name)) return name;
+    }
+  return '';
+}
+
+function pointAt(store: LabStore, w: P2): string {
+  const s = store.getState();
+  const tol = 14 / s.board.viewport.zoom;
+  let best: Item | null = null;
+  let bd = tol;
+  for (const it of s.board.items) {
+    if (it.type !== 'gpoint') continue;
+    const d = Math.hypot(it.x - w.x, it.y - w.y);
+    if (d < bd) {
+      bd = d;
+      best = it;
+    }
+  }
+  if (best) return best.id;
+  // Новая точка: липнет к вершинам фигур и концам отрезков, иначе к сетке
+  let at = store.snap(w);
+  for (const it of s.board.items) {
+    const tool = getTool(it.type);
+    if (!tool?.anchors || it.type === 'gpoint') continue;
+    for (const a of tool.anchors(it.props)) {
+      const q = localToWorld(it, a);
+      if (Math.hypot(q.x - w.x, q.y - w.y) < tol) at = q;
+    }
+  }
+  return store.addItem({ type: 'gpoint', x: at.x, y: at.y, props: { label: nextLabel(store), color: s.color } }, { select: false });
+}
+
+function geoTap(store: LabStore, w: P2) {
+  const s = store.getState();
+  const tool = s.geo;
+  if (tool === 'point') {
+    pointAt(store, w);
+    return;
+  }
+  const first = s.geoFirst && store.itemById(s.geoFirst) ? s.geoFirst : null;
+  if (!first) {
+    store.setGeoFirst(pointAt(store, w));
+    return;
+  }
+  const second = pointAt(store, w);
+  if (second === first) return;
+  store.setGeoFirst(null);
+  const A = store.itemById(first)!;
+  const B = store.itemById(second)!;
+  if (tool === 'circle') store.addItem({ type: 'gcircle', x: A.x, y: A.y, z: Math.min(A.z, B.z) - 1, props: { c: first, p: second, color: s.color } }, { select: false });
+  else if (tool === 'midpoint')
+    store.addItem({ type: 'gpoint', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, props: { label: nextLabel(store), color: s.color, of: [first, second] } }, { select: false });
+  else store.addItem({ type: 'gline', x: A.x, y: A.y, z: Math.min(A.z, B.z) - 1, props: { a: first, b: second, kind: tool, color: s.color, width: Math.max(2, s.width * 0.8) } }, { select: false });
+}
+
+function GeoFirstMark() {
+  const id = useLab((s) => (s.mode === 'geo' ? s.geoFirst : null));
+  const it = useLab((s) => (id ? s.board.items.find((i) => i.id === id) : undefined));
+  const zoom = useLab((s) => s.board.viewport.zoom);
+  if (!it) return null;
+  return <circle cx={it.x} cy={it.y} r={11 / zoom} className="lab-geo-first" pointerEvents="none" />;
 }

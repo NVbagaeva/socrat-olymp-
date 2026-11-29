@@ -1,5 +1,7 @@
 'use client';
 
+import { LC } from '../../core/colors';
+
 import { useEffect, useRef, useState } from 'react';
 import type * as THREE from 'three';
 import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -293,8 +295,8 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
   c.renderer.domElement.style.width = `${w}px`;
   c.renderer.domElement.style.height = `${h}px`;
   placeCamera(c, spec, w, h);
-  const ink = css('--color-text', '#101728');
-  const accent = css('--color-accent', '#d97d0b');
+  const ink = css('--color-text', LC.ink);
+  const accent = css('--color-accent', LC.amber);
   const faceColor = new T.Color(spec.color);
   const info: SolidInfo = {};
 
@@ -363,12 +365,12 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
         const d: [V3, V3][] = [];
         for (let a = 0; a < p.vertices.length; a++)
           for (let b = a + 1; b < p.vertices.length; b++) if (!onFace(a, b)) d.push([p.vertices[a]!, p.vertices[b]!]);
-        if (d.length) addEdges(d, '#7c4dcc', 1.6);
+        if (d.length) addEdges(d, LC.violet, 1.6);
       }
       if (spec.height) {
         // Высота из самой верхней вершины на плоскость основания (z = 0)
         const top = p.vertices.reduce((m, v) => (v[2] > m[2] ? v : m));
-        if (top[2] > 1e-6) addEdges([[top, [top[0], top[1], 0]]], '#c0392b', 1.8);
+        if (top[2] > 1e-6) addEdges([[top, [top[0], top[1], 0]]], LC.crimson, 1.8);
       }
       if (spec.section) {
         const s = sectionThrough(p, spec.section[0]!, spec.section[1]!, spec.section[2]!);
@@ -397,7 +399,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
         if ('error' in m) info.measure = m.error;
         else {
           info.measure = m.text;
-          if (m.segments.length) addEdges(m.segments, '#dc2626', 2.6);
+          if (m.segments.length) addEdges(m.segments, LC.red, 2.6);
         }
       }
     }
@@ -422,7 +424,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
     } else if (spec.revolve < 1) {
       const top = kind === 'sphere' ? 2 * r : hh;
       // Ось вращения — штрихпунктиром за пределы тела
-      group.add(segs([[[0, 0, -0.25 * top], [0, 0, 1.25 * top]]], lineMat({ color: '#c0392b', width: 1.6, dashed: true })));
+      group.add(segs([[[0, 0, -0.25 * top], [0, 0, 1.25 * top]]], lineMat({ color: LC.crimson, width: 1.6, dashed: true })));
       meshFrom(revolve(kind, r, hh, spec.revolve));
     } else {
       let geo: THREE.BufferGeometry;
@@ -455,7 +457,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
           const base: V3 = [side[0] * r * sgn, side[1] * r * sgn, 0];
           pairs.push([base, kind === 'cone' ? [0, 0, hh] : [base[0], base[1], hh]]);
         }
-        if (spec.height) addEdges([[[0, 0, 0], [0, 0, hh]]], '#c0392b', 1.8);
+        if (spec.height) addEdges([[[0, 0, 0], [0, 0, hh]]], LC.crimson, 1.8);
       }
       addEdges(pairs, ink, 2);
     }

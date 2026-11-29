@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { CM } from '../../core/types';
 import { reduceFraction } from '../../math/probability';
@@ -60,7 +61,7 @@ registerTool<FracProps>({
   keywords: ['дробь', 'доли', 'сравнение дробей', 'проценты'],
   icon: <path d="M2 9h20v6H2zM7 9v6M12 9v6M17 9v6" />,
   version: 1,
-  defaultProps: () => ({ den: 4, filled: [true], display: 'fraction', color: '#e0559a' }),
+  defaultProps: () => ({ den: 4, filled: [true], display: 'fraction', color: LC.pink }),
   bounds: () => ({ x: -W / 2, y: -H / 2, w: W, h: H + 26 }),
   render: ({ props: p }) => {
     const w = W / p.den;
@@ -92,7 +93,7 @@ registerTool<FracProps>({
   keywords: ['дробь', 'доли', 'сектор', 'проценты'],
   icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v9l7 5M12 12l-7 5" />,
   version: 1,
-  defaultProps: () => ({ den: 3, filled: [true], display: 'fraction', color: '#0e8fb0' }),
+  defaultProps: () => ({ den: 3, filled: [true], display: 'fraction', color: LC.teal }),
   bounds: () => ({ x: -R, y: -R, w: 2 * R, h: 2 * R + 26 }),
   render: ({ props: p }) => (
     <>

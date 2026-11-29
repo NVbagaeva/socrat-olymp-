@@ -149,6 +149,12 @@ export interface ToolDef<P = any> {
   create?(at: P2, api: ToolApi): void;
   /** Ключевые точки (локально), к которым липнут игла и грифель циркуля. */
   anchors?(props: P): P2[];
+  /**
+   * Зависимый объект (построения): положение и props считаются из
+   * других объектов при каждом изменении доски. null — опора пропала,
+   * объект удаляется.
+   */
+  derive?(item: Item<P>, byId: ReadonlyMap<string, Item>): Partial<Item<P>> | null;
   /** Пояснение в плитке и подсказке. */
   hint?: string;
 }

@@ -1,3 +1,4 @@
+import { LC } from '../core/colors';
 import type { ReactNode } from 'react';
 import type { P2 } from '../math/vec';
 
@@ -90,7 +91,7 @@ export function arcPath(c: P2, r: number, a: number, b: number): string {
   return `M${p1.x} ${p1.y}A${r} ${r} 0 ${large} 1 ${p2.x} ${p2.y}`;
 }
 
-export const PALETTE = ['#16326b', '#1f5fd0', '#0a9a6e', '#d97d0b', '#dc2626', '#7c4dcc', '#e0559a', '#101728'];
+export const PALETTE = [LC.navy, LC.blue, LC.green, LC.amber, LC.red, LC.violet, LC.pink, LC.ink];
 
 /** Символ «ячейка 0,5 см» в см. */
 export const toCm = (px: number) => px / 40;

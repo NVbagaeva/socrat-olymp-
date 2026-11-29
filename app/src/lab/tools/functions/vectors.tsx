@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { fmt, type P2 } from '../../math/vec';
 import { Handle, Label } from '../kit';
@@ -70,12 +71,12 @@ export default registerTool<Props>({
           <>
             <line x1={p.a.x * U} y1={-p.a.y * U} x2={s.x * U} y2={-s.y * U} className="lab-ray lab-ray--muted" />
             <line x1={p.b.x * U} y1={-p.b.y * U} x2={s.x * U} y2={-s.y * U} className="lab-ray lab-ray--muted" />
-            <Arrow from={{ x: 0, y: 0 }} to={s} color="#0a9a6e" name="a+b" />
+            <Arrow from={{ x: 0, y: 0 }} to={s} color={LC.green} name="a+b" />
           </>
         )}
-        {p.diff && <Arrow from={p.b} to={p.a} color="#d97d0b" name="a−b" />}
-        <Arrow from={{ x: 0, y: 0 }} to={p.a} color="#1f5fd0" name="a" />
-        <Arrow from={{ x: 0, y: 0 }} to={p.b} color="#dc2626" name="b" />
+        {p.diff && <Arrow from={p.b} to={p.a} color={LC.amber} name="a−b" />}
+        <Arrow from={{ x: 0, y: 0 }} to={p.a} color={LC.blue} name="a" />
+        <Arrow from={{ x: 0, y: 0 }} to={p.b} color={LC.red} name="b" />
         {!item.locked && (
           <>
             <Handle id="a" x={p.a.x * U} y={-p.a.y * U} zoom={zoom} scale={item.scale} r={6} />

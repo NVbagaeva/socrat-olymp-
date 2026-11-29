@@ -1,5 +1,7 @@
 'use client';
 
+import { LC } from '../core/colors';
+
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { Collab, randomRoom, type Peer } from '../core/collab';
 import { useStore } from '../core/useLab';
@@ -76,7 +78,7 @@ export function PeersLayer() {
           {p.ink && <StrokeArt pts={p.ink.pts} color={p.ink.color} width={p.ink.width} brush={p.ink.marker ? 'highlighter' : 'gel'} />}
           {p.cursor && (
             <g transform={`translate(${p.cursor.x} ${p.cursor.y})`}>
-              <path d="M0 0l0 16l4.5 -4l3.5 7l2.5 -1.2l-3.5 -6.8l6 0z" fill={p.color} stroke="#fff" strokeWidth={1} />
+              <path d="M0 0l0 16l4.5 -4l3.5 7l2.5 -1.2l-3.5 -6.8l6 0z" fill={p.color} stroke={LC.white} strokeWidth={1} />
               <text x={14} y={24} fontSize={12} fill={p.color} className="lab-peer-name">
                 {p.name}
               </text>

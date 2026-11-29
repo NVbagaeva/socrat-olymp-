@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { primeFactors } from '../../math/probability';
 import type { P2 } from '../../math/vec';
@@ -10,8 +11,8 @@ interface Props {
   n: number;
 }
 
-const PRIME_COLORS: Record<number, string> = { 2: '#1f5fd0', 3: '#0a9a6e', 5: '#d97d0b', 7: '#dc2626', 11: '#7c4dcc', 13: '#e0559a' };
-const colorOf = (p: number) => PRIME_COLORS[p] ?? '#667389';
+const PRIME_COLORS: Record<number, string> = { 2: LC.blue, 3: LC.green, 5: LC.amber, 7: LC.red, 11: LC.violet, 13: LC.pink };
+const colorOf = (p: number) => PRIME_COLORS[p] ?? LC.grey;
 
 interface Dot {
   c: P2;

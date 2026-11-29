@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { arcPath } from '../kit';
 
@@ -19,7 +20,7 @@ export default registerTool<Props>({
   hidden: true,
   erasable: true,
   version: 1,
-  defaultProps: () => ({ r: 80, a0: 0, a1: Math.PI, color: '#16326b', width: 2 }),
+  defaultProps: () => ({ r: 80, a0: 0, a1: Math.PI, color: LC.navy, width: 2 }),
   bounds: (p) => ({ x: -p.r - p.width, y: -p.r - p.width, w: 2 * (p.r + p.width), h: 2 * (p.r + p.width) }),
   anchors: () => [{ x: 0, y: 0 }],
   render: ({ props: p }) => {

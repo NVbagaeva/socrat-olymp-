@@ -1,5 +1,7 @@
 'use client';
 
+import { LC } from '../../core/colors';
+
 import { useId } from 'react';
 import { registerTool } from '../../core/registry';
 import type { ToolApi } from '../../core/types';
@@ -289,7 +291,7 @@ export default registerTool<GraphProps>({
     let tangent: React.ReactNode = null;
     if (first && (p.tangent || p.deriv)) {
       const d = (x: number) => derivative(first.f, x);
-      if (p.deriv) marks.push(<path key="deriv" d={pathOf(d)} fill="none" stroke="#c0392b" strokeWidth={2} strokeDasharray="2 4" strokeLinecap="round" />);
+      if (p.deriv) marks.push(<path key="deriv" d={pathOf(d)} fill="none" stroke={LC.crimson} strokeWidth={2} strokeDasharray="2 4" strokeLinecap="round" />);
       if (p.tangent) {
         const x0 = Math.max(p.xmin, Math.min(p.xmax, p.tx));
         const y0 = first.f(x0);
@@ -297,7 +299,7 @@ export default registerTool<GraphProps>({
         if (Number.isFinite(y0) && Number.isFinite(k)) {
           tangent = (
             <>
-              <path d={pathOf((x) => y0 + k * (x - x0))} fill="none" stroke="#7c4dcc" strokeWidth={1.8} />
+              <path d={pathOf((x) => y0 + k * (x - x0))} fill="none" stroke={LC.violet} strokeWidth={1.8} />
               <text x={-p.w / 2 + 8} y={-p.h / 2 + 18} fontSize={12.5} className="lab-label">
                 {`x₀ = ${fmt(x0)}, f(x₀) = ${fmt(y0)}, f′(x₀) = ${fmt(k, 3)}`}
               </text>

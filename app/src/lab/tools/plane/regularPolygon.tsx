@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { CM } from '../../core/types';
 import { polygonArea, regularPolygon } from '../../math/geometry2d';
@@ -23,7 +24,7 @@ export default registerTool<Props>({
   keywords: ['треугольник', 'квадрат', 'шестиугольник', 'n-угольник'],
   icon: <path d="M12 3l8.5 6.2-3.3 10H6.8L3.5 9.2z" />,
   version: 1,
-  defaultProps: () => ({ n: 6, r: 2.5 * CM, color: '#0a9a6e', info: false }),
+  defaultProps: () => ({ n: 6, r: 2.5 * CM, color: LC.green, info: false }),
   bounds: (p) => ({ x: -p.r, y: -p.r, w: 2 * p.r, h: 2 * p.r }),
   anchors: (p) => regularPolygon(p.n, p.r),
   render: ({ props: p, selected, zoom, item }) => {

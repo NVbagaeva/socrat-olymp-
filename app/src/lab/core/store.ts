@@ -1,13 +1,16 @@
+import { LC } from './colors';
 import type { P2 } from '../math/vec';
 import type { Brush } from '../ui/strokes';
-import { emptyBoard, maxZ, minZ, migrateItem } from './board';
+
+export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint';
+import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
 import { History } from './history';
 import { newId } from './ids';
 import { getTool } from './registry';
 import { track } from './analytics';
 import type { Board, Item, ToolApi, Viewport } from './types';
 
-export type Mode = 'select' | 'lasso' | 'fill' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
+export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
 
 export interface LabState {
   board: Board;
@@ -16,6 +19,10 @@ export interface LabState {
   color: string;
   width: number;
   brush: Brush;
+  /** Инструмент построений (режим geo). */
+  geo: GeoTool;
+  /** Первая точка двухточечного построения. */
+  geoFirst: string | null;
   /** Последние выбранные цвета (палитра). */
   recent: string[];
   canUndo: boolean;
@@ -47,9 +54,11 @@ export class LabStore {
       board,
       selection: [],
       mode: 'select',
-      color: '#16326b',
+      color: LC.navy,
       width: 3,
       brush: 'gel',
+      geo: 'segment',
+      geoFirst: null,
       recent: [],
       canUndo: false,
       canRedo: false,
@@ -73,7 +82,9 @@ export class LabStore {
     this.listeners.forEach((l) => l());
   }
 
-  private setBoard(board: Board, record: boolean) {
+  private setBoard(board0: Board, record: boolean) {
+    const items = deriveItems(board0.items);
+    const board = items === board0.items ? board0 : { ...board0, items };
     if (record && !this.gesture) this.history.push(this.state.board);
     this.set({ board, canUndo: this.history.canUndo || record, canRedo: record ? false : this.history.canRedo });
   }
@@ -146,6 +157,12 @@ export class LabStore {
   }
   setColor(color: string) {
     this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
+  }
+  setGeo(geo: GeoTool) {
+    this.set({ geo, mode: 'geo', geoFirst: null, selection: [] });
+  }
+  setGeoFirst(id: string | null) {
+    this.set({ geoFirst: id });
   }
   setBrush(brush: Brush) {
     this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });

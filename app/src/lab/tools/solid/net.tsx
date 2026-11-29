@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import type { P2 } from '../../math/vec';
 import { boundsOf, pts } from '../kit';
@@ -18,7 +19,7 @@ export default registerTool<Props>({
   icon: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />,
   hidden: true,
   version: 1,
-  defaultProps: () => ({ faces: [], circles: [], sectors: [], color: '#7c4dcc', title: 'Развёртка' }),
+  defaultProps: () => ({ faces: [], circles: [], sectors: [], color: LC.violet, title: 'Развёртка' }),
   bounds: (p) =>
     boundsOf(
       [

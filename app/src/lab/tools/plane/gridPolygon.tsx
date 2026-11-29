@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { boundaryLatticePoints, interiorLatticePoints, pointInPolygon, polygonArea } from '../../math/geometry2d';
 import { fmt, type P2 } from '../../math/vec';
@@ -54,7 +55,7 @@ export default registerTool<Props>({
     ],
     showNodes: false,
     showArea: true,
-    color: '#d97d0b',
+    color: LC.amber,
   }),
   bounds: (p) => box(p),
   anchors: (p) => p.points.map((q) => toLocal(p, q)),

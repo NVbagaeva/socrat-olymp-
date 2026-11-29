@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import type { Cell } from '../../math/cubeNets';
 
@@ -54,7 +55,7 @@ export default registerTool<Props>({
   keywords: ['пентамино', 'тетрамино', 'клетки', 'развёртка куба'],
   icon: <path d="M4 4h6v6H4zM10 4h6v6h-6zM10 10h6v6h-6zM10 16h6v4h-6z" />,
   version: 1,
-  defaultProps: () => ({ shape: 'tetT', cell: 40, color: '#1f5fd0' }),
+  defaultProps: () => ({ shape: 'tetT', cell: 40, color: LC.blue }),
   bounds: box,
   render: ({ props: p }) => {
     const b = box(p);

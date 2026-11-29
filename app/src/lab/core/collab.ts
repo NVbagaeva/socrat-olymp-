@@ -1,5 +1,7 @@
 'use client';
 
+import { LC } from './colors';
+
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getClient } from '@/lib/auth/client';
 import { migrateItem, serializeBoard } from './board';
@@ -24,7 +26,7 @@ export interface Peer {
   ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean };
 }
 
-const COLORS = ['#dc2626', '#0a9a6e', '#7c4dcc', '#d97d0b', '#0e8fb0', '#e0559a'];
+const COLORS = [LC.red, LC.green, LC.violet, LC.amber, LC.teal, LC.pink];
 export const randomRoom = () => newId().slice(-10);
 
 export class Collab {

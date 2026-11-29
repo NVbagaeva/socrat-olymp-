@@ -1,9 +1,11 @@
 'use client';
 
+import { LC } from '../core/colors';
+
 import { useRef, useState } from 'react';
 import { fitViewport, unionRect, itemBounds, zoomAt } from '../core/transform';
 import type { Background } from '../core/types';
-import type { Mode } from '../core/store';
+import type { GeoTool, Mode } from '../core/store';
 import { useLab, useStore } from '../core/useLab';
 import { BRUSHES, type Brush } from './strokes';
 import { Icon } from './icons';
@@ -21,9 +23,18 @@ const RIGHT: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'text', icon: 'text', label: 'Текст' },
   { mode: 'formula', icon: 'formula', label: 'Формула (LaTeX)' },
 ];
+const GEO: { id: GeoTool; title: string; icon: React.ReactNode }[] = [
+  { id: 'point', title: 'Точка', icon: <circle cx="12" cy="12" r="3.5" fill="currentColor" /> },
+  { id: 'segment', title: 'Отрезок', icon: <><path d="M5 18L19 6" /><circle cx="5" cy="18" r="2" fill="currentColor" /><circle cx="19" cy="6" r="2" fill="currentColor" /></> },
+  { id: 'ray', title: 'Луч', icon: <><path d="M5 18L22 4" /><circle cx="5" cy="18" r="2" fill="currentColor" /><circle cx="13" cy="11.5" r="2" fill="currentColor" /></> },
+  { id: 'line', title: 'Прямая', icon: <><path d="M2 21L22 3" /><circle cx="8" cy="15.5" r="2" fill="currentColor" /><circle cx="16" cy="8.5" r="2" fill="currentColor" /></> },
+  { id: 'circle', title: 'Окружность', icon: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /><circle cx="20" cy="12" r="1.8" fill="currentColor" /></> },
+  { id: 'midpoint', title: 'Середина', icon: <><path d="M4 12h16" /><circle cx="4" cy="12" r="2" fill="currentColor" /><circle cx="20" cy="12" r="2" fill="currentColor" /><circle cx="12" cy="12" r="2.5" /></> },
+];
+
 const BRUSH_ICON: Record<Brush, string> = { gel: 'gel', ballpoint: 'ballpoint', fountain: 'fountain', pencil: 'pencil', pastel: 'pastel', highlighter: 'marker' };
 
-export const SWATCHES = ['#101728', '#16326b', '#1f5fd0', '#0e8fb0', '#0a9a6e', '#7cb342', '#e6b800', '#d97d0b', '#dc2626', '#e0559a', '#7c4dcc', '#8d6e63', '#9aa3b2', '#ffffff'];
+export const SWATCHES = [LC.ink, LC.navy, LC.blue, LC.teal, LC.green, LC.lime, LC.yellow, LC.amber, LC.red, LC.pink, LC.violet, LC.brown, LC.silver, LC.white];
 
 function ModeBtn({ m, mode, onClick }: { m: { mode: Mode; icon: string; label: string }; mode: Mode; onClick: () => void }) {
   return (
@@ -44,6 +55,7 @@ export function BottomBar() {
   const [palette, setPalette] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const drawing = mode === 'pen' || mode === 'marker';
+  const geo = useLab((s) => s.geo);
 
   const insertImage = (f: File) => {
     if (f.size > 3_000_000) {
@@ -79,6 +91,20 @@ export function BottomBar() {
                 <Icon name={BRUSH_ICON[b.id]} size={22} />
               </span>
               <span>{b.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'geo' && (
+        <div className="lab-brushes" role="radiogroup" aria-label="Построения">
+          {GEO.map((g) => (
+            <button key={g.id} type="button" role="radio" aria-checked={geo === g.id} className="lab-brush" onClick={() => store.setGeo(g.id)}>
+              <span className="lab-brush__ico">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  {g.icon}
+                </svg>
+              </span>
+              <span>{g.title}</span>
             </button>
           ))}
         </div>
@@ -120,6 +146,9 @@ export function BottomBar() {
         </button>
         <button type="button" className="lab-ibtn" aria-pressed={mode === 'marker'} aria-label="Текстовыделитель" title="Текстовыделитель" onClick={() => store.setBrush('highlighter')}>
           <Icon name="marker" />
+        </button>
+        <button type="button" className="lab-ibtn" aria-pressed={mode === 'geo'} aria-label="Построения: точка, отрезок, луч, прямая, окружность" title="Построения (как в GeoGebra)" onClick={() => store.setGeo(geo)}>
+          <Icon name="geo" />
         </button>
         {RIGHT.map((m) => (
           <ModeBtn key={m.mode} m={m} mode={mode} onClick={() => store.setMode(m.mode)} />

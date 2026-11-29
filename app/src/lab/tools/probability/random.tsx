@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { pickWeighted } from '../../math/probability';
 import { regularPolygon } from '../../math/geometry2d';
@@ -30,7 +31,7 @@ registerTool<DieProps>({
   keywords: ['игральная кость', 'бросок', 'кость', 'd6', 'd20'],
   icon: <path d="M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01" />,
   version: 1,
-  defaultProps: () => ({ sides: 6, value: 6, rolls: 0, color: '#c0392b' }),
+  defaultProps: () => ({ sides: 6, value: 6, rolls: 0, color: LC.crimson }),
   bounds: () => ({ x: -36, y: -36, w: 72, h: 92 }),
   render: ({ props: p }) => {
     const v = Math.max(1, Math.min(p.sides, p.value));
@@ -115,7 +116,7 @@ interface SpinnerProps {
   result: string;
   spins: number;
 }
-const SPIN_COLORS = ['#dc2626', '#1f5fd0', '#0a9a6e', '#d97d0b', '#7c4dcc', '#e0559a', '#0e8fb0', '#667389'];
+const SPIN_COLORS = [LC.red, LC.blue, LC.green, LC.amber, LC.violet, LC.pink, LC.teal, LC.grey];
 export function parseSectors(s: string): { name: string; w: number }[] {
   const out = s
     .split(/[,;\n]/)
@@ -154,7 +155,7 @@ registerTool<SpinnerProps>({
             return (
               <g key={i}>
                 <path d={d} fill={SPIN_COLORS[i % SPIN_COLORS.length]} fillOpacity={0.75} stroke="var(--color-surface)" strokeWidth={2} />
-                <text x={50 * Math.cos(mid)} y={50 * Math.sin(mid) + 4} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={600}>
+                <text x={50 * Math.cos(mid)} y={50 * Math.sin(mid) + 4} textAnchor="middle" fontSize={11} fill={LC.white} fontWeight={600}>
                   {s.name.slice(0, 10)}
                 </text>
               </g>
@@ -190,7 +191,7 @@ interface UrnProps {
   drawn: string[];
   replace: boolean;
 }
-const BALL_COLORS: Record<string, string> = { красный: '#dc2626', синий: '#1f5fd0', зелёный: '#0a9a6e', зеленый: '#0a9a6e', жёлтый: '#e6b800', желтый: '#e6b800', белый: '#f4f6f8', чёрный: '#222', черный: '#222' };
+const BALL_COLORS: Record<string, string> = { красный: LC.red, синий: LC.blue, зелёный: LC.green, зеленый: LC.green, жёлтый: LC.yellow, желтый: LC.yellow, белый: LC.snow, чёрный: LC.black, черный: LC.black };
 export function parseBalls(s: string) {
   return parseSectors(s).map((b) => ({ name: b.name.toLowerCase(), n: Math.max(0, Math.round(b.w)) }));
 }
@@ -213,7 +214,7 @@ registerTool<UrnProps>({
       <g data-handle="draw" className="lab-rollable">
         <path d="M-70 -60h140l-12 130h-116z" className="lab-urn" />
         {all.slice(0, 40).map((name, i) => (
-          <circle key={i} cx={-52 + (i % 7) * 17} cy={56 - Math.floor(i / 7) * 17} r={7.5} fill={BALL_COLORS[name] ?? '#667389'} stroke="var(--color-text)" strokeWidth={0.6} />
+          <circle key={i} cx={-52 + (i % 7) * 17} cy={56 - Math.floor(i / 7) * 17} r={7.5} fill={BALL_COLORS[name] ?? LC.grey} stroke="var(--color-text)" strokeWidth={0.6} />
         ))}
         <text y={-70} textAnchor="middle" fontSize={12} className="lab-label">
           {left.map((b) => `${b.name}: ${b.n}`).join(', ')} · всего {total}

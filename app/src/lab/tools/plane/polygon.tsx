@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { CM } from '../../core/types';
 import { localToWorld, worldToLocal } from '../../core/transform';
@@ -28,7 +29,7 @@ export default registerTool<Props>({
       { x: 80, y: -40 },
       { x: 60, y: 60 },
     ],
-    color: '#7c4dcc',
+    color: LC.violet,
     info: false,
   }),
   bounds: (p) => boundsOf(p.points, 4),

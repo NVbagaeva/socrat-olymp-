@@ -1,3 +1,4 @@
+import { LC } from '../../core/colors';
 import { registerTool } from '../../core/registry';
 import { CM } from '../../core/types';
 import { fmt } from '../../math/vec';
@@ -19,7 +20,7 @@ export default registerTool<Props>({
   keywords: ['круг', 'радиус'],
   icon: <circle cx="12" cy="12" r="8" />,
   version: 1,
-  defaultProps: () => ({ r: 2 * CM, color: '#1f5fd0', info: true }),
+  defaultProps: () => ({ r: 2 * CM, color: LC.blue, info: true }),
   bounds: (p) => ({ x: -p.r, y: -p.r, w: 2 * p.r, h: 2 * p.r }),
   anchors: (p) => [{ x: 0, y: 0 }, { x: p.r, y: 0 }],
   render: ({ props: p, zoom, item, selected }) => (

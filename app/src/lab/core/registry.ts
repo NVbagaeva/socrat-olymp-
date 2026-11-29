@@ -1,16 +1,17 @@
+import { LC } from './colors';
 import type { Category, CategoryId, ToolDef } from './types';
 
 export const CATEGORIES: Category[] = [
-  { id: 'shapes', title: 'Фигуры', color: '#0e8fb0' },
-  { id: 'instruments', title: 'Чертёжные инструменты', color: '#1f5fd0' },
-  { id: 'plane', title: 'Планиметрия', color: '#0a9a6e' },
-  { id: 'solid', title: 'Стереометрия', color: '#7c4dcc' },
-  { id: 'numbers', title: 'Числа', color: '#d97d0b' },
-  { id: 'fractions', title: 'Дроби и проценты', color: '#e0559a' },
-  { id: 'functions', title: 'Функции и графики', color: '#0e8fb0' },
-  { id: 'algebra', title: 'Алгебра', color: '#b5520f' },
-  { id: 'probability', title: 'Вероятность и статистика', color: '#c0392b' },
-  { id: 'draw', title: 'Рисование', color: '#667389' },
+  { id: 'shapes', title: 'Фигуры', color: LC.teal },
+  { id: 'instruments', title: 'Чертёжные инструменты', color: LC.blue },
+  { id: 'plane', title: 'Планиметрия', color: LC.green },
+  { id: 'solid', title: 'Стереометрия', color: LC.violet },
+  { id: 'numbers', title: 'Числа', color: LC.amber },
+  { id: 'fractions', title: 'Дроби и проценты', color: LC.pink },
+  { id: 'functions', title: 'Функции и графики', color: LC.teal },
+  { id: 'algebra', title: 'Алгебра', color: LC.rust },
+  { id: 'probability', title: 'Вероятность и статистика', color: LC.crimson },
+  { id: 'draw', title: 'Рисование', color: LC.grey },
 ];
 
 const tools = new Map<string, ToolDef>();
