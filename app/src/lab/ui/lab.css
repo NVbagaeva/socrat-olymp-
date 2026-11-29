@@ -1868,3 +1868,25 @@
   position: relative;
   z-index: 20;
 }
+
+.lab-problem {
+  padding: 14px 18px 16px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+.lab-problem__tag {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent, #d97d0b) 14%, transparent);
+  color: var(--color-accent-text, #9a5705);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lab-problem__body img,
+.lab-problem__body svg {
+  max-width: 100%;
+  height: auto;
+}

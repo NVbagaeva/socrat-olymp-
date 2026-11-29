@@ -3,3 +3,4 @@ import './line';
 import './text';
 import './formula';
 import './image';
+import './problem';

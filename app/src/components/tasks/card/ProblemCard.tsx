@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NaDosku } from '@/components/lab/NaDosku';
+import '@/components/lab/na-dosku.css';
 import { clsx } from 'clsx';
 import { Badge, Button, Input } from '@/components/ui';
 import type { Parametry } from '@/lib/veroyatnost/model';
@@ -268,10 +270,10 @@ export function ProblemCard({
 
   if (variant === 'condition') {
     return (
-      <article className={clsx('pc', 'pc--condition', className)}>
+      <article className={clsx('pc', 'pc--condition', className)} data-na-dosku>
         {head}
         <div className="pc__uslovie">
-          <p className="pc__text" dangerouslySetInnerHTML={{ __html: zadacha.uslovie }} />
+          <p className="pc__text" data-na-dosku-chast dangerouslySetInnerHTML={{ __html: zadacha.uslovie }} />
           {illyustratsiya}
         </div>
       </article>
@@ -306,6 +308,7 @@ export function ProblemCard({
 
   return (
     <article
+      data-na-dosku
       className={clsx(
         'pc',
         `pc--${state}`,
@@ -319,7 +322,7 @@ export function ProblemCard({
 
       <div className="pc__grid">
         <div className="pc__part pc__part--uslovie">
-          <p className="pc__text" dangerouslySetInnerHTML={{ __html: zadacha.uslovie }} />
+          <p className="pc__text" data-na-dosku-chast dangerouslySetInnerHTML={{ __html: zadacha.uslovie }} />
           {/* «Метод:» — часть решения: до ответа его нет, иначе он
               подсказывал бы структуру в смешанном режиме. */}
           {razbor !== null && (state === 'correct' || resheniyeVidno) && razbor.metod !== '' ? (
@@ -375,6 +378,7 @@ export function ProblemCard({
           )}
 
           <footer className="pc__actions">
+            <NaDosku />
             {resheniyeVidno ? (
               <Button variant="ghost" onClick={skryt}>
                 Скрыть решение
@@ -417,7 +421,7 @@ export function ProblemCard({
         </div>
 
         {risunokVnizu === null ? null : (
-          <div className="pc__part pc__part--risunok">{risunokVnizu}</div>
+          <div className="pc__part pc__part--risunok" data-na-dosku-chast>{risunokVnizu}</div>
         )}
 
         {/* Решение — на всю ширину под условием и картинками: шаги

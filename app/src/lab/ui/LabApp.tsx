@@ -74,6 +74,26 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     };
   }, [store, initialBoard, variant, noAutosave]);
 
+  /* «На доску» с сайта: задачи из очереди браузера (components/lab/NaDosku.tsx) */
+  useEffect(() => {
+    if (!ready || variant !== 'full' || !new URLSearchParams(location.search).has('inbox')) return;
+    let list: { html: string }[] = [];
+    try {
+      list = JSON.parse(localStorage.getItem('lab:inbox') ?? '[]') as { html: string }[];
+      localStorage.removeItem('lab:inbox');
+    } catch {
+      return;
+    }
+    const c = store.viewCenter();
+    list.forEach((t, i) => {
+      if (typeof t.html === 'string' && t.html) store.addItem({ type: 'problem', x: c.x, y: c.y - 120 + i * 40, props: { html: t.html.slice(0, 200_000) } });
+    });
+    if (list.length) store.toast(list.length === 1 ? 'Задача на доске — решайте прямо поверх' : `Задач на доске: ${list.length}`);
+    const u = new URL(location.href);
+    u.searchParams.delete('inbox');
+    history.replaceState(null, '', u);
+  }, [ready, store, variant]);
+
   /* Автосохранение */
   useEffect(() => {
     if (variant !== 'full' || noAutosave || !ready) return;

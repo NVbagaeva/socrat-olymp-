@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
+import { NaDosku } from '@/components/lab/NaDosku';
+import '@/components/lab/na-dosku.css';
 import { clsx } from 'clsx';
 import { Button, Modal } from '@/components/ui';
 import { RightIcon, WrongIcon } from '@/components/tasks/prep/PrepIcons';
@@ -304,9 +306,10 @@ export function TrenazherEkran<T>({
         })}
       </ol>
 
-      <article className="trz-card">
+      <article className="trz-card" data-na-dosku>
         <header className="trz-card__head">
           <p className="trz-card__no">{EKRAN.zadacha(index + 1, n)}</p>
+          <NaDosku />
           <p className="trz-card__meta">
             {ref === undefined ? null : (
               <>
@@ -331,7 +334,9 @@ export function TrenazherEkran<T>({
             {EKRAN.neSobralas}
           </p>
         ) : (
-          <K.Uslovie task={zadacha} nomer={index + 1} shagi={sost.podskazka ? sost.shagi : null} />
+          <div data-na-dosku-chast>
+            <K.Uslovie task={zadacha} nomer={index + 1} shagi={sost.podskazka ? sost.shagi : null} />
+          </div>
         )}
       </article>
 

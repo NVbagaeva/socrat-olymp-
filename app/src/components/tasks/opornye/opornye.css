@@ -412,3 +412,6 @@
 .op-podskazka--voprosy {
   color: var(--color-text);
 }
+.op-zad__verh .op-na-dosku {
+  margin-left: auto;
+}
