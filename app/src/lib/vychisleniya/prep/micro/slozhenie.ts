@@ -29,13 +29,6 @@ function ugol(r: Rng, a: number, b: number): number | null {
   return [30, 45, 60].includes(x) ? null : x;
 }
 
-/** Последнее звено: c · значение = ответ. */
-function umnozhit(c: number, [tex, v]: [string, number]): { tex: string; ans: number } {
-  const ans = round9(c * v);
-  const z = v < 0 ? `\\left(${tex}\\right)` : tex;
-  return { tex: `${c} \\cdot ${z} = ${d(ans)}`, ans };
-}
-
 /* ── Свернуть по формуле: sin(α ± β), cos(α ± β) ──────────────── */
 
 function svernut(r: Rng, vid: 'sin+' | 'sin-' | 'cos+' | 'cos-'): PrepGenerated | null {
@@ -46,36 +39,36 @@ function svernut(r: Rng, vid: 'sin+' | 'sin-' | 'cos+' | 'cos-'): PrepGenerated 
   if (b === null) return null;
   const a = plus ? T - b : T + b;
   if (a === b || [30, 45, 60, 90].includes(a) || a >= 180) return null;
-  const c = r.int(2, 16);
+  /* Без коэффициента: на экране 320 px выражение с ним не помещается
+     в карточку, а приём — узнать формулу — от него не зависит. */
   const A = deg(a);
   const B = deg(b);
-  const zn = (s: string): string => s;
   let tex: string;
   let formula: string;
   let num: number;
   if (sin) {
-    tex = `${c}(\\sin${A}\\cos${B} ${plus ? '+' : '-'} \\cos${A}\\sin${B})`;
+    tex = `\\sin${A}\\cos${B} ${plus ? '+' : '-'} \\cos${A}\\sin${B}`;
     formula = `\\sin\\alpha\\cos\\beta ${plus ? '+' : '-'} \\cos\\alpha\\sin\\beta = \\sin(\\alpha ${plus ? '+' : '-'} \\beta)`;
-    num = c * (S(a) * C(b) + (plus ? 1 : -1) * C(a) * S(b));
+    num = S(a) * C(b) + (plus ? 1 : -1) * C(a) * S(b);
   } else {
-    tex = `${c}(\\cos${A}\\cos${B} ${plus ? '-' : '+'} \\sin${A}\\sin${B})`;
+    tex = `\\cos${A}\\cos${B} ${plus ? '-' : '+'} \\sin${A}\\sin${B}`;
     formula = `\\cos\\alpha\\cos\\beta ${plus ? '-' : '+'} \\sin\\alpha\\sin\\beta = \\cos(\\alpha ${plus ? '+' : '-'} \\beta)`;
-    num = c * (C(a) * C(b) + (plus ? -1 : 1) * S(a) * S(b));
+    num = C(a) * C(b) + (plus ? -1 : 1) * S(a) * S(b);
   }
   const F = sin ? '\\sin' : '\\cos';
   const val = (sin ? SIN : COS)[T] as [string, number];
-  const u = umnozhit(c, val);
+  const ans = round9(val[1]);
   return {
     uslovie: naydi(tex),
-    otvet: u.ans,
+    otvet: ans,
     razbor: [
       shag(
-        `В скобках ${sin ? 'синус' : 'косинус'} ${plus ? 'суммы' : 'разности'}: $${zn(formula)}$. Угол: $${A} ${plus ? '+' : '-'} ${B} = ${deg(T)}$`,
-        `${tex} = ${c}${F}(${A} ${plus ? '+' : '-'} ${B}) = ${c}${F}${deg(T)}`,
+        `Это ${sin ? 'синус' : 'косинус'} ${plus ? 'суммы' : 'разности'}: $${formula}$. Угол: $${A} ${plus ? '+' : '-'} ${B} = ${deg(T)}$`,
+        `${tex} = ${F}(${A} ${plus ? '+' : '-'} ${B}) = ${F}${deg(T)}`,
       ),
       shag(
         `Подставляем табличное значение $${F}${deg(T)} = ${val[0]}$`,
-        `${c}${F}${deg(T)} = ${u.tex}`,
+        `${F}${deg(T)} = ${val[0]} = ${d(ans)}`,
       ),
     ],
     proverka: num,
