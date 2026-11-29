@@ -109,9 +109,9 @@ export const TIPY_14: Tip14[] = [
   {
     id: 'komb',
     title: 'Комбинированные',
-    text: 'Тригонометрия внутри дроби, логарифма, корня или показательной функции.',
+    text: 'Тригонометрия внутри дроби, логарифма, корня или показательной функции. Решаем равносильным переходом к системе со всеми условиями.',
     primer: '\\log_2(\\sin 2x)=\\log_2(\\sqrt{2}\\cos x)',
-    gotovo: false,
+    gotovo: true,
     podtipy: [
       { id: 'drob', title: 'Тригонометрия и дробно‑рациональное уравнение' },
       { id: 'log', title: 'Тригонометрия и логарифм' },
@@ -134,12 +134,6 @@ export const OTLOZHENO_14: {
   promezhutok: string;
 }[] = [
   { glava: 'pokaz', uravnenie: '4^x-2^{x+3}+15=0', promezhutok: '\\left[2;\\,\\sqrt{10}\\right]' },
-  {
-    glava: 'komb',
-    podtip: 'drob',
-    uravnenie: '\\dfrac{9^{\\sin 2x}-3^{2\\sqrt{2}\\sin x}}{\\sqrt{2\\sin x}}=0',
-    promezhutok: '\\left[\\dfrac{7\\pi}{2};\\,5\\pi\\right]',
-  },
 ];
 
 /** Вкладка, которая собирается следом за теорией. */

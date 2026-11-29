@@ -7,6 +7,7 @@
 import { PI, cos, otrezok, promezhutok, s, sin, sqrt, tg, u, ur, v } from './dsl';
 import { BANK_IRR_14 } from './bankIrr';
 import { BANK_LOG_14 } from './bankLog';
+import { BANK_KOMB_14 } from './bankKomb';
 import { BANK_POKAZ_14 } from './bankPokaz';
 import type { Uravnenie14 } from './tipy';
 
@@ -1097,4 +1098,5 @@ export const BANK_14: Uravnenie14[] = [
   ...BANK_IRR_14,
   ...BANK_LOG_14,
   ...BANK_POKAZ_14,
+  ...BANK_KOMB_14,
 ];

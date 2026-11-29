@@ -36,7 +36,9 @@ export type Metod14 =
   | 'log-ravno'
   | 'log-mnozh'
   | 'pokaz-osnovanie'
-  | 'pokaz-zamena';
+  | 'pokaz-zamena'
+  | 'komb-drob'
+  | 'komb-sistema';
 
 /** Уравнение в формате №14: пункт а — решить, пункт б — отобрать корни. */
 export interface Uravnenie14 {

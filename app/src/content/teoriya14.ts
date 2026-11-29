@@ -26,6 +26,7 @@ import { PUNKT_11 } from './teoriya14/p11-vspomogatelnyy';
 import { PUNKT_12 } from './teoriya14/p12-abc';
 import { PUNKTY_IRR } from './teoriya14/irr';
 import { PUNKTY_LOG } from './teoriya14/log';
+import { PUNKTY_KOMB } from './teoriya14/komb';
 import { PUNKTY_POKAZ } from './teoriya14/pokaz';
 
 export const GLAVY_14: Glava14[] = [
@@ -70,8 +71,7 @@ export const GLAVY_14: Glava14[] = [
   {
     id: 'komb',
     title: 'Комбинированные уравнения',
-    skoro: true,
-    lead: 'Тригонометрия внутри другого уравнения. Глава готовится, подтипы:',
-    punkty: [],
+    lead: 'Тригонометрия внутри дроби, логарифма, корня, показательной функции. Решаем строго: равносильный переход к системе со всеми условиями, затем отбор на окружности.',
+    punkty: PUNKTY_KOMB,
   },
 ];

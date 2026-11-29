@@ -1,5 +1,5 @@
 /**
- * «Опорные задачи» задания №14: 21 блок навыков по 10 задач.
+ * «Опорные задачи» задания №14: 23 блока навыков по 10 задач.
  * Первая задача блока — с полным разбором, остальные — с подсказками
  * (вопросы с кнопками). На карточке блока формул нет (правило раздела),
  * правило с формулами — в «Запомни» внутри блока, и к нему пример.
@@ -27,6 +27,8 @@ import { ZADACHI_18 } from './b18-log-ravno';
 import { ZADACHI_19 } from './b19-log-mnozh';
 import { ZADACHI_20 } from './b20-pokaz-osnovanie';
 import { ZADACHI_21 } from './b21-pokaz-zamena';
+import { ZADACHI_22 } from './b22-komb-drob';
+import { ZADACHI_23 } from './b23-komb-sistema';
 
 export const BLOKI_14: Blok14[] = [
   {
@@ -286,5 +288,30 @@ export const BLOKI_14: Blok14[] = [
     primer:
       '$4^{\\cos x}+2^{\\cos x}-6=0$: $t=2^{\\cos x}>0$, $t^2+t-6=0$, $t=2$ ($t=-3$ отбрасываем), $\\cos x=1$, $x=2\\pi k$.',
     zadachi: ZADACHI_21,
+  },
+  {
+    id: 'komb-drob',
+    slug: 'komb-drob',
+    no: 22,
+    nazvanie: 'Комбинированные: дробь',
+    opisanie: 'Числитель равен нулю, знаменатель определён и не ноль — всё одной системой.',
+    zapomni:
+      '$\\dfrac{A}{B}=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&A=0,\\\\&B\\ \\text{определено},\\\\&B\\ne0.\\end{aligned}\\right.$ Тангенс в знаменателе — ещё $\\cos x\\ne0$; корень — подкоренное $>0$; логарифм — аргумент $>0$ и $\\ne1$.',
+    primer:
+      '$\\dfrac{\\sin 2x}{1+\\cos x}=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&\\sin 2x=0,\\\\&\\cos x\\ne-1:\\end{aligned}\\right.$ точка $\\pi$ выпадает, $x=2\\pi k$, $x=\\dfrac{\\pi}{2}+\\pi k$.',
+    zadachi: ZADACHI_22,
+  },
+  {
+    id: 'komb-sistema',
+    slug: 'komb-sistema',
+    no: 23,
+    nazvanie: 'Комбинированные: несколько ограничений',
+    opisanie:
+      'Корень, логарифм, тангенс и степень в одном уравнении: все условия — в одну систему.',
+    zapomni:
+      'Строго равносильный переход: уравнение $\\Leftrightarrow$ система, в которой и само уравнение, и **все** условия. Отбираем точки, где выполнено каждое условие, и называем, какое нарушено у выпавших.',
+    primer:
+      '$\\sqrt{\\sin x}\\cdot\\log_3(2\\cos x)=0\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&\\left[\\begin{aligned}&\\sin x=0,\\\\&2\\cos x=1,\\end{aligned}\\right.\\\\&\\sin x\\ge0,\\ \\cos x>0:\\end{aligned}\\right.$ $x=2\\pi k$, $x=\\dfrac{\\pi}{3}+2\\pi k$.',
+    zadachi: ZADACHI_23,
   },
 ];

@@ -62,6 +62,7 @@ export const GRUPPY_14 = [
   { id: 'IR', title: 'Уравнения с корнем', metody: ['koren-mnozh', 'koren-kvadrat'] },
   { id: 'LG', title: 'Уравнения с логарифмом', metody: ['log-ravno', 'log-mnozh'] },
   { id: 'PK', title: 'Показательные уравнения', metody: ['pokaz-osnovanie', 'pokaz-zamena'] },
+  { id: 'KB', title: 'Комбинированные уравнения', metody: ['komb-drob', 'komb-sistema'] },
 ] as const;
 
 export const GENERATOR14_PRESETS: GenPreset[] = [
