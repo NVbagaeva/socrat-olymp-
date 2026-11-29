@@ -8,9 +8,14 @@ interface Props {
   length: number;
   /** Шкала: сантиметры или клетки сетки. */
   units: 'cm' | 'cells';
+  /** Цвет: прозрачная, нежно-розовая, нежно-голубая. */
+  tint?: 'glass' | 'pink' | 'blue';
+  /** Ширина линейки: тонкая, обычная, толстая. */
+  size?: 'thin' | 'normal' | 'thick';
 }
 
-const H = 1.8 * CM;
+const SIZES = { thin: 1.2, normal: 1.8, thick: 2.8 };
+const hOf = (p: Props) => SIZES[p.size ?? 'normal'] * CM;
 const PAD = 0.5 * CM;
 
 export default registerTool<Props>({
@@ -26,12 +31,14 @@ export default registerTool<Props>({
     </>
   ),
   version: 1,
-  defaultProps: () => ({ length: 15, units: 'cm' }),
+  defaultProps: () => ({ length: 15, units: 'cm', tint: 'glass', size: 'normal' }),
   bounds: (p) => {
+    const H = hOf(p);
     const w = p.length * CM + 2 * PAD;
     return { x: -w / 2, y: -H / 2, w, h: H };
   },
   edges: (p) => {
+    const H = hOf(p);
     const w = p.length * CM + 2 * PAD;
     return [
       [
@@ -45,6 +52,7 @@ export default registerTool<Props>({
     ];
   },
   render: ({ props: p, zoom, item, settings }) => {
+    const H = hOf(p);
     const L = p.length * CM;
     const w = L + 2 * PAD;
     const x0 = -L / 2;
@@ -77,10 +85,10 @@ export default registerTool<Props>({
     }
     return (
       <>
-        <rect x={-w / 2} y={-H / 2} width={w} height={H} rx={4} className="lab-instrument" />
+        <rect x={-w / 2} y={-H / 2} width={w} height={H} rx={4} className={`lab-instrument lab-ruler--${p.tint ?? 'glass'}`} />
         {ticks}
         <text x={0} y={H / 2 - 10} textAnchor="middle" fontSize={10} className="lab-ruler-unit">
-          {p.units === 'cm' ? 'см' : 'клетки'}
+          {H > 1.5 * CM ? (p.units === 'cm' ? 'см' : 'клетки') : null}
         </text>
         <g data-handle="spin" className="lab-spin">
           <rect x={w / 2 - 26} y={-H / 2} width={26} height={H} fill="transparent" />
@@ -114,6 +122,26 @@ export default registerTool<Props>({
       options: [
         { value: 'cm', label: 'см / мм' },
         { value: 'cells', label: 'клетки' },
+      ],
+    },
+    {
+      kind: 'select',
+      label: 'Цвет',
+      key: 'tint',
+      options: [
+        { value: 'glass', label: 'прозрачная' },
+        { value: 'pink', label: 'нежно-розовая' },
+        { value: 'blue', label: 'нежно-голубая' },
+      ],
+    },
+    {
+      kind: 'select',
+      label: 'Ширина',
+      key: 'size',
+      options: [
+        { value: 'thin', label: 'тонкая' },
+        { value: 'normal', label: 'обычная' },
+        { value: 'thick', label: 'толстая' },
       ],
     },
   ],

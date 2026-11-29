@@ -25,11 +25,15 @@ import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
+/** Инструменты, которые крутят двумя пальцами. */
+const TWIST = new Set(['ruler', 'setSquare', 'protractor']);
+
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
 
 type Gesture =
   | { kind: 'pan'; vp: Viewport; start: P2 }
   | { kind: 'pinch'; vp: Viewport; dist: number; mid: P2 }
+  | { kind: 'twist'; id: string; a0: number; r0: number; mid: P2; pos: P2 }
   | { kind: 'move'; start: P2; starts: Map<string, P2>; moved: boolean }
   | { kind: 'marquee'; start: P2; cur: P2 }
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
@@ -51,6 +55,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const width = useLab((s) => s.width);
   const wrap = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, P2>());
+  /** Инструмент (линейка, угольник, транспортир) под первым пальцем — для поворота двумя пальцами. */
+  const firstInstr = useRef<string | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const space = useRef(false);
   const longPress = useRef<number | null>(null);
@@ -144,12 +150,26 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     pointers.current.set(e.pointerId, toScreen(e));
     const world = toWorld(e);
 
+    const instrAt = (el: Element) => {
+      const id = el.closest('[data-item]')?.getAttribute('data-item');
+      const it = id ? store.itemById(id) : null;
+      return it && TWIST.has(it.type) && !it.locked ? it.id : null;
+    };
+    if (pointers.current.size === 1) firstInstr.current = instrAt(e.target as Element);
     // Второй палец — щипок (пан + зум), текущий жест отменяется.
     if (pointers.current.size === 2) {
       clearLong();
       if (gesture.current && gesture.current.kind !== 'pan') store.endGesture();
       setPreview(null);
       const [a, b] = [...pointers.current.values()] as [P2, P2];
+      // Оба пальца (или хотя бы один) на линейке — крутим и двигаем её, а не доску
+      const tid = firstInstr.current ?? instrAt(e.target as Element);
+      const it = tid ? store.itemById(tid) : null;
+      if (it && e.pointerType === 'touch') {
+        store.beginGesture();
+        gesture.current = { kind: 'twist', id: it.id, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: it.rotation, mid: mid(a, b), pos: { x: it.x, y: it.y } };
+        return;
+      }
       gesture.current = { kind: 'pinch', vp: s.board.viewport, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: mid(a, b) };
       return;
     }
@@ -372,6 +392,19 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         store.setViewport(z);
         return;
       }
+      case 'twist': {
+        const pts = [...pointers.current.values()];
+        if (pts.length < 2) return;
+        const [a, b] = pts as [P2, P2];
+        const m = mid(a, b);
+        const z = store.getState().board.viewport.zoom;
+        let r = g.r0 + ((Math.atan2(b.y - a.y, b.x - a.x) - g.a0) * 180) / Math.PI;
+        // Прилипание к круглым углам (каждые 15°) в пределах 2°
+        const near = Math.round(r / 15) * 15;
+        if (Math.abs(r - near) < 2) r = near;
+        store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360, x: g.pos.x + (m.x - g.mid.x) / z, y: g.pos.y + (m.y - g.mid.y) / z }, false);
+        return;
+      }
       case 'pan': {
         const p = toScreen(e);
         store.setViewport({ ...g.vp, x: g.vp.x + p.x - g.start.x, y: g.vp.y + p.y - g.start.y });
@@ -492,6 +525,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     clearLong();
     grabArm.current = null;
     const g = gesture.current;
+    if (g?.kind === 'twist') {
+      store.endGesture();
+      gesture.current = null;
+      return;
+    }
     if (g?.kind === 'pinch') {
       // Отпустили один палец — оставшийся продолжает пан.
       const rest = [...pointers.current.values()][0];

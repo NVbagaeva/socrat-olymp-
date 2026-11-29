@@ -2474,3 +2474,12 @@
     font-size: 0.875rem;
   }
 }
+/* Цвет линейки */
+.lab-instrument.lab-ruler--pink {
+  fill: color-mix(in srgb, var(--pink-600) 22%, transparent);
+  stroke: color-mix(in srgb, var(--pink-600) 60%, var(--color-text));
+}
+.lab-instrument.lab-ruler--blue {
+  fill: color-mix(in srgb, var(--lab-c-0e8fb0) 20%, transparent);
+  stroke: color-mix(in srgb, var(--lab-c-0e8fb0) 65%, var(--color-text));
+}
