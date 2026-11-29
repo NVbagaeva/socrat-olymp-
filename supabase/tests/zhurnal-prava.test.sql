@@ -269,6 +269,8 @@ select pg_temp.fails(format('select public.uchitel_lenta(%L, current_date - 30, 
   'not_your_student');
 select pg_temp.fails(format('select public.uchitel_klass(%L, current_date - 30, current_date + 1)', :'class_a'),
   'forbidden');
+select pg_temp.fails(format('select public.uchitel_klass_dni(%L, current_date - 30, current_date + 1)', :'class_a'),
+  'forbidden');
 
 /* ── 4. Учитель не видит чужих учеников ───────────────────────── */
 
@@ -299,6 +301,10 @@ select pg_temp.fails(format('select public.uchitel_uchenik(%L, current_date - 30
   'not_your_student');
 select pg_temp.fails(format('select public.uchitel_klass(%L, current_date - 30, current_date + 1)', :'class_b'),
   'forbidden');
+select pg_temp.fails(format('select public.uchitel_klass_dni(%L, current_date - 30, current_date + 1)', :'class_b'),
+  'forbidden');
+select pg_temp.fails(format('select public.uchitel_klass_dni(%L, current_date, current_date - 1)', :'class_a'),
+  'bad_period');
 
 -- Свои ученики видны.
 select pg_temp.ok((public.uchitel_uchenik(:'s1', current_date - 30, current_date + 1) -> 'svodka' ->> 'solved')::int = 5,
@@ -320,6 +326,15 @@ select pg_temp.ok((select count(*) = 2 from jsonb_array_elements(
     public.uchitel_klass(:'class_a', current_date - 30, current_date + 1) -> 'ucheniki')), 'в классе не 2 ученика');
 select pg_temp.ok(public.uchitel_klass(:'class_a', current_date - 30, current_date + 1)::text not like
   '%' || :'s3' || '%', 'в карте класса чужой ученик');
+-- Журнал по датам: свои ученики, чужого нет, сумма по дням — те же 5 задач ученика s1.
+select pg_temp.ok(public.uchitel_klass_dni(:'class_a', current_date - 30, current_date + 1)::text not like
+  '%' || :'s3' || '%', 'в журнале по датам чужой ученик');
+select pg_temp.ok((select sum((e ->> 'solved')::int) from jsonb_array_elements(
+    public.uchitel_klass_dni(:'class_a', current_date - 30, current_date + 1)) e
+   where e ->> 'id' = :'s1') = 5, 'журнал по датам: у ученика не 5 задач');
+select pg_temp.ok((select sum((e ->> 'solved')::int) from jsonb_array_elements(
+    public.uchitel_klass_dni(:'class_a', current_date - 30, current_date + 1, 5)) e
+   where e ->> 'id' = :'s1') = 2, 'журнал по датам: фильтр по разделу');
 
 -- Второй учитель не видит учеников первого.
 select pg_temp.as_user(:'t2');

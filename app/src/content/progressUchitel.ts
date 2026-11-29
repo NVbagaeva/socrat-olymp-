@@ -44,12 +44,12 @@ export const PROGRESS = {
     kartaLead: 'Доля верных ответов за период. Клик по имени — подробности об ученике.',
     uchenik: 'Ученик',
     nedelya: 'За неделю',
-    nedelyaYacheyka: (solved: string, vremya: string, dni: number) => `${solved}, ${vremya}, дней: ${dni}`,
+    nedelyaYacheyka: (solved: string, vremya: string, dni: number) =>
+      `${solved}, ${vremya}, дней: ${dni}`,
     pusto: 'В классе пока нет учеников.',
     pustoLead: 'Отправьте ученикам код или ссылку-приглашение со страницы класса.',
     pustoKarta: 'За период ученики ещё ничего не решали.',
-    skryto: (n: number) =>
-      `Ещё ${n} — ученики, которых вы больше не ведёте: их записи закрыты.`,
+    skryto: (n: number) => `Ещё ${n} — ученики, которых вы больше не ведёте: их записи закрыты.`,
     davno: 'Давно не заходили',
     davnoLead: 'Больше недели без решённых задач.',
     nikogda: 'ещё не заходил',
@@ -65,6 +65,29 @@ export const PROGRESS = {
       otlichno: '80 % и выше',
     },
     yacheyka: (p: number, solved: number) => `${p} % из ${solved}`,
+    /* Журнал по датам: ученики × дни, как классный журнал. */
+    vidy: { daty: 'По датам', zadaniya: 'По заданиям' },
+    vidyPodpis: 'Как показать журнал',
+    daty: 'Журнал по датам',
+    datyLead:
+      'В клетке — сколько задач ученик решил за день, цвет — доля верных. Нажмите на клетку, чтобы увидеть, что он решал.',
+    nedeli: 'По неделям: в клетке — задачи за неделю, начиная с понедельника.',
+    itogo: 'Итого',
+    verno: 'Верно',
+    vremya: 'Время',
+    dney: 'Дней',
+    kletka: (imya: string, den: string, solved: number, p: number | null, vremya: string) =>
+      solved === 0
+        ? `${imya}, ${den}: не решал`
+        : `${imya}, ${den}: решено ${solved}${p === null ? '' : `, верно ${p} %`}, ${vremya}`,
+    den: {
+      zagolovok: (imya: string, den: string) => `${imya} — ${den}`,
+      itog: (solved: string, p: number | null, vremya: string) =>
+        `${solved}${p === null ? '' : ` · верно ${p} %`} · ${vremya}`,
+      zagruzka: 'Загружаю задачи…',
+      podrobnee: 'Все занятия ученика',
+      zakryt: 'Закрыть',
+    },
     malo: (solved: number) => `${solved} — мало для вывода`,
   },
 
@@ -142,7 +165,9 @@ export const PROGRESS = {
     chast2Lead:
       'Решение ученик пишет на бумаге. На сайте он вписывает ответ, сверяет его, открывает решение с критериями и сам ставит себе балл.',
     chast2Itog: (b: number, max: number, oceneno: number, vsego: number) =>
-      oceneno === vsego ? `Часть 2: ${b} из ${max}` : `Часть 2: ${b} из ${max}, оценено заданий ${oceneno} из ${vsego}`,
+      oceneno === vsego
+        ? `Часть 2: ${b} из ${max}`
+        : `Часть 2: ${b} из ${max}, оценено заданий ${oceneno} из ${vsego}`,
     sverka: 'Сверка',
     sverki: {
       sovpadaet: 'совпал',
@@ -157,7 +182,8 @@ export const PROGRESS = {
   statistika: {
     zagolovok: 'Моя статистика',
     lead: 'Сколько решено, где получается и где стоит потренироваться.',
-    pusto: 'Пока ничего не решено. Решённые задачи из тренажёра, опорных задач и вариантов появятся здесь.',
+    pusto:
+      'Пока ничего не решено. Решённые задачи из тренажёра, опорных задач и вариантов появятся здесь.',
     slabye: 'Что стоит повторить',
   },
 
