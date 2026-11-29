@@ -23,7 +23,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'курс, том 2, ч. 1, №18 — промежуток свой',
     uslovie: 'а) Решите уравнение $\\log_3(x^2-2x)=1$.',
     f: (x) => lg(3, x * x - 2 * x) - 1,
-    vyborA: { varianty: ['$-1;\\ 3$', '$3$', '$-1$'], verno: 0 },
+    vyborA: { nabory: ['$-1;\\ 3$', '$3$', '$-1$'], verno: 0 },
     kandidaty: [c('-1', -1), c('3', 3)],
     promezhutok: { ot: c('-\\log_3 4', -lg(3, 4)), do: c('\\sqrt{5}', sqrt(5)), vkl: [true, true] },
     reshenie: [
@@ -41,7 +41,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\log_2(x+1)+\\log_2(x+3)=3$.',
     f: (x) => lg(2, x + 1) + lg(2, x + 3) - 3,
-    vyborA: { varianty: ['$1$', '$1;\\ -5$', '$-5$'], verno: 0 },
+    vyborA: { nabory: ['$1$', '$1;\\ -5$', '$-5$'], verno: 0 },
     kandidaty: [c('1', 1)],
     promezhutok: { ot: c('\\log_3 2', lg(3, 2)), do: c('\\log_3 4', lg(3, 4)), vkl: [true, true] },
     reshenie: [
@@ -64,7 +64,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\log_5(x^2-4x+4)=\\log_5(2x-1)$.',
     f: (x) => lg(5, x * x - 4 * x + 4) - lg(5, 2 * x - 1),
-    vyborA: { varianty: ['$1;\\ 5$', '$5$', '$1$'], verno: 0 },
+    vyborA: { nabory: ['$1;\\ 5$', '$5$', '$1$'], verno: 0 },
     kandidaty: [c('1', 1), c('5', 5)],
     promezhutok: { ot: c('\\sqrt{2}', sqrt(2)), do: c('\\log_2 40', lg(2, 40)), vkl: [true, true] },
     reshenie: [
@@ -79,7 +79,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\log_2^2x-3\\log_2 x+2=0$.',
     f: (x) => lg(2, x) ** 2 - 3 * lg(2, x) + 2,
-    vyborA: { varianty: ['$2;\\ 4$', '$1;\\ 2$', '$4$'], verno: 0 },
+    vyborA: { nabory: ['$2;\\ 4$', '$1;\\ 2$', '$4$'], verno: 0 },
     kandidaty: [c('2', 2), c('4', 4)],
     promezhutok: {
       ot: c('\\sqrt{5}', sqrt(5)),
@@ -105,7 +105,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\lg^2x-\\lg x^3+2=0$.',
     f: (x) => lg(10, x) ** 2 - 3 * lg(10, x) + 2,
-    vyborA: { varianty: ['$10;\\ 100$', '$1;\\ 2$', '$100$'], verno: 0 },
+    vyborA: { nabory: ['$10;\\ 100$', '$1;\\ 2$', '$100$'], verno: 0 },
     kandidaty: [c('10', 10), c('100', 100)],
     promezhutok: { ot: c('\\pi^2', Math.PI ** 2), do: c('2^{6{,}5}', 2 ** 6.5), vkl: [true, true] },
     reshenie: [
@@ -123,7 +123,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\log_x(2x+3)=2$.',
     f: (x) => lg(x, 2 * x + 3) - 2,
-    vyborA: { varianty: ['$3$', '$-1;\\ 3$', '$-1$'], verno: 0 },
+    vyborA: { nabory: ['$3$', '$-1;\\ 3$', '$-1$'], verno: 0 },
     kandidaty: [c('3', 3)],
     promezhutok: { ot: c('\\log_2 7', lg(2, 7)), do: c('\\sqrt{10}', sqrt(10)), vkl: [true, true] },
     reshenie: [
@@ -145,7 +145,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\log_3(x+2)=2-\\log_3 x$.',
     f: (x) => lg(3, x + 2) - 2 + lg(3, x),
-    vyborA: { varianty: ['$\\sqrt{10}-1$', '$\\pm\\sqrt{10}-1$', '$3$'], verno: 0 },
+    vyborA: { nabory: ['$\\sqrt{10}-1$', '$\\pm\\sqrt{10}-1$', '$3$'], verno: 0 },
     kandidaty: [c('\\sqrt{10}-1', sqrt(10) - 1)],
     promezhutok: { ot: c('2', 2), do: c('\\log_2 5', lg(2, 5)), vkl: [true, true] },
     reshenie: [
@@ -163,7 +163,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $\\log_{\\frac{1}{2}}(x-1)=-2$.',
     f: (x) => lg(0.5, x - 1) + 2,
-    vyborA: { varianty: ['$5$', '$\\dfrac{5}{4}$', '$3$'], verno: 0 },
+    vyborA: { nabory: ['$5$', '$\\dfrac{5}{4}$', '$3$'], verno: 0 },
     kandidaty: [c('5', 5)],
     promezhutok: {
       ot: c('\\log_3 100', lg(3, 100)),
@@ -181,7 +181,7 @@ export const ZADACHI_28: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $2\\log_4(x+2)=\\log_2(3x-2)$.',
     f: (x) => 2 * lg(4, x + 2) - lg(2, 3 * x - 2),
-    vyborA: { varianty: ['$2$', '$\\dfrac{2}{3}$', '$2;\\ 6$'], verno: 0 },
+    vyborA: { nabory: ['$2$', '$\\dfrac{2}{3}$', '$2;\\ 6$'], verno: 0 },
     kandidaty: [c('2', 2)],
     promezhutok: {
       ot: c('\\log_3 8', lg(3, 8)),
@@ -201,7 +201,7 @@ export const ZADACHI_28: Zadacha14[] = [
     uslovie: 'а) Решите уравнение $\\log_2(4^x-3)=x$.',
     f: (x) => lg(2, 4 ** x - 3) - x,
     vyborA: {
-      varianty: [
+      nabory: [
         '$\\log_2\\dfrac{1+\\sqrt{13}}{2}$',
         '$\\log_2\\dfrac{1\\pm\\sqrt{13}}{2}$',
         '$\\log_2 3$',

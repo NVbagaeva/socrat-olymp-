@@ -36,7 +36,7 @@ export function Reshenie14({ z }: { z: Zadacha14 }) {
         {z.vyborA === undefined ? null : (
           <p className="z14-otvet">
             <b>Ответ а: </b>
-            <Tex text={z.vyborA.varianty[z.vyborA.verno] ?? ''} />
+            <Tex text={z.vyborA.nabory[z.vyborA.verno] ?? ''} />
           </p>
         )}
         <p className="z14-otvet">

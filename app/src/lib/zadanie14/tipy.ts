@@ -116,7 +116,7 @@ export interface Chisla14 {
   /** Левая часть минус правая, если это уравнение: кандидаты — его корни. */
   f?: (x: number) => number;
   /** Пункт а выбором: варианты набора корней (строки с $…$). */
-  vyborA?: { varianty: string[]; verno: number };
+  vyborA?: { nabory: string[]; verno: number };
   /** Числа, которые проверяем в пункте б. */
   kandidaty: Chislo14[];
   /** Концы промежутка пункта б и какие из них входят. */

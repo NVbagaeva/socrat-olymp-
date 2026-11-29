@@ -24,7 +24,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'курс, том 2, ч. 1, №16 — промежуток свой',
     uslovie: 'а) Решите уравнение $19\\cdot4^x-5\\cdot2^{x+2}+1=0$.',
     f: (x) => 19 * 4 ** x - 5 * 2 ** (x + 2) + 1,
-    vyborA: { varianty: ['$0;\\ -\\log_2 19$', '$0;\\ \\log_2 19$', '$-\\log_2 19$'], verno: 0 },
+    vyborA: { nabory: ['$0;\\ -\\log_2 19$', '$0;\\ \\log_2 19$', '$-\\log_2 19$'], verno: 0 },
     kandidaty: [c('0', 0), c('-\\log_2 19', -lg(2, 19))],
     promezhutok: { ot: c('-\\dfrac{9}{2}', -4.5), do: c('-4', -4), vkl: [true, true] },
     reshenie: [
@@ -47,7 +47,7 @@ export const ZADACHI_27: Zadacha14[] = [
     uslovie: 'а) Решите уравнение $27^x-5\\cdot9^x-3^{x+2}+45=0$.',
     f: (x) => 27 ** x - 5 * 9 ** x - 3 ** (x + 2) + 45,
     vyborA: {
-      varianty: ['$1;\\ \\log_3 5$', '$1;\\ \\log_3 5;\\ \\log_3(-3)$', '$\\log_3 5$'],
+      nabory: ['$1;\\ \\log_3 5$', '$1;\\ \\log_3 5;\\ \\log_3(-3)$', '$\\log_3 5$'],
       verno: 0,
     },
     kandidaty: [c('1', 1), c('\\log_3 5', lg(3, 5))],
@@ -68,7 +68,7 @@ export const ZADACHI_27: Zadacha14[] = [
     uslovie: 'а) Решите уравнение $4^x-2^{x+3}+15=0$.',
     f: (x) => 4 ** x - 2 ** (x + 3) + 15,
     vyborA: {
-      varianty: ['$\\log_2 3;\\ \\log_2 5$', '$3;\\ 5$', '$\\log_3 2;\\ \\log_5 2$'],
+      nabory: ['$\\log_2 3;\\ \\log_2 5$', '$3;\\ 5$', '$\\log_3 2;\\ \\log_5 2$'],
       verno: 0,
     },
     kandidaty: [c('\\log_2 3', lg(2, 3)), c('\\log_2 5', lg(2, 5))],
@@ -85,7 +85,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $9^x-4\\cdot3^x+3=0$.',
     f: (x) => 9 ** x - 4 * 3 ** x + 3,
-    vyborA: { varianty: ['$0;\\ 1$', '$1;\\ 3$', '$0;\\ -1$'], verno: 0 },
+    vyborA: { nabory: ['$0;\\ 1$', '$1;\\ 3$', '$0;\\ -1$'], verno: 0 },
     kandidaty: [c('0', 0), c('1', 1)],
     promezhutok: {
       ot: c('-\\log_3 2', -lg(3, 2)),
@@ -103,7 +103,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $4^x-6\\cdot2^x+8=0$.',
     f: (x) => 4 ** x - 6 * 2 ** x + 8,
-    vyborA: { varianty: ['$1;\\ 2$', '$2;\\ 4$', '$-1;\\ -2$'], verno: 0 },
+    vyborA: { nabory: ['$1;\\ 2$', '$2;\\ 4$', '$-1;\\ -2$'], verno: 0 },
     kandidaty: [c('1', 1), c('2', 2)],
     promezhutok: {
       ot: c('\\log_2 3', lg(2, 3)),
@@ -121,7 +121,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $25^x-7\\cdot5^x+10=0$.',
     f: (x) => 25 ** x - 7 * 5 ** x + 10,
-    vyborA: { varianty: ['$\\log_5 2;\\ 1$', '$2;\\ 5$', '$\\log_2 5;\\ 1$'], verno: 0 },
+    vyborA: { nabory: ['$\\log_5 2;\\ 1$', '$2;\\ 5$', '$\\log_2 5;\\ 1$'], verno: 0 },
     kandidaty: [c('\\log_5 2', lg(5, 2)), c('1', 1)],
     promezhutok: { ot: c('\\log_5 2', lg(5, 2)), do: c('1', 1), vkl: [true, false] },
     reshenie: [
@@ -135,7 +135,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $2^{x+1}+2^{1-x}=5$.',
     f: (x) => 2 ** (x + 1) + 2 ** (1 - x) - 5,
-    vyborA: { varianty: ['$-1;\\ 1$', '$1$', '$\\dfrac{1}{2};\\ 2$'], verno: 0 },
+    vyborA: { nabory: ['$-1;\\ 1$', '$1$', '$\\dfrac{1}{2};\\ 2$'], verno: 0 },
     kandidaty: [c('-1', -1), c('1', 1)],
     promezhutok: { ot: c('-\\log_2 3', -lg(2, 3)), do: c('0', 0), vkl: [true, true] },
     reshenie: [
@@ -150,7 +150,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $3^{2x+1}-10\\cdot3^x+3=0$.',
     f: (x) => 3 ** (2 * x + 1) - 10 * 3 ** x + 3,
-    vyborA: { varianty: ['$-1;\\ 1$', '$\\dfrac{1}{3};\\ 3$', '$1$'], verno: 0 },
+    vyborA: { nabory: ['$-1;\\ 1$', '$\\dfrac{1}{3};\\ 3$', '$1$'], verno: 0 },
     kandidaty: [c('-1', -1), c('1', 1)],
     promezhutok: {
       ot: c('\\dfrac{1}{2}', 0.5),
@@ -168,7 +168,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $4\\cdot9^x-13\\cdot6^x+9\\cdot4^x=0$.',
     f: (x) => 4 * 9 ** x - 13 * 6 ** x + 9 * 4 ** x,
-    vyborA: { varianty: ['$0;\\ 2$', '$1;\\ \\dfrac{9}{4}$', '$0;\\ -2$'], verno: 0 },
+    vyborA: { nabory: ['$0;\\ 2$', '$1;\\ \\dfrac{9}{4}$', '$0;\\ -2$'], verno: 0 },
     kandidaty: [c('0', 0), c('2', 2)],
     promezhutok: { ot: c('\\log_{1{,}5}2', lg(1.5, 2)), do: c('3', 3), vkl: [true, true] },
     reshenie: [
@@ -186,7 +186,7 @@ export const ZADACHI_27: Zadacha14[] = [
     iz: 'авторская',
     uslovie: 'а) Решите уравнение $7^x-7^{1-x}=6$.',
     f: (x) => 7 ** x - 7 ** (1 - x) - 6,
-    vyborA: { varianty: ['$1$', '$1;\\ 0$', '$-1$'], verno: 0 },
+    vyborA: { nabory: ['$1$', '$1;\\ 0$', '$-1$'], verno: 0 },
     kandidaty: [c('1', 1)],
     promezhutok: { ot: c('\\log_7 6', lg(7, 6)), do: c('\\log_7 8', lg(7, 8)), vkl: [true, true] },
     reshenie: [

@@ -53,7 +53,7 @@ export function Otvet14({
             <legend>
               а) Корни уравнения <Znachok p={itog?.a ?? null} />
             </legend>
-            {z.vyborA.varianty.map((t, i) => (
+            {z.vyborA.nabory.map((t, i) => (
               <label className="z14-vvod__vybor" key={i}>
                 <input
                   type="radio"

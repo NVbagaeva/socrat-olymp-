@@ -159,8 +159,8 @@ function proveritZadachu(z, gde) {
     texOk(d.tex, `${gde}: правый конец`);
     ok(ot.x < d.x, `${gde}: левый конец не меньше правого`);
     if (z.vyborA) {
-      ok(z.vyborA.verno >= 0 && z.vyborA.verno < z.vyborA.varianty.length, `${gde}: нет верного варианта а`);
-      z.vyborA.varianty.forEach((t, i) => strokaOk(t, `${gde}: вариант а ${i + 1}`));
+      ok(z.vyborA.verno >= 0 && z.vyborA.verno < z.vyborA.nabory.length, `${gde}: нет верного варианта а`);
+      z.vyborA.nabory.forEach((t, i) => strokaOk(t, `${gde}: вариант а ${i + 1}`));
     }
     z.reshenie.forEach((t, i) => strokaOk(t, `${gde}: решение ${i + 1}`));
     ok(z.reshenie.length >= 2, `${gde}: решение короче двух шагов`);
