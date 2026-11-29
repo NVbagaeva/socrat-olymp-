@@ -1,6 +1,8 @@
 'use client';
 
 import { clsx } from 'clsx';
+import { NaDosku } from '@/components/lab/NaDosku';
+import '@/components/lab/na-dosku.css';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { PrepCardLink } from '@/components/tasks/prep/PrepScroll';
 import { AnswerInput, FormatHint } from '@/components/tasks/otvet/AnswerInput';
@@ -226,9 +228,10 @@ export function OpornayaZadacha({
     <div className="op-ekran">
       {zapomni === undefined ? null : <aside className="op-zapomni stk-glass">{zapomni}</aside>}
 
-      <article className="op-zad stk-glass">
+      <article className="op-zad stk-glass" data-na-dosku>
         <div className="op-zad__verh">
           <p className="op-plashka">{labels.zadacha(index + 1, total)}</p>
+          <NaDosku className="op-na-dosku" />
           <span className="op-zad__strelki">
             <button
               type="button"
@@ -252,14 +255,14 @@ export function OpornayaZadacha({
         </div>
 
         {kartinka === undefined ? (
-          <div className="op-zad__uslovie" dangerouslySetInnerHTML={{ __html: uslovieHtml }} />
+          <div className="op-zad__uslovie" data-na-dosku-chast dangerouslySetInnerHTML={{ __html: uslovieHtml }} />
         ) : (
           <div className="kzad-ryad">
             <KartinkaZadachi {...kartinka} />
-            <div className="op-zad__uslovie" dangerouslySetInnerHTML={{ __html: uslovieHtml }} />
+            <div className="op-zad__uslovie" data-na-dosku-chast dangerouslySetInnerHTML={{ __html: uslovieHtml }} />
           </div>
         )}
-        {risunok === undefined ? null : <div className="op-zad__ris">{risunok}</div>}
+        {risunok === undefined ? null : <div className="op-zad__ris" data-na-dosku-chast>{risunok}</div>}
 
         {vybory === undefined ? (
           <label className="op-zad__pole">

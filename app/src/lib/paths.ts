@@ -100,3 +100,8 @@ export const USTNYY_TAIL = {
   /** Рейтинг — появится вместе с рейтинговыми тренировками. */
   reyting: 'reyting',
 } as const;
+
+/** Математическая лаборатория: href(LAB) → /lab/, href(LAB, LAB_TASKS) → /lab/tasks/. */
+export const LAB = '/lab';
+export const LAB_TASKS = 'tasks';
+export const LAB_EMBED = 'embed';

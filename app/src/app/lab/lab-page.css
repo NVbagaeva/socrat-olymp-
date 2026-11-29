@@ -1,0 +1,30 @@
+/* Оболочка страниц лаборатории: шапка сайта сверху, холст — на всю остальную высоту. */
+.lab-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+.lab-page > .site-head {
+  flex: none;
+}
+.lab-page > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+.lab-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-text-secondary);
+}
+.lab-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -151,6 +151,32 @@
 		}
 	}
 
+	# Совместная доска лаборатории (budetege.ru/lab): Supabase Realtime,
+	# только каналы broadcast и presence. supabase-js открывает
+	# wss://…/realtime/v1/websocket?apikey=… — ключ приходит в адресе,
+	# а не заголовком, поэтому сверяем параметр. Подключаться можно только
+	# со страниц сайта (заголовок Origin).
+	handle_path /realtime/v1/* {
+		@bad_key not {
+			query apikey={$ANON_KEY}
+		}
+		handle @bad_key {
+			import no_key
+		}
+		@foreign_origin not {
+			header Origin {$SITE_ORIGIN}
+			header Origin {$SITE_ORIGIN_2}
+		}
+		handle @foreign_origin {
+			respond 403
+		}
+		rewrite * /socket{path}
+		reverse_proxy realtime:4000 {
+			# Арендатора Realtime берёт из поддомена в Host.
+			header_up Host realtime-dev.lite
+		}
+	}
+
 	handle {
 		respond 404
 	}

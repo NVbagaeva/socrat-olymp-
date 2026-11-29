@@ -16,7 +16,7 @@ import { AUTH_HREF, AUTH_IN_HEADER, REGISTRATION_OPEN } from '@/lib/auth/config'
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import type { NavIconName } from '@/components/ui/NavIcons';
 import { nomeraChasti } from '@/content/struktura';
-import { href, USTNYY } from '@/lib/paths';
+import { href, LAB, USTNYY } from '@/lib/paths';
 
 export interface SiteLink {
   /**
@@ -90,6 +90,15 @@ export const LINKS = {
     href: href(USTNYY),
     icon: 'schet',
     akcent: true,
+  },
+  /* Математическая лаборатория: холст с циркулем, транспортиром,
+     развёртками, графиками и вероятностью (src/lab). */
+  lab: {
+    id: 'lab',
+    label: 'Математическая лаборатория',
+    hint: 'Циркуль, развёртки, графики, кубики',
+    href: href(LAB),
+    icon: 'compass',
   },
   sobrat: {
     id: 'variant',
@@ -189,6 +198,8 @@ export const site = {
   nav: [
     LINKS.bank,
     LINKS.ustnyy,
+    /* В строке шапки — короткое название: полное не помещается (docs/math-lab/DECISIONS.md, D10). */
+    { ...LINKS.lab, label: 'Лаборатория' },
     /* Всё про варианты — одной группой: семь пунктов в одну строку не
        помещались даже на 1440 px, и шапка переносилась в две строки.
        Первым — главное действие, оно в списке выделено. */
@@ -209,7 +220,7 @@ export const site = {
   menu: {
     glavnoe: LINKS.onlayn as MenuLink,
     groups: [
-      { label: 'Практика', items: [LINKS.bank, LINKS.ustnyy, LINKS.sobrat, LINKS.baza] },
+      { label: 'Практика', items: [LINKS.bank, LINKS.ustnyy, LINKS.lab, LINKS.sobrat, LINKS.baza] },
       { label: 'Готовые варианты', items: [LINKS.mesyaca, LINKS.slozhnye] },
       { label: 'О проекте', items: [LINKS.howto, LINKS.uchitelyam, LINKS.avtor] },
     ] as MenuGroup[],

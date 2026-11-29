@@ -1,0 +1,512 @@
+'use client';
+
+import '../tools';
+import './lab.css';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { emptyBoard, migrateBoard, serializeBoard } from '../core/board';
+import { newId } from '../core/ids';
+import { decodeBoard } from '../core/share';
+import { AUTOSAVE_ID, boardStore } from '../core/storage';
+import { LabStore } from '../core/store';
+import type { Board } from '../core/types';
+import { LabContext, useLab, useStore } from '../core/useLab';
+import { copyPng, download, exportPng, pngToPdf } from '../core/exportPng';
+import { labHref, labTasksHref } from '../paths';
+import { BottomBar, SideBar } from './Bars';
+import { Canvas, isTyping } from './Canvas';
+import { ContextBar } from './ContextBar';
+import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
+import { Icon } from './icons';
+import { TextEditor } from './TextEditor';
+import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
+import { ToolPanel } from './ToolPanel';
+
+export interface LabAppProps {
+  variant?: 'full' | 'embed';
+  /** Доска для задания — вместо автосохранения и ссылки. */
+  initialBoard?: Board;
+  /** Панель задания справа. */
+  aside?: ReactNode;
+  /** Не трогать автосохранение (задания, встраивание). */
+  noAutosave?: boolean;
+  onStore?: (s: LabStore) => void;
+}
+
+const SAVED_ID_KEY = 'lab:current';
+
+export default function LabApp({ variant = 'full', initialBoard, aside, noAutosave, onStore }: LabAppProps) {
+  const store = useMemo(() => new LabStore(initialBoard ?? emptyBoard(), variant === 'embed'), [initialBoard, variant]);
+  const [ready, setReady] = useState(!!initialBoard);
+
+  useEffect(() => {
+    onStore?.(store);
+    // Для автотестов (scripts/check-lab.mjs): состояние доски без доступа к React.
+    (window as unknown as { __lab?: LabStore }).__lab = store;
+  }, [store, onStore]);
+
+  /* Загрузка: ссылка ?board=… → автосохранение → пустая доска */
+  useEffect(() => {
+    if (initialBoard) return;
+    let alive = true;
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      const code = q.get('board');
+      if (code) {
+        try {
+          const b = await decodeBoard(code);
+          if (!alive) return;
+          store.loadBoard(b);
+          if (q.get('view') === '1' || variant === 'embed') store.setReadOnly(true);
+          setReady(true);
+          return;
+        } catch {
+          store.toast('Ссылка на доску повреждена — открыта пустая доска');
+        }
+      }
+      if (variant === 'full' && !noAutosave) {
+        const saved = await boardStore.load(AUTOSAVE_ID);
+        if (saved && alive) store.loadBoard(saved);
+      }
+      if (alive) setReady(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [store, initialBoard, variant, noAutosave]);
+
+  /* «На доску» с сайта: задачи из очереди браузера (components/lab/NaDosku.tsx) */
+  useEffect(() => {
+    if (!ready || variant !== 'full' || !new URLSearchParams(location.search).has('inbox')) return;
+    let list: { html: string }[] = [];
+    try {
+      list = JSON.parse(localStorage.getItem('lab:inbox') ?? '[]') as { html: string }[];
+      localStorage.removeItem('lab:inbox');
+    } catch {
+      return;
+    }
+    const c = store.viewCenter();
+    list.forEach((t, i) => {
+      if (typeof t.html === 'string' && t.html) store.addItem({ type: 'problem', x: c.x, y: c.y - 120 + i * 40, props: { html: t.html.slice(0, 200_000) } });
+    });
+    if (list.length) store.toast(list.length === 1 ? 'Задача на доске — решайте прямо поверх' : `Задач на доске: ${list.length}`);
+    const u = new URL(location.href);
+    u.searchParams.delete('inbox');
+    history.replaceState(null, '', u);
+  }, [ready, store, variant]);
+
+  /* Автосохранение */
+  useEffect(() => {
+    if (variant !== 'full' || noAutosave || !ready) return;
+    let t: number | null = null;
+    let last = store.getState().board;
+    const unsub = store.subscribe(() => {
+      const b = store.getState().board;
+      if (b === last || store.getState().readOnly) return;
+      last = b;
+      if (t) window.clearTimeout(t);
+      t = window.setTimeout(() => void boardStore.save(AUTOSAVE_ID, b).then(() => store.markSaved()).catch(() => {}), 600);
+    });
+    return () => {
+      unsub();
+      if (t) window.clearTimeout(t);
+    };
+  }, [store, variant, noAutosave, ready]);
+
+  return (
+    <LabContext.Provider value={store}>
+      <Shell variant={variant} aside={aside} ready={ready} />
+    </LabContext.Provider>
+  );
+}
+
+function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: ReactNode; ready: boolean }) {
+  const store = useStore();
+  const lesson = useLab((s) => s.lesson);
+  const readOnly = useLab((s) => s.readOnly);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [panel, setPanel] = useState(true);
+  const [sheet, setSheet] = useState(false);
+  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab'>(null);
+
+  useKeyboard();
+  const collab = useCollabProvider();
+
+  /* Первая доска — сетка в центре экрана */
+  const screen = useLab((s) => s.screen);
+  const centered = useRef(false);
+  useEffect(() => {
+    if (!ready || centered.current || screen.w < 10) return;
+    centered.current = true;
+    const v = store.getState().board.viewport;
+    if (v.x === 0 && v.y === 0 && v.zoom === 1) store.setViewport({ x: screen.w / 2, y: screen.h / 2, zoom: 1 });
+  }, [ready, screen, store]);
+
+  const fullscreen = () => {
+    const el = root.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void el.requestFullscreen?.().catch(() => store.toast('Браузер не разрешил полный экран'));
+  };
+
+  useEffect(() => {
+    const onFs = () => {
+      if (!document.fullscreenElement && store.getState().lesson) store.setLesson(false);
+    };
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, [store]);
+
+  const startLesson = () => {
+    store.setLesson(true);
+    store.select([]);
+    void root.current?.requestFullscreen?.().catch(() => {});
+  };
+
+  const embed = variant === 'embed';
+  const showChrome = !lesson && !embed;
+  return (
+    <CollabContext.Provider value={collab}>
+    <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
+      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
+      <div className="lab-body">
+        {showChrome && !readOnly && (
+          <>
+            <aside className="lab-panel" data-open={panel || undefined} aria-label="Инструменты">
+              <div className="lab-panel__head">
+                <h2>Инструменты</h2>
+                <button type="button" className="lab-ibtn" aria-label={panel ? 'Свернуть панель' : 'Развернуть панель'} aria-expanded={panel} onClick={() => setPanel(!panel)}>
+                  <Icon name="panel" />
+                </button>
+              </div>
+              {panel && <ToolPanel />}
+            </aside>
+            <div className="lab-sheet" data-open={sheet || undefined}>
+              <button type="button" className="lab-sheet__toggle" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
+                <Icon name="boards" size={18} /> Инструменты
+              </button>
+              {sheet && (
+                <div className="lab-sheet__body" role="dialog" aria-label="Инструменты">
+                  <ToolPanel onAdded={() => setSheet(false)} />
+                </div>
+              )}
+            </div>
+          </>
+        )}
+        <main className="lab-main" aria-label="Холст">
+          {ready ? <Canvas svgRef={svgRef} /> : <div className="lab-loading">Загружаю доску…</div>}
+          {!lesson && <ContextBar />}
+          <TextEditor />
+          {!lesson && !readOnly && !embed && <BottomBar />}
+          <SideBar onFullscreen={fullscreen} />
+          {lesson && (
+            <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
+              Выйти из режима урока
+            </button>
+          )}
+          {embed && (
+            <a className="lab-embed-open" href={`${labHref()}${typeof location !== 'undefined' ? location.search : ''}`} target="_blank" rel="noopener">
+              Открыть в лаборатории
+            </a>
+          )}
+          {readOnly && !embed && (
+            <div className="lab-readonly">
+              Только просмотр.{' '}
+              <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
+                Редактировать копию
+              </button>
+            </div>
+          )}
+          <Toast />
+          {!embed && <CollabBadge onOpen={() => setDialog('collab')} />}
+        </main>
+        {aside && !lesson && <aside className="lab-aside">{aside}</aside>}
+      </div>
+      {dialog === 'share' && <ShareDialog onClose={() => setDialog(null)} />}
+      {dialog === 'task' && <SaveTaskDialog onClose={() => setDialog(null)} />}
+      {dialog === 'boards' && (
+        <BoardsDialog
+          onClose={() => setDialog(null)}
+          onOpen={async (id) => {
+            const b = await boardStore.load(id);
+            if (b) {
+              store.loadBoard(b);
+              try {
+                localStorage.setItem(SAVED_ID_KEY, id);
+              } catch {
+                /* нет хранилища */
+              }
+            }
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog === 'collab' && <CollabDialog onClose={() => setDialog(null)} />}
+    </div>
+    </CollabContext.Provider>
+  );
+}
+
+function Header({
+  onCollab,
+  onTask,
+  onShare,
+  onBoards,
+  onLesson,
+  svgRef,
+}: {
+  onCollab: () => void;
+  onTask: () => void;
+  onShare: () => void;
+  onBoards: () => void;
+  onLesson: () => void;
+  svgRef: React.RefObject<SVGSVGElement | null>;
+}) {
+  const store = useStore();
+  const title = useLab((s) => s.board.title);
+  const readOnly = useLab((s) => s.readOnly);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  const save = async () => {
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(SAVED_ID_KEY);
+    } catch {
+      /* приватный режим */
+    }
+    if (!id) id = newId();
+    try {
+      await boardStore.save(id, store.getState().board);
+      localStorage.setItem(SAVED_ID_KEY, id);
+      store.toast('Доска сохранена в «Мои доски»');
+    } catch (e) {
+      store.toast(e instanceof Error ? e.message : 'Не удалось сохранить');
+    }
+  };
+
+  const exportJson = () => {
+    const b = serializeBoard(store.getState().board);
+    download(new Blob([JSON.stringify(b, null, 1)], { type: 'application/json' }), `${b.title || 'доска'}.lab.json`);
+    setExportOpen(false);
+  };
+  const exportImage = async (onlySelection: boolean, as: 'png' | 'pdf' | 'copy' = 'png') => {
+    setExportOpen(false);
+    const svg = svgRef.current;
+    if (!svg) return;
+    try {
+      const s = store.getState();
+      const name = s.board.title || 'доска';
+      const blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
+      if (as === 'copy') {
+        await copyPng(blob);
+        store.toast('Картинка скопирована — вставьте её в документ или чат');
+      } else if (as === 'pdf') download(await pngToPdf(blob, name), `${name}.pdf`);
+      else download(blob, `${name}.png`);
+    } catch {
+      store.toast(as === 'copy' ? 'Браузер не разрешил копирование — скачайте PNG' : 'Не получилось собрать файл');
+    }
+  };
+  const open = (f: File) => {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        store.loadBoard(migrateBoard(JSON.parse(String(r.result))));
+        try {
+          localStorage.removeItem(SAVED_ID_KEY);
+        } catch {
+          /* нет хранилища */
+        }
+        store.toast('Доска открыта');
+      } catch (e) {
+        store.toast(e instanceof Error && e.message ? `Не открылось: ${e.message}` : 'Это не файл доски');
+      }
+    };
+    r.readAsText(f);
+  };
+
+  return (
+    <header className="lab-head">
+      <label className="lab-title">
+        <span className="lab-sr">Название доски</span>
+        <input
+          value={title}
+          maxLength={120}
+          readOnly={readOnly}
+          onChange={(e) => store.setTitle(e.target.value)}
+          aria-label="Название доски"
+        />
+      </label>
+      <SavedBadge />
+      <nav className="lab-head__actions" aria-label="Доска">
+        <button type="button" className="lab-hbtn lab-hbtn--accent" onClick={onCollab}>
+          <Icon name="people" size={18} />
+          <span>Вместе</span>
+        </button>
+        <button type="button" className="lab-hbtn" onClick={onShare}>
+          <Icon name="share" size={18} />
+          <span>Поделиться</span>
+        </button>
+        <div className="lab-menu">
+          <button type="button" className="lab-hbtn" aria-expanded={exportOpen} aria-haspopup="menu" onClick={() => { setExportOpen(!exportOpen); setMoreOpen(false); }}>
+            <Icon name="download" size={18} />
+            <span>Экспорт</span>
+          </button>
+          {exportOpen && (
+            <div className="lab-menu__list" role="menu">
+              <button type="button" role="menuitem" onClick={() => exportImage(false, 'copy')}>
+                Копировать картинку
+              </button>
+              <button type="button" role="menuitem" onClick={() => exportImage(false)}>
+                PNG — вся доска
+              </button>
+              <button type="button" role="menuitem" disabled={!store.getState().selection.length} onClick={() => exportImage(true)}>
+                PNG — выделенное
+              </button>
+              <button type="button" role="menuitem" onClick={() => exportImage(false, 'pdf')}>
+                PDF — для печати
+              </button>
+              <button type="button" role="menuitem" onClick={exportJson}>
+                Файл доски (JSON)
+              </button>
+            </div>
+          )}
+        </div>
+        <button type="button" className="lab-hbtn" onClick={onLesson}>
+          <Icon name="lesson" size={18} />
+          <span>Режим урока</span>
+        </button>
+        <div className="lab-menu">
+          <button type="button" className="lab-hbtn" aria-expanded={moreOpen} aria-haspopup="menu" aria-label="Ещё" onClick={() => { setMoreOpen(!moreOpen); setExportOpen(false); }}>
+            <Icon name="more" size={18} />
+            <span>Ещё</span>
+          </button>
+          {moreOpen && (
+            <div className="lab-menu__list lab-menu__list--right" role="menu" onClick={() => setMoreOpen(false)}>
+              {!readOnly && (
+                <button type="button" role="menuitem" onClick={save}>
+                  <Icon name="save" size={16} /> Сохранить в «Мои доски»
+                </button>
+              )}
+              <button type="button" role="menuitem" onClick={onBoards}>
+                <Icon name="boards" size={16} /> Мои доски
+              </button>
+              <button type="button" role="menuitem" onClick={() => file.current?.click()}>
+                <Icon name="upload" size={16} /> Открыть файл
+              </button>
+              <button type="button" role="menuitem" onClick={onTask}>
+                <Icon name="check" size={16} /> Сохранить как задание
+              </button>
+              <a role="menuitem" href={labTasksHref()}>
+                <Icon name="tasks" size={16} /> Интерактивные задания
+              </a>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  if (store.getState().board.items.length && !window.confirm('Очистить доску? Сохранённые доски останутся в «Моих досках».')) return;
+                  store.loadBoard({ ...emptyBoard(), viewport: store.getState().board.viewport });
+                  try {
+                    localStorage.removeItem(SAVED_ID_KEY);
+                  } catch {
+                    /* нет хранилища */
+                  }
+                }}
+              >
+                <Icon name="close" size={16} /> Новая доска
+              </button>
+            </div>
+          )}
+        </div>
+        <input
+          ref={file}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) open(f);
+            e.target.value = '';
+          }}
+        />
+      </nav>
+    </header>
+  );
+}
+
+function useKeyboard() {
+  const store = useStore();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return;
+      const s = store.getState();
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && (k === 'z' || k === 'я')) {
+        e.preventDefault();
+        if (e.shiftKey) store.redo();
+        else store.undo();
+        return;
+      }
+      if (mod && (k === 'y' || k === 'н')) {
+        e.preventDefault();
+        store.redo();
+        return;
+      }
+      if (s.readOnly) return;
+      if (mod && (k === 'd' || k === 'в')) {
+        e.preventDefault();
+        store.duplicate();
+        return;
+      }
+      if (mod && (k === 'c' || k === 'с')) {
+        store.copy();
+        return;
+      }
+      if (mod && (k === 'v' || k === 'м')) {
+        e.preventDefault();
+        store.paste();
+        return;
+      }
+      if (mod && (k === 'a' || k === 'ф')) {
+        e.preventDefault();
+        store.select(s.board.items.map((i) => i.id));
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (s.selection.length) {
+          e.preventDefault();
+          store.deleteSelection();
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        store.select([]);
+        store.setMode('select');
+        return;
+      }
+      const step = e.shiftKey ? 10 : 1;
+      const arrows: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const a = arrows[e.key];
+      if (a && s.selection.length) {
+        e.preventDefault();
+        store.nudge(a[0], a[1]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [store]);
+}
+
+/** «Сохранено» в шапке: автосохранение видно, а не подразумевается. */
+function SavedBadge() {
+  const savedAt = useLab((s) => s.savedAt);
+  const readOnly = useLab((s) => s.readOnly);
+  if (readOnly || !savedAt) return null;
+  return (
+    <span className="lab-saved" role="status" title="Доска сохраняется в этом браузере автоматически">
+      <Icon name="check" size={14} /> Сохранено в {new Date(savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+    </span>
+  );
+}

@@ -1,0 +1,407 @@
+import { LC } from './colors';
+import type { P2 } from '../math/vec';
+import type { Brush } from '../ui/strokes';
+
+export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
+import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
+import { History } from './history';
+import { newId } from './ids';
+import { getTool } from './registry';
+import { track } from './analytics';
+import type { Board, Item, ToolApi, Viewport } from './types';
+
+export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
+
+export interface LabState {
+  board: Board;
+  selection: string[];
+  mode: Mode;
+  color: string;
+  width: number;
+  brush: Brush;
+  /** Инструмент построений (режим geo). */
+  geo: GeoTool;
+  /** Уже выбранные точки построения (отрезок — 2, угол — 3). */
+  geoPts: string[];
+  /** Последние выбранные цвета (палитра). */
+  recent: string[];
+  canUndo: boolean;
+  canRedo: boolean;
+  /** Режим урока: панели скрыты. */
+  lesson: boolean;
+  readOnly: boolean;
+  /** Объект, у которого открыт редактор текста/формулы. */
+  editing: string | null;
+  /** Размер холста на экране. */
+  screen: { w: number; h: number };
+  toast: string | null;
+  /** Время последнего автосохранения (для индикатора). */
+  savedAt: number | null;
+}
+
+type Listener = () => void;
+
+export class LabStore {
+  private state: LabState;
+  private listeners = new Set<Listener>();
+  private history = new History<Board>(200);
+  private clipboard: Item[] = [];
+  /** Начало жеста: снимок для одного шага истории. */
+  private gesture: Board | null = null;
+
+  constructor(board: Board = emptyBoard(), readOnly = false) {
+    this.state = {
+      board,
+      selection: [],
+      mode: 'select',
+      color: LC.navy,
+      width: 3,
+      brush: 'gel',
+      geo: 'segment',
+      geoPts: [],
+      recent: [],
+      canUndo: false,
+      canRedo: false,
+      lesson: false,
+      readOnly,
+      editing: null,
+      screen: { w: 800, h: 600 },
+      toast: null,
+      savedAt: null,
+    };
+  }
+
+  getState = (): LabState => this.state;
+  subscribe = (l: Listener) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+
+  private set(patch: Partial<LabState>) {
+    this.state = { ...this.state, ...patch };
+    this.listeners.forEach((l) => l());
+  }
+
+  private setBoard(board0: Board, record: boolean) {
+    const items = deriveItems(board0.items);
+    const board = items === board0.items ? board0 : { ...board0, items };
+    if (record && !this.gesture) this.history.push(this.state.board);
+    this.set({ board, canUndo: this.history.canUndo || record, canRedo: record ? false : this.history.canRedo });
+  }
+
+  /* ── Жесты: всё, что меняется за одно перетаскивание, — один шаг истории ── */
+  beginGesture() {
+    this.gesture = this.state.board;
+  }
+  endGesture() {
+    const g = this.gesture;
+    this.gesture = null;
+    if (g && g !== this.state.board) {
+      this.history.push(g);
+      this.set({ canUndo: true, canRedo: false });
+    }
+  }
+
+  undo = () => {
+    if (this.gesture) return;
+    const b = this.history.undo(this.state.board);
+    if (b) this.set({ board: b, canUndo: this.history.canUndo, canRedo: true, selection: this.alive(b) });
+  };
+  redo = () => {
+    if (this.gesture) return;
+    const b = this.history.redo(this.state.board);
+    if (b) this.set({ board: b, canUndo: true, canRedo: this.history.canRedo, selection: this.alive(b) });
+  };
+  private alive(b: Board) {
+    const ids = new Set(b.items.map((i) => i.id));
+    return this.state.selection.filter((id) => ids.has(id));
+  }
+
+  /** Заменить доску целиком (открытие файла/ссылки) — история начинается заново. */
+  loadBoard(board: Board) {
+    this.history.clear();
+    this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
+  }
+
+  /** Изменения от других участников: без шага истории, выделение у удалённых снимается. */
+  applyRemote(upsert: Item[], remove: string[], title?: string) {
+    const del = new Set(remove);
+    const byId = new Map(upsert.map((i) => [i.id, i]));
+    const items = this.state.board.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
+    const have = new Set(items.map((i) => i.id));
+    for (const i of upsert) if (!have.has(i.id)) items.push(i);
+    this.set({
+      board: { ...this.state.board, items, ...(title !== undefined ? { title } : {}) },
+      selection: this.state.selection.filter((id) => !del.has(id)),
+    });
+  }
+
+  /** Совместная работа: живые события (штрих в процессе, курсор) рассылает Collab. */
+  live: ((m: { cursor?: P2; ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean }; end?: boolean }) => void) | null = null;
+
+  setLive(fn: LabStore['live']) {
+    this.live = fn;
+  }
+
+  setTitle(title: string) {
+    this.setBoard({ ...this.state.board, title }, true);
+  }
+  setViewport(viewport: Viewport) {
+    this.set({ board: { ...this.state.board, viewport } });
+  }
+  setSettings(patch: Partial<Board['settings']>) {
+    this.setBoard({ ...this.state.board, settings: { ...this.state.board.settings, ...patch } }, true);
+  }
+  setMode(mode: Mode) {
+    this.set({ mode, editing: null, selection: mode === 'select' ? this.state.selection : [] });
+  }
+  setColor(color: string) {
+    this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
+  }
+  setGeo(geo: GeoTool) {
+    this.set({ geo, mode: 'geo', geoPts: [], selection: [] });
+  }
+  setGeoPts(geoPts: string[]) {
+    this.set({ geoPts });
+  }
+  setBrush(brush: Brush) {
+    this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });
+  }
+  setWidth(width: number) {
+    this.set({ width });
+  }
+  setReadOnly(readOnly: boolean) {
+    this.set({ readOnly, selection: [], editing: null });
+  }
+  setLesson(lesson: boolean) {
+    this.set({ lesson });
+  }
+  setScreen(w: number, h: number) {
+    if (w !== this.state.screen.w || h !== this.state.screen.h) this.set({ screen: { w, h } });
+  }
+  setEditing(id: string | null) {
+    this.set({ editing: id });
+  }
+  markSaved() {
+    this.set({ savedAt: Date.now() });
+  }
+  toast(msg: string | null) {
+    this.set({ toast: msg });
+  }
+
+  select(ids: string[]) {
+    this.set({ selection: ids });
+  }
+
+  /* ── Объекты ── */
+  itemById(id: string): Item | undefined {
+    return this.state.board.items.find((i) => i.id === id);
+  }
+
+  /** Центр видимой области в мировых координатах. */
+  viewCenter(): P2 {
+    const { viewport: v } = this.state.board;
+    const { w, h } = this.state.screen;
+    return { x: (w / 2 - v.x) / v.zoom, y: (h / 2 - v.y) / v.zoom };
+  }
+
+  addItem(partial: Partial<Item> & { type: string }, opts: { select?: boolean } = {}): string {
+    const tool = getTool(partial.type);
+    if (!tool) return '';
+    const c = this.viewCenter();
+    const item: Item = {
+      id: newId(),
+      x: c.x,
+      y: c.y,
+      rotation: 0,
+      scale: 1,
+      z: maxZ(this.state.board.items) + 1,
+      locked: false,
+      v: tool.version,
+      ...partial,
+      props: { ...(tool.defaultProps() as object), ...(partial.props ?? {}) },
+    } as Item;
+    this.setBoard({ ...this.state.board, items: [...this.state.board.items, item] }, true);
+    if (opts.select !== false) this.set({ selection: [item.id] });
+    return item.id;
+  }
+
+  /** Добавить инструмент из панели (тап или перетаскивание). */
+  addTool(type: string, at?: P2) {
+    const tool = getTool(type);
+    if (!tool) return;
+    let p = at ?? this.viewCenter();
+    if (!at) {
+      // Тап по плитке: следующий объект — со сдвигом, а не стопкой в одной точке.
+      const near = (q: P2) => this.state.board.items.some((i) => Math.abs(i.x - q.x) < 8 && Math.abs(i.y - q.y) < 8);
+      for (let k = 0; k < 20 && near(p); k++) p = { x: p.x + 32, y: p.y + 32 };
+    }
+    const snapped = this.snap(p);
+    if (tool.create) {
+      this.beginGesture();
+      tool.create(snapped, this.api);
+      this.endGesture();
+    } else this.addItem({ type, x: snapped.x, y: snapped.y });
+    if (this.state.mode !== 'select') this.set({ mode: 'select' });
+    track(`add_${tool.category}`);
+  }
+
+  updateItems(patches: Map<string, Partial<Item>>, record = true) {
+    if (!patches.size) return;
+    const items = this.state.board.items.map((i) => {
+      const p = patches.get(i.id);
+      return p ? { ...i, ...p, props: p.props ? { ...i.props, ...p.props } : i.props } : i;
+    });
+    this.setBoard({ ...this.state.board, items }, record);
+  }
+  updateItem(id: string, patch: Partial<Item>, record = true) {
+    this.updateItems(new Map([[id, patch]]), record);
+  }
+  updateProps(id: string, props: Record<string, unknown>, record = true) {
+    this.updateItem(id, { props } as Partial<Item>, record);
+  }
+
+  removeItems(ids: string[]) {
+    const set = new Set(ids);
+    const items = this.state.board.items.filter((i) => !set.has(i.id) || i.locked);
+    if (items.length === this.state.board.items.length) return;
+    this.setBoard({ ...this.state.board, items }, true);
+    this.set({ selection: this.state.selection.filter((s) => !set.has(s)) });
+  }
+
+  deleteSelection = () => this.removeItems(this.state.selection);
+
+  private selected(): Item[] {
+    const set = new Set(this.state.selection);
+    return this.state.board.items.filter((i) => set.has(i.id));
+  }
+
+  duplicate = () => {
+    const src = this.selected();
+    if (!src.length) return;
+    this.pasteItems(src, 20);
+  };
+  copy = () => {
+    this.clipboard = this.selected().map((i) => structuredClone(i));
+    if (this.clipboard.length) {
+      try {
+        void navigator.clipboard?.writeText(JSON.stringify({ lab: 1, items: this.clipboard }));
+      } catch {
+        /* буфер ОС недоступен — хватит внутреннего */
+      }
+    }
+  };
+  paste = () => {
+    if (this.clipboard.length) this.pasteItems(this.clipboard, 20);
+  };
+  pasteItems(src: readonly Item[], offset: number) {
+    let z = maxZ(this.state.board.items);
+    const copies = src
+      .map((i) => migrateItem(structuredClone(i)))
+      .filter((i): i is Item => i !== null)
+      .map((i) => ({ ...i, id: newId(), x: i.x + offset, y: i.y + offset, z: ++z, locked: false }));
+    this.setBoard({ ...this.state.board, items: [...this.state.board.items, ...copies] }, true);
+    this.set({ selection: copies.map((c) => c.id) });
+    this.clipboard = copies.map((c) => structuredClone(c));
+  }
+
+  nudge(dx: number, dy: number) {
+    const m = new Map<string, Partial<Item>>();
+    for (const i of this.selected()) if (!i.locked) m.set(i.id, { x: i.x + dx, y: i.y + dy });
+    this.updateItems(m);
+  }
+  rotateSelection(deg: number) {
+    const m = new Map<string, Partial<Item>>();
+    for (const i of this.selected()) if (!i.locked) m.set(i.id, { rotation: (i.rotation + deg + 360) % 360 });
+    this.updateItems(m);
+  }
+  flipSelection() {
+    const m = new Map<string, Partial<Item>>();
+    for (const i of this.selected()) if (!i.locked) m.set(i.id, { flip: !i.flip });
+    this.updateItems(m);
+  }
+  toFront() {
+    let z = maxZ(this.state.board.items);
+    const m = new Map<string, Partial<Item>>();
+    for (const i of this.selected()) m.set(i.id, { z: ++z });
+    this.updateItems(m);
+  }
+  toBack() {
+    let z = minZ(this.state.board.items);
+    const m = new Map<string, Partial<Item>>();
+    for (const i of this.selected()) m.set(i.id, { z: --z });
+    this.updateItems(m);
+  }
+  toggleLock() {
+    const sel = this.selected();
+    const lock = !sel.every((i) => i.locked);
+    const m = new Map<string, Partial<Item>>();
+    for (const i of sel) m.set(i.id, { locked: lock });
+    this.updateItems(m);
+  }
+
+  /**
+   * Ластик-резинка: из штрихов пера убираются точки внутри полосы
+   * радиуса r вдоль пути ластика a→b; штрих распадается на куски.
+   */
+  eraseCircle(a: P2, b: P2, r: number) {
+    const hit = (q: P2) => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)) : 0;
+      return Math.hypot(a.x + dx * t - q.x, a.y + dy * t - q.y) <= r;
+    };
+    const out: Item[] = [];
+    let changed = false;
+    for (const it of this.state.board.items) {
+      if (it.type !== 'stroke' || it.locked) {
+        out.push(it);
+        continue;
+      }
+      const pts = (it.props as { points: [number, number, number][] }).points;
+      const rad = (it.rotation * Math.PI) / 180;
+      const world = (p: [number, number, number]): P2 => {
+        const x = (it.flip ? -p[0] : p[0]) * it.scale;
+        const y = p[1] * it.scale;
+        return { x: it.x + x * Math.cos(rad) - y * Math.sin(rad), y: it.y + x * Math.sin(rad) + y * Math.cos(rad) };
+      };
+      const keep = pts.map((p) => !hit(world(p)));
+      if (keep.every(Boolean)) {
+        out.push(it);
+        continue;
+      }
+      changed = true;
+      let run: [number, number, number][] = [];
+      const flush = () => {
+        if (run.length >= 2) out.push({ ...it, id: newId(), props: { ...it.props, points: run } });
+        run = [];
+      };
+      pts.forEach((p, i) => (keep[i] ? run.push(p) : flush()));
+      flush();
+    }
+    if (changed) this.setBoard({ ...this.state.board, items: out }, true);
+  }
+
+  snap(p: P2): P2 {
+    const s = this.state.board.settings;
+    if (!s.snap) return p;
+    return { x: Math.round(p.x / s.grid) * s.grid, y: Math.round(p.y / s.grid) * s.grid };
+  }
+
+  /** API для инструментов: им не нужен весь магазин. */
+  readonly api: ToolApi = {
+    addItem: (item) => this.addItem(item, { select: false }),
+    updateItem: (id, patch) => this.updateItem(id, patch, !this.gesture),
+    updateProps: (id, patch) => this.updateProps(id, patch, !this.gesture),
+    removeItem: (id) => this.removeItems([id]),
+    getItems: () => this.state.board.items,
+    settings: () => this.state.board.settings,
+    snap: (p) => this.snap(p),
+    color: () => this.state.color,
+    width: () => this.state.width,
+    track,
+    beginGesture: () => this.beginGesture(),
+    endGesture: () => this.endGesture(),
+  };
+}

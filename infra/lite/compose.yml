@@ -4,6 +4,8 @@
 #   auth   — GoTrue, служба входа Supabase (регистрация, письма, JWT);
 #   rest   — PostgREST, доступ к таблицам по правилам RLS;
 #   caddy  — HTTPS (Let's Encrypt), /auth/v1 и /rest/v1, apikey, CORS;
+#   realtime — Supabase Realtime: совместная доска лаборатории (только
+#            broadcast и presence, без подписки на таблицы);
 #   notifier — рассыльщик уведомлений: напоминания, письма, «Отписаться»
 #            (docs/kabinet-uvedomleniya.md, PR 3в).
 #
@@ -220,6 +222,52 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Совместная доска лаборатории (docs/math-lab/DECISIONS.md, D11):
+  # Supabase Realtime, каналы broadcast и presence — штрихи, объекты,
+  # курсоры. Таблицы не слушает, свою служебную схему _realtime держит в
+  # той же базе. Снаружи — только через Caddy (/realtime/v1).
+  realtime:
+    image: supabase/realtime:v2.180.0
+    restart: unless-stopped
+    mem_limit: ${REALTIME_MEM:-256m}
+    logging: *logging
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PORT: '4000'
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:?нет REALTIME_DB_ENC_KEY — его дописывает bin/deploy.sh}
+      DB_POOL_SIZE: '2'
+      API_JWT_SECRET: ${JWT_SECRET}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      # Ключ сессий Phoenix (96 знаков), создаётся на сервере.
+      SECRET_KEY_BASE: ${REALTIME_SECRET_KEY_BASE:?нет REALTIME_SECRET_KEY_BASE}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ''
+      RLIMIT_NOFILE: '10000'
+      APP_NAME: realtime
+      SEED_SELF_HOST: 'true'
+      RUN_JANITOR: 'true'
+      DISABLE_HEALTHCHECK_LOGGING: 'true'
+      # Erlang VM: поменьше планировщиков на маленьком сервере
+      ERL_FLAGS: +S 1:1 +SDio 1
+    volumes:
+      - ./realtime/entrypoint.sh:/docker-entrypoint.sh:ro
+    entrypoint: [/bin/sh, /docker-entrypoint.sh]
+    command: [/app/bin/server]
+    healthcheck:
+      test: [CMD-SHELL, 'curl -sSf -o /dev/null http://127.0.0.1:4000/healthcheck || exit 1']
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
 
   # Рассыльщик уведомлений (docs/kabinet-uvedomleniya.md, PR 3в): раз в
   # минуту — напоминания и сводки (notify_tick_pochta), письма из очереди

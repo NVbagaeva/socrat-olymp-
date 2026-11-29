@@ -1,0 +1,412 @@
+'use client';
+
+import { LC } from '../../core/colors';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { registerTool } from '../../core/registry';
+import { CM, type ContextAction, type Item, type ToolApi } from '../../core/types';
+import { edges, makeSolid, surfaceArea, volume, type SolidKind } from '../../math/polyhedra';
+import { flatNet, planNet, coneNet } from '../../math/net';
+import { fmt } from '../../math/vec';
+import type { EdgePoint } from '../../math/section';
+import { Solid3D, type RenderMode, type SceneSpec, type SolidInfo } from './Solid3D';
+
+export type BodyKind = SolidKind | 'cylinder' | 'cone' | 'sphere';
+
+export interface SolidProps {
+  kind: BodyKind;
+  n: number;
+  a: number;
+  b: number;
+  c: number;
+  h: number;
+  mode: RenderMode;
+  labels: boolean;
+  unfold: number;
+  section: EdgePoint[] | null;
+  diagonals: boolean;
+  height: boolean;
+  measure: string;
+  yaw: number;
+  pitch: number;
+  w: number;
+  hgt: number;
+  color: string;
+  /** Тела вращения: доля оборота образующей фигуры (1 — готовое тело). */
+  revolve: number;
+  /** Анимация: цель 0 или 1 и какой ползунок ведём. */
+  animTo: number | null;
+  animKey: 'unfold' | 'revolve';
+}
+
+const TITLE = 30;
+const ROUND = new Set(['cylinder', 'cone', 'sphere']);
+
+const NAMES: Record<BodyKind, string> = {
+  tetrahedron: 'Тетраэдр',
+  cube: 'Куб',
+  octahedron: 'Октаэдр',
+  dodecahedron: 'Додекаэдр',
+  icosahedron: 'Икосаэдр',
+  prism: 'Призма',
+  pyramid: 'Пирамида',
+  box: 'Параллелепипед',
+  frustum: 'Усечённая пирамида',
+  cylinder: 'Цилиндр',
+  cone: 'Конус',
+  sphere: 'Шар',
+};
+
+export function polyOf(p: Pick<SolidProps, 'kind' | 'n' | 'a' | 'b' | 'c' | 'h'>) {
+  if (ROUND.has(p.kind)) return null;
+  return makeSolid({ kind: p.kind as SolidKind, n: p.n, a: p.a, b: p.b, c: p.c, h: p.h });
+}
+
+function title(p: SolidProps) {
+  if (p.kind === 'prism' || p.kind === 'pyramid' || p.kind === 'frustum') {
+    const nm = ['', '', '', 'Треугольная', 'Четырёхугольная', 'Пятиугольная', 'Шестиугольная'][p.n] ?? `${p.n}-угольная`;
+    return `${nm} ${p.kind === 'prism' ? 'призма' : p.kind === 'pyramid' ? 'пирамида' : 'усечённая пирамида'}`;
+  }
+  return NAMES[p.kind];
+}
+
+function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (patch: Partial<SolidProps>, commit?: boolean) => void; api: ToolApi }) {
+  const p = item.props;
+  const poly = useMemo(() => polyOf(p), [p.kind, p.n, p.a, p.b, p.c, p.h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spec: SceneSpec = useMemo(
+    () => ({
+      poly,
+      round: poly ? undefined : { kind: p.kind as 'cylinder' | 'cone' | 'sphere', r: p.a / 2, h: p.h },
+      mode: p.mode,
+      labels: p.labels,
+      unfold: p.kind === 'sphere' ? 0 : p.unfold,
+      revolve: poly ? 1 : p.revolve,
+      section: p.section,
+      diagonals: p.diagonals,
+      height: p.height,
+      measure: p.measure,
+      yaw: p.yaw,
+      pitch: p.pitch,
+      color: p.color,
+    }),
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.color],
+  );
+  const [info, setInfo] = useState<SolidInfo>({});
+  const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
+
+  /* Плавная анимация развёртки: без шагов истории, итог — одним шагом */
+  const anim = useRef<number | null>(null);
+  useEffect(() => {
+    if (p.animTo === null) return;
+    const key = p.animKey ?? 'unfold';
+    const from = key === 'revolve' && p.animTo === 1 && p.revolve >= 1 ? 0 : p[key];
+    const to = p.animTo;
+    const t0 = performance.now();
+    const dur = 1400 * Math.abs(to - from) + 1;
+    api.beginGesture();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      update({ [key]: from + (to - from) * e, ...(key === 'revolve' ? { unfold: 0 } : {}), ...(k === 1 ? { animTo: null } : {}) } as Partial<SolidProps>, false);
+      if (k < 1) anim.current = requestAnimationFrame(step);
+      else api.endGesture();
+    };
+    anim.current = requestAnimationFrame(step);
+    return () => {
+      if (anim.current) cancelAnimationFrame(anim.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- запуск только по смене цели
+  }, [p.animTo]);
+
+  const lines: string[] = [];
+  if (poly) {
+    lines.push(`V = ${fmt(volume(poly), 3)}, S = ${fmt(surfaceArea(poly), 3)}`);
+    if (p.section && p.unfold === 0) {
+      lines.push(info.section ? `Сечение KLM: ${info.section.type}, S = ${fmt(info.section.area, 3)}` : 'Точки K, L, M не задают плоскость');
+    }
+  } else {
+    const r = p.a / 2;
+    if (p.kind === 'sphere') lines.push(`R = ${fmt(r)}, V = ${fmt((4 / 3) * Math.PI * r ** 3, 3)}, S = ${fmt(4 * Math.PI * r * r, 3)}`);
+    else if (p.kind === 'cylinder') lines.push(`R = ${fmt(r)}, H = ${fmt(p.h)}, V = ${fmt(Math.PI * r * r * p.h, 3)}`);
+    else lines.push(`R = ${fmt(r)}, H = ${fmt(p.h)}, l = ${fmt(Math.hypot(r, p.h), 3)}, V = ${fmt((Math.PI * r * r * p.h) / 3, 3)}`);
+  }
+  if (!poly && p.revolve < 1 && p.unfold === 0) {
+    const fig = p.kind === 'cylinder' ? 'прямоугольника' : p.kind === 'cone' ? 'прямоугольного треугольника' : 'полукруга';
+    lines.push(`Вращение ${fig} вокруг оси: ${Math.round(p.revolve * 360)}°`);
+  }
+  if (info.measure && p.unfold === 0) lines.push(info.measure);
+  return (
+    <div className="lab-solid" data-html>
+      <Solid3D spec={spec} w={p.w} h={p.hgt} update={update as (patch: Record<string, unknown>, commit?: boolean) => void} api={api} onInfo={onInfo} />
+      <div className="lab-solid__info" aria-live="polite">
+        {lines.map((l, i) => (
+          <div key={i}>{l}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function netItem(item: Item<SolidProps>, api: ToolApi) {
+  const p = item.props;
+  const unit = 2.5 * CM;
+  const poly = polyOf(p);
+  let faces: { x: number; y: number }[][] = [];
+  let circles: { x: number; y: number; r: number }[] = [];
+  let sectors: { r: number; deg: number }[] = [];
+  if (poly) {
+    faces = flatNet(poly, planNet(poly)).map((f) => f.map((q) => ({ x: q.x * unit, y: -q.y * unit })));
+  } else if (p.kind === 'cylinder') {
+    const r = (p.a / 2) * unit;
+    const W = 2 * Math.PI * r;
+    const H = p.h * unit;
+    faces = [[{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }]];
+    circles = [
+      { x: W / 2, y: -r, r },
+      { x: W / 2, y: H + r, r },
+    ];
+  } else if (p.kind === 'cone') {
+    const k = coneNet(p.a / 2, p.h);
+    sectors = [{ r: k.l * unit, deg: k.angleDeg }];
+    circles = [{ x: 0, y: k.l * unit + (p.a / 2) * unit, r: (p.a / 2) * unit }];
+  } else {
+    api.track('net_sphere');
+    return;
+  }
+  const all = [...faces.flat(), ...circles.flatMap((c) => [{ x: c.x - c.r, y: c.y - c.r }, { x: c.x + c.r, y: c.y + c.r }])];
+  if (sectors[0]) all.push({ x: -sectors[0].r, y: -sectors[0].r }, { x: sectors[0].r, y: sectors[0].r });
+  const cx = (Math.min(...all.map((q) => q.x)) + Math.max(...all.map((q) => q.x))) / 2;
+  const cy = (Math.min(...all.map((q) => q.y)) + Math.max(...all.map((q) => q.y))) / 2;
+  api.addItem({
+    type: 'net',
+    x: item.x + p.w + 40,
+    y: item.y,
+    props: {
+      faces: faces.map((f) => f.map((q) => ({ x: q.x - cx, y: q.y - cy }))),
+      circles: circles.map((c) => ({ ...c, x: c.x - cx, y: c.y - cy })),
+      sectors: sectors.map((s) => ({ ...s, x: -cx, y: -cy })),
+      color: p.color,
+      title: `Развёртка: ${title(p).toLowerCase()}`,
+    },
+  });
+}
+
+/** Тело (общий тип): плитки панели ниже добавляют его с нужным kind. */
+const SOLID_TOOL = registerTool<SolidProps>({
+  type: 'solid',
+  category: 'solid',
+  title: 'Тело',
+  icon: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />,
+  hidden: true,
+  html: true,
+  version: 1,
+  defaultProps: () => ({
+    kind: 'cube',
+    n: 4,
+    a: 1,
+    b: 1.5,
+    c: 1,
+    h: 1.2,
+    mode: 'glass',
+    labels: true,
+    unfold: 0,
+    section: null,
+    diagonals: false,
+    height: false,
+    measure: '',
+    yaw: -0.95,
+    pitch: 0.42,
+    w: 360,
+    hgt: 300,
+    color: LC.violet,
+    animTo: null,
+    revolve: 1,
+    animKey: 'unfold',
+  }),
+  bounds: (p) => ({ x: -p.w / 2, y: -(p.hgt + TITLE) / 2, w: p.w, h: p.hgt + TITLE + 66 }),
+  render: ({ props: p, item, update, api }) => {
+    const x = -p.w / 2;
+    const y = -(p.hgt + TITLE) / 2;
+    return (
+      <>
+        <rect x={x} y={y} width={p.w} height={p.hgt + TITLE + 66} rx={12} className="lab-window" />
+        <text x={x + 12} y={y + 20} fontSize={13} className="lab-window__title">
+          {title(p)} · тяните, чтобы вращать
+        </text>
+        <foreignObject x={x} y={y + TITLE} width={p.w} height={p.hgt + 66}>
+          <SolidWindow item={item} update={update} api={api} />
+        </foreignObject>
+      </>
+    );
+  },
+  contextActions: (item) => {
+    const p = item.props;
+    const poly = !ROUND.has(p.kind);
+    const acts: ContextAction<SolidProps>[] = [
+      {
+        kind: 'select',
+        label: 'Вид',
+        key: 'mode',
+        options: [
+          { value: 'solid', label: 'Сплошной' },
+          { value: 'glass', label: 'Прозрачный' },
+          { value: 'wire', label: 'Каркас' },
+        ],
+      },
+    ];
+    if (p.kind === 'prism' || p.kind === 'pyramid' || p.kind === 'frustum') acts.push({ kind: 'slider', label: 'n', key: 'n', min: 3, max: 10, step: 1 });
+    if (p.kind === 'box') {
+      acts.push({ kind: 'number', label: 'a', key: 'a', min: 0.2, max: 5, step: 0.1 }, { kind: 'number', label: 'b', key: 'b', min: 0.2, max: 5, step: 0.1 }, { kind: 'number', label: 'c', key: 'c', min: 0.2, max: 5, step: 0.1 });
+    } else if (p.kind === 'cylinder' || p.kind === 'cone' || p.kind === 'prism' || p.kind === 'pyramid' || p.kind === 'frustum') {
+      acts.push({ kind: 'number', label: p.kind === 'cylinder' || p.kind === 'cone' ? 'диаметр' : 'a', key: 'a', min: 0.2, max: 5, step: 0.1 }, { kind: 'number', label: 'h', key: 'h', min: 0.2, max: 5, step: 0.1 });
+      if (p.kind === 'frustum') acts.push({ kind: 'number', label: 'b', key: 'b', min: 0.1, max: 5, step: 0.1 });
+    }
+    if (poly) {
+      acts.push(
+        { kind: 'toggle', label: 'Подписи', key: 'labels' },
+        { kind: 'slider', label: 'Развёртка', key: 'unfold', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)}%` },
+        { kind: 'button', label: p.unfold > 0.5 ? 'Свернуть' : 'Развернуть', run: (it) => ({ animTo: it.props.unfold > 0.5 ? 0 : 1, animKey: 'unfold' }) },
+        {
+          kind: 'button',
+          label: p.section ? 'Убрать сечение' : 'Сечение',
+          run: (it) => {
+            if (it.props.section) return { section: null };
+            const P = polyOf(it.props)!;
+            const E = edges(P);
+            // Три ребра у первой вершины — сразу видно треугольное сечение
+            const at = E.map((e, i) => [e, i] as const).filter(([e]) => e[0] === 0 || e[1] === 0).slice(0, 3);
+            const sec = (at.length === 3 ? at : E.slice(0, 3).map((e, i) => [e, i] as const)).map(([, i]) => ({ edge: i, t: 0.5 }));
+            return { section: sec, unfold: 0 };
+          },
+        },
+        { kind: 'toggle', label: 'Диагонали', key: 'diagonals' },
+      );
+    }
+    if (!poly) {
+      if (p.kind !== 'sphere')
+        acts.push(
+          { kind: 'slider', label: 'Развёртка', key: 'unfold', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)}%` },
+          { kind: 'button', label: p.unfold > 0.5 ? 'Свернуть' : 'Развернуть', run: (it) => ({ animTo: it.props.unfold > 0.5 ? 0 : 1, animKey: 'unfold', revolve: 1 }) },
+        );
+      acts.push(
+        { kind: 'slider', label: 'Вращение', key: 'revolve', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 360)}°` },
+        { kind: 'button', label: 'Как получается тело', run: () => ({ animTo: 1, animKey: 'revolve', unfold: 0 }) },
+      );
+    }
+    acts.push({ kind: 'toggle', label: 'Высота', key: 'height' });
+    if (poly) acts.push({ kind: 'text', label: 'Измерить', key: 'measure', placeholder: 'AC1 · A, BCD · AC1, ABC' });
+    if (p.kind !== 'sphere') acts.push({ kind: 'button', label: 'Развёртку — на холст', run: (it, api) => netItem(it, api) });
+    return acts;
+  },
+});
+
+/** Плитки панели: по одной на тело. */
+const PRESETS: { kind: BodyKind; title: string; icon: React.ReactNode; n?: number; keywords?: string[] }[] = [
+  { kind: 'cube', title: 'Куб', icon: <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" />, keywords: ['гексаэдр', 'сечение куба'] },
+  { kind: 'tetrahedron', title: 'Тетраэдр', icon: <path d="M12 3L3 19h18zM12 3l3 16M3 19l12 0" />, keywords: ['тела платона'] },
+  { kind: 'octahedron', title: 'Октаэдр', icon: <path d="M12 2l8 10-8 10-8-10zM4 12h16M12 2l3 10-3 10" />, keywords: ['тела платона'] },
+  { kind: 'dodecahedron', title: 'Додекаэдр', icon: <path d="M12 3l8 6-3 10H7L4 9zM12 7l4 3-1.5 5h-5L8 10z" />, keywords: ['тела платона'] },
+  { kind: 'icosahedron', title: 'Икосаэдр', icon: <path d="M12 2l9 5v10l-9 5-9-5V7zM12 2l-5 13h10zM3 7l4 8M21 7l-4 8" />, keywords: ['тела платона'] },
+  { kind: 'prism', title: 'Призма', n: 3, icon: <path d="M5 6l7-3 7 3v12l-7 3-7-3zM5 6l7 3 7-3M12 9v12" />, keywords: ['прямая призма', 'n-угольная'] },
+  { kind: 'pyramid', title: 'Пирамида', n: 4, icon: <path d="M12 3L3 18l7 3 11-4zM12 3l-2 18M12 3l9 14" />, keywords: ['правильная пирамида'] },
+  { kind: 'box', title: 'Прямоугольный параллелепипед', icon: <path d="M3 8l6-3h12v11l-6 3H3zM3 8h12l6-3M15 8v11" />, keywords: ['параллелепипед', 'брус'] },
+  { kind: 'frustum', title: 'Усечённая пирамида', n: 4, icon: <path d="M8 5h8l5 14H3zM3 19l5-14M21 19l-5-14" /> },
+  { kind: 'cylinder', title: 'Цилиндр', icon: <path d="M5 6a7 2.5 0 0 0 14 0a7 2.5 0 0 0-14 0v12a7 2.5 0 0 0 14 0V6" />, keywords: ['тела вращения'] },
+  { kind: 'cone', title: 'Конус', icon: <path d="M12 3L5 18a7 2.5 0 0 0 14 0zM5 18a7 2.5 0 0 1 14 0" />, keywords: ['тела вращения'] },
+  { kind: 'sphere', title: 'Шар', icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12a9 3 0 0 0 18 0" />, keywords: ['сфера', 'тела вращения'] },
+];
+
+for (const pr of PRESETS) {
+  registerTool({
+    type: `solid:${pr.kind}`,
+    category: 'solid',
+    title: pr.title,
+    hint: 'Вращайте мышью или пальцем. Развёртка, сечение через три точки на рёбрах, измерения.',
+    keywords: ['3d', 'стереометрия', ...(pr.keywords ?? [])],
+    icon: pr.icon,
+    version: 1,
+    defaultProps: () => ({}),
+    bounds: () => ({ x: -180, y: -170, w: 360, h: 340 }),
+    render: () => null,
+    create: (at, api) => {
+      api.addItem({ type: 'solid', x: at.x, y: at.y, props: { kind: pr.kind, n: pr.n ?? 4, h: pr.kind === 'cone' || pr.kind === 'cylinder' ? 1.4 : pr.kind === 'pyramid' ? 1.2 : 1 } });
+    },
+  });
+}
+
+/* ── Заготовки ЕГЭ: тело с уже включёнными сечением, высотой, измерением ── */
+function edgeAt(p: SolidProps, a: string, b: string, t: number): EdgePoint {
+  const poly = polyOf(p)!;
+  const ia = poly.labels.indexOf(a);
+  const ib = poly.labels.indexOf(b);
+  const E = edges(poly);
+  const e = E.findIndex(([x, y]) => (x === ia && y === ib) || (x === ib && y === ia));
+  return { edge: Math.max(0, e), t: E[e]?.[0] === ia ? t : 1 - t };
+}
+
+const BASE = (): SolidProps => SOLID_TOOL.defaultProps();
+
+const TEMPLATES: { id: string; title: string; hint: string; props: (b: SolidProps) => Partial<SolidProps> }[] = [
+  {
+    id: 'cube-hex',
+    title: 'Куб: сечение-шестиугольник',
+    hint: 'Плоскость через середины рёбер AB, CC₁ и A₁D₁ — правильный шестиугольник.',
+    props: (b) => {
+      const p = { ...b, kind: 'cube' as const };
+      return { kind: 'cube', section: [edgeAt(p, 'A', 'B', 0.5), edgeAt(p, 'C', 'C₁', 0.5), edgeAt(p, 'A₁', 'D₁', 0.5)] };
+    },
+  },
+  {
+    id: 'cube-penta',
+    title: 'Куб: сечение-пятиугольник',
+    hint: 'Через A₁ и середины BC и CD.',
+    props: (b) => {
+      const p = { ...b, kind: 'cube' as const };
+      return { kind: 'cube', section: [edgeAt(p, 'A', 'A₁', 1), edgeAt(p, 'B', 'C', 0.5), edgeAt(p, 'C', 'D', 0.5)] };
+    },
+  },
+  { id: 'cube-diag', title: 'Куб: диагональ и угол с основанием', hint: 'Диагональ AC₁ и угол между ней и плоскостью ABC.', props: () => ({ kind: 'cube', measure: 'AC1, ABC' }) },
+  { id: 'pyr-height', title: 'Пирамида SABCD: высота', hint: 'Правильная четырёхугольная пирамида с высотой и расстоянием от S до основания.', props: () => ({ kind: 'pyramid', n: 4, h: 1.3, height: true, measure: 'S, ABC' }) },
+  { id: 'pyr-edge-angle', title: 'Пирамида: угол бокового ребра', hint: 'Угол между ребром SA и плоскостью основания.', props: () => ({ kind: 'pyramid', n: 4, h: 1.3, height: true, measure: 'SA, ABC' }) },
+  {
+    id: 'prism-tri',
+    title: 'Треугольная призма: сечение ABC₁',
+    hint: 'Сечение через ребро основания AB и вершину C₁.',
+    props: (b) => {
+      const p = { ...b, kind: 'prism' as const, n: 3 };
+      return { kind: 'prism', n: 3, h: 1.4, section: [edgeAt(p, 'A', 'A₁', 0), edgeAt(p, 'B', 'B₁', 0), edgeAt(p, 'C', 'C₁', 1)] };
+    },
+  },
+  {
+    id: 'tetra-mid',
+    title: 'Тетраэдр: сечение через середины рёбер',
+    hint: 'Через середины AB, BC и CD — квадрат.',
+    props: (b) => {
+      const p = { ...b, kind: 'tetrahedron' as const };
+      return { kind: 'tetrahedron', section: [edgeAt(p, 'A', 'B', 0.5), edgeAt(p, 'B', 'C', 0.5), edgeAt(p, 'C', 'D', 0.5)] };
+    },
+  },
+  { id: 'box-diag', title: 'Параллелепипед: диагональ', hint: 'Диагональ AC₁ прямоугольного параллелепипеда 1 × 1,5 × 1.', props: () => ({ kind: 'box', measure: 'AC1', diagonals: false }) },
+  { id: 'skew', title: 'Куб: скрещивающиеся прямые', hint: 'Угол и расстояние между прямыми AB₁ и BC₁.', props: () => ({ kind: 'cube', measure: 'AB1, BC1' }) },
+  { id: 'cyl-rev', title: 'Цилиндр: как получается', hint: 'Прямоугольник вращается вокруг стороны.', props: () => ({ kind: 'cylinder', h: 1.4, revolve: 0, animTo: 1, animKey: 'revolve' }) },
+  { id: 'cone-net', title: 'Конус: развёртка', hint: 'Конус раскрывается в сектор и круг.', props: () => ({ kind: 'cone', h: 1.4, animTo: 1, animKey: 'unfold' }) },
+];
+
+for (const t of TEMPLATES) {
+  registerTool({
+    type: `solid-tpl:${t.id}`,
+    category: 'solid',
+    title: t.title,
+    hint: t.hint,
+    keywords: ['заготовка', 'егэ', '14', 'стереометрия'],
+    icon: <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8M8 15l8-6" />,
+    version: 1,
+    defaultProps: () => ({}),
+    bounds: () => ({ x: -180, y: -170, w: 360, h: 340 }),
+    render: () => null,
+    create: (at, api) => {
+      const b = BASE();
+      api.addItem({ type: 'solid', x: at.x, y: at.y, props: { ...t.props(b) } });
+    },
+  });
+}
