@@ -218,6 +218,7 @@ const SITE = `http://127.0.0.1:${PORT}`;
 /* ── Мок службы входа ──────────────────────────────────────────── */
 
 const ALLOWED = new Set([
+  'oplata@yandex.ru',
   'svoy@yandex.ru',
   'vtoroy@yandex.ru',
   'uchenik@yandex.ru',

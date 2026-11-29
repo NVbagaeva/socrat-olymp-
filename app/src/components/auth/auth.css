@@ -518,3 +518,8 @@
   flex-wrap: wrap;
   gap: var(--space-2, 8px) var(--space-4, 16px);
 }
+[data-section='oplata'] .auth-form__actions,
+[data-section='oplata-uspeh'] .auth-form__actions,
+.moy-tarif .auth-form__actions {
+  margin-top: var(--space-4);
+}

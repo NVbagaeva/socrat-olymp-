@@ -13,7 +13,7 @@ import { Button, Card, EmptyState, FieldMessage } from '@/components/ui';
 import { OPLATA as T } from '@/content/oplata';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
-import { OFERTA_HREF } from '@/lib/legal/prodavets';
+import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
 import {
   PAYMENTS_ENABLED,
   PLATNYE,
@@ -123,7 +123,7 @@ export function Oplata() {
             </p>
           ) : null}
           <p className="t-caption">
-            {T.snoska} <Link href={OFERTA_HREF}>{T.oferta}</Link>
+            {T.snoska} {rekvizityVidny ? <Link href={OFERTA_HREF}>{T.oferta}</Link> : null}
           </p>
           {problem ? <FieldMessage tone="error">{T.oshibka}</FieldMessage> : null}
           <div className="auth-form__actions">
