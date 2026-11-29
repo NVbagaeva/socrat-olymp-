@@ -41,6 +41,7 @@ export const PROTOTYPE_NAMES: Readonly<Record<string, string>> = {
   '8.S2': 'Косинус двойного угла: увидеть формулу',
   '8.T2': 'Формулы приведения: знак и смена функции',
   '8.Q2': 'Формулы сложения',
+  '8.O2': 'Тангенс и котангенс: выражение через $\\operatorname{tg}\\alpha$',
 };
 
 export function taskId(prototype: string, seed: string, level: Level | null): string {

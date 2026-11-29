@@ -198,6 +198,14 @@ export const TIPY8: Record<string, TipTeksty> = {
     opasno:
       'Путают знак у косинуса: $\\cos(\\alpha + \\beta) = \\cos\\alpha\\cos\\beta - \\sin\\alpha\\sin\\beta$ — у суммы минус, у разности плюс.',
   },
+  '8.O2': {
+    nazvanie: 'Тангенс и котангенс: выражение через $\\operatorname{tg}\\alpha$',
+    lead: 'Однородные дроби и выражения, $\\operatorname{tg} + \\operatorname{ctg}$, $\\dfrac{1}{\\cos^2}$, тангенс двойного угла',
+    podskazka:
+      'Можно ли разделить числитель и знаменатель на $\\cos\\alpha$ или $\\cos^2\\alpha$, чтобы осталось только $\\operatorname{tg}\\alpha$?',
+    opasno:
+      'В однородном выражении второй степени без знаменателя забывают разделить на $\\sin^2\\alpha + \\cos^2\\alpha = 1$ — и делят на $\\cos^2\\alpha$ только одну часть.',
+  },
   '8.T': {
     nazvanie: 'Формулы приведения',
     lead: 'Лишние обороты и дополнение до 90° и 180°',

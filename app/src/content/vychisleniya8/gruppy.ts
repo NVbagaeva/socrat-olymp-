@@ -61,7 +61,7 @@ export const GRUPPY8: Gruppa8[] = [
     ton: 'terra',
     opornye: 'znaki-chetverti',
     podgruppy: [
-      { nazvanie: 'Значение по известной функции', prototypes: ['8.M', '8.N', '8.O'] },
+      { nazvanie: 'Значение по известной функции', prototypes: ['8.M', '8.N', '8.O', '8.O2'] },
       { nazvanie: 'Формулы двойного угла', prototypes: ['8.P', '8.R', '8.S', '8.R2', '8.S2'] },
       {
         nazvanie: 'Табличные значения и приведение',
@@ -84,6 +84,7 @@ export const GRUPPY8: Gruppa8[] = [
       '8.V',
       '8.T2',
       '8.Q2',
+      '8.O2',
     ],
   },
   {

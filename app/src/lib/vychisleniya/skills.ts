@@ -41,7 +41,12 @@ export const SKILLS: Skill[] = [
     prototypes: ['8.I', '8.J', '8.K'],
   },
   { id: 'S5', group: 'III', nazvanie: 'Синус и косинус по четверти', prototypes: ['8.M', '8.N'] },
-  { id: 'S6', group: 'III', nazvanie: 'Тангенс и двойной угол', prototypes: ['8.O', '8.P'] },
+  {
+    id: 'S6',
+    group: 'III',
+    nazvanie: 'Тангенс и двойной угол',
+    prototypes: ['8.O', '8.P', '8.O2'],
+  },
   { id: 'S7', group: 'IV', nazvanie: 'Табличные значения', prototypes: ['8.Q'] },
   { id: 'S8', group: 'IV', nazvanie: 'Формулы двойного угла', prototypes: ['8.R', '8.S'] },
   {
