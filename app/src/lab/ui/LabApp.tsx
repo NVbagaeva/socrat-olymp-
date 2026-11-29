@@ -15,7 +15,7 @@ import { labHref, labTasksHref } from '../paths';
 import { BottomBar, SideBar } from './Bars';
 import { Canvas, isTyping } from './Canvas';
 import { ContextBar } from './ContextBar';
-import { BoardsDialog, ShareDialog, Toast } from './Dialogs';
+import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
 import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
 import { ToolPanel } from './ToolPanel';
@@ -106,7 +106,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const root = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState(true);
   const [sheet, setSheet] = useState(false);
-  const [dialog, setDialog] = useState<null | 'share' | 'boards'>(null);
+  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task'>(null);
 
   useKeyboard();
 
@@ -145,7 +145,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const showChrome = !lesson && !embed;
   return (
     <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
-      {showChrome && <Header onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
+      {showChrome && <Header onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
       <div className="lab-body">
         {showChrome && !readOnly && (
           <>
@@ -199,6 +199,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
         {aside && !lesson && <aside className="lab-aside">{aside}</aside>}
       </div>
       {dialog === 'share' && <ShareDialog onClose={() => setDialog(null)} />}
+      {dialog === 'task' && <SaveTaskDialog onClose={() => setDialog(null)} />}
       {dialog === 'boards' && (
         <BoardsDialog
           onClose={() => setDialog(null)}
@@ -221,11 +222,13 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
 }
 
 function Header({
+  onTask,
   onShare,
   onBoards,
   onLesson,
   svgRef,
 }: {
+  onTask: () => void;
   onShare: () => void;
   onBoards: () => void;
   onLesson: () => void;
@@ -353,6 +356,10 @@ function Header({
         <button type="button" className="lab-hbtn" onClick={onLesson}>
           <Icon name="lesson" size={18} />
           <span>Режим урока</span>
+        </button>
+        <button type="button" className="lab-hbtn" onClick={onTask}>
+          <Icon name="check" size={18} />
+          <span>Сохранить как задание</span>
         </button>
         <a className="lab-hbtn" href={labTasksHref()}>
           <Icon name="tasks" size={18} />

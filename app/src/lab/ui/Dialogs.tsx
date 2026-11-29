@@ -7,6 +7,7 @@ import { useLab, useStore } from '../core/useLab';
 import { labEmbedHref, labHref } from '../paths';
 import { track } from '../core/analytics';
 import { Icon } from './icons';
+import type { Check } from '../tasks/types';
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -143,5 +144,69 @@ export function Toast() {
     <div className="lab-toast" role="status" aria-live="polite">
       {msg}
     </div>
+  );
+}
+
+/** Учитель: текущая доска → задание со ссылкой (без бэкенда — всё в адресе). */
+export function SaveTaskDialog({ onClose }: { onClose: () => void }) {
+  const store = useStore();
+  const [title, setTitle] = useState(store.getState().board.title);
+  const [statement, setStatement] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [hints, setHints] = useState('');
+  const [solution, setSolution] = useState('');
+  const [url, setUrl] = useState<string | null>(null);
+  const make = async () => {
+    const { encodeTask, addMyTask } = await import('../tasks/share');
+    const { labTasksHref } = await import('../paths');
+    const a = answer.trim();
+    const num = Number(a.replace(',', '.'));
+    const check: Check = !a
+      ? ({ kind: 'count', type: 'stroke', min: 0 } )
+      : Number.isFinite(num)
+        ? ({ kind: 'answer', number: num, tolerance: 1e-6 } )
+        : /^[[(]|^\{/.test(a)
+          ? ({ kind: 'answer', intervals: a } )
+          : ({ kind: 'answer', text: [a] } );
+    const code = await encodeTask({
+      id: 'my',
+      title: title || 'Задание',
+      topic: 'Задание учителя',
+      statement,
+      board: store.getState().board,
+      check,
+      hints: hints.split('\n').map((h) => h.trim()).filter(Boolean),
+      solution,
+    });
+    addMyTask({ title, code, created: Date.now() });
+    setUrl(`${location.origin}${labTasksHref()}?t=${code}`);
+  };
+  return (
+    <Dialog title="Сохранить как задание" onClose={onClose}>
+      <label className="lab-form">
+        <span>Название</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className="lab-form">
+        <span>Условие</span>
+        <textarea rows={3} value={statement} onChange={(e) => setStatement(e.target.value)} />
+      </label>
+      <label className="lab-form">
+        <span>Ответ (число, промежутки вида (-∞;2]∪{'{5}'} или слово; пусто — без проверки)</span>
+        <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
+      </label>
+      <label className="lab-form">
+        <span>Подсказки — каждая с новой строки</span>
+        <textarea rows={2} value={hints} onChange={(e) => setHints(e.target.value)} />
+      </label>
+      <label className="lab-form">
+        <span>Разбор (показывается после решения)</span>
+        <textarea rows={2} value={solution} onChange={(e) => setSolution(e.target.value)} />
+      </label>
+      <button type="button" className="lab-btn" onClick={make}>
+        Получить ссылку на задание
+      </button>
+      {url && <CopyField label="Ссылка для учеников" value={url} />}
+    </Dialog>
   );
 }

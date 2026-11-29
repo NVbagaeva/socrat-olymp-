@@ -1443,3 +1443,19 @@
 .lab-task .lab-link {
   align-self: flex-start;
 }
+.lab-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.lab-form input,
+.lab-form textarea {
+  padding: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 14px;
+}
