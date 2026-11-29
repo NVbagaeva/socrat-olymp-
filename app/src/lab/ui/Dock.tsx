@@ -81,73 +81,72 @@ function PenArt({ id, color }: { id: Brush | 'eraser'; color: string }) {
   );
   switch (id) {
     case 'gel':
-      // Ручка: металлический конус и тонкий пишущий узел
-      return (
-        <>
-          {barrel(26, 38)}
-          <Part d="M8 26.5L13 9.5h4l5 17z" fill={METAL} />
-          <Part d="M13.6 9.6L14.4 4.4a0.6 0.6 0 0 1 1.2 0l0.8 5.2z" fill={color} />
-        </>
-      );
     case 'ballpoint':
-      // Шариковая: белый носик, металл только у самого кончика
-      return (
+      // Ручка: плечо корпуса, металлический конус и тонкий пишущий узел (у шариковой конус короче)
+      return id === 'gel' ? (
         <>
-          {barrel(28, 44)}
-          <Part d="M6.5 28.5C7 22 11 15 12.6 11h4.8C19 15 23 22 23.5 28.5z" fill={BODY} />
-          <Part d="M12.6 11.2L14 5.6h2l1.4 5.6z" fill={METAL} />
-          <circle cx="15" cy="5" r="1.5" fill={color} />
+          {barrel(31, 43, 7, 16)}
+          <Part d="M7 31.500v-2.200q0-1.300 1.300-1.300h13.400q1.300 0 1.300 1.300v2.200z" fill={BODY} />
+          <Part d="M8.400 28.200L13.300 9.400h3.400l4.900 18.800z" fill={METAL} />
+          <Part d="M13.500 9.600l.8-4.700a.7.7 0 0 1 1.400 0l.8 4.700z" fill={color} />
+        </>
+      ) : (
+        <>
+          {barrel(31, 47, 7, 16)}
+          <Part d="M7 31.500C7.300 25 11 19 12.400 14.500h5.200C19 19 22.700 25 23 31.500z" fill={BODY} />
+          <Part d="M12.500 14.700L14 6.600h2l1.500 8.100z" fill={METAL} />
+          <circle cx="15" cy="5.800" r="1.500" fill={color} />
         </>
       );
     case 'fountain':
-      // Перо: стальное, с прорезью и отверстием; цвет — на кончике и кольце
+      // Перо: стальное, с плечами, прорезью и отверстием; цвет — на кончике и кольце
       return (
         <>
-          {barrel(40, 42, 7.5, 15)}
-          <Part d="M7.5 40.5C7.6 36 9.5 33 10.5 30h9c1 3 2.9 6 3 10.5z" fill={BODY} />
-          <Part d="M10.2 27h9.6v3.4h-9.6z" fill={METAL} />
-          <Part d="M15 1.5C14.4 6 9.6 11.5 9.2 16.5c-.2 2.6 2 6.5 2.6 10.5h6.4c.6-4 2.800-7.900 2.600-10.500C20.400 11.500 15.600 6 15 1.500z" fill={METAL} />
-          <path d="M15 4.500V15" stroke={LC.ink} strokeWidth="0.45" fill="none" />
-          <circle cx="15" cy="15.6" r="1.05" fill={LC.ink} />
-          <path d="M15 1.5c-.3 1.200-.6 2-.9 2.700h1.800c-.3-.7-.6-1.500-.9-2.700z" fill={color} />
+          {barrel(44, 45, 7.500, 15)}
+          <Part d="M7.500 44.500C7.600 38.500 10.300 36 10.300 31.500h9.400c0 4.500 2.700 7 2.800 13z" fill={BODY} />
+          <Part d="M10 27.500h10v2.200H10zM10.300 29.600h9.400v2H10.300z" fill={METAL} />
+          <Part d="M15 1.200C14.300 6.500 9 12 8.700 17c-.2 3.200 2.700 5.700 2.900 10.600h6.800c.200-4.900 3.100-7.400 2.900-10.600C21 12 15.700 6.500 15 1.200z" fill={METAL} />
+          <path d="M15 4.500V15.400" stroke={LC.ink} strokeWidth="0.45" fill="none" />
+          <circle cx="15" cy="16.200" r="1.150" fill={LC.ink} />
+          <path d="M15 1.200c-.25 1.400-.6 2.300-.95 3.100h1.900c-.35-.8-.7-1.700-.95-3.100z" fill={color} />
         </>
       );
     case 'pencil':
       // Карандаш: гранёный корпус, дерево и грифель выбранного цвета
       return (
         <>
-          {barrel(27, 36)}
-          <path d="M11.8 41V92M18.2 41V92" stroke={LC.silver} strokeOpacity="0.35" strokeWidth="0.5" fill="none" />
-          <Part d="M6.800 28L15 4l8.200 24z" fill="var(--lab-c-f2b84b)" />
-          <path d="M12.400 11.600L15 4l2.600 7.600c-.9.500-1.700-.3-2.600.2-.9-.5-1.700.3-2.600-.2z" fill={color} />
-          <path d="M6.500 31V27.600q1.400-2 2.800 0 1.400-2 2.800 0 1.450-2 2.900 0 1.450-2 2.900 0 1.400-2 2.800 0 1.400-2 2.800 0V31z" fill={BODY} />
+          {barrel(29, 40, 7.500, 15)}
+          <path d="M11.600 45V92M18.400 45V92" stroke={LC.silver} strokeOpacity="0.4" strokeWidth="0.5" fill="none" />
+          <Part d="M7.700 30L15 5.500 22.300 30z" fill="var(--lab-pen-wood)" />
+          <path d="M12.300 14.600L15 5.500l2.700 9.100q-.7.700-1.350 0-.65.700-1.350 0-.7.700-1.350 0-.65.700-1.350 0z" fill={color} />
+          <path d="M7.500 33V28.800q1.500-2.400 3-.2 1.500-2.300 3 0 1.500-2.300 3 0 1.500-2.300 3 0 1.500-2.200 3 .2V33z" fill={BODY} />
         </>
       );
     case 'pastel':
       // Пастель: цветной мелок в белой обёртке
       return (
         <>
-          {barrel(30, 40)}
-          <Part d="M8 30.500V10.500c0-5.500 14-5.500 14 0v20z" fill={color} />
+          {barrel(30, 40, 7.500, 15)}
+          <Part d="M8.500 30.500V11c0-5.500 13-5.500 13 0v19.500z" fill={color} />
         </>
       );
     case 'highlighter':
-      // Маркер: плечи корпуса и скошенный наконечник
+      // Маркер: широкий корпус с плечами и скошенный наконечник
       return (
         <>
-          {barrel(42, 50)}
-          <Part d="M6.500 42.500C6.500 34 10 33 10 25.500V23h10v2.500C20 33 23.500 34 23.500 42.500z" fill={BODY} />
-          <path d="M11 23.200V13.800L18.300 7.300a.8.8 0 0 1 1.300.6V23.200z" fill={color} />
-          <path d="M11 13.800L18.300 7.300a.8.8 0 0 1 1.300.6V9.600L11 17z" fill={LC.white} fillOpacity="0.28" />
+          {barrel(41, 49, 5.500, 19)}
+          <Part d="M5.500 41.500C5.500 32 10.200 32 10.200 24.500V23h9.600v1.500C19.800 32 24.500 32 24.500 41.500z" fill={BODY} />
+          <path d="M11 23.200V13.200L18.600 7.200a.7.700 0 0 1 1.150.550V23.200z" fill={color} />
+          <path d="M11 13.200L18.600 7.200a.7.700 0 0 1 1.150.550V9.300L11 16.400z" fill={LC.white} fillOpacity="0.26" />
         </>
       );
     case 'eraser':
       // Ластик: мягкая резинка в металлическом кольце
       return (
         <>
-          {barrel(30, 200, 6, 18)}
-          <Part d="M8 21V10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v11z" fill="var(--lab-pen-rubber)" />
-          <Part d="M6 20.500h18v10H6z" fill={METAL} />
+          {barrel(33, 200, 6.500, 17)}
+          <Part d="M7.300 24V11.500a4.500 4.500 0 0 1 4.500-4.500h6.400a4.500 4.500 0 0 1 4.500 4.500V24z" fill="var(--lab-pen-rubber)" />
+          <Part d="M6.200 23.500h17.600v10H6.200z" fill={METAL} />
         </>
       );
   }
@@ -159,11 +158,11 @@ function PenDefs() {
     <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
       <defs>
         <linearGradient id="lab-pen-shade" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor={LC.grey} stopOpacity="0.42" />
-          <stop offset="0.16" stopColor={LC.grey} stopOpacity="0.12" />
-          <stop offset="0.36" stopColor={LC.white} stopOpacity="0.6" />
-          <stop offset="0.6" stopColor={LC.grey} stopOpacity="0.04" />
-          <stop offset="1" stopColor={LC.grey} stopOpacity="0.36" />
+          <stop offset="0" stopColor={LC.grey} stopOpacity="0.34" />
+          <stop offset="0.2" stopColor={LC.grey} stopOpacity="0.06" />
+          <stop offset="0.42" stopColor={LC.white} stopOpacity="0.36" />
+          <stop offset="0.64" stopColor={LC.white} stopOpacity="0" />
+          <stop offset="1" stopColor={LC.grey} stopOpacity="0.3" />
         </linearGradient>
       </defs>
     </svg>

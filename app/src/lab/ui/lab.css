@@ -2459,7 +2459,9 @@
   position: relative;
   flex: none;
   gap: 12px;
-  height: 88px;
+  /* Размер — по содержимому: рамка не отнимает места у ряда инструментов, иначе появляется прокрутка в пару пикселей */
+  box-sizing: content-box;
+  height: 76px;
   padding: 12px 12px 0;
   border-radius: 26px;
 }
@@ -2544,7 +2546,8 @@
   left: 3px;
 }
 .lab-dock {
-  --lab-pen-rubber: color-mix(in srgb, var(--lab-c-f19a9a) 55%, var(--lab-c-fff));
+  --lab-pen-rubber: color-mix(in srgb, var(--lab-c-f19a9a) 30%, var(--lab-c-fff));
+  --lab-pen-wood: color-mix(in srgb, var(--lab-c-f2b84b) 42%, var(--lab-c-fff));
 }
 /* Инструмент не выходит за свою ячейку: иначе панель получает скрытую прокрутку и «уползает» на несколько пикселей */
 .lab-pen {
