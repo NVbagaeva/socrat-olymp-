@@ -146,6 +146,13 @@ export class LabStore {
     this.live = fn;
   }
 
+  /** Очистить доску одним шагом истории — «Отменить» вернёт всё. */
+  clearBoard() {
+    if (!this.state.board.items.length) return;
+    this.setBoard({ ...this.state.board, items: [] }, true);
+    this.set({ selection: [], editing: null });
+  }
+
   setTitle(title: string) {
     this.setBoard({ ...this.state.board, title }, true);
   }

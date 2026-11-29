@@ -337,6 +337,8 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
   const snap = useLab((s) => s.board.settings.snap);
   const readOnly = useLab((s) => s.readOnly);
   const zoom = useLab((s) => s.board.viewport.zoom);
+  const count = useLab((s) => s.board.items.length);
+  const [ask, setAsk] = useState(false);
   const zoomBy = (k: number) => {
     const { screen, board } = store.getState();
     store.setViewport(zoomAt(board.viewport, { x: screen.w / 2, y: screen.h / 2 }, k));
@@ -387,6 +389,40 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
       <button type="button" className="lab-ibtn" aria-label="Показать всё" title="Показать всё" onClick={fit}>
         <Icon name="fit" />
       </button>
+      {!readOnly && (
+        <div className="lab-clear">
+          <button type="button" className="lab-ibtn lab-clear__btn" aria-label="Очистить доску" title="Очистить доску" aria-expanded={ask} disabled={!count} onClick={() => setAsk(!ask)}>
+            <Icon name="broom" />
+          </button>
+          {ask && (
+            <div className="lab-clear__pop" role="dialog" aria-label="Очистить доску?">
+              <div className="lab-clear__ico" aria-hidden="true">
+                <Icon name="broom" size={26} />
+              </div>
+              <strong>Очистить доску?</strong>
+              <p>
+                Уберём все объекты: {count}. Передумаете — кнопка <span aria-hidden="true">↶</span> «Отменить» вернёт всё.
+              </p>
+              <div className="lab-clear__btns">
+                <button type="button" className="lab-btn lab-btn--ghost" onClick={() => setAsk(false)}>
+                  Оставить
+                </button>
+                <button
+                  type="button"
+                  className="lab-btn lab-btn--danger"
+                  onClick={() => {
+                    store.clearBoard();
+                    setAsk(false);
+                    store.toast('Доска чистая. Вернуть — «Отменить»');
+                  }}
+                >
+                  Очистить
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

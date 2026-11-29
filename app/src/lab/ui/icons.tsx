@@ -15,6 +15,7 @@ const P: Record<string, ReactNode> = {
   shapes: <path d="M3 13h8v8H3zM17 3l4 7h-8zM17 14a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />,
   geo: <path d="M4 19L19 5M4 19h.01M19 5h.01M11.5 12h.01" strokeWidth="2.4" />,
   ruler: <path d="M3 15L15 3l6 6L9 21zM7 11l2 2M10 8l2 2M13 5l2 2" />,
+  broom: <path d="M14 3l-3.5 8M7 11h7.5l1.5 4c.5 2-1 3-1 3H5s-1-1-.5-3zM8 18l.5-3M11 18v-3M14 18l-.5-3M17.5 6.5l2-2M19 9h2.5M15.5 3.5V1" />,
   pen: <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />,
   marker: <path d="M4 20h7M6 17l-1-4 9-9 5 5-9 9zM12 6l5 5" />,
   eraser: <path d="M4 16l9-9 6 6-7 7H8zM9 20h11M10 10l6 6" />,
