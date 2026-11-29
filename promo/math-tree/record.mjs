@@ -27,8 +27,9 @@ const FPS = 60, TOTAL = 600;
 const WORKERS = Math.max(1, Math.min(4, os.cpus().length));
 const STILL_FRAME = +(process.env.STILL_FRAME || 452);
 const SHOTS = { '1-start': 42, '2-grow': 108, '3-ignite': 186, '4-peak': STILL_FRAME, '5-end': 599 };
-const GL_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
-  '--allow-file-access-from-files', '--force-color-profile=srgb', '--hide-scrollbars'];
+// GPU=1 — считать на видеокарте компьютера (на макбуке в разы быстрее); без него — на процессоре, работает везде
+const GL_ARGS = [...(process.env.GPU ? ['--use-angle=default', '--enable-gpu'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+  '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--force-color-profile=srgb', '--hide-scrollbars'];
 
 async function open(browser, format, scale = 1, query = '') {
   const [width, height] = SIZES[format];

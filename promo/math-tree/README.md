@@ -39,6 +39,13 @@ node record.mjs all
 (2160×3840) и `tree-4k-caption.png`. Режимы по отдельности:
 `video`, `video vertical`, `video wide`, `still`.
 
+На компьютере с видеокартой (например, на макбуке) запись идёт в разы
+быстрее, если включить её переменной `GPU=1`:
+
+```bash
+GPU=1 node record.mjs all
+```
+
 Нужны Node 18+, `playwright` с Chromium и `ffmpeg`. Переменные:
 `CRF` (качество H.264, по умолчанию 13), `STILL_FRAME` (кадр для
 картинки, по умолчанию 452).
