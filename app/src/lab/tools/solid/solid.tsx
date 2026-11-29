@@ -30,8 +30,11 @@ export interface SolidProps {
   w: number;
   hgt: number;
   color: string;
-  /** Анимация развёртки: цель 0 или 1. */
+  /** Тела вращения: доля оборота образующей фигуры (1 — готовое тело). */
+  revolve: number;
+  /** Анимация: цель 0 или 1 и какой ползунок ведём. */
   animTo: number | null;
+  animKey: 'unfold' | 'revolve';
 }
 
 const TITLE = 30;
@@ -74,7 +77,8 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
       round: poly ? undefined : { kind: p.kind as 'cylinder' | 'cone' | 'sphere', r: p.a / 2, h: p.h },
       mode: p.mode,
       labels: p.labels,
-      unfold: poly ? p.unfold : 0,
+      unfold: p.kind === 'sphere' ? 0 : p.unfold,
+      revolve: poly ? 1 : p.revolve,
       section: p.section,
       diagonals: p.diagonals,
       height: p.height,
@@ -83,7 +87,7 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
       pitch: p.pitch,
       color: p.color,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.color],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.color],
   );
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
@@ -92,7 +96,8 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
   const anim = useRef<number | null>(null);
   useEffect(() => {
     if (p.animTo === null) return;
-    const from = p.unfold;
+    const key = p.animKey ?? 'unfold';
+    const from = key === 'revolve' && p.animTo === 1 && p.revolve >= 1 ? 0 : p[key];
     const to = p.animTo;
     const t0 = performance.now();
     const dur = 1400 * Math.abs(to - from) + 1;
@@ -100,7 +105,7 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / dur);
       const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      update({ unfold: from + (to - from) * e, ...(k === 1 ? { animTo: null } : {}) }, false);
+      update({ [key]: from + (to - from) * e, ...(key === 'revolve' ? { unfold: 0 } : {}), ...(k === 1 ? { animTo: null } : {}) } as Partial<SolidProps>, false);
       if (k < 1) anim.current = requestAnimationFrame(step);
       else api.endGesture();
     };
@@ -122,6 +127,10 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
     if (p.kind === 'sphere') lines.push(`R = ${fmt(r)}, V = ${fmt((4 / 3) * Math.PI * r ** 3, 3)}, S = ${fmt(4 * Math.PI * r * r, 3)}`);
     else if (p.kind === 'cylinder') lines.push(`R = ${fmt(r)}, H = ${fmt(p.h)}, V = ${fmt(Math.PI * r * r * p.h, 3)}`);
     else lines.push(`R = ${fmt(r)}, H = ${fmt(p.h)}, l = ${fmt(Math.hypot(r, p.h), 3)}, V = ${fmt((Math.PI * r * r * p.h) / 3, 3)}`);
+  }
+  if (!poly && p.revolve < 1 && p.unfold === 0) {
+    const fig = p.kind === 'cylinder' ? 'прямоугольника' : p.kind === 'cone' ? 'прямоугольного треугольника' : 'полукруга';
+    lines.push(`Вращение ${fig} вокруг оси: ${Math.round(p.revolve * 360)}°`);
   }
   if (info.measure && p.unfold === 0) lines.push(info.measure);
   return (
@@ -209,18 +218,20 @@ registerTool<SolidProps>({
     hgt: 300,
     color: '#7c4dcc',
     animTo: null,
+    revolve: 1,
+    animKey: 'unfold',
   }),
-  bounds: (p) => ({ x: -p.w / 2, y: -(p.hgt + TITLE) / 2, w: p.w, h: p.hgt + TITLE + 46 }),
+  bounds: (p) => ({ x: -p.w / 2, y: -(p.hgt + TITLE) / 2, w: p.w, h: p.hgt + TITLE + 66 }),
   render: ({ props: p, item, update, api }) => {
     const x = -p.w / 2;
     const y = -(p.hgt + TITLE) / 2;
     return (
       <>
-        <rect x={x} y={y} width={p.w} height={p.hgt + TITLE + 46} rx={12} className="lab-window" />
+        <rect x={x} y={y} width={p.w} height={p.hgt + TITLE + 66} rx={12} className="lab-window" />
         <text x={x + 12} y={y + 20} fontSize={13} className="lab-window__title">
           {title(p)} · тяните, чтобы вращать
         </text>
-        <foreignObject x={x} y={y + TITLE} width={p.w} height={p.hgt + 46}>
+        <foreignObject x={x} y={y + TITLE} width={p.w} height={p.hgt + 66}>
           <SolidWindow item={item} update={update} api={api} />
         </foreignObject>
       </>
@@ -252,7 +263,7 @@ registerTool<SolidProps>({
       acts.push(
         { kind: 'toggle', label: 'Подписи', key: 'labels' },
         { kind: 'slider', label: 'Развёртка', key: 'unfold', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)}%` },
-        { kind: 'button', label: p.unfold > 0.5 ? 'Свернуть' : 'Развернуть', run: (it) => ({ animTo: it.props.unfold > 0.5 ? 0 : 1 }) },
+        { kind: 'button', label: p.unfold > 0.5 ? 'Свернуть' : 'Развернуть', run: (it) => ({ animTo: it.props.unfold > 0.5 ? 0 : 1, animKey: 'unfold' }) },
         {
           kind: 'button',
           label: p.section ? 'Убрать сечение' : 'Сечение',
@@ -267,6 +278,17 @@ registerTool<SolidProps>({
           },
         },
         { kind: 'toggle', label: 'Диагонали', key: 'diagonals' },
+      );
+    }
+    if (!poly) {
+      if (p.kind !== 'sphere')
+        acts.push(
+          { kind: 'slider', label: 'Развёртка', key: 'unfold', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)}%` },
+          { kind: 'button', label: p.unfold > 0.5 ? 'Свернуть' : 'Развернуть', run: (it) => ({ animTo: it.props.unfold > 0.5 ? 0 : 1, animKey: 'unfold', revolve: 1 }) },
+        );
+      acts.push(
+        { kind: 'slider', label: 'Вращение', key: 'revolve', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 360)}°` },
+        { kind: 'button', label: 'Как получается тело', run: () => ({ animTo: 1, animKey: 'revolve', unfold: 0 }) },
       );
     }
     acts.push({ kind: 'toggle', label: 'Высота', key: 'height' });

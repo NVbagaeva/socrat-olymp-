@@ -11,6 +11,7 @@ import { edges, type Polyhedron } from '../../math/polyhedra';
 import { planNet, unfold } from '../../math/net';
 import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
 import { measure } from '../../math/measure';
+import { coneUnfold, cylinderUnfold, revolve, type RoundMesh } from '../../math/round';
 import type { V3 } from '../../math/vec';
 
 type Three = typeof THREE;
@@ -41,6 +42,8 @@ export interface SceneSpec {
   mode: RenderMode;
   labels: boolean;
   unfold: number;
+  /** Тела вращения: доля оборота образующей фигуры (1 — готовое тело). */
+  revolve: number;
   section: EdgePoint[] | null;
   diagonals: boolean;
   height: boolean;
@@ -400,42 +403,62 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
     }
   } else if (spec.round) {
     const { kind, r, h: hh } = spec.round;
-    let geo: THREE.BufferGeometry;
-    if (kind === 'sphere') geo = new T.SphereGeometry(r, 48, 32);
-    else geo = new T.CylinderGeometry(kind === 'cone' ? 0 : r, r, hh, 64, 1, false);
-    const mesh = new T.Mesh(geo, faceMat);
-    if (kind === 'sphere') mesh.position.set(0, 0, r);
-    else {
-      mesh.rotation.x = Math.PI / 2;
-      mesh.position.set(0, 0, hh / 2);
-    }
-    group.add(mesh);
-    // Контуры: окружности оснований и образующие
-    const circ = (z: number, rr: number): [V3, V3][] =>
-      Array.from({ length: 64 }, (_, i) => {
-        const a = (i / 64) * 2 * Math.PI;
-        const b = ((i + 1) / 64) * 2 * Math.PI;
-        return [
-          [rr * Math.cos(a), rr * Math.sin(a), z],
-          [rr * Math.cos(b), rr * Math.sin(b), z],
-        ] as [V3, V3];
-      });
-    const pairs: [V3, V3][] = [];
-    if (kind === 'sphere') {
-      pairs.push(...circ(r, r));
-    } else {
-      pairs.push(...circ(0, r));
-      if (kind === 'cylinder') pairs.push(...circ(hh, r));
-      // образующие на контуре — перпендикулярно направлению взгляда
-      const view: V3 = [Math.cos(spec.yaw), Math.sin(spec.yaw), 0];
-      const side: V3 = [-view[1], view[0], 0];
-      for (const sgn of [1, -1]) {
-        const base: V3 = [side[0] * r * sgn, side[1] * r * sgn, 0];
-        pairs.push([base, kind === 'cone' ? [0, 0, hh] : [base[0], base[1], hh]]);
+    const meshFrom = (m: RoundMesh) => {
+      const mk = (tris: V3[], mat: THREE.Material) => {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(tris.flat(), 3));
+        g.computeVertexNormals();
+        group.add(new T.Mesh(g, mat));
+      };
+      if (m.tris.length) mk(m.tris, faceMat);
+      if (m.lines.length) addEdges(m.lines, ink, 2);
+      if (m.figTris.length) {
+        mk(m.figTris, new T.MeshBasicMaterial({ color: new T.Color(accent), transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }));
+        group.add(segs(m.figLines, lineMat({ color: accent, width: 2.8 })));
       }
-      if (spec.height) addEdges([[[0, 0, 0], [0, 0, hh]]], '#c0392b', 1.8);
+    };
+    if (spec.unfold > 0 && kind !== 'sphere') {
+      meshFrom(kind === 'cylinder' ? cylinderUnfold(r, hh, spec.unfold) : coneUnfold(r, hh, spec.unfold));
+    } else if (spec.revolve < 1) {
+      const top = kind === 'sphere' ? 2 * r : hh;
+      // Ось вращения — штрихпунктиром за пределы тела
+      group.add(segs([[[0, 0, -0.25 * top], [0, 0, 1.25 * top]]], lineMat({ color: '#c0392b', width: 1.6, dashed: true })));
+      meshFrom(revolve(kind, r, hh, spec.revolve));
+    } else {
+      let geo: THREE.BufferGeometry;
+      if (kind === 'sphere') geo = new T.SphereGeometry(r, 48, 32);
+      else geo = new T.CylinderGeometry(kind === 'cone' ? 0 : r, r, hh, 64, 1, false);
+      const mesh = new T.Mesh(geo, faceMat);
+      if (kind === 'sphere') mesh.position.set(0, 0, r);
+      else {
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.set(0, 0, hh / 2);
+      }
+      group.add(mesh);
+      const circ = (z: number, rr: number): [V3, V3][] =>
+        Array.from({ length: 64 }, (_, i) => {
+          const a = (i / 64) * 2 * Math.PI;
+          const b = ((i + 1) / 64) * 2 * Math.PI;
+          return [
+            [rr * Math.cos(a), rr * Math.sin(a), z],
+            [rr * Math.cos(b), rr * Math.sin(b), z],
+          ] as [V3, V3];
+        });
+      const pairs: [V3, V3][] = [];
+      if (kind === 'sphere') pairs.push(...circ(r, r));
+      else {
+        pairs.push(...circ(0, r));
+        if (kind === 'cylinder') pairs.push(...circ(hh, r));
+        const view: V3 = [Math.cos(spec.yaw), Math.sin(spec.yaw), 0];
+        const side: V3 = [-view[1], view[0], 0];
+        for (const sgn of [1, -1]) {
+          const base: V3 = [side[0] * r * sgn, side[1] * r * sgn, 0];
+          pairs.push([base, kind === 'cone' ? [0, 0, hh] : [base[0], base[1], hh]]);
+        }
+        if (spec.height) addEdges([[[0, 0, 0], [0, 0, hh]]], '#c0392b', 1.8);
+      }
+      addEdges(pairs, ink, 2);
     }
-    addEdges(pairs, ink, 2);
   }
   c.renderer.render(c.scene, c.camera);
   return info;
