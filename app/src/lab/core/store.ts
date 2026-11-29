@@ -2,7 +2,7 @@ import { LC } from './colors';
 import type { P2 } from '../math/vec';
 import type { Brush } from '../ui/strokes';
 
-export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint';
+export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
 import { History } from './history';
 import { newId } from './ids';
@@ -21,8 +21,8 @@ export interface LabState {
   brush: Brush;
   /** Инструмент построений (режим geo). */
   geo: GeoTool;
-  /** Первая точка двухточечного построения. */
-  geoFirst: string | null;
+  /** Уже выбранные точки построения (отрезок — 2, угол — 3). */
+  geoPts: string[];
   /** Последние выбранные цвета (палитра). */
   recent: string[];
   canUndo: boolean;
@@ -58,7 +58,7 @@ export class LabStore {
       width: 3,
       brush: 'gel',
       geo: 'segment',
-      geoFirst: null,
+      geoPts: [],
       recent: [],
       canUndo: false,
       canRedo: false,
@@ -159,10 +159,10 @@ export class LabStore {
     this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
   }
   setGeo(geo: GeoTool) {
-    this.set({ geo, mode: 'geo', geoFirst: null, selection: [] });
+    this.set({ geo, mode: 'geo', geoPts: [], selection: [] });
   }
-  setGeoFirst(id: string | null) {
-    this.set({ geoFirst: id });
+  setGeoPts(geoPts: string[]) {
+    this.set({ geoPts });
   }
   setBrush(brush: Brush) {
     this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });

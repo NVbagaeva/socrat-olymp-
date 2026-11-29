@@ -95,3 +95,31 @@ export const PALETTE = [LC.navy, LC.blue, LC.green, LC.amber, LC.red, LC.violet,
 
 /** Символ «ячейка 0,5 см» в см. */
 export const toCm = (px: number) => px / 40;
+
+/** Стиль линии: сплошная, пунктир, точки, штрихпунктир. */
+export type Dash = 'solid' | 'dashed' | 'dotted' | 'dashdot';
+export function dashArray(d: Dash | undefined, w: number): string | undefined {
+  switch (d) {
+    case 'dashed':
+      return `${w * 4} ${w * 3}`;
+    case 'dotted':
+      return `0.01 ${w * 2.6}`;
+    case 'dashdot':
+      return `${w * 6} ${w * 2.5} 0.01 ${w * 2.5}`;
+    default:
+      return undefined;
+  }
+}
+export const DASH_OPTIONS = [
+  { value: 'solid', label: 'Сплошная' },
+  { value: 'dashed', label: 'Пунктир' },
+  { value: 'dotted', label: 'Точки' },
+  { value: 'dashdot', label: 'Штрихпунктир' },
+];
+/** Метка равенства: засечки на отрезке и дуги у угла; цвет — свой. */
+export const MARK_OPTIONS = [
+  { value: 0, label: 'Нет' },
+  { value: 1, label: 'Ⅰ' },
+  { value: 2, label: 'Ⅱ' },
+  { value: 3, label: 'Ⅲ' },
+];

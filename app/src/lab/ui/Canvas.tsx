@@ -206,7 +206,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       return;
     }
     if (s.mode === 'geo') {
-      geoTap(store, world);
+      geoTap(store, world, itemId);
       return;
     }
     if (s.mode === 'fill') {
@@ -568,6 +568,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           <SelectionLayer />
           <PeersLayer />
           <GeoFirstMark />
+          <RightAngles />
           <g pointerEvents="none">{preview}</g>
         </g>
       </svg>
@@ -867,33 +868,106 @@ function pointAt(store: LabStore, w: P2): string {
   return store.addItem({ type: 'gpoint', x: at.x, y: at.y, props: { label: nextLabel(store), color: s.color } }, { select: false });
 }
 
-function geoTap(store: LabStore, w: P2) {
+function geoTap(store: LabStore, w: P2, hitId: string | null) {
   const s = store.getState();
   const tool = s.geo;
+  if (tool === 'perp' || tool === 'par') {
+    // Сначала прямая (тап по ней), потом точка, через которую провести
+    const prev = s.geoPts.filter((id) => store.itemById(id));
+    const hit = hitId ? store.itemById(hitId) : undefined;
+    if (!prev.length) {
+      if (hit?.type === 'gline') store.setGeoPts([hit.id]);
+      else store.toast('Сначала коснитесь прямой или отрезка, построенных по точкам');
+      return;
+    }
+    const through = pointAt(store, w);
+    store.setGeoPts([]);
+    const P = store.itemById(through)!;
+    store.addItem({ type: 'gline', x: P.x, y: P.y, z: P.z - 1, props: { a: through, b: through, kind: 'line', mode: tool, base: prev[0], color: s.color, width: Math.max(2, s.width * 0.8) } }, { select: false });
+    return;
+  }
   if (tool === 'point') {
     pointAt(store, w);
     return;
   }
-  const first = s.geoFirst && store.itemById(s.geoFirst) ? s.geoFirst : null;
-  if (!first) {
-    store.setGeoFirst(pointAt(store, w));
+  const need = tool === 'angle' ? 3 : 2;
+  const prev = s.geoPts.filter((id) => store.itemById(id));
+  const id = pointAt(store, w);
+  if (prev[prev.length - 1] === id) return;
+  const pts = [...prev, id];
+  if (pts.length < need) {
+    store.setGeoPts(pts);
     return;
   }
-  const second = pointAt(store, w);
-  if (second === first) return;
-  store.setGeoFirst(null);
+  store.setGeoPts([]);
+  const [first, second, third] = pts as [string, string, string?];
   const A = store.itemById(first)!;
   const B = store.itemById(second)!;
-  if (tool === 'circle') store.addItem({ type: 'gcircle', x: A.x, y: A.y, z: Math.min(A.z, B.z) - 1, props: { c: first, p: second, color: s.color } }, { select: false });
+  const z = Math.min(A.z, B.z) - 1;
+  if (tool === 'angle') store.addItem({ type: 'gangle', x: B.x, y: B.y, z, props: { a: first, o: second, b: third!, color: s.color } }, { select: false });
+  else if (tool === 'circle') store.addItem({ type: 'gcircle', x: A.x, y: A.y, z, props: { c: first, p: second, color: s.color } }, { select: false });
   else if (tool === 'midpoint')
     store.addItem({ type: 'gpoint', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, props: { label: nextLabel(store), color: s.color, of: [first, second] } }, { select: false });
-  else store.addItem({ type: 'gline', x: A.x, y: A.y, z: Math.min(A.z, B.z) - 1, props: { a: first, b: second, kind: tool, color: s.color, width: Math.max(2, s.width * 0.8) } }, { select: false });
+  else store.addItem({ type: 'gline', x: A.x, y: A.y, z, props: { a: first, b: second, kind: tool, color: s.color, width: Math.max(2, s.width * 0.8) } }, { select: false });
 }
 
 function GeoFirstMark() {
-  const id = useLab((s) => (s.mode === 'geo' ? s.geoFirst : null));
-  const it = useLab((s) => (id ? s.board.items.find((i) => i.id === id) : undefined));
+  const ids = useLab((s) => (s.mode === 'geo' ? s.geoPts : null));
+  const items = useLab((s) => s.board.items);
   const zoom = useLab((s) => s.board.viewport.zoom);
-  if (!it) return null;
-  return <circle cx={it.x} cy={it.y} r={11 / zoom} className="lab-geo-first" pointerEvents="none" />;
+  if (!ids?.length) return null;
+  return (
+    <g pointerEvents="none">
+      {ids.map((id) => {
+        const it = items.find((i) => i.id === id);
+        return it ? <circle key={id} cx={it.x} cy={it.y} r={11 / zoom} className="lab-geo-first" /> : null;
+      })}
+    </g>
+  );
+}
+
+/**
+ * Прямой угол квадратиком — сам: два построения по точкам с общей
+ * точкой, перпендикулярные (радиус в точку касания и касательная,
+ * высота и основание…).
+ */
+function RightAngles() {
+  const items = useLab((s) => s.board.items);
+  const zoom = useLab((s) => s.board.viewport.zoom);
+  const lines = items.filter((i) => i.type === 'gline' && i.props.autoRight !== false);
+  const pts = new Map(items.filter((i) => i.type === 'gpoint').map((i) => [i.id, i]));
+  const marks: React.ReactNode[] = [];
+  const seen = new Set<string>();
+  const ends = (l: Item) => (l.props.mode ? [String(l.props.a)] : [String(l.props.a), String(l.props.b)]);
+  for (let i = 0; i < lines.length; i++)
+    for (let j = i + 1; j < lines.length; j++) {
+      const L1 = lines[i]!;
+      const L2 = lines[j]!;
+      const common = ends(L1).find((e) => ends(L2).includes(e));
+      if (!common) continue;
+      const O = pts.get(common);
+      if (!O) continue;
+      // Направление от общей точки вдоль линии (у перпендикуляра второй точки нет)
+      const dir = (l: Item) => {
+        const sgn = String(l.props.a) === common ? 1 : -1;
+        return { x: Number(l.props.dx) * sgn, y: Number(l.props.dy) * sgn };
+      };
+      const u = dir(L1);
+      const v = dir(L2);
+      const lu = Math.hypot(u.x, u.y);
+      const lv = Math.hypot(v.x, v.y);
+      if (!lu || !lv) continue;
+      const cos = (u.x * v.x + u.y * v.y) / (lu * lv);
+      // Прямые и лучи продолжаются за точку: у них угол 90° и с обратной стороны
+      if (Math.abs(cos) > Math.sin((0.6 * Math.PI) / 180)) continue;
+      const key = [common, ...[L1.id, L2.id].sort()].join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const k = Math.min(16 / zoom, lu / 3, lv / 3);
+      const a = { x: O.x + (u.x / lu) * k, y: O.y + (u.y / lu) * k };
+      const b = { x: O.x + (v.x / lv) * k, y: O.y + (v.y / lv) * k };
+      const c = { x: a.x + (b.x - O.x), y: a.y + (b.y - O.y) };
+      marks.push(<path key={key} d={`M${a.x} ${a.y}L${c.x} ${c.y}L${b.x} ${b.y}`} className="lab-right-angle" style={{ stroke: String(L1.props.color) }} />);
+    }
+  return <g pointerEvents="none">{marks}</g>;
 }

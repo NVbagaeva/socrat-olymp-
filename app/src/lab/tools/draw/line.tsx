@@ -4,7 +4,7 @@ import type { ToolApi } from '../../core/types';
 import type { P2 } from '../../math/vec';
 import { registerTool } from '../../core/registry';
 import { fmt } from '../../math/vec';
-import { Handle, Label, boundsOf } from '../kit';
+import { DASH_OPTIONS, Handle, Label, boundsOf, dashArray, type Dash } from '../kit';
 
 interface Props {
   x1: number;
@@ -15,6 +15,7 @@ interface Props {
   color: string;
   width: number;
   showLength: boolean;
+  dash?: Dash;
 }
 
 const FAR = 4000;
@@ -41,7 +42,7 @@ export default registerTool<Props>({
     return (
       <>
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={14} />
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" />
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" strokeDasharray={dashArray(p.dash, p.width)} />
         {p.kind === 'arrow' && (
           <path
             d={`M${p.x2 - ux * head - uy * head * 0.6} ${p.y2 - uy * head + ux * head * 0.6}L${p.x2} ${p.y2}L${p.x2 - ux * head + uy * head * 0.6} ${p.y2 - uy * head - ux * head * 0.6}`}
@@ -94,6 +95,7 @@ export default registerTool<Props>({
     },
     { kind: 'toggle', label: 'Длина', key: 'showLength' },
     { kind: 'slider', label: 'Толщина', key: 'width', min: 1, max: 12, step: 1 },
+    { kind: 'select', label: 'Линия', key: 'dash', options: DASH_OPTIONS },
   ],
 });
 

@@ -3,7 +3,7 @@ import { registerTool } from '../../core/registry';
 import { CM } from '../../core/types';
 import { perimeter, polygonArea } from '../../math/geometry2d';
 import { fmt, type P2 } from '../../math/vec';
-import { Handle, Label, pts } from '../kit';
+import { DASH_OPTIONS, Handle, Label, dashArray, pts, type Dash } from '../kit';
 
 /**
  * Базовые фигуры: ширина w и высота h задают рамку, вершины — по виду.
@@ -33,6 +33,8 @@ interface Props {
   color: string;
   fill?: string | null;
   info: boolean;
+  width?: number;
+  dash?: Dash;
 }
 
 export const SHAPE_TITLES: Record<ShapeKind, string> = {
@@ -118,9 +120,9 @@ registerTool<Props>({
     return (
       <>
         {p.kind === 'ellipse' ? (
-          <ellipse rx={p.w / 2} ry={p.h / 2} fill={fillC} fillOpacity={p.fill ? 0.6 : 0.12} stroke={p.color} strokeWidth={2.2} />
+          <ellipse rx={p.w / 2} ry={p.h / 2} fill={fillC} fillOpacity={p.fill ? 0.6 : 0.12} stroke={p.color} strokeWidth={p.width ?? 2.2} strokeDasharray={dashArray(p.dash, p.width ?? 2.2)} strokeLinecap="round" />
         ) : (
-          <polygon points={pts(v)} fill={fillC} fillOpacity={p.fill ? 0.6 : 0.12} stroke={p.color} strokeWidth={2.2} strokeLinejoin="round" />
+          <polygon points={pts(v)} fill={fillC} fillOpacity={p.fill ? 0.6 : 0.12} stroke={p.color} strokeWidth={p.width ?? 2.2} strokeDasharray={dashArray(p.dash, p.width ?? 2.2)} strokeLinejoin="round" strokeLinecap="round" />
         )}
         {p.kind === 'kite' && <line x1={0} y1={-p.h / 2} x2={0} y2={p.h / 2} stroke={p.color} strokeDasharray="5 5" strokeWidth={1.2} />}
         {p.info && (
@@ -179,6 +181,8 @@ registerTool<Props>({
       options: (Object.keys(SHAPE_TITLES) as ShapeKind[]).map((k) => ({ value: k, label: SHAPE_TITLES[k] })),
     },
     { kind: 'toggle', label: 'Площадь', key: 'info' },
+    { kind: 'slider', label: 'Толщина', key: 'width', min: 1, max: 10, step: 0.5 },
+    { kind: 'select', label: 'Линия', key: 'dash', options: DASH_OPTIONS },
     ...(item.props.fill ? [{ kind: 'button' as const, label: 'Без заливки', run: () => ({ fill: null }) }] : []),
   ],
 });

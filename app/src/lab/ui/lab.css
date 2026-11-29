@@ -1976,3 +1976,9 @@
 .lab-problem__tag {
   letter-spacing: 0.02em;
 }
+
+.lab-right-angle {
+  fill: none;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
