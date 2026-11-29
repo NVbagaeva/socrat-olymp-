@@ -643,3 +643,38 @@ thead .pu-zh__itog {
   line-height: 1.25;
   padding-block: 6px !important;
 }
+
+/* Вкладка «ДЗ»: список карточками, статус справа. */
+.pu-dz {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pu-dz__ryad {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 12px);
+}
+.pu-dz__verh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.pu-dz__nazvanie {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.pu-dz__daty {
+  margin: var(--space-1) 0 0;
+}
+.pu-dz__chisla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+}

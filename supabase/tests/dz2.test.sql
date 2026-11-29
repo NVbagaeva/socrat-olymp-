@@ -251,11 +251,18 @@ select pg_temp.ok((select (x ->> 'answer_key') = '-3' and jsonb_array_length(x -
                      from jsonb_array_elements(public.dz2_otvety(:'hw', :'s1')) x where x ->> 'id' = :'op2'),
   'ответы ученика и верный ответ учителю');
 select pg_temp.fails(format('select public.dz2_otvety(%L, %L)', :'hw', :'s3'), 'forbidden');
+-- Вкладка «ДЗ» карточки ученика: сданное ДЗ, ответы и верные.
+select pg_temp.ok((select x ->> 'status' = 'submitted' and (x ->> 'otvecheno')::int > 0
+                     and (x ->> 'verno')::int <= (x ->> 'otvecheno')::int
+                     from jsonb_array_elements(public.uchitel_uchenik_dz(:'s1')) x where x ->> 'id' = :'hw'),
+  'карточка ученика: ДЗ сдано, есть ответы — ' || public.uchitel_uchenik_dz(:'s1')::text);
+select pg_temp.fails(format('select public.uchitel_uchenik_dz(%L)', :'s3'), 'not_your_student');
 select public.dz2_vernut(:'hw', :'s1', 'Перерешай №3');
 select pg_temp.fails(format($q$select public.dz2_vernut(%L, %L, 'x')$q$, :'hw', :'s1'), 'not_submitted');
 select public.dz2_comment(:'hw', :'s1', 'Молодец с тренажёром');
 select pg_temp.as_user(:'t2');
 select pg_temp.fails(format($q$select public.dz2_vernut(%L, %L, 'x')$q$, :'hw', :'s1'), 'forbidden');
+select pg_temp.fails(format('select public.uchitel_uchenik_dz(%L)', :'s1'), 'not_your_student');
 select pg_temp.fails(format($q$select public.dz2_comment(%L, %L, 'x')$q$, :'hw', :'s1'), 'forbidden');
 -- 2г: итоги и ответы чужого ДЗ учителю не отдаются, ученику — тоже.
 select pg_temp.fails(format('select public.dz2_otvety(%L, %L)', :'hw', :'s1'), 'forbidden');
@@ -263,6 +270,7 @@ select pg_temp.fails(format('select public.dz2_itogi(%L)', :'hw'), 'forbidden');
 
 select pg_temp.as_user(:'s1');
 select pg_temp.fails(format('select public.dz2_itogi(%L)', :'hw'), 'forbidden');
+select pg_temp.fails(format('select public.uchitel_uchenik_dz(%L)', :'s1'), 'not_your_student');
 select pg_temp.fails(format('select public.dz2_otvety(%L, %L)', :'hw', :'s1'), 'forbidden');
 select pg_temp.ok((public.dz2_open(:'hw') ->> 'status') = 'returned'
                   and (public.dz2_open(:'hw') ->> 'return_comment') = 'Перерешай №3', 'возврат на доработку');
