@@ -89,6 +89,9 @@ jobs:
           NEXT_PUBLIC_DZ2_RAZDELY: ${{ vars.NEXT_PUBLIC_DZ2_RAZDELY }}
           NEXT_PUBLIC_UVEDOMLENIYA: ${{ vars.NEXT_PUBLIC_UVEDOMLENIYA }}
           NEXT_PUBLIC_UVEDOMLENIYA_PUSH: ${{ vars.NEXT_PUBLIC_UVEDOMLENIYA_PUSH }}
+          # Тарифы и оплата Robokassa (docs/tarify-oplata.md): «1» — кнопки
+          # оплаты, «Мой тариф» и доступ по тарифу.
+          NEXT_PUBLIC_PAYMENTS_ENABLED: ${{ vars.NEXT_PUBLIC_PAYMENTS_ENABLED }}
         run: pnpm build
 
       - name: Проверить, что экспорт не пустой

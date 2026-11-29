@@ -23,6 +23,8 @@ import { AUTH_HREF } from '@/lib/auth/config';
 import { AUTH_ERRORS, describeAuthError } from '@/lib/auth/errors';
 import type { SavedKit } from '@/lib/auth/kits';
 import type { KlassView } from '@/lib/auth/klassy';
+import { MoyTarif } from '@/components/tarify/MoyTarif';
+import { PAYMENTS_ENABLED } from '@/lib/tarify/config';
 import type { AccountConsents, AccountRole, Profile } from '@/lib/auth/profile';
 import { currentUser, useSessionUser } from '@/lib/auth/session';
 import { KartaUchenika } from '@/components/karta/KartaUchenika';
@@ -230,9 +232,7 @@ export function KabinetScreen() {
           { id: 'profile', label: KABINET.tabs.profile },
         ]}
       />
-      {parentPending ? (
-        <ParentPendingNotice email={parent.email} />
-      ) : null}
+      {parentPending ? <ParentPendingNotice email={parent.email} /> : null}
       {importNote !== null ? (
         <p className="kabinet__notice kabinet__notice--ok" role="status">
           {importNote}
@@ -241,7 +241,7 @@ export function KabinetScreen() {
 
       {tab === 'home' ? (
         <>
-          <p className="kabinet__trial">{KABINET.trial}</p>
+          {PAYMENTS_ENABLED ? <MoyTarif /> : <p className="kabinet__trial">{KABINET.trial}</p>}
           {profile.role === 'student' ? (
             <StudentHome
               klassy={klassy}

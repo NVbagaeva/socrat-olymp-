@@ -242,7 +242,7 @@ jobs:
       # нормализация ответа — по таблице случаев, общей с сайтом.
       - name: Согласия и кабинет в базе
         working-directory: app
-        run: pnpm test:soglasiya-sql
+        run: pnpm test:soglasiya-sql && pnpm test:tarify-tseny
 
       # Кабинет v2 без браузера: журнал решения задач (модель, таймер,
       # очередь), новая выдача ДЗ (корзина, мастер, задачи на настоящих

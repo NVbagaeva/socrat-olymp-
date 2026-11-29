@@ -52,6 +52,12 @@ jobs:
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
           S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          # Оплата Robokassa (docs/tarify-oplata.md): логин магазина и
+          # «1» для тестового режима — Variables, пароли — Secrets окружения server.
+          ROBOKASSA_LOGIN: ${{ vars.ROBOKASSA_LOGIN }}
+          ROBOKASSA_TEST: ${{ vars.ROBOKASSA_TEST }}
+          ROBOKASSA_PASS1: ${{ secrets.ROBOKASSA_PASS1 }}
+          ROBOKASSA_PASS2: ${{ secrets.ROBOKASSA_PASS2 }}
         run: infra/lite/actions/deploy.sh
 
       - name: Письмо о сбое

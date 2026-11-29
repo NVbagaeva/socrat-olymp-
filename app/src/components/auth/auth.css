@@ -505,3 +505,16 @@
 .kabinet__karta {
   margin-top: var(--space-2);
 }
+
+/* «Мой тариф» (components/tarify/MoyTarif.tsx). */
+.moy-tarif__stroka {
+  margin: 0 0 var(--space-2, 8px);
+}
+.moy-tarif__srok {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px) var(--space-4, 16px);
+}
