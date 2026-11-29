@@ -26,6 +26,7 @@ import { PUNKT_11 } from './teoriya14/p11-vspomogatelnyy';
 import { PUNKT_12 } from './teoriya14/p12-abc';
 import { PUNKTY_IRR } from './teoriya14/irr';
 import { PUNKTY_LOG } from './teoriya14/log';
+import { PUNKTY_POKAZ } from './teoriya14/pokaz';
 
 export const GLAVY_14: Glava14[] = [
   {
@@ -51,9 +52,8 @@ export const GLAVY_14: Glava14[] = [
   {
     id: 'pokaz',
     title: 'Показательные уравнения',
-    skoro: true,
-    lead: 'Приведение к одному основанию и замена переменной. Глава готовится.',
-    punkty: [],
+    lead: 'Одно основание, замена с условием $t>0$, границы замены, однородные уравнения. В ЕГЭ в показателе обычно тригонометрия — корни отбираем на окружности.',
+    punkty: PUNKTY_POKAZ,
   },
   {
     id: 'log',

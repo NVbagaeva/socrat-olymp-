@@ -1,5 +1,5 @@
 /**
- * «Опорные задачи» задания №14: 19 блоков навыков по 10 задач.
+ * «Опорные задачи» задания №14: 21 блок навыков по 10 задач.
  * Первая задача блока — с полным разбором, остальные — с подсказками
  * (вопросы с кнопками). На карточке блока формул нет (правило раздела),
  * правило с формулами — в «Запомни» внутри блока, и к нему пример.
@@ -25,6 +25,8 @@ import { ZADACHI_16 } from './b16-koren-mnozh';
 import { ZADACHI_17 } from './b17-koren-kvadrat';
 import { ZADACHI_18 } from './b18-log-ravno';
 import { ZADACHI_19 } from './b19-log-mnozh';
+import { ZADACHI_20 } from './b20-pokaz-osnovanie';
+import { ZADACHI_21 } from './b21-pokaz-zamena';
 
 export const BLOKI_14: Blok14[] = [
   {
@@ -259,5 +261,30 @@ export const BLOKI_14: Blok14[] = [
     primer:
       '$(2\\sin x+1)\\log_2(\\cos x)=0$: $\\cos x=1$ даёт $x=2\\pi k$; из точек $\\sin x=-\\dfrac{1}{2}$ при $\\cos x>0$ — только $-\\dfrac{\\pi}{6}+2\\pi k$.',
     zadachi: ZADACHI_19,
+  },
+  {
+    id: 'pokaz-osnovanie',
+    slug: 'pokaz-osnovanie',
+    no: 20,
+    nazvanie: 'Показательное: одно основание',
+    opisanie: 'Приводим обе части к одному основанию и приравниваем показатели.',
+    zapomni:
+      '$a^{f}=a^{g}\\ \\Leftrightarrow\\ f=g$ при $a>0,\\ a\\ne1$: показательная функция монотонна и каждое значение принимает один раз.',
+    primer:
+      '$9^{\\sin x}=\\dfrac{1}{3}$: $3^{2\\sin x}=3^{-1}$, $\\sin x=-\\dfrac{1}{2}$, $x=-\\dfrac{\\pi}{6}+2\\pi k$, $x=-\\dfrac{5\\pi}{6}+2\\pi k$.',
+    zadachi: ZADACHI_20,
+  },
+  {
+    id: 'pokaz-zamena',
+    slug: 'pokaz-zamena',
+    no: 21,
+    nazvanie: 'Показательное: замена',
+    opisanie:
+      'Замена степени новой переменной: она положительна, а при синусе или косинусе в показателе ещё и ограничена.',
+    zapomni:
+      '$t=a^{f}$, $t>0$ — показательная функция принимает только положительные значения; корни $t\\le0$ посторонние. В части 2 это обоснование пишем. Если $f=\\sin x$ или $\\cos x$, то $\\dfrac{1}{a}\\le t\\le a$ при $a>1$.',
+    primer:
+      '$4^{\\cos x}+2^{\\cos x}-6=0$: $t=2^{\\cos x}>0$, $t^2+t-6=0$, $t=2$ ($t=-3$ отбрасываем), $\\cos x=1$, $x=2\\pi k$.',
+    zadachi: ZADACHI_21,
   },
 ];

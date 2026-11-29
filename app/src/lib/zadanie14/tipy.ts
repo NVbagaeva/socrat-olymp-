@@ -34,7 +34,9 @@ export type Metod14 =
   | 'koren-mnozh'
   | 'koren-kvadrat'
   | 'log-ravno'
-  | 'log-mnozh';
+  | 'log-mnozh'
+  | 'pokaz-osnovanie'
+  | 'pokaz-zamena';
 
 /** Уравнение в формате №14: пункт а — решить, пункт б — отобрать корни. */
 export interface Uravnenie14 {

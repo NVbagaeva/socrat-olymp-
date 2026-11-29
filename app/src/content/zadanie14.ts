@@ -88,9 +88,9 @@ export const TIPY_14: Tip14[] = [
   {
     id: 'pokaz',
     title: 'Показательные',
-    text: 'Приведение к одному основанию и замена переменной.',
-    primer: '4^x-2^{x+3}+15=0',
-    gotovo: false,
+    text: 'Приведение к одному основанию, замена переменной с положительной новой переменной, однородные уравнения.',
+    primer: '4^{\\sin x}-3\\cdot2^{\\sin x}+2=0',
+    gotovo: true,
   },
   {
     id: 'log',
@@ -134,32 +134,6 @@ export const OTLOZHENO_14: {
   promezhutok: string;
 }[] = [
   { glava: 'pokaz', uravnenie: '4^x-2^{x+3}+15=0', promezhutok: '\\left[2;\\,\\sqrt{10}\\right]' },
-  {
-    glava: 'komb',
-    podtip: 'pokaz',
-    uravnenie: '3^{2\\sin^2 x+1}+3^{2\\cos^2 x}=12',
-    promezhutok: '\\left[\\dfrac{5\\pi}{2};\\,4\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'pokaz',
-    uravnenie:
-      '\\left(\\dfrac{1}{16}\\right)^{\\cos x}+3\\cdot\\left(\\dfrac{1}{4}\\right)^{\\cos x}-4=0',
-    promezhutok: '\\left[4\\pi;\\,7\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'pokaz',
-    uravnenie:
-      '\\left(\\dfrac{1}{9}\\right)^{\\cos\\left(\\frac{\\pi}{2}-x\\right)}=3^{2\\sin\\left(x+\\frac{\\pi}{2}\\right)}',
-    promezhutok: '\\left[-\\dfrac{7\\pi}{2};\\,-2\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'koren',
-    uravnenie: '(2\\sin x-1)\\left(\\sqrt{-\\cos x}+1\\right)=0',
-    promezhutok: '\\left[\\dfrac{3\\pi}{2};\\,3\\pi\\right]',
-  },
   {
     glava: 'komb',
     podtip: 'drob',
