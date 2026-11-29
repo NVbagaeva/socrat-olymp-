@@ -1,20 +1,18 @@
 import type { Metadata } from 'next';
-import { EmptyState } from '@/components/ui';
-import { vychisleniyaTitle } from '@/content/vychisleniya';
+import { Teoriya8 } from '@/components/tasks/vychisleniya/Teoriya8';
+import { VYCHISLENIYA, vychisleniyaTitle } from '@/content/vychisleniya';
+import './teoriya8.css';
+
+const VKLADKA = VYCHISLENIYA.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
 export const metadata: Metadata = {
-  title: vychisleniyaTitle('Теория'),
+  title: vychisleniyaTitle(VKLADKA),
 };
 
 /**
- * Вкладка «Теория» задания №8.
- * Текст теории пишет автор; пока его нет, вкладка честно об этом говорит.
+ * Вкладка «Теория» задания №8: откуда берутся тригонометрические
+ * формулы. Страница серверная — формулы набираются на сборке.
  */
 export default function Teoriya8Tab() {
-  return (
-    <EmptyState
-      title="Материал готовится"
-      description="Здесь появится теория раздела. Текст напишет автор — придуманного здесь не будет."
-    />
-  );
+  return <Teoriya8 vkladka={VKLADKA} />;
 }

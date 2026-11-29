@@ -1,0 +1,41 @@
+/* Теория №8: формулы тригонометрии (components/tasks/vychisleniya/Teoriya8.tsx). */
+
+.t8-razdel__lead {
+  font-size: 1.05em;
+  color: var(--color-text-muted);
+}
+.t8-formula {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.t8-shagi {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+}
+.t8-razbor {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+}
+.t8-razbor__title {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.t8-otvet {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+}
+.t8-primer,
+.t8-razdel {
+  min-width: 0;
+}
+.t8-razdel p,
+.t8-shagi li,
+.t8-otvet {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
