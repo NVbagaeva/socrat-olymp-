@@ -47,7 +47,7 @@ export const GRUPPY_14 = [
     title: 'Основа: простейшие и серии',
     metody: ['prosteyshie', 'argument', 'obedinenie'],
   },
-  { id: 'OT', title: 'Отбор корней', metody: ['otbor-krug', 'otbor-nerav'] },
+  { id: 'OT', title: 'Отбор корней', metody: ['otbor-krug', 'otbor-nerav', 'otbor-nerav-2'] },
   {
     id: 'FO',
     title: 'Формулы',

@@ -7,15 +7,28 @@
 import { chislo as chisloZapisi } from '../chast2/vyrazhenie';
 import { proveritKorni, proveritSerii } from './proverka';
 import { piTex, q, korniNaPromezhutke } from './ugol';
-import type { Zadacha14 } from './tipy';
+import type { Chisla14, Zadacha14 } from './tipy';
 
 export interface Vvod14 {
   serii: string[];
   korni: string;
   chislo: string;
+  /** Задача с корнями-числами: выбранный вариант пункта а. */
+  vybor?: number | null;
+  /** Задача с корнями-числами: отметки «принадлежит» у кандидатов. */
+  otmetki?: boolean[];
 }
 
 export const PUSTOY_VVOD: Vvod14 = { serii: [''], korni: '', chislo: '' };
+
+/** Кандидаты задачи с корнями-числами, лежащие на её промежутке. */
+export function naPromezhutke(z: Chisla14): boolean[] {
+  const { ot, do: d, vkl } = z.promezhutok;
+  const E = 1e-12;
+  return z.kandidaty.map(
+    (c) => (vkl[0] ? c.x >= ot.x - E : c.x > ot.x + E) && (vkl[1] ? c.x <= d.x + E : c.x < d.x - E),
+  );
+}
 
 export type Punkt = 'verno' | 'neverno' | 'ne-razobrano' | 'pusto';
 
@@ -37,6 +50,39 @@ export function kakPi(x: number): string {
 }
 
 export function proverit14(z: Zadacha14, v: Vvod14): Itog14 {
+  if (z.vid === 'chisla') {
+    const otklik: string[] = [];
+    let a: Punkt = 'verno';
+    if (z.vyborA !== undefined) {
+      a =
+        v.vybor === undefined || v.vybor === null
+          ? 'pusto'
+          : v.vybor === z.vyborA.verno
+            ? 'verno'
+            : 'neverno';
+      if (a === 'neverno')
+        otklik.push('Пункт а: корни найдены неверно — проверь, какие значения подходят.');
+    }
+    const nado = naPromezhutke(z);
+    const est = v.otmetki ?? [];
+    const tronuto = est.some(Boolean);
+    let b: Punkt = tronuto || !nado.some(Boolean) ? 'verno' : 'pusto';
+    if (tronuto || b === 'verno') {
+      nado.forEach((n, i) => {
+        if (n !== Boolean(est[i])) {
+          b = 'neverno';
+          const c = z.kandidaty[i];
+          if (c === undefined) return;
+          otklik.push(
+            n
+              ? `Пункт б: число $${c.tex}$ лежит на промежутке — сравни его с концами ещё раз.`
+              : `Пункт б: число $${c.tex}$ не лежит на промежутке.`,
+          );
+        }
+      });
+    }
+    return z.vyborA === undefined ? { a: b, b: null, otklik } : { a, b, otklik };
+  }
   if (z.vid === 'razminka') {
     const t = v.chislo.trim();
     if (t === '') return { a: 'pusto', b: null, otklik: [] };

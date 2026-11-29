@@ -4,10 +4,11 @@
  */
 
 import { otborKrug, otborNerav } from './otbor';
-import type { Razminka14, Uravnenie14, Zadacha14 } from './tipy';
+import type { Chisla14, Razminka14, Uravnenie14, Zadacha14 } from './tipy';
 import { korniNaPromezhutke, otvetATex, otvetBTex, promezhutokSlovo, promezhutokTex } from './ugol';
 
 export function uslovieA(z: Zadacha14): string {
+  if (z.vid === 'chisla') return z.uslovie;
   if (z.vid === 'razminka') {
     const vopros =
       z.vopros === 'min-pol'
@@ -16,6 +17,19 @@ export function uslovieA(z: Zadacha14): string {
     return `Решите уравнение $${z.uravnenie}$. В ответе напишите ${vopros}.`;
   }
   return `${z.promezhutok ? 'а) ' : ''}Решите уравнение $${z.uravnenie}$.`;
+}
+
+/** Промежуток задачи с корнями-числами: $\left[\log_3 4;\,\log_3 10\right]$. */
+export function promezhutokChisel(z: Chisla14): string {
+  const { ot, do: d, vkl } = z.promezhutok;
+  return `\\left${vkl[0] ? '[' : '('}${ot.tex};\\,${d.tex}\\right${vkl[1] ? ']' : ')'}`;
+}
+
+/** Пункт б задачи с корнями-числами. */
+export function uslovieBChisel(z: Chisla14): string {
+  const chto = z.vyborA === undefined ? 'Какие из чисел' : 'Какие из корней';
+  const spisok = z.kandidaty.map((c) => `$${c.tex}$`).join(', ');
+  return `${z.vyborA === undefined ? '' : 'б) '}${chto} ${spisok} принадлежат промежутку $${promezhutokChisel(z)}$?`;
 }
 
 export function uslovieB(z: Uravnenie14): string | null {

@@ -132,9 +132,7 @@ export const OTLOZHENO_14: {
   podtip?: string;
   uravnenie: string;
   promezhutok: string;
-}[] = [
-  { glava: 'pokaz', uravnenie: '4^x-2^{x+3}+15=0', promezhutok: '\\left[2;\\,\\sqrt{10}\\right]' },
-];
+}[] = [];
 
 /** Вкладка, которая собирается следом за теорией. */
 export const ZAGLUSHKA_14 = {

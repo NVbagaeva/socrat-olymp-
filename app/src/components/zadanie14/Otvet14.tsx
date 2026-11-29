@@ -38,6 +38,64 @@ export function Otvet14({
   onProverit: () => void;
   zakryto?: boolean;
 }) {
+  if (z.vid === 'chisla') {
+    const otmetki = vvod.otmetki ?? z.kandidaty.map(() => false);
+    return (
+      <form
+        className="z14-vvod"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onProverit();
+        }}
+      >
+        {z.vyborA === undefined ? null : (
+          <fieldset className="z14-vvod__punkt">
+            <legend>
+              а) Корни уравнения <Znachok p={itog?.a ?? null} />
+            </legend>
+            {z.vyborA.varianty.map((t, i) => (
+              <label className="z14-vvod__vybor" key={i}>
+                <input
+                  type="radio"
+                  name={`${z.id}-a`}
+                  checked={vvod.vybor === i}
+                  disabled={zakryto}
+                  onChange={() => onVvod({ ...vvod, vybor: i })}
+                />{' '}
+                <Tex text={t} />
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <fieldset className="z14-vvod__punkt">
+          <legend>
+            {z.vyborA === undefined ? 'Отметь числа на промежутке' : 'б) Корни на промежутке'}{' '}
+            <Znachok p={(z.vyborA === undefined ? itog?.a : itog?.b) ?? null} />
+          </legend>
+          {z.kandidaty.map((c, i) => (
+            <label className="z14-vvod__vybor" key={i}>
+              <input
+                type="checkbox"
+                checked={otmetki[i] ?? false}
+                disabled={zakryto}
+                onChange={() => {
+                  const next = [...otmetki];
+                  next[i] = !next[i];
+                  onVvod({ ...vvod, otmetki: next });
+                }}
+              />{' '}
+              <Tex text={`$${c.tex}$`} />
+            </label>
+          ))}
+        </fieldset>
+        {zakryto ? null : (
+          <button type="submit" className="btn btn--primary">
+            Проверить
+          </button>
+        )}
+      </form>
+    );
+  }
   if (z.vid === 'razminka') {
     return (
       <form
