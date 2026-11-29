@@ -12,7 +12,7 @@ import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
 import { copyPng, download, exportPng, pngToPdf } from '../core/exportPng';
 import { labHref, labTasksHref } from '../paths';
-import { BottomBar, ColorPanel, SideBar } from './Bars';
+import { BottomBar, SideBar } from './Bars';
 import { Canvas, isTyping } from './Canvas';
 import { ContextBar } from './ContextBar';
 import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
@@ -199,7 +199,6 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           {!lesson && <ContextBar />}
           <TextEditor />
           {!lesson && !readOnly && !embed && <BottomBar />}
-          {!lesson && !readOnly && !embed && <ColorPanel />}
           <SideBar onFullscreen={fullscreen} />
           {lesson && (
             <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>

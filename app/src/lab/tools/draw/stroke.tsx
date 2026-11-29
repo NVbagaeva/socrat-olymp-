@@ -13,6 +13,8 @@ interface Props {
   brush?: Brush;
   /** Заливка замкнутого штриха (инструмент «Заливка»). */
   fill?: string | null;
+  /** Непрозрачность штриха. */
+  opacity?: number;
 }
 
 export default registerTool<Props>({
@@ -35,7 +37,9 @@ export default registerTool<Props>({
       <>
         {/* широкая прозрачная зона — чтобы ластик и выделение попадали */}
         <path d={smoothPath(p.points)} fill={p.fill ? 'transparent' : 'none'} stroke="transparent" strokeWidth={Math.max(12, p.width * 3)} />
+        <g opacity={p.opacity ?? 1}>
         <StrokeArt pts={p.points} color={p.color} width={!p.brush && p.marker ? p.width / 4 : p.width} brush={brush} fill={p.fill} />
+        </g>
       </>
     );
   },

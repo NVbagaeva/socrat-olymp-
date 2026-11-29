@@ -658,7 +658,7 @@ function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolea
       type: 'stroke',
       x: cx,
       y: cy,
-      props: { points: pts, color: s.color, width: s.width, marker: false, brush },
+      props: { points: pts, color: s.color, width: s.width, marker: false, brush, opacity: s.opacity },
     },
     { select: false },
   );
