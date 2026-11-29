@@ -589,6 +589,7 @@ function makeMock() {
         'uchitel_klass',
         'uchitel_klass_dni',
         'uchitel_uchenik_mesta',
+        'uchitel_uchenik_dz',
         'uchitel_uchenik',
         'uchitel_lenta',
         'uchitel_zadacha',
@@ -1219,6 +1220,28 @@ function makeMock() {
       }
       if (!moyStudent(me.id, b.p_student)) return perr(403, '42501', 'not_your_student');
       const uid = b.p_student;
+      if (name === 'uchitel_uchenik_dz') {
+        /* ДЗ этого учителя, выданные ученику: статус по сдаче, как dz2_status. */
+        const body = dz2
+          .filter((d) => d.tutor_id === me.id && (d.recipients ?? []).includes(uid) && d.status !== 'draft')
+          .map((d) => {
+            const sdano = d.u?.sdano?.get?.(uid);
+            return {
+              id: d.id,
+              title: d.p.title,
+              kontrol: Boolean(d.p.kontrol),
+              publish_at: d.created_at,
+              ...(d.p.due_at == null ? {} : { due_at: d.p.due_at }),
+              status: sdano === undefined ? 'not_started' : 'submitted',
+              elementov: (d.p.items ?? []).length,
+              vypolneno: 0,
+              otvecheno: 0,
+              verno: 0,
+              seconds: 0,
+            };
+          });
+        return { status: 200, body };
+      }
       if (name === 'uchitel_uchenik_mesta') {
         /* Посещения (перерыв больше 30 минут — новый заход) и места, как в базе. */
         const rows = zhurnal
@@ -4174,6 +4197,10 @@ async function runProgress() {
     await page.waitForSelector('.pu-mesto .pu-tablitsa tbody tr');
     check((await page.locator('.pu-mesto').count()) >= 1, `ученик ${width}: тренажёр по типам`);
     await snap('uchenik-trenazher');
+    await page.locator('.pu-vkladki').getByRole('tab', { name: 'ДЗ', exact: true }).click();
+    await page.waitForSelector('.pu-dz, .pu .card p:has-text("ещё не выдавали")');
+    check((await page.locator('.pu-dz, .pu .card p:has-text("ещё не выдавали")').count()) >= 1, `ученик ${width}: вкладка «ДЗ»`);
+    await snap('uchenik-dz');
     await page.locator('.pu-vkladki [role="tab"]:has-text("Обзор")').click();
     await page.waitForSelector('.pu-dinamika');
     check(

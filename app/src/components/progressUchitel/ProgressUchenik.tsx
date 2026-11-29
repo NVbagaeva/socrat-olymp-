@@ -16,7 +16,7 @@ import { PROGRESS } from '@/content/progressUchitel';
 import { useSessionUser } from '@/lib/auth/session';
 import { klassHref } from '@/lib/dz/links';
 import { downloadXlsx, xlsx } from '@/lib/xlsx';
-import type { UchenikMesta, UchenikView, ZadachaView } from '@/lib/zhurnal/api';
+import type { DzUchenika as DzView, UchenikMesta, UchenikView, ZadachaView } from '@/lib/zhurnal/api';
 import { progressPechatHref, progressVariantHref, progressZadachaHref } from '@/lib/zhurnal/links';
 import { PERIODY, dataRu, periodIz, type PeriodId } from '@/lib/zhurnal/vid';
 import { imyaFayla, strokiUchenika } from '@/lib/zhurnal/vygruzka';
@@ -24,12 +24,13 @@ import { Filtry, errorCode, param, zhurnalApi } from './common';
 import { Lenta } from './Lenta';
 import { SvodkaBlok } from './SvodkaBlok';
 import { PoMestam, Poseshcheniya } from './UchenikMesta';
+import { DzUchenika } from './DzUchenika';
 import './progressUchitel.css';
 
 const t = PROGRESS.uchenik;
 
-type Vkladka = 'obzor' | 'poseshcheniya' | 'trenazher' | 'opornye' | 'drugoe' | 'lenta';
-const VKLADKI: Vkladka[] = ['obzor', 'poseshcheniya', 'trenazher', 'opornye', 'drugoe', 'lenta'];
+type Vkladka = 'obzor' | 'poseshcheniya' | 'trenazher' | 'opornye' | 'drugoe' | 'dz' | 'lenta';
+const VKLADKI: Vkladka[] = ['obzor', 'poseshcheniya', 'trenazher', 'opornye', 'drugoe', 'dz', 'lenta'];
 
 export function ProgressUchenik() {
   const user = useSessionUser();
@@ -40,6 +41,7 @@ export function ProgressUchenik() {
   const [eshche, setEshche] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mesta, setMesta] = useState<UchenikMesta | null>(null);
+  const [dz, setDz] = useState<DzView[] | null>(null);
   const [vkladka, setVkladka] = useState<Vkladka>(() => {
     const v = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
     return (VKLADKI as string[]).includes(v) ? (v as Vkladka) : 'obzor';
@@ -62,6 +64,15 @@ export function ProgressUchenik() {
         if (!alive) return;
         setData(u);
         setMesta(m);
+        /* ДЗ — без периода: весь список; сбой не мешает остальным вкладкам. */
+        api
+          .uchitelUchenikDz(id)
+          .then((d) => {
+            if (alive) setDz(d);
+          })
+          .catch(() => {
+            if (alive) setDz([]);
+          });
         setError(null);
         setLenta(l);
         setEshche(l.length === 50);
@@ -173,6 +184,10 @@ export function ProgressUchenik() {
             </Button>
           ) : null}
         </Card>
+      ) : vkladka === 'dz' ? (
+        <Card title={t.vkladki.dz}>
+          {dz === null ? <p className="pu-zagruzka">{PROGRESS.zagruzka}</p> : <DzUchenika spisok={dz} />}
+        </Card>
       ) : mesta === null ? (
         <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>
       ) : vkladka === 'poseshcheniya' ? (
@@ -180,7 +195,7 @@ export function ProgressUchenik() {
           <Poseshcheniya spisok={mesta.poseshcheniya} />
         </Card>
       ) : (
-        <Card title={t.vkladki[vkladka]}>
+        <Card title={t.vkladki[vkladka as 'trenazher' | 'opornye' | 'drugoe']}>
           <PoMestam mesta={mesta.mesta} vid={vkladka} />
         </Card>
       )}
