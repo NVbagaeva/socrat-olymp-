@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { tasksPage } from '@/content/tasks';
 import { TELEGRAM_KANAL } from '@/content/tarify';
 import { assetUrl } from '@/lib/assetUrl';
+import { AUTH_HREF } from '@/lib/auth/config';
+import { OPLATA_HREF } from '@/lib/tarify/href';
 import {
   DO_EGE,
   PAYMENTS_ENABLED,
@@ -64,16 +66,17 @@ export interface KnopkaTarifaProps {
 }
 
 /** Куда ведёт кнопка при включённой оплате: регистрация с выбранным тарифом. */
-export function hrefOplaty(id: PlashkaData['id'], rol: Rol, srok: Srok): string {
-  const params = new URLSearchParams({ tarif: id, rol });
-  if (id !== 'probnyy') params.set('srok', srok);
-  return `/voyti/?${params.toString()}`;
+export function hrefOplaty(id: PlashkaData['id'], _rol: Rol, srok: Srok): string {
+  /* Пробная неделя включается кнопкой в кабинете; тариф — на странице оплаты,
+     тариф там — по роли аккаунта (docs/tarify-oplata.md). */
+  if (id === 'probnyy') return AUTH_HREF.kabinet;
+  return `${OPLATA_HREF.oplata}?srok=${srok}`;
 }
 
 /**
  * Кнопка плашки. Оплата выключена — активна только «Начать заниматься»,
- * остальные неактивны. Включена — ссылки на регистрацию с тарифом;
- * самой оплаты здесь нет, её добавит следующий PR.
+ * остальные неактивны. Включена — ссылки на страницу оплаты и на
+ * пробную неделю в кабинете.
  */
 export function KnopkaTarifa({
   plashka,

@@ -10,6 +10,8 @@
                                                            контраст axe и снимки светлая/тёмная
      NEXT_PUBLIC_ZHURNAL=1 node scripts/check-auth.mjs --zhurnal [папка]
                                                            только журнал решения задач
+     NEXT_PUBLIC_PAYMENTS_ENABLED=1 node scripts/check-auth.mjs --oplata [папка]
+                                                           только тарифы и оплата
 
    Служба входа (Supabase: GoTrue и PostgREST) здесь не настоящая, а
    мок внутри Playwright: все запросы к адресу проекта перехватываются
@@ -117,6 +119,8 @@ const DZ2_RAZDELY = (process.env.NEXT_PUBLIC_DZ2_RAZDELY || '5,8')
   .split(',')
   .map((x) => Number(x.trim()));
 const UVED_ON = process.env.NEXT_PUBLIC_UVEDOMLENIYA === '1';
+/* Сборка с оплатой (NEXT_PUBLIC_PAYMENTS_ENABLED=1, docs/tarify-oplata.md). */
+const PAYMENTS_ON = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === '1';
 /* Сборка с push (NEXT_PUBLIC_UVEDOMLENIYA_PUSH=1, PR 3г). */
 const PUSH_ON = UVED_ON && process.env.NEXT_PUBLIC_UVEDOMLENIYA_PUSH === '1';
 const PROGRESS_ON =
@@ -214,6 +218,7 @@ const SITE = `http://127.0.0.1:${PORT}`;
 /* ── Мок службы входа ──────────────────────────────────────────── */
 
 const ALLOWED = new Set([
+  'oplata@yandex.ru',
   'svoy@yandex.ru',
   'vtoroy@yandex.ru',
   'uchenik@yandex.ru',
@@ -253,6 +258,8 @@ function signupData(name, role, extra = {}) {
 }
 
 function makeMock() {
+  /* Тарифы (docs/tarify-oplata.md): сроки и платежи, как в базе. */
+  const tarif = { dostup: new Map(), probnyy: new Set(), platezhi: new Map(), inv: 0 };
   const users = new Map(); // email → user
   const sessions = new Map(); // access_token → email
   const refreshes = new Map(); // refresh_token → email
@@ -510,6 +517,40 @@ function makeMock() {
 
     /* PostgREST */
     const me = bearer(headers);
+    /* Сервер оплаты (infra/lite/notifier/oplata.mjs): счёт токеном вошедшего. */
+    if (p === '/oplata/sozdat' && method === 'POST') {
+      if (!me) return { status: 401, body: { error: 'not_signed_in' } };
+      const rol = profiles.get(me.id)?.role === 'tutor' ? 'repetitor' : 'uchenik';
+      const inv = ++tarif.inv;
+      const summa = body.srok === 'ege' ? (rol === 'uchenik' ? 1990 : 4990) : rol === 'uchenik' ? 390 : 890;
+      tarif.platezhi.set(inv, { user: me.id, status: 'sozdan', tarif: rol, srok: body.srok, summa });
+      return {
+        status: 200,
+        body: { inv, url: `https://auth.robokassa.ru/Merchant/Index.aspx?InvId=${inv}&OutSum=${summa}.00` },
+      };
+    }
+    const TARIF_RPC = ['moy_dostup', 'probnyy_nachat', 'moy_platezh'];
+    if (p.startsWith('/rest/v1/rpc/') && me && TARIF_RPC.includes(p.slice(13))) {
+      const imya = p.slice(13);
+      const info = () => {
+        const d = tarif.dostup.get(me.id);
+        const mozhno = !tarif.probnyy.has(me.id);
+        return d && new Date(d.do).getTime() > Date.now()
+          ? { est: true, tarif: d.tarif, do: d.do, cherez: 'sam', probnyy_mozhno: mozhno, admin: false }
+          : { est: false, probnyy_mozhno: mozhno, admin: false };
+      };
+      if (imya === 'probnyy_nachat') {
+        if (tarif.probnyy.has(me.id)) return { status: 400, body: { code: '23514', message: 'probnyy_uzhe_byl' } };
+        tarif.probnyy.add(me.id);
+        tarif.dostup.set(me.id, { tarif: 'probnyy', do: new Date(Date.now() + 7 * 864e5).toISOString() });
+      }
+      if (imya === 'moy_platezh') {
+        const x = tarif.platezhi.get(body.p_inv);
+        if (!x || x.user !== me.id) return { status: 200, body: null };
+        return { status: 200, body: { status: x.status, tarif: x.tarif, srok: x.srok, summa: x.summa } };
+      }
+      return { status: 200, body: info() };
+    }
     if (p.startsWith('/rest/v1/')) {
       if (!me) return err(401, 'PGRST301', 'JWT expired');
       const table = p.slice('/rest/v1/'.length);
@@ -1595,6 +1636,7 @@ function makeMock() {
 
   return {
     handle,
+    tarif,
     dz,
     zhurnal,
     zhurnalVarianty,
@@ -3315,6 +3357,8 @@ async function runEnabled() {
   if (PROGRESS_ON) await runProgress();
   if (DZ2_ON) await runDz2();
   if (UVED_ON) await runUvedomleniya();
+  if (PAYMENTS_ON) await runOplata();
+  if (PAYMENTS_ON) await runLimity();
 
   sdkOutsideFirstLoad();
 }
@@ -5074,6 +5118,236 @@ async function runDz2Uchenik(mock, errors, snap) {
    настройки: без каналов — пояснение, с почтой — таблица событий,
    тихие часы, пояс, сводка учителю; сохранение. Без входа — «Войдите».
    375 и 1280. */
+/* ── Тарифы и оплата (docs/tarify-oplata.md) ──
+   Ученик: в кабинете «Мой тариф» — бесплатный доступ и пробная неделя;
+   пробная включается, второй раз кнопки нет. Страница оплаты: тариф по
+   роли, цена из конфига, «Перейти к оплате» — счёт токеном вошедшего и
+   переход в Robokassa. Возврат на «Оплата прошла»: ждём уведомления,
+   после него — срок доступа. Без входа страница оплаты зовёт войти, после
+   входа возвращает на оплату. «Оплата не прошла» — ссылка на тарифы. */
+async function runOplata() {
+  const mock = makeMock();
+  registerInMock(mock, 'oplata@yandex.ru', 'oplata-parol-1', 'Вера Платова', 'student', {
+    birth_year: 2000,
+  });
+  const vera = mock.users.get('oplata@yandex.ru');
+  for (const width of [375, 1280]) {
+    const errors = [];
+    const { context, page } = await newPage(mock, width, errors);
+    await context.route('https://auth.robokassa.ru/**', (r) =>
+      r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Robokassa</h1>' }),
+    );
+    const snap = async (name) => {
+      check(
+        await noHorizontalScroll(page),
+        `Оплата ${width} ${name}: без горизонтальной прокрутки`,
+      );
+      if (SHOTS === null) return;
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: path.join(SHOTS, `oplata-${name}-${width}.png`),
+        fullPage: true,
+        style: '.help-fab, .help-fab * { visibility: hidden !important; }',
+      });
+    };
+
+    if (width === 375) {
+      /* Без входа: зовёт войти, после входа — обратно на оплату. */
+      await page.goto(`${SITE}/oplata/?srok=d30`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('text=войдите в аккаунт');
+      await snap('voyti');
+      await page.click('a.btn--primary:has-text("Войти")');
+      await page.waitForURL(/\/voyti\/\?next=/);
+      await page.fill('input[name="email"]', 'oplata@yandex.ru');
+      await page.fill('input[name="password"]', 'oplata-parol-1');
+      await page.click('button[type="submit"]');
+      await page.waitForURL(`${SITE}/oplata/?srok=d30`);
+      check(true, 'после входа вернулись на оплату');
+    } else {
+      await login(page, 'oplata@yandex.ru', 'oplata-parol-1');
+    }
+
+    await page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
+    const tarifText = () => page.textContent('[data-testid="moy-tarif"]');
+    await page.waitForSelector('[data-testid="moy-tarif"]');
+    if (width === 375) {
+      check((await tarifText())?.includes('бесплатный доступ'), 'Мой тариф: бесплатный доступ');
+      await snap('kabinet-besplatno');
+      await page.click('[data-testid="probnyy-nachat"]');
+      await page.waitForSelector('[data-testid="moy-tarif"]:has-text("Пробный доступ")');
+      check(mock.tarif.probnyy.has(vera.id), 'пробная неделя включена');
+      await snap('kabinet-probnyy');
+    }
+    if (width === 375) {
+      check((await tarifText())?.includes('Пробный доступ'), 'Мой тариф: пробный доступ со сроком');
+    } else {
+      check(
+        /Ученик — до .+ включительно/.test((await tarifText()) ?? ''),
+        'Мой тариф: оплаченный «Ученик» со сроком',
+      );
+    }
+    check(
+      (await page.locator('[data-testid="probnyy-nachat"]').count()) === 0,
+      `${width}: второй раз пробную не предлагают`,
+    );
+
+    await page.goto(`${SITE}/oplata/?srok=d30`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="oplata-stroka"]');
+    const stroka = (await page.textContent('[data-testid="oplata-stroka"]')) ?? '';
+    check(
+      /«Ученик», 30 дней — 390/.test(stroka),
+      `оплата ${width}: тариф по роли и цена (${stroka})`,
+    );
+    await snap('stranica');
+    await Promise.all([
+      page.waitForURL(/auth\.robokassa\.ru/),
+      page.click('[data-testid="oplata-knopka"]'),
+    ]);
+    const inv = mock.tarif.inv;
+    check(
+      mock.tarif.platezhi.get(inv)?.user === vera.id,
+      `оплата ${width}: счёт создан от имени ученика`,
+    );
+
+    /* Robokassa вернула на сайт; уведомление придёт чуть позже. */
+    await page.goto(`${SITE}/oplata/uspeh/?InvId=${inv}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('text=Ждём подтверждения');
+    await snap('zhdem');
+    mock.tarif.platezhi.get(inv).status = 'oplachen';
+    const konets = new Date(Date.now() + 30 * 864e5);
+    mock.tarif.dostup.set(vera.id, { tarif: 'uchenik', do: konets.toISOString() });
+    const den = new Date(konets.getTime() - 1).toLocaleDateString('ru-RU', {
+      timeZone: 'Europe/Moscow',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    await page.waitForSelector('[data-testid="oplata-gotovo"]', { timeout: 15000 });
+    const gotovo = (await page.textContent('[data-testid="oplata-gotovo"]')) ?? '';
+    check(
+      gotovo.includes(`«Ученик» открыт до ${den}`),
+      `оплата ${width}: срок после оплаты (${gotovo})`,
+    );
+    await snap('uspeh');
+
+    await page.goto(`${SITE}/oplata/oshibka/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('text=Оплата не прошла');
+    check(
+      (await page.getAttribute('a.btn--primary:has-text("К тарифам")', 'href')) === '/tarify/',
+      `${width}: с ошибки — к тарифам`,
+    );
+    await snap('oshibka');
+
+    /* Кнопки тарифов ведут на оплату и в кабинет. */
+    await page.goto(`${SITE}/tarify/`, { waitUntil: 'networkidle' });
+    const hrefs = await page.$$eval('[data-oplata="vklyuchena"]', (a) =>
+      a.map((x) => x.getAttribute('href')),
+    );
+    check(
+      hrefs.some((h) => /^\/oplata\/\?srok=(d30|ege)$/.test(h ?? '')),
+      `тарифы ${width}: кнопка ведёт на оплату`,
+    );
+    check(hrefs.includes('/kabinet/'), `тарифы ${width}: пробная — в кабинет`);
+
+    check(
+      errors.length === 0,
+      `оплата ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`,
+    );
+    await context.close();
+  }
+}
+
+/* ── Лимиты бесплатного доступа (lib/tarify/limity.ts) ──
+   Без тарифа: опорные — первый блок навыка открыт, второй закрыт
+   карточкой «Этот блок — по тарифу»; тренажёр — 11-я задача за день
+   закрыта карточкой «На сегодня бесплатные задачи закончились»;
+   «Назад» уводит со страницы. «Моя статистика» — карточка «по тарифу».
+   С тарифом карточек нет. */
+async function runLimity() {
+  const mock = makeMock();
+  registerInMock(mock, 'oplata@yandex.ru', 'oplata-parol-1', 'Вера Платова', 'student', {
+    birth_year: 2000,
+  });
+  const vera = mock.users.get('oplata@yandex.ru');
+  const den = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  for (const [width, platnyy] of [
+    [375, false],
+    [1280, true],
+  ]) {
+    const errors = [];
+    const { context, page } = await newPage(mock, width, errors);
+    await context.addInitScript((d) => {
+      /* Ключ проверок открывает всё (lib/tarify/dostup.ts) — здесь проверяем лимиты. */
+      localStorage.removeItem('budetege:dostup:proverka');
+      if (localStorage.getItem('budetege:tarif:trenazher') === null) {
+        localStorage.setItem(
+          'budetege:tarif:trenazher',
+          JSON.stringify({ den: d, ids: Array.from({ length: 10 }, (_, i) => `staraya-${i}`) }),
+        );
+      }
+    }, den);
+    const snap = async (name) => {
+      check(await noHorizontalScroll(page), `Лимиты ${width} ${name}: без горизонтальной прокрутки`);
+      if (SHOTS === null) return;
+      await page.screenshot({ path: path.join(SHOTS, `limit-${name}-${width}.png`) });
+    };
+    if (platnyy) {
+      mock.tarif.dostup.set(vera.id, { tarif: 'uchenik', do: new Date(Date.now() + 864e5).toISOString() });
+      await login(page, 'oplata@yandex.ru', 'oplata-parol-1');
+    }
+    const kartochka = async (tekst) => {
+      try {
+        await page.getByRole('dialog').filter({ hasText: tekst }).waitFor({ timeout: 8000 });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/summa-uglov/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    check(
+      (await page.locator('[data-limit]').count()) === 0,
+      `лимиты ${width}: первый блок навыка открыт`,
+    );
+    await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/smezhnye-i-parallelnye/`, {
+      waitUntil: 'networkidle',
+    });
+    const opornyeZakryty = await kartochka('по тарифу');
+    check(platnyy ? !opornyeZakryty : opornyeZakryty, `лимиты ${width}: второй блок ${platnyy ? 'открыт с тарифом' : 'закрыт'}`);
+    if (!platnyy) await snap('opornye');
+
+    await page.goto(`${SITE}/zadaniya/vychisleniya/trenazher/`, { waitUntil: 'networkidle' });
+    /* Тренировка «Все типы вперемешку»: первая задача — одиннадцатая за день. */
+    await page.click('text=Все типы вперемешку');
+    const nachat = page.locator('button:has-text("Начать")').first();
+    if (await nachat.isVisible().catch(() => false)) await nachat.click();
+    const trenazherZakryt = await kartochka('закончились');
+    check(
+      platnyy ? !trenazherZakryt : trenazherZakryt,
+      `лимиты ${width}: 11-я задача тренажёра ${platnyy ? 'открыта с тарифом' : 'закрыта'}`,
+    );
+    if (!platnyy) {
+      await snap('trenazher');
+      check(
+        (await page.getAttribute('[role="dialog"] a[data-testid="limit-tarify"]', 'href')) === '/tarify/',
+        'лимиты: из карточки — к тарифам',
+      );
+    } else {
+      await page.goto(`${SITE}/kabinet/statistika/`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      check((await page.locator('[data-testid="po-tarifu"]').count()) === 0, 'Моя статистика с тарифом открыта');
+      mock.tarif.dostup.delete(vera.id);
+      await page.goto(`${SITE}/kabinet/statistika/`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid="po-tarifu"]', { timeout: 8000 }).catch(() => {});
+      check((await page.locator('[data-testid="po-tarifu"]').count()) === 1, 'Моя статистика без тарифа — по тарифу');
+      await snap('statistika');
+    }
+    check(errors.length === 0, `лимиты ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+    await context.close();
+  }
+}
+
 async function runUvedomleniya() {
   const mock = makeMock();
   registerInMock(mock, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2', 'Журнал Учитель', 'tutor');
@@ -5901,6 +6175,10 @@ try {
   else if (process.argv.includes('--progress')) await runProgress();
   else if (process.argv.includes('--dz2')) await runDz2();
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
+  else if (process.argv.includes('--oplata')) {
+    await runOplata();
+    await runLimity();
+  }
   else if (TEMA_KABINETY) {
     const { temaKabinety } = await import('./lib/tema-kabinety.mjs');
     const dir = process.argv[process.argv.indexOf('--tema-kabinety') + 1];

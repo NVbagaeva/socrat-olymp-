@@ -10,8 +10,9 @@
  *   — Генераторы базы (BESPLATNO.generatorBazy) открыты целиком, без
  *     счётчика.
  *   — Генераторы остальных заданий закрыты целиком.
- *   — Полный доступ — у аккаунтов из POLNYY_DOSTUP_SHA256: всё открыто,
- *     без счётчика.
+ *   — Полный доступ — по действующему тарифу из базы (пробный, свой
+ *     или от учителя, lib/tarify/moyDostup.ts) и у аккаунтов из
+ *     POLNYY_DOSTUP_SHA256: всё открыто, без счётчика.
  *
  * Счётчик живёт в браузере (localStorage), сайт статический: это мягкое
  * ограничение витрины, а не защита. Настоящие лимиты появятся вместе
@@ -26,6 +27,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useSessionUser } from '@/lib/auth/session';
 import { storage } from '@/lib/storage';
 import { BESPLATNO } from './config';
+import { useTarifOtkryt } from './moyDostup';
 
 /** «Собрать вариант» — свой счётчик пробной генерации. */
 export const SOBRAT_VARIANT = 'variant';
@@ -87,6 +89,7 @@ async function sha256(text: string): Promise<string> {
 export function usePolnyyDostup(): boolean {
   const naProverke = useSyncExternalStore(bezPodpiski, proverka, () => false);
   const user = useSessionUser();
+  const poTarifu = useTarifOtkryt();
   const email = user?.email.trim().toLowerCase() ?? '';
   const [otvet, setOtvet] = useState<{ email: string; ok: boolean } | null>(null);
   useEffect(() => {
@@ -106,7 +109,7 @@ export function usePolnyyDostup(): boolean {
       alive = false;
     };
   }, [email]);
-  if (naProverke) return true;
+  if (naProverke || poTarifu) return true;
   if (email === '') return false;
   return proveneno.get(email) ?? (otvet?.email === email && otvet.ok);
 }

@@ -298,6 +298,11 @@ services:
       # Только в CI: Mailpit без входа.
       MAIL_NO_AUTH: ${MAIL_NO_AUTH:-}
       NOTIFIER_INTERVAL_MS: ${NOTIFIER_INTERVAL_MS:-60000}
+      # Оплата Robokassa (notifier/oplata.mjs). Пусто — оплата выключена.
+      ROBOKASSA_LOGIN: ${ROBOKASSA_LOGIN:-}
+      ROBOKASSA_PASS1: ${ROBOKASSA_PASS1:-}
+      ROBOKASSA_PASS2: ${ROBOKASSA_PASS2:-}
+      ROBOKASSA_TEST: ${ROBOKASSA_TEST:-}
     volumes:
       - ./notifier:/app:ro
     healthcheck:

@@ -58,6 +58,16 @@ function useCooldown(): [number, () => void] {
  * Страница /voyti/: вкладки «Войти» и «Зарегистрироваться», внутри
  * первой — сброс пароля. SDK грузится при первом отправлении формы.
  */
+/**
+ * Куда после входа: в кабинет или обратно на оплату (?next=/oplata/…).
+ * Только адреса оплаты на этом сайте — чужой адрес в next не уводит.
+ */
+export function posleVhoda(): string {
+  if (typeof window === 'undefined') return AUTH_HREF.kabinet;
+  const next = new URLSearchParams(window.location.search).get('next') ?? '';
+  return /^\/oplata\/(\?srok=(d30|ege))?$/.test(next) ? next : AUTH_HREF.kabinet;
+}
+
 export function VoytiScreen() {
   const params = useSearchParams();
   const router = useRouter();
@@ -68,7 +78,7 @@ export function VoytiScreen() {
 
   /* Уже вошли — странице входа нечего показывать. */
   useEffect(() => {
-    if (user !== null) router.replace(AUTH_HREF.kabinet);
+    if (user !== null) router.replace(posleVhoda());
   }, [user, router]);
 
   return (
@@ -139,7 +149,7 @@ function LoginForm({ onRegister }: { onRegister: () => void }) {
         setUnconfirmed(failure.code === 'email_not_confirmed');
         return;
       }
-      router.push(AUTH_HREF.kabinet);
+      router.push(posleVhoda());
     } catch {
       setError(AUTH_ERRORS.network);
     } finally {
@@ -485,7 +495,7 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
       }
       if (data.session !== null) {
         /* Подтверждение почты выключено в настройках — сразу в кабинет. */
-        router.push(AUTH_HREF.kabinet);
+        router.push(posleVhoda());
         return;
       }
       startCooldown();
