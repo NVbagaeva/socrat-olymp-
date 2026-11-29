@@ -241,7 +241,7 @@ export function KabinetScreen() {
 
       {tab === 'home' ? (
         <>
-          {PAYMENTS_ENABLED ? <MoyTarif /> : <p className="kabinet__trial">{KABINET.trial}</p>}
+          {PAYMENTS_ENABLED ? null : <p className="kabinet__trial">{KABINET.trial}</p>}
           {profile.role === 'student' ? (
             <StudentHome
               klassy={klassy}
@@ -262,6 +262,9 @@ export function KabinetScreen() {
               <SkrytyeRazdelyAdmin />
             </>
           ) : null}
+          {/* «Мой тариф» — под картой и классами: он грузится позже и не
+              должен сдвигать карту (возврат на то же место прокрутки). */}
+          {PAYMENTS_ENABLED ? <MoyTarif /> : null}
         </>
       ) : (
         <>
