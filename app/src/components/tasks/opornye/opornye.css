@@ -412,6 +412,9 @@
 .op-podskazka--voprosy {
   color: var(--color-text);
 }
+.op-zad__verh:has(.op-na-dosku) {
+  flex-wrap: wrap;
+}
 .op-zad__verh .op-na-dosku {
   margin-left: auto;
 }
