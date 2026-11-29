@@ -8,6 +8,7 @@ import { grafik, pryamaya, scena, tochka } from '@/lib/zadanie19/risunok';
 import { Chart } from '@/components/graph/Chart';
 import { Kartochka } from './Chasti19';
 import { Opornaya, Rabota, Razbor } from './Bloki19';
+import { TEORIYA_TAIL } from '@/lib/paths-teoriya';
 
 /** Заголовок подметода большой главы: метка, название, строка-пояснение. */
 function PodmetodZagolovok({ g, p, vkladka }: { g: Glava19; p: Podmetod19; vkladka: string }) {
@@ -162,27 +163,57 @@ function Dekor() {
   );
 }
 
+/** Адрес главы теории №19: первая — сама вкладка, остальные — …/teoriya/<глава>/. */
+export function glava19Href(base: string, id: string): string {
+  return id === GLAVY_19[0]?.id ? `${base}/${TEORIYA_TAIL}/` : `${base}/${TEORIYA_TAIL}/${id}/`;
+}
+
+/** Главы со своей страницей (кроме первой — она на самой вкладке). */
+export function glavy19sostranicey(): { glava: string }[] {
+  return GLAVY_19.slice(1).map((g) => ({ glava: g.id }));
+}
+
+/** Название главы для заголовка окна. */
+export function nazvanieGlavy19(id: string): string | undefined {
+  const g = GLAVY_19.find((x) => x.id === id);
+  if (g === undefined) return undefined;
+  return g.metod === undefined ? g.title : `${BLOKI_19.metod(g.metod)}. ${g.title}`;
+}
+
 /**
- * Вкладка «Теория» задания №19: главы подряд, содержание рядом —
- * общая оболочка теории (TeoriyaShell), как у №16. Главы методов,
- * которые ещё пишутся, — «Скоро» с замком.
+ * Вкладка «Теория» задания №19 — по главам: на странице одна глава,
+ * содержание рядом ведёт на страницы остальных (TeoriyaShell, poGlavam).
+ * Одной страницей 14 глав весили ≈40 МБ HTML (perf/REPORT.md). Главы
+ * методов, которые ещё пишутся, — «Скоро» с замком.
  */
-export function Teoriya19({ vkladka }: { vkladka: string }) {
-  const tela = Object.fromEntries(
-    GLAVY_19.map((g, i) => [g.id, <Telo g={g} nomer={i + 1} key={g.id} />]),
-  );
+export function Teoriya19({
+  vkladka,
+  base,
+  glava = GLAVY_19[0]?.id ?? '',
+}: {
+  vkladka: string;
+  base: string;
+  glava?: string;
+}) {
+  const i = GLAVY_19.findIndex((g) => g.id === glava);
+  const g = GLAVY_19[i];
+  const tela = g === undefined ? {} : { [g.id]: <Telo g={g} nomer={i + 1} key={g.id} /> };
   return (
     <TeoriyaShell
       taskNo={19}
       vkladka={vkladka}
-      razdely={GLAVY_19.map((g) => ({
-        id: g.id,
-        title: g.metod === undefined ? g.title : `${BLOKI_19.metod(g.metod)}. ${g.title}`,
-        ...(g.skoro ? { skoro: true } : {}),
+      razdely={GLAVY_19.map((x) => ({
+        id: x.id,
+        title: nazvanieGlavy19(x.id) ?? x.title,
+        ...(x.skoro ? { skoro: true } : {}),
       }))}
       tela={tela}
       dekor={{ kartinka: <Dekor />, note: 'Неподвижный график и подвижная прямая' }}
       trackKey={PROGRESS_19.teoriyaKey}
+      poGlavam={{
+        tekushchaya: glava,
+        hrefs: Object.fromEntries(GLAVY_19.map((x) => [x.id, glava19Href(base, x.id)])),
+      }}
     />
   );
 }

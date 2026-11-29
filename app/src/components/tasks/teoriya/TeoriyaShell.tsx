@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { DZ2_ON } from '@/lib/dz2/config';
 import { EmptyState, HandNote, Modal } from '@/components/ui';
@@ -61,6 +63,14 @@ export interface TeoriyaShellProps {
    * учителя (этап 4). Не задан — кнопок нет (теория базы).
    */
   taskNo?: number;
+  /**
+   * Теория по главам: на странице одна глава (tela — только её тело),
+   * содержание ведёт на страницы глав, внизу — соседние главы. Для
+   * длинных теорий (№19: 14 глав ≈ 40 МБ одной страницей). Старые
+   * ссылки с якорем главы (…/teoriya/#teoriya-<глава>, а также якоря
+   * внутри главы «<глава>-…») переводятся на страницу главы.
+   */
+  poGlavam?: { tekushchaya: string; hrefs: Readonly<Record<string, string>> };
 }
 
 /**
@@ -100,19 +110,27 @@ export function TeoriyaShell({
   vSoderzhanii,
   soderzhanieRaskryvashka = false,
   taskNo,
+  poGlavam,
 }: TeoriyaShellProps) {
-  const pervyy = razdely[0]?.id ?? '';
+  const router = useRouter();
+  const tekushchaya = poGlavam?.tekushchaya;
+  /* По главам на странице стоит один раздел — текущая глава. */
+  const naStranice = useMemo(
+    () => (tekushchaya === undefined ? razdely : razdely.filter((r) => r.id === tekushchaya)),
+    [razdely, tekushchaya],
+  );
+  const pervyy = tekushchaya ?? razdely[0]?.id ?? '';
   const [aktivnyy, setAktivnyy] = useState(pervyy);
   const [shtorka, setShtorka] = useState(false);
   /* Подсветка в содержании и название в липкой полосе следуют за
      экраном — тот же хук, что у теории №12. */
-  const ids = useMemo(() => razdely.map((razdel) => razdel.id), [razdely]);
+  const ids = useMemo(() => naStranice.map((razdel) => razdel.id), [naStranice]);
   const zakrepit = useActiveSection(ids, razdelId, true, setAktivnyy);
   /* Подпункт на экране — для подсветки в содержании (у кого они есть). */
   const [aktivnyyPodpunkt, setAktivnyyPodpunkt] = useState<string | undefined>(undefined);
   const podIds = useMemo(
-    () => razdely.flatMap((razdel) => (razdel.podpunkty ?? []).map((sub) => sub.id)),
-    [razdely],
+    () => naStranice.flatMap((razdel) => (razdel.podpunkty ?? []).map((sub) => sub.id)),
+    [naStranice],
   );
   /* Подпункт на экране — последний, чей верх уже поднялся к верхней
      трети экрана: подпункты длинные и идут подряд, «верхний из
@@ -157,12 +175,12 @@ export function TeoriyaShell({
       return undefined;
     }
     const key = trackKey;
-    const last = razdely[razdely.length - 1];
+    const last = naStranice[naStranice.length - 1];
     let waiting = false;
     function scan() {
       waiting = false;
       const line = window.innerHeight / 2;
-      razdely.forEach((razdel) => {
+      naStranice.forEach((razdel) => {
         const node = document.getElementById(razdelId(razdel.id));
         if (node !== null && node.getBoundingClientRect().bottom <= line) {
           markSectionRead(key, razdel.id);
@@ -186,7 +204,19 @@ export function TeoriyaShell({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [razdely, trackKey]);
+  }, [naStranice, trackKey]);
+
+  /* Старые ссылки на одну длинную страницу: якорь другой главы (или
+     пункта внутри неё) — на страницу этой главы, с тем же якорем. */
+  useEffect(() => {
+    if (poGlavam === undefined) return;
+    const hash = decodeURIComponent(window.location.hash.slice(1));
+    if (hash === '' || document.getElementById(hash) !== null) return;
+    const glava = razdely.find((r) => hash === razdelId(r.id) || hash.startsWith(`${r.id}-`));
+    if (glava === undefined || glava.id === poGlavam.tekushchaya) return;
+    const tail = hash === razdelId(glava.id) ? '' : `#${hash}`;
+    router.replace(`${poGlavam.hrefs[glava.id] ?? ''}${tail}`);
+  }, [poGlavam, razdely, router]);
 
   const scrollTo = useCallback((id: string) => {
     const node = document.getElementById(razdelId(id));
@@ -197,6 +227,11 @@ export function TeoriyaShell({
   }, []);
 
   function vybrat(id: string): void {
+    if (poGlavam !== undefined && id !== poGlavam.tekushchaya) {
+      setShtorka(false);
+      router.push(poGlavam.hrefs[id] ?? '');
+      return;
+    }
     setAktivnyy(id);
     zakrepit();
     setShtorka(false);
@@ -279,7 +314,7 @@ export function TeoriyaShell({
               в соседнее задание он должен пересчитаться сам.
               Ненаписанный раздел не пропадает — он есть в плане темы
               и говорит о себе строкой. */}
-          {razdely.map((razdel, i) => (
+          {naStranice.map((razdel) => (
             <article
               className={razdel.skoro ? 'vteor-razdel is-skoro' : 'vteor-razdel'}
               id={razdelId(razdel.id)}
@@ -287,7 +322,7 @@ export function TeoriyaShell({
             >
               <h3 className="vteor-razdel__title">
                 <span className="vteor-razdel__no" aria-hidden="true">
-                  {razdel.skoro ? <ZamokIkonka /> : (razdel.nomer ?? i + 1)}
+                  {razdel.skoro ? <ZamokIkonka /> : (razdel.nomer ?? razdely.indexOf(razdel) + 1)}
                 </span>
                 {razdel.title}
               </h3>
@@ -307,6 +342,13 @@ export function TeoriyaShell({
               )}
             </article>
           ))}
+          {poGlavam === undefined ? null : (
+            <SosedniGlavy
+              razdely={razdely}
+              tekushchaya={poGlavam.tekushchaya}
+              hrefs={poGlavam.hrefs}
+            />
+          )}
         </div>
 
         <aside className="topic-side" aria-label={SODERZHANIE.title}>
@@ -353,5 +395,37 @@ export function TeoriyaShell({
         {spisok}
       </Modal>
     </>
+  );
+}
+
+/** Соседние главы внизу страницы главы (теория по главам). */
+function SosedniGlavy({
+  razdely,
+  tekushchaya,
+  hrefs,
+}: {
+  razdely: readonly TeoriyaRazdel[];
+  tekushchaya: string;
+  hrefs: Readonly<Record<string, string>>;
+}) {
+  const i = razdely.findIndex((r) => r.id === tekushchaya);
+  const pred = i > 0 ? razdely[i - 1] : undefined;
+  const sled = i >= 0 && i < razdely.length - 1 ? razdely[i + 1] : undefined;
+  if (pred === undefined && sled === undefined) return null;
+  return (
+    <nav className="vteor-sosedi" aria-label={SODERZHANIE.title}>
+      {pred === undefined ? (
+        <span />
+      ) : (
+        <Link className="btn btn--secondary vteor-sosedi__pred" href={hrefs[pred.id] ?? ''}>
+          ← {pred.nomer ?? i}. {pred.title}
+        </Link>
+      )}
+      {sled === undefined ? null : (
+        <Link className="btn btn--primary vteor-sosedi__sled" href={hrefs[sled.id] ?? ''}>
+          {sled.nomer ?? i + 2}. {sled.title} →
+        </Link>
+      )}
+    </nav>
   );
 }

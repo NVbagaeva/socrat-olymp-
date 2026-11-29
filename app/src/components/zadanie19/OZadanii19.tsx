@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui';
 import { GLAVY_19 } from '@/content/teoriya19';
 import { BLOKI_19, O_ZADANII_19 } from '@/content/zadanie19';
+import { glava19Href } from './Teoriya19';
 
 /**
  * Вкладка «О задании» задания №19: что требуется в задании и план
@@ -31,7 +32,7 @@ export function OZadanii19({ base }: { base: string }) {
                 {g.skoro ? (
                   <span className="z16-plan__title">{title}</span>
                 ) : (
-                  <Link className="z16-plan__title" href={`${base}/teoriya/#teoriya-${g.id}`}>
+                  <Link className="z16-plan__title" href={glava19Href(base, g.id)}>
                     {title}
                   </Link>
                 )}
