@@ -13,12 +13,18 @@ export interface PanelGlavy16 {
  * Вкладки внутри главы теории №16: «Теория» · «Разбор» ·
  * «Тренировочная работа». Переключают содержимое на месте, адрес не
  * меняется: верхняя лента раздела (RazdelTabs) живёт в адресе, а эта —
- * внутри одной главы на длинной странице. Скрытые панели остаются в
- * разметке (hidden), поэтому поиск по странице и печать их видят.
- * Стрелки ←/→ переходят между вкладками, как в шаблоне WAI-ARIA Tabs.
+ * внутри одной главы на длинной странице. Панель строится при первом
+ * открытии и дальше остаётся в разметке (hidden): «Разбор» и
+ * «Тренировочная работа» весят в разы больше «Теории» (№19: глава
+ * метода ≈1 МБ HTML, из них видимая теория — четверть), и строить их
+ * все сразу на телефоне дорого. Стрелки ←/→ переходят между
+ * вкладками, как в шаблоне WAI-ARIA Tabs.
  */
 export function VkladkiGlavy16({ paneli }: { paneli: readonly PanelGlavy16[] }) {
   const [aktivnaya, setAktivnaya] = useState(paneli[0]?.id ?? '');
+  /* Открытые хоть раз панели: их содержимое уже построено. */
+  const [otkrytye, setOtkrytye] = useState<ReadonlySet<string>>(() => new Set([aktivnaya]));
+  if (!otkrytye.has(aktivnaya)) setOtkrytye(new Set(otkrytye).add(aktivnaya));
   const uid = useId().replace(/:/g, '');
   const knopki = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -66,7 +72,7 @@ export function VkladkiGlavy16({ paneli }: { paneli: readonly PanelGlavy16[] }) 
           hidden={p.id !== aktivnaya}
           className="z16-vkl__panel"
         >
-          {p.telo}
+          {otkrytye.has(p.id) ? p.telo : null}
         </div>
       ))}
     </div>
