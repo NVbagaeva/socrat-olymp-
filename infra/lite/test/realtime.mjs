@@ -53,7 +53,7 @@ await new Promise((r) => server.listen(4173, "127.0.0.1", r));
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
-const join = async (name) => {
+const vojti = async (name) => {
   const p = await ctx.newPage();
   await p.goto("http://127.0.0.1:4173/");
   await p.evaluate(
@@ -78,8 +78,8 @@ const join = async (name) => {
   return p;
 };
 try {
-  const a = await join("учитель");
-  const b = await join("ученик");
+  const a = await vojti("учитель");
+  const b = await vojti("ученик");
   await a.waitForFunction(() => window.peers().length === 2, null, { timeout: 15000 });
   await a.evaluate(() => window.ch.send({ type: "broadcast", event: "ops", payload: { upsert: [{ id: "x", type: "stroke" }] } }));
   await b.waitForFunction(() => window.got.length === 1 && window.got[0].upsert[0].id === "x", null, { timeout: 15000 });
