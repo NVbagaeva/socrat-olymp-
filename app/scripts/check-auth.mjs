@@ -4197,7 +4197,7 @@ async function runProgress() {
     await page.waitForSelector('.pu-mesto .pu-tablitsa tbody tr');
     check((await page.locator('.pu-mesto').count()) >= 1, `ученик ${width}: тренажёр по типам`);
     await snap('uchenik-trenazher');
-    await page.locator('.pu-vkladki [role="tab"]:text-is("ДЗ")').click();
+    await page.locator('.pu-vkladki').getByRole('tab', { name: 'ДЗ', exact: true }).click();
     await page.waitForSelector('.pu-dz, .pu .card p:has-text("ещё не выдавали")');
     check((await page.locator('.pu-dz, .pu .card p:has-text("ещё не выдавали")').count()) >= 1, `ученик ${width}: вкладка «ДЗ»`);
     await snap('uchenik-dz');
