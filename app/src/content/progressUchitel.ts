@@ -126,7 +126,7 @@ export const PROGRESS = {
       poseshcheniya: 'Посещения',
       trenazher: 'Тренажёр',
       opornye: 'Опорные',
-      drugoe: 'Карточки и ДЗ',
+      drugoe: 'Другое',
       dz: 'ДЗ',
       lenta: 'Что решал',
     },

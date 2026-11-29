@@ -678,3 +678,7 @@ thead .pu-zh__itog {
   margin: var(--space-2) 0 0;
   font-size: 0.875rem;
 }
+/* Подписи вкладок карточки — в одну строку, лишние уходят прокруткой вбок. */
+.pu-vkladki .tabs__text {
+  white-space: nowrap;
+}
