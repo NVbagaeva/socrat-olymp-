@@ -1,0 +1,5 @@
+reference.mp4
+shots/3d/
+out/*.mp4
+out/check/
+node_modules/

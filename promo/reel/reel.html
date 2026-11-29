@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рилс: монтаж</title>
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   МОНТАЖНЫЙ ЛИСТ. Всё, что удобно менять, — здесь.
+   Времена склеек (at) — секунды сильных ударов в звуке референса
+   (см. beats.json, его пишет analyze.py). Кадр считается из номера,
+   а не из реального времени: запись без рывков.
+
+   Кадр сайта показывается в «карточке». Движение задаётся парой
+   «откуда → куда»: zoom — масштаб (1 = картинка по ширине карточки),
+   focus — точка картинки (доли ширины и высоты), которая стоит в центре.
+   ════════════════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  fps: 30,
+  frames: 419,                       // 13,97 с — как у референса (13,95 с)
+  hook: ['Когда в очередной раз', 'рассказываешь коллегам', 'о своей платформе'],
+  site: 'budetege.ru',
+  card: { x: 60, y: 596, w: 960, h: 900, radius: 46 },
+  shots: [
+    { at: 0.00,  name: 'Главная: попугай на кристалле', img: 'shots/01-home-a.png',
+      zoom: [0.96, 1.10], focus: [[0.50, 0.36], [0.50, 0.41]] },
+    { at: 2.13,  name: '№4. Вероятность: задача с иллюстрацией', img: 'shots/03-v4-a.png',
+      zoom: [1.55, 1.12], focus: [[0.50, 0.18], [0.50, 0.30]] },
+    { at: 2.83,  name: '№5. Вероятность: задача с иллюстрацией', img: 'shots/03-v5-a.png',
+      zoom: [1.10, 1.42], focus: [[0.50, 0.32], [0.50, 0.20]] },
+    { at: 3.50,  name: '№10. Текстовая задача с картинкой', img: 'shots/06-t10-a.png',
+      zoom: [1.45, 1.15], focus: [[0.50, 0.17], [0.50, 0.28]] },
+    { at: 4.00,  name: '«Собрать вариант»: плитки и «Сформировать»', img: 'shots/04-variant-b.png',
+      zoom: [1.00, 1.16], focus: [[0.50, 0.38], [0.52, 0.56]], caption: 'Варианты без конца' },
+    { at: 4.96,  name: 'Лист ученика', img: 'shots/05-list-uchenik-1.png', paper: true,
+      zoom: [1.00, 1.30], focus: [[0.50, 0.30], [0.50, 0.36]] },
+    { at: 5.95,  name: 'Лист учителя: решение по шагам', img: 'shots/05-list-uchitel-4.png', paper: true,
+      zoom: [1.75, 1.50], focus: [[0.40, 0.22], [0.44, 0.44]], caption: 'Решения по шагам' },
+    { at: 6.69,  name: 'Стереометрия: фигура вращается', seq: 'shots/3d/f', seqCount: 72,
+      zoom: [1.06, 1.20], focus: [[0.50, 0.33], [0.50, 0.31]], caption: 'Чертежи крутятся' },
+    { at: 8.95,  name: 'Лист учителя: таблица ответов', img: 'shots/05-list-uchitel-1.png', paper: true,
+      zoom: [1.70, 1.38], focus: [[0.38, 0.26], [0.46, 0.34]] },
+    { at: 9.78,  name: 'Тренажёр: подсказка-вопрос с кнопками', img: 'shots/07-hint-a.png',
+      zoom: [1.00, 1.22], focus: [[0.50, 0.40], [0.50, 0.52]], caption: 'Проверка онлайн' },
+    { at: 10.41, name: 'Разбор для ученика', img: 'shots/05-list-razbor-1.png', paper: true,
+      zoom: [1.50, 1.28], focus: [[0.56, 0.24], [0.50, 0.36]] },
+    { at: 11.12, name: '«Сложные варианты»: 36 вариантов', img: 'shots/08-hard-long.png', long: true,
+      zoom: [1.00, 1.00], focus: [[0.50, 0.040], [0.50, 0.300]] },
+    { at: 12.97, name: 'Финал: budetege.ru на фоне главной', img: 'shots/01-home-a.png', end: true,
+      zoom: [1.12, 1.02], focus: [[0.50, 0.40], [0.50, 0.38]] },
+  ],
+};
+</script>
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/inter-variable.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+  html, body { margin: 0; background: #eaf0fd; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", system-ui, sans-serif; color: #0f1c3f; }
+  #bg { position: absolute; inset: -160px; background-size: cover; background-position: center; filter: blur(46px) saturate(1.25); }
+  #veil { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(240,245,255,.90) 0%, rgba(238,244,255,.74) 34%, rgba(236,242,255,.60) 62%, rgba(232,239,255,.82) 100%); }
+  #hook { position: absolute; left: 0; right: 0; top: 286px; text-align: center; font-weight: 760; font-size: 66px; line-height: 1.17; letter-spacing: -0.022em; }
+  #hook span { display: block; will-change: transform, opacity; text-shadow: 0 0 34px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.8); }
+  #hook span.accent { color: #1f5fd0; }
+  #card { position: absolute; overflow: hidden; background: #fff;
+    box-shadow: 0 44px 90px -22px rgba(22,52,120,.42), 0 12px 30px -10px rgba(22,52,120,.22), 0 0 0 2px rgba(255,255,255,.95); will-change: transform; }
+  #pic { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; display: block; }
+  #endveil { position: absolute; inset: 0; background: rgba(244,247,255,.80); opacity: 0; }
+  #site { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-weight: 820; font-size: 132px; letter-spacing: -0.035em; opacity: 0; }
+  #site b { color: #1f5fd0; font-weight: inherit; }
+  #site i { display: block; height: 10px; width: 560px; margin: 26px auto 0; border-radius: 6px; background: linear-gradient(90deg, #1f5fd0, #ff7a1a); transform-origin: 50% 50%; }
+  #cap { position: absolute; left: 50%; white-space: nowrap; font-weight: 740; font-size: 50px; letter-spacing: -0.012em; color: #fff;
+    padding: 20px 42px 22px; border-radius: 999px; background: linear-gradient(180deg, #ff8a2a, #f06a0c);
+    box-shadow: 0 20px 44px -12px rgba(214,90,6,.62), inset 0 2px 0 rgba(255,255,255,.34); opacity: 0; will-change: transform, opacity; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div><div id="veil"></div>
+  <div id="hook"></div>
+  <div id="card"><img id="pic" alt=""><div id="endveil"></div><div id="site"></div></div>
+  <div id="cap"></div>
+</div>
+<script>
+'use strict';
+(() => {
+const C = CONFIG, $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+const outCubic = t => 1 - Math.pow(1 - clamp(t), 3), inOut = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const outBack = t => { t = clamp(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const shots = C.shots.map((s, i) => ({ ...s, i, from: Math.round(s.at * C.fps) }));
+shots.forEach((s, i) => { s.to = i + 1 < shots.length ? shots[i + 1].from : C.frames; });
+window.SHOTS = shots.map(s => ({ name: s.name, from: s.from, to: s.to, at: s.at, caption: s.caption || '' }));
+
+const card = $('card'), pic = $('pic'), cap = $('cap'), K = C.card;
+Object.assign(card.style, { left: K.x + 'px', top: K.y + 'px', width: K.w + 'px', height: K.h + 'px', borderRadius: K.radius + 'px' });
+$('hook').innerHTML = C.hook.map((t, i) => `<span class="${i === C.hook.length - 1 ? 'accent' : ''}">${t}</span>`).join('');
+const dot = C.site.lastIndexOf('.');
+$('site').innerHTML = `${C.site.slice(0, dot)}<b>${C.site.slice(dot)}</b><i></i>`;
+const hookLines = [...document.querySelectorAll('#hook span')];
+
+const cache = new Map();
+function load(src) { if (!cache.has(src)) cache.set(src, new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('нет файла ' + src)); im.src = src; })); return cache.get(src); }
+const srcOf = (s, k) => s.seq ? `${s.seq}${String(Math.min(k, s.seqCount - 1)).padStart(3, '0')}.png` : s.img;
+let shown = '';
+
+async function renderFrame(n) {
+  const s = shots.findLast(q => n >= q.from) || shots[0];
+  const k = n - s.from, len = s.to - s.from, u = len > 1 ? k / (len - 1) : 0;
+  const src = srcOf(s, k), im = await load(src);
+  if (shown !== src) { pic.src = src; await pic.decode().catch(() => {}); shown = src; }
+  if (s.seq) load(srcOf(s, k + 1)).catch(() => {});
+
+  // движение внутри карточки: наезд/отъезд и сдвиг, быстрый старт и мягкая остановка
+  const m = s.long ? inOut(u) : outCubic(u * 0.92 + 0.02);
+  const punch = 1 + 0.085 * (1 - outCubic(k / 8));               // толчок на склейке
+  const zoom = lerp(s.zoom[0], s.zoom[1], m) * (s.i === 0 ? 1 : punch);
+  const fx = lerp(s.focus[0][0], s.focus[1][0], m), fy = lerp(s.focus[0][1], s.focus[1][1], m);
+  const sc = K.w / im.naturalWidth * zoom, w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+  let tx = K.w / 2 - fx * w, ty = K.h / 2 - fy * h;
+  tx = w >= K.w ? clamp(tx, K.w - w, 0) : (K.w - w) / 2;
+  ty = h >= K.h ? clamp(ty, K.h - h, 0) : (K.h - h) / 2;
+  pic.style.width = im.naturalWidth + 'px';
+  pic.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${sc.toFixed(5)})`;
+  pic.style.filter = s.end ? `blur(${(14 * outCubic(k / 6)).toFixed(1)}px)` : 'none';
+  // сама карточка на склейке чуть подпрыгивает; стороны чередуются
+  const kick = s.i === 0 ? 0 : 1 - outCubic(k / 9), dir = s.i % 2 ? 1 : -1;
+  const intro = s.i === 0 ? 1 - outCubic(n / 14) : 0;
+  card.style.transform = `translate(${(dir * 26 * kick).toFixed(2)}px, ${(18 * kick + 70 * intro).toFixed(2)}px) rotate(${(dir * 0.9 * kick).toFixed(3)}deg) scale(${(1 - 0.02 * kick - 0.04 * intro).toFixed(4)})`;
+  card.style.opacity = s.i === 0 ? outCubic(n / 6) : 1;
+
+  // фон: размытый текущий кадр под светлой вуалью
+  $('bg').style.backgroundImage = `url("${s.seq ? srcOf(s, 0) : s.img}")`;
+  $('bg').style.transform = `scale(${(1.12 + 0.05 * u).toFixed(4)})`;
+
+  // хук: строки встают по очереди за первые полсекунды и держатся до конца
+  hookLines.forEach((el, i) => { const a = outCubic((n - 1 - i * 3) / 9);
+    el.style.opacity = a; el.style.transform = `translateY(${((1 - a) * 34).toFixed(2)}px) scale(${(0.96 + 0.04 * a).toFixed(4)})`; });
+
+  // подпись-плашка внизу карточки
+  if (s.caption) {
+    cap.textContent = s.caption;
+    const a = outBack((k - 1) / 7), out = 1 - clamp((s.to - 2 - n) / 2);
+    cap.style.opacity = clamp((k - 1) / 3) * (1 - out);
+    cap.style.top = (K.y + K.h - 150) + 'px';
+    cap.style.transform = `translateX(-50%) translateY(${((1 - a) * 46).toFixed(2)}px) scale(${(0.72 + 0.28 * a).toFixed(4)})`;
+  } else cap.style.opacity = 0;
+
+  // финал: адрес сайта крупно на фоне главной
+  if (s.end) {
+    const a = outBack(k / 9);
+    $('endveil').style.opacity = outCubic(k / 6);
+    $('site').style.opacity = clamp(k / 3);
+    $('site').style.transform = `translateY(-58%) scale(${(0.80 + 0.20 * a).toFixed(4)})`;
+    $('site').style.letterSpacing = (-0.035 + 0.05 * (1 - outCubic(k / 10))).toFixed(4) + 'em';
+    $('site').querySelector('i').style.transform = `scaleX(${outCubic((k - 3) / 10).toFixed(4)})`;
+  } else { $('endveil').style.opacity = 0; $('site').style.opacity = 0; }
+}
+window.renderFrame = renderFrame;
+window.ready = document.fonts.load('760 66px Inter').then(() => document.fonts.ready)
+  .then(() => Promise.all(shots.map(s => load(srcOf(s, 0))))).then(async () => {
+    const q = new URLSearchParams(location.search);
+    if (q.has('frame')) await renderFrame(+q.get('frame'));
+    else if (!q.has('capture')) { const t0 = performance.now(); const tick = async () => { await renderFrame(Math.floor((performance.now() - t0) / 1000 * C.fps) % C.frames); requestAnimationFrame(tick); }; tick(); }
+    return true;
+  });
+})();
+</script>
+</body>
+</html>

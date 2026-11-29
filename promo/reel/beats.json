@@ -1,0 +1,288 @@
+{
+ "duration": 13.864,
+ "note": "time — секунды от начала, strength — сила удара относительно типичного максимума",
+ "bass": [
+  {
+   "time": 0.12,
+   "strength": 0.54
+  },
+  {
+   "time": 0.28,
+   "strength": 0.46
+  },
+  {
+   "time": 1.01,
+   "strength": 0.47
+  },
+  {
+   "time": 1.2,
+   "strength": 0.51
+  },
+  {
+   "time": 1.29,
+   "strength": 0.57
+  },
+  {
+   "time": 1.76,
+   "strength": 0.55
+  },
+  {
+   "time": 1.92,
+   "strength": 0.52
+  },
+  {
+   "time": 2.13,
+   "strength": 0.75
+  },
+  {
+   "time": 2.35,
+   "strength": 0.64
+  },
+  {
+   "time": 2.71,
+   "strength": 1.2
+  },
+  {
+   "time": 3.14,
+   "strength": 0.48
+  },
+  {
+   "time": 3.88,
+   "strength": 0.54
+  },
+  {
+   "time": 4.01,
+   "strength": 0.85
+  },
+  {
+   "time": 4.18,
+   "strength": 0.46
+  },
+  {
+   "time": 4.45,
+   "strength": 0.64
+  },
+  {
+   "time": 4.54,
+   "strength": 0.74
+  },
+  {
+   "time": 4.74,
+   "strength": 0.57
+  },
+  {
+   "time": 4.96,
+   "strength": 0.62
+  },
+  {
+   "time": 5.13,
+   "strength": 0.51
+  },
+  {
+   "time": 5.95,
+   "strength": 0.56
+  },
+  {
+   "time": 6.18,
+   "strength": 0.59
+  },
+  {
+   "time": 6.69,
+   "strength": 2.57
+  },
+  {
+   "time": 6.98,
+   "strength": 0.65
+  },
+  {
+   "time": 7.08,
+   "strength": 0.72
+  },
+  {
+   "time": 7.27,
+   "strength": 0.64
+  },
+  {
+   "time": 7.6,
+   "strength": 0.7
+  },
+  {
+   "time": 7.8,
+   "strength": 0.62
+  },
+  {
+   "time": 8.42,
+   "strength": 0.56
+  },
+  {
+   "time": 8.57,
+   "strength": 0.56
+  },
+  {
+   "time": 8.66,
+   "strength": 0.47
+  },
+  {
+   "time": 8.95,
+   "strength": 2.09
+  },
+  {
+   "time": 9.29,
+   "strength": 0.53
+  },
+  {
+   "time": 9.43,
+   "strength": 0.5
+  },
+  {
+   "time": 9.51,
+   "strength": 0.54
+  },
+  {
+   "time": 9.78,
+   "strength": 0.84
+  },
+  {
+   "time": 9.97,
+   "strength": 0.6
+  },
+  {
+   "time": 10.24,
+   "strength": 0.46
+  },
+  {
+   "time": 10.35,
+   "strength": 0.61
+  },
+  {
+   "time": 10.76,
+   "strength": 0.6
+  },
+  {
+   "time": 11.02,
+   "strength": 0.46
+  },
+  {
+   "time": 11.13,
+   "strength": 0.72
+  },
+  {
+   "time": 11.33,
+   "strength": 0.51
+  },
+  {
+   "time": 11.65,
+   "strength": 0.84
+  },
+  {
+   "time": 11.81,
+   "strength": 0.98
+  },
+  {
+   "time": 11.9,
+   "strength": 0.48
+  },
+  {
+   "time": 12.02,
+   "strength": 0.46
+  },
+  {
+   "time": 12.33,
+   "strength": 0.67
+  },
+  {
+   "time": 12.97,
+   "strength": 0.59
+  },
+  {
+   "time": 13.25,
+   "strength": 0.52
+  },
+  {
+   "time": 13.44,
+   "strength": 1.19
+  }
+ ],
+ "full": [
+  {
+   "time": 0.52,
+   "strength": 1.0
+  },
+  {
+   "time": 1.63,
+   "strength": 0.55
+  },
+  {
+   "time": 1.72,
+   "strength": 0.77
+  },
+  {
+   "time": 2.13,
+   "strength": 1.1
+  },
+  {
+   "time": 2.83,
+   "strength": 0.87
+  },
+  {
+   "time": 3.5,
+   "strength": 0.81
+  },
+  {
+   "time": 3.99,
+   "strength": 0.8
+  },
+  {
+   "time": 4.96,
+   "strength": 0.65
+  },
+  {
+   "time": 6.81,
+   "strength": 0.62
+  },
+  {
+   "time": 7.35,
+   "strength": 0.79
+  },
+  {
+   "time": 8.39,
+   "strength": 0.55
+  },
+  {
+   "time": 8.96,
+   "strength": 1.15
+  },
+  {
+   "time": 9.8,
+   "strength": 0.88
+  },
+  {
+   "time": 10.41,
+   "strength": 0.72
+  },
+  {
+   "time": 11.12,
+   "strength": 0.91
+  },
+  {
+   "time": 11.63,
+   "strength": 0.64
+  },
+  {
+   "time": 12.01,
+   "strength": 0.78
+  },
+  {
+   "time": 12.31,
+   "strength": 0.58
+  },
+  {
+   "time": 12.88,
+   "strength": 0.5
+  },
+  {
+   "time": 13.43,
+   "strength": 1.34
+  }
+ ]
+}
