@@ -4,6 +4,7 @@
  * нет: это сигнал на экране, а не оценка.
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import { PROGRESS } from '@/content/progressUchitel';
 import type { Cell } from '@/lib/xlsx';
 import type { KlassView, ZadachaView } from './api';
@@ -15,7 +16,7 @@ export function strokiUchenika(lenta: readonly ZadachaView[]): Cell[][] {
     ...lenta.map((z) => [
       dataRu(z.started_at, true),
       podpisRazdela(z.task_no),
-      z.kind,
+      nazvanieTipa(z.task_no, z.kind),
       MESTA[z.place] ?? z.place,
       z.outcome === undefined ? PROGRESS.uchenik.nePrisvoeno : (ISKHODY[z.outcome] ?? z.outcome),
       z.last_answer ?? '',

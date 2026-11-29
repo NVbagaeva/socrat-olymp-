@@ -118,6 +118,41 @@ for (const razdel of requireSrc('lib/zadanie3/index').RAZDELY) {
 sections['14:okruzhnost'] = 'Тригонометрическая окружность';
 catalog.sections = sections;
 
+/* Названия блоков опорных задач и методов — для журнала решения задач
+   (кабинет v2): тип задачи в журнале у опорных — блок, у №14 — метод, у
+   №19 — «m<номер>». Ключ — «<номер хранения>:<id>». */
+const bloki = {};
+const BLOKI = [
+  [1, 'lib/planimetriya/prep/bloki', 'BLOKI'],
+  [2, 'lib/vektory/prep/bloki', 'BLOKI'],
+  [3, 'lib/stereo/opornye3/bloki', 'BLOKI_3'],
+  [4, 'lib/veroyatnost/blocks', 'BLOKI_4'],
+  [5, 'lib/veroyatnost/blocks', 'BLOKI_5'],
+  [7, 'lib/zadanie7/opornye', 'BLOKI_OPORNYH'],
+  [8, 'lib/vychisleniya/prep/blocks', 'PREP_BLOCKS'],
+  [9, 'lib/proizvodnaya/prep/blocks', 'PREP_BLOCKS'],
+  [10, 'lib/zadanie10/opornye', 'BLOKI_OPORNYH'],
+  [11, 'lib/zadanie11/prep/bloki', 'BLOKI'],
+  [13, 'lib/zadanie13/opornye/bloki', 'BLOKI_13'],
+  [14, 'lib/zadanie14/opornye/index', 'BLOKI_14'],
+  [21, 'lib/zadanie21/opornye', 'BLOKI_OPORNYH21'],
+];
+for (const [no, mod, name] of BLOKI) {
+  const list = requireSrc(mod)[name];
+  if (!Array.isArray(list)) throw new Error(`${mod}: нет списка ${name}`);
+  for (const b of list) {
+    const id = b.id ?? b.slug;
+    if (typeof id === 'string' && typeof b.nazvanie === 'string') bloki[`${no}:${id}`] = texPlain(b.nazvanie);
+  }
+}
+for (const m of requireSrc('lib/zadanie14/trenazher').METODY_14) {
+  bloki[`14:${m.id}`] ??= texPlain(m.title);
+}
+for (const g of requireSrc('content/teoriya19/index').GLAVY_19) {
+  if (g.metod !== undefined) bloki[`19:m${g.metod}`] = texPlain(`Метод ${g.metod}. ${g.title}`);
+}
+catalog.bloki = bloki;
+
 const json = `${JSON.stringify(catalog, null, 1)}\n`;
 
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;

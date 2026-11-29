@@ -682,6 +682,11 @@ body:has(.site-menu) .help-fab {
     display: none;
   }
 }
+/* Посетитель уже ответил: баннер из HTML не показывается до гидрации
+   (lib/legal/cookieScript.ts ставит атрибут до первой отрисовки). */
+html[data-cookie='ok'] .cookie-notice {
+  display: none;
+}
 
 .site-menu__row--akcent .site-menu__ico {
   background: radial-gradient(

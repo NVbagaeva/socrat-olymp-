@@ -1,0 +1,8 @@
+== 4400
+{"nav":"/zadaniya/stereometriya-dokazatelstvo/ → /zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/","doSmenyAdresaMs":539,"longTasksMs":175,"kb":35}
+== 4404
+{"nav":"/zadaniya/stereometriya-dokazatelstvo/ → /zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/","doSmenyAdresaMs":536,"longTasksMs":154,"kb":35}
+== 4400
+{"nav":"/zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/ → /zadaniya/stereometriya-dokazatelstvo/#tipy","doSmenyAdresaMs":196,"longTasksMs":93,"kb":0}
+== 4404
+{"nav":"/zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/ → /zadaniya/stereometriya-dokazatelstvo/#tipy","doSmenyAdresaMs":163,"longTasksMs":94,"kb":0}

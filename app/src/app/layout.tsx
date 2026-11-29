@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import { ChunkReloadGuard } from '@/components/ChunkReloadGuard';
 import { CookieNotice } from '@/components/CookieNotice';
+import { YandexMetrika } from '@/components/YandexMetrika';
 import { FormulyPoShirine } from '@/components/FormulyPoShirine';
 import { MotionLevel } from '@/components/MotionLevel';
 import { NavigationGuard } from '@/components/NavigationGuard';
 import { OnboardingLazy } from '@/components/onboarding/OnboardingLazy';
 import { PodpisiChertezhey } from '@/components/PodpisiChertezhey';
 import { caveat, inter, interGreek, ptSerif } from '@/lib/fonts';
+import { COOKIE_NOTICE_SCRIPT } from '@/lib/legal/cookieScript';
 import { MOTION_LEVEL_SCRIPT } from '@/lib/motion';
 import { TEMA_SCRIPT } from '@/lib/tema';
 import { ogStranicy, SITE_URL } from '@/lib/og';
@@ -58,6 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: MOTION_LEVEL_SCRIPT }} />
         {/* Тема до первой отрисовки — без белой вспышки (lib/tema.ts). */}
         <script dangerouslySetInnerHTML={{ __html: TEMA_SCRIPT }} />
+        {/* Баннер cookie в HTML: уже ответившим — спрятан до отрисовки. */}
+        <script dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_SCRIPT }} />
       </head>
       <body>
         <ChunkReloadGuard />
@@ -67,6 +71,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PodpisiChertezhey />
         {children}
         <CookieNotice />
+        {/* Яндекс Метрика — только с согласия в баннере cookie. */}
+        <YandexMetrika />
         <OnboardingLazy />
       </body>
     </html>

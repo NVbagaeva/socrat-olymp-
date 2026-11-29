@@ -75,7 +75,7 @@ async function posetitel({ proverka = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript((klyuch) => {
     try {
-      localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+      localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
       localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
       if (klyuch) localStorage.setItem('budetege:dostup:proverka', 'true');
     } catch {

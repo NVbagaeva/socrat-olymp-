@@ -6,6 +6,7 @@
  * быстро»; у ученика — без ссылок и без пометок.
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { Badge, Tooltip } from '@/components/ui';
@@ -28,8 +29,11 @@ const TON: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
 export function Lenta({
   zadachi,
   href,
+  bezDney = false,
 }: {
   zadachi: readonly ZadachaView[];
+  /** Все задачи одного дня (окно дня журнала): заголовок даты не нужен. */
+  bezDney?: boolean;
   /** Ссылка на задачу (учитель); нет — строки без ссылок (ученик). */
   href?: (z: ZadachaView) => string;
 }) {
@@ -43,11 +47,12 @@ export function Lenta({
     <div className="pu-lenta">
       {[...dni.entries()].map(([day, list]) => (
         <section key={day} className="pu-lenta__den">
-          <h3 className="pu-lenta__data">{day}</h3>
+          {bezDney ? null : <h3 className="pu-lenta__data">{day}</h3>}
           <ul className="pu-lenta__spisok">
             {list.map((z) => {
               const zagolovok = `${podpisRazdela(z.task_no)} · ${MESTA[z.place] ?? z.place}`;
-              const iskhod = z.outcome === undefined ? t.nePrisvoeno : (ISKHODY[z.outcome] ?? z.outcome);
+              const iskhod =
+                z.outcome === undefined ? t.nePrisvoeno : (ISKHODY[z.outcome] ?? z.outcome);
               const detali = [
                 z.attempts_n > 0 ? t.popytok(z.attempts_n) : null,
                 z.hint_steps > 0 ? t.podskazki(z.hint_steps) : null,
@@ -66,7 +71,7 @@ export function Lenta({
                   <span className="pu-lenta__glavnoe">
                     <span className="pu-lenta__zag">{zagolovok}</span>
                     <span className="t-caption">
-                      тип {z.kind}
+                      {nazvanieTipa(z.task_no, z.kind)}
                       {z.last_answer === undefined ? '' : ` · ответ «${z.last_answer}»`}
                       {detali.length === 0 ? '' : ` · ${detali.join(', ')}`}
                     </span>
@@ -74,7 +79,10 @@ export function Lenta({
                 </>
               );
               return (
-                <li key={z.id} className={clsx('pu-lenta__z', href !== undefined && 'pu-lenta__z--ssylka')}>
+                <li
+                  key={z.id}
+                  className={clsx('pu-lenta__z', href !== undefined && 'pu-lenta__z--ssylka')}
+                >
                   {href === undefined ? (
                     <div className="pu-lenta__ssylka">{telo}</div>
                   ) : (

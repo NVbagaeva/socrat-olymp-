@@ -107,6 +107,64 @@ export interface KlassView {
   skryto: number;
 }
 
+/** Журнал класса по датам: ученик × день (свёртка zhurnal_dni). */
+export interface DenKlassa {
+  id: string;
+  day: string;
+  solved: number;
+  right: number;
+  active_ms: number;
+}
+
+/** Посещение: задачи подряд без перерыва больше 30 минут (uchitel_uchenik_mesta). */
+export interface Poseshchenie {
+  nachalo: string;
+  konets: string;
+  active_ms: number;
+  zadach: number;
+  solved: number;
+  right: number;
+  razdely: number[];
+  mesta: string[];
+}
+
+/** Место решения: тренажёр по типам, опорные по блокам, остальное по разделам. */
+export interface Mesto {
+  place: string;
+  task_no: number;
+  /** Тип (тренажёр) или блок/ДЗ/вариант (place_ref). */
+  gruppa: string;
+  zadach: number;
+  solved: number;
+  right: number;
+  hinted: number;
+  active_ms: number;
+  last: string;
+}
+
+export interface UchenikMesta {
+  poseshcheniya: Poseshchenie[];
+  mesta: Mesto[];
+}
+
+/** ДЗ ученика от этого учителя (uchitel_uchenik_dz). */
+export interface DzUchenika {
+  id: string;
+  title: string;
+  kontrol: boolean;
+  publish_at: string;
+  due_at?: string;
+  status: string;
+  started_at?: string;
+  submitted_at?: string;
+  returned_at?: string;
+  elementov: number;
+  vypolneno: number;
+  otvecheno: number;
+  verno: number;
+  seconds: number;
+}
+
 export interface Period {
   /** ГГГГ-ММ-ДД по Москве, включительно. */
   from: string;
@@ -138,8 +196,22 @@ const periodArgs = (p: Period) => ({ p_from: p.from, p_to: p.to, p_task_no: p.ta
 export const uchitelKlass = (classId: string, p: Period) =>
   rpc<KlassView>('uchitel_klass', { p_class: classId, p_from: p.from, p_to: p.to });
 
+export const uchitelKlassDni = (classId: string, p: Period) =>
+  rpc<DenKlassa[]>('uchitel_klass_dni', {
+    p_class: classId,
+    p_from: p.from,
+    p_to: p.to,
+    p_task_no: p.taskNo,
+  });
+
 export const uchitelUchenik = (studentId: string, p: Period) =>
   rpc<UchenikView>('uchitel_uchenik', { p_student: studentId, ...periodArgs(p) });
+
+export const uchitelUchenikMesta = (studentId: string, p: Period) =>
+  rpc<UchenikMesta>('uchitel_uchenik_mesta', { p_student: studentId, ...periodArgs(p) });
+
+export const uchitelUchenikDz = (studentId: string) =>
+  rpc<DzUchenika[]>('uchitel_uchenik_dz', { p_student: studentId });
 
 export const uchitelLenta = (studentId: string, p: Period, before: string | null = null) =>
   rpc<ZadachaView[]>('uchitel_lenta', { p_student: studentId, ...periodArgs(p), p_before: before });

@@ -587,6 +587,9 @@ function makeMock() {
          видит только учеников своих классов, ученику не уходит «очень быстро». */
       const ZHURNAL_RPC = [
         'uchitel_klass',
+        'uchitel_klass_dni',
+        'uchitel_uchenik_mesta',
+        'uchitel_uchenik_dz',
         'uchitel_uchenik',
         'uchitel_lenta',
         'uchitel_zadacha',
@@ -1160,7 +1163,24 @@ function makeMock() {
     const role = profiles.get(me.id)?.role;
     if (name.startsWith('uchitel_')) {
       if (role !== 'tutor')
-        return perr(403, '42501', name === 'uchitel_klass' ? 'forbidden' : 'not_your_student');
+        return perr(403, '42501', name.startsWith('uchitel_klass') ? 'forbidden' : 'not_your_student');
+      if (name === 'uchitel_klass_dni') {
+        /* Журнал по датам: ученик × день из записей журнала, как свёртка zhurnal_dni. */
+        const c = classes.find((x) => x.id === b.p_class && x.tutor_id === me.id);
+        if (c === undefined) return perr(403, '42501', 'forbidden');
+        const ids = new Set(members.filter((m) => m.class_id === c.id).map((m) => m.user_id));
+        const m = new Map();
+        for (const z of zhurnal) {
+          if (!ids.has(z.user_id) || !vPeriode(z, { ...b, p_task_no: b.p_task_no ?? null })) continue;
+          const k = `${z.user_id}|${day(z.started_at)}`;
+          const g = m.get(k) ?? { id: z.user_id, day: day(z.started_at), solved: 0, right: 0, active_ms: 0 };
+          if (SOLVED.includes(z.outcome)) g.solved += 1;
+          if (z.outcome === 'right') g.right += 1;
+          g.active_ms += z.active_ms;
+          m.set(k, g);
+        }
+        return { status: 200, body: [...m.values()] };
+      }
       if (name === 'uchitel_klass') {
         const c = classes.find((x) => x.id === b.p_class && x.tutor_id === me.id);
         if (c === undefined) return perr(403, '42501', 'forbidden');
@@ -1200,6 +1220,74 @@ function makeMock() {
       }
       if (!moyStudent(me.id, b.p_student)) return perr(403, '42501', 'not_your_student');
       const uid = b.p_student;
+      if (name === 'uchitel_uchenik_dz') {
+        /* ДЗ этого учителя, выданные ученику: статус по сдаче, как dz2_status. */
+        const body = dz2
+          .filter((d) => d.tutor_id === me.id && (d.recipients ?? []).includes(uid) && d.status !== 'draft')
+          .map((d) => {
+            const sdano = d.u?.sdano?.get?.(uid);
+            return {
+              id: d.id,
+              title: d.p.title,
+              kontrol: Boolean(d.p.kontrol),
+              publish_at: d.created_at,
+              ...(d.p.due_at == null ? {} : { due_at: d.p.due_at }),
+              status: sdano === undefined ? 'not_started' : 'submitted',
+              elementov: (d.p.items ?? []).length,
+              vypolneno: 0,
+              otvecheno: 0,
+              verno: 0,
+              seconds: 0,
+            };
+          });
+        return { status: 200, body };
+      }
+      if (name === 'uchitel_uchenik_mesta') {
+        /* Посещения (перерыв больше 30 минут — новый заход) и места, как в базе. */
+        const rows = zhurnal
+          .filter((z) => z.user_id === uid && vPeriode(z, b))
+          .sort((x, y) => x.started_at.localeCompare(y.started_at));
+        const zakr = (z) => SOLVED.includes(z.outcome);
+        const pos = [];
+        for (const z of rows) {
+          const nach = Date.parse(z.started_at);
+          const kon = nach + z.total_ms;
+          const last = pos.at(-1);
+          if (last !== undefined && nach - last.kon <= 30 * 60000) {
+            last.kon = Math.max(last.kon, kon);
+            last.rows.push(z);
+          } else pos.push({ nach, kon, rows: [z] });
+        }
+        const mesta = new Map();
+        for (const z of rows) {
+          const gruppa = z.place === 'trenazher' ? z.kind : (z.place_ref ?? '');
+          const k = `${z.place}|${z.task_no}|${gruppa}`;
+          const g = mesta.get(k) ?? { place: z.place, task_no: z.task_no, gruppa, zadach: 0, solved: 0, right: 0, hinted: 0, active_ms: 0, last: z.started_at };
+          g.zadach += 1;
+          if (zakr(z)) g.solved += 1;
+          if (z.outcome === 'right') g.right += 1;
+          if (z.outcome === 'hinted' || z.outcome === 'revealed') g.hinted += 1;
+          g.active_ms += z.active_ms;
+          if (z.started_at > g.last) g.last = z.started_at;
+          mesta.set(k, g);
+        }
+        return {
+          status: 200,
+          body: {
+            poseshcheniya: pos.reverse().map((p) => ({
+              nachalo: new Date(p.nach).toISOString(),
+              konets: new Date(p.kon).toISOString(),
+              active_ms: p.rows.reduce((a, z) => a + z.active_ms, 0),
+              zadach: p.rows.length,
+              solved: p.rows.filter(zakr).length,
+              right: p.rows.filter((z) => z.outcome === 'right').length,
+              razdely: [...new Set(p.rows.map((z) => z.task_no))].sort((x, y) => x - y),
+              mesta: [...new Set(p.rows.map((z) => z.place))].sort(),
+            })),
+            mesta: [...mesta.values()],
+          },
+        };
+      }
       if (name === 'uchitel_uchenik') {
         return {
           status: 200,
@@ -4063,6 +4151,27 @@ async function runProgress() {
     };
 
     await page.goto(`${SITE}/kabinet/progress/klass/?id=${klass}`, { waitUntil: 'networkidle' });
+    /* Журнал по датам — вид по умолчанию: ученики × дни, отметка открывает день. */
+    await page.waitForSelector('.pu-zh');
+    const imenaZh = await page.locator('.pu-zh tbody th').allTextContents();
+    check(imenaZh.join('|') === 'Аня Смирнова|Борис Ким', `журнал ${width}: свои ученики (${imenaZh.join('|')})`);
+    check((await page.locator('.pu-zh thead .pu-zh__den').count()) === 30, `журнал ${width}: 30 дней в шапке`);
+    check((await page.locator('.pu-zh .is-segodnya').count()) >= 3, `журнал ${width}: сегодня отмечено`);
+    const otmetka = page.locator('.pu-zh__otmetka').first();
+    check((await otmetka.count()) === 1, `журнал ${width}: есть отметка с решёнными задачами`);
+    if ((await otmetka.count()) === 1) {
+      await otmetka.click();
+      await page.locator('.modal .pu-lenta').waitFor();
+      check((await page.locator('.modal .pu-lenta a').count()) > 0, `журнал ${width}: окно дня — задачи со ссылками`);
+      if (SHOTS !== null) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: path.join(SHOTS, `progress-zhurnal-den-${width}.png`),
+          style: '.help-fab, .help-fab * { visibility: hidden !important; }' });
+      }
+      await page.keyboard.press('Escape');
+    }
+    await snap('zhurnal');
+    await page.locator('.pu-chip:has-text("По заданиям")').click();
     await page.waitForSelector('.pu-karta');
     const imena = await page.locator('.pu-karta tbody th').allTextContents();
     check(
@@ -4079,14 +4188,30 @@ async function runProgress() {
     await page.goto(`${SITE}/kabinet/progress/uchenik/?id=${a}&klass=${klass}`, {
       waitUntil: 'networkidle',
     });
+    /* Карточка ученика: вкладки. Посещения и тренажёр — свои таблицы. */
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Посещения")').click();
+    await page.waitForSelector('.pu-tablitsa tbody tr');
+    check((await page.locator('.pu-tablitsa tbody tr').count()) >= 1, `ученик ${width}: посещения`);
+    await snap('uchenik-poseshcheniya');
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Тренажёр")').click();
+    await page.waitForSelector('.pu-mesto .pu-tablitsa tbody tr');
+    check((await page.locator('.pu-mesto').count()) >= 1, `ученик ${width}: тренажёр по типам`);
+    await snap('uchenik-trenazher');
+    await page.locator('.pu-vkladki').getByRole('tab', { name: 'ДЗ', exact: true }).click();
+    await page.waitForSelector('.pu-dz, .pu .card p:has-text("ещё не выдавали")');
+    check((await page.locator('.pu-dz, .pu .card p:has-text("ещё не выдавали")').count()) >= 1, `ученик ${width}: вкладка «ДЗ»`);
+    await snap('uchenik-dz');
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Обзор")').click();
+    await page.waitForSelector('.pu-dinamika');
+    check(
+      (await page.locator('.pu-dinamika').count()) === 1,
+      `ученик ${width}: динамика тестового балла`,
+    );
+    await page.locator('.pu-vkladki [role="tab"]:has-text("Что решал")').click();
     await page.waitForSelector('.pu-lenta');
     check(
       (await page.locator('.pu-bystro').count()) === 1,
       `ученик ${width}: одна пометка «очень быстро»`,
-    );
-    check(
-      (await page.locator('.pu-dinamika').count()) === 1,
-      `ученик ${width}: динамика тестового балла`,
     );
     if (width === 1280) {
       const [dl] = await Promise.all([

@@ -58,7 +58,7 @@ if (!process.env.AUDIT_BASE) await new Promise((r) => server.listen(PORT, '127.0
    проверок генераторов — видит замки, как живой человек. */
 function bylZdes() {
   try {
-    localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+    localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
     localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
   } catch {
     /* нет хранилища */

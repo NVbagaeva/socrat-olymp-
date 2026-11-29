@@ -2,6 +2,7 @@ import { typeset } from '@/lib/tex';
 import type { Shag as ShagRazbora } from '@/lib/vektory/types';
 import type { Shag } from '../steklo';
 import { otvetTekstom } from '../trening/bank/shagi';
+import { RisunokSvg } from './risunok2';
 
 export { otvetTekstom };
 
@@ -25,7 +26,4 @@ export function shagiIz2(shagi: readonly ShagRazbora[], { bezOtveta = false } = 
     }));
 }
 
-/** Рисунок №2 (готовый SVG движка) в обёртке. */
-export function RisunokSvg({ svg }: { svg: string }) {
-  return <span className="vp-wrap" dangerouslySetInnerHTML={{ __html: svg }} />;
-}
+export { RisunokSvg };

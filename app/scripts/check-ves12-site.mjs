@@ -79,7 +79,7 @@ async function context(width, height, mobile) {
   });
   await ctx.addInitScript(() => {
     try {
-      localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+      localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
       /* И окно «Впервые здесь?»: иначе через 2,5 с оно закроет кнопки. */
       localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
       /* Генератор №12 без тарифа закрыт: ключ проверок (lib/tarify/dostup.ts). */

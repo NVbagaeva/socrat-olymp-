@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KartaPrimer } from '../karta';
 import { SHAPKA2 } from '@/content/vektory2';
 import type { Primer2 } from './primer2';
-import { RisunokSvg } from './shagi2';
+import { RisunokSvg } from './risunok2';
 
 /**
  * Пример типа, который собирается в браузере, когда ученик раскрывает

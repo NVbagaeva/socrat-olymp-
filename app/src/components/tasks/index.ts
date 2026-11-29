@@ -11,6 +11,8 @@
 export { SubtopicCard, type SubtopicCardProps } from './SubtopicCard';
 export { TaskGrid, type TaskGridProps } from './TaskGrid';
 export { TaskImage, type TaskImageProps } from './TaskImage';
-/* Рисованные миниатюры больше не показываются, но остаются
-   в проекте: решение о них ещё не принято. */
-export { IllustrationFrame, TaskIllustration } from './illustrations';
+/* Рисованные миниатюры (./illustrations) больше не показываются, но
+   остаются в проекте: решение о них ещё не принято. Сюда они не
+   входят: файл импортирует KaTeX с макросами (побочный эффект), и
+   через этот индекс katex.js (74 КБ gzip) уезжал в первую загрузку
+   главной и банка заданий /zadaniya/. Понадобятся — по прямому пути. */

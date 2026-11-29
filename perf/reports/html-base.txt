@@ -1,0 +1,7 @@
+/zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/index.html: raw=225734 gz=25093 rsc_payload=135287 (59%) tags~1776 katex=51 mathml_bytes=12762 svg_bytes=12288
+/zadaniya/grafiki-funkciy/exponential/razbor/exp-value/index.html: raw=138061 gz=23660 rsc_payload=87594 (63%) tags~889 katex=27 mathml_bytes=7338 svg_bytes=11348
+/zadaniya/stereometriya-dokazatelstvo/index.html: raw=126935 gz=22068 rsc_payload=77718 (61%) tags~645 katex=2 mathml_bytes=530 svg_bytes=12800
+/zadaniya/stereometriya/index.html: raw=628747 gz=63380 rsc_payload=367178 (58%) tags~4310 katex=75 mathml_bytes=20977 svg_bytes=99024
+/zadaniya/uravneniya/index.html: raw=1249642 gz=82027 rsc_payload=843533 (67%) tags~10136 katex=196 mathml_bytes=63754 svg_bytes=25438
+/zadaniya/stereometriya/trenazher/index.html: raw=134446 gz=24276 rsc_payload=97994 (72%) tags~436 katex=0 mathml_bytes=0 svg_bytes=10443
+/zadaniya/index.html: raw=61013 gz=10461 rsc_payload=33017 (54%) tags~379 katex=0 mathml_bytes=0 svg_bytes=3739
