@@ -9,6 +9,7 @@ import type { GeoTool, Mode } from '../core/store';
 import { useLab, useStore } from '../core/useLab';
 import { BRUSHES, type Brush } from './strokes';
 import { Icon } from './icons';
+import { insertImage } from './insertImage';
 
 const LEFT: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'select', icon: 'select', label: 'Выделение (V)' },
@@ -56,23 +57,6 @@ export function BottomBar() {
   const file = useRef<HTMLInputElement>(null);
   const drawing = mode === 'pen' || mode === 'marker';
   const geo = useLab((s) => s.geo);
-
-  const insertImage = (f: File) => {
-    if (f.size > 3_000_000) {
-      store.toast('Картинка больше 3 МБ — уменьшите её');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const k = Math.min(1, 400 / Math.max(img.width, img.height));
-        store.addItem({ type: 'image', props: { src: String(reader.result), w: img.width * k, h: img.height * k } });
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(f);
-  };
 
   return (
     <div className="lab-dock">
@@ -130,7 +114,7 @@ export function BottomBar() {
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) insertImage(f);
+            if (f) void insertImage(store, f);
             e.target.value = '';
           }}
         />
