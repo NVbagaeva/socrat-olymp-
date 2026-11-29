@@ -240,18 +240,18 @@ export function BottomBar() {
         <div className="lab-palette-pop" role="dialog" aria-label="Палитра">
           <div className="lab-palette-grid">
             {SWATCHES.map((c) => (
-              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => { pick(c); setPalette(false); }} />
             ))}
           </div>
           <label className="lab-custom-color">
-            <input type="color" value={color} onChange={(e) => pick(e.target.value)} />
+            <input type="color" value={color} onChange={(e) => pick(e.target.value)} onBlur={() => setPalette(false)} />
             <span>Свой цвет</span>
           </label>
           {recent.length > 0 && (
             <div className="lab-palette-recent">
               <span>Недавние</span>
               {recent.map((c) => (
-                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => { pick(c); setPalette(false); }} />
               ))}
             </div>
           )}
