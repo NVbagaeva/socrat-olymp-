@@ -53,6 +53,7 @@ const PENS: { id: PenId; title: string }[] = [
   { id: 'lasso', title: 'Лассо' },
 ];
 const WIDTHS = [1.5, 3, 5, 8, 13];
+const PEN_TIPS: Record<PenId, string> = {"gel": "Гелевая ручка — ровная линия с нажимом стилуса. Ещё раз — толщина и прозрачность", "ballpoint": "Шариковая ручка — тонкая, почти без нажима", "fountain": "Перо — каллиграфия: тонко вдоль среза, широко поперёк", "pencil": "Карандаш — с зерном, как на бумаге", "pastel": "Пастель — широкая мягкая линия", "highlighter": "Текстовыделитель — полупрозрачная заливка поверх", "eraser": "Ластик — стирает часть штриха; фигуры — целиком", "lasso": "Лассо — обведите написанное, чтобы выделить и перенести"};
 
 /** Рисунок ручки: корпус, кончик и цветной поясок, как в наборе инструментов iPad. */
 function PenArt({ id, color }: { id: PenId; color: string }) {
@@ -271,23 +272,23 @@ export function BottomBar() {
       )}
       <div className="lab-tray" role="toolbar" aria-label="Рисование">
         <div className="lab-tray__undo">
-          <button type="button" className="lab-round" aria-label="Отменить" title="Отменить" disabled={!canUndo} onClick={store.undo}>
+          <button type="button" className="lab-round" aria-label="Отменить" data-tip="Отменить последнее действие (Ctrl+Z)" disabled={!canUndo} onClick={store.undo}>
             <Icon name="undo" size={18} />
           </button>
-          <button type="button" className="lab-round" aria-label="Повторить" title="Повторить" disabled={!canRedo} onClick={store.redo}>
+          <button type="button" className="lab-round" aria-label="Повторить" data-tip="Вернуть отменённое (Ctrl+Shift+Z)" disabled={!canRedo} onClick={store.redo}>
             <Icon name="redo" size={18} />
           </button>
         </div>
         <div className="lab-tray__mini">
           {LEFT.filter((m) => m.mode !== 'lasso').map((m) => (
-            <button key={m.mode} type="button" className="lab-round" aria-pressed={mode === m.mode} aria-label={m.label} title={m.label} onClick={() => { close(); store.setMode(m.mode); }}>
+            <button key={m.mode} type="button" className="lab-round" aria-pressed={mode === m.mode} aria-label={m.label} data-tip={m.mode === 'select' ? 'Выделение: тап — выбрать, тянуть — двигать, рамкой — несколько' : 'Рука: двигать доску (или пробел, или два пальца)'} onClick={() => { close(); store.setMode(m.mode); }}>
               <Icon name={m.icon} size={18} />
             </button>
           ))}
         </div>
         <div className="lab-pens" role="radiogroup" aria-label="Ручки">
           {PENS.map((p) => (
-            <button key={p.id} type="button" role="radio" aria-checked={active === p.id} aria-label={p.title} title={active === p.id && p.id !== 'lasso' ? `${p.title}: толщина и прозрачность — ещё раз` : p.title} className="lab-pen" onClick={() => choose(p.id)}>
+            <button key={p.id} type="button" role="radio" aria-checked={active === p.id} aria-label={p.title} data-tip={PEN_TIPS[p.id]} className="lab-pen" onClick={() => choose(p.id)}>
               <svg viewBox="0 0 30 92" width="30" height="92" aria-hidden="true">
                 <PenArt id={p.id} color={color} />
               </svg>
@@ -300,8 +301,8 @@ export function BottomBar() {
           ))}
         </div>
         <div className="lab-tray__mini">
-          <button type="button" className="lab-round lab-round--wheel" aria-expanded={palette} aria-label="Палитра" title="Палитра" onClick={() => { setPalette(!palette); setMore(false); setPenPop(false); }} />
-          <button type="button" className="lab-round" aria-expanded={more} aria-label="Ещё инструменты" title="Ещё: построения, текст, формула, заливка, линейка, картинка" onClick={() => { setMore(!more); setPalette(false); setPenPop(false); }}>
+          <button type="button" className="lab-round lab-round--wheel" aria-expanded={palette} aria-label="Палитра" data-tip="Все цвета и свой цвет" onClick={() => { setPalette(!palette); setMore(false); setPenPop(false); }} />
+          <button type="button" className="lab-round" aria-expanded={more} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка, картинка" onClick={() => { setMore(!more); setPalette(false); setPenPop(false); }}>
             <Icon name="more" size={18} />
           </button>
         </div>
@@ -351,47 +352,47 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
   };
   const nextBg = BGS[(BGS.findIndex((b) => b.id === bg) + 1) % BGS.length]!;
   return (
-    <div className="lab-side" role="toolbar" aria-label="Вид" aria-orientation="vertical">
-      <button type="button" className="lab-ibtn" aria-label="Во весь экран" title="Во весь экран" onClick={onFullscreen}>
+    <div className="lab-side" data-tip-side="left" role="toolbar" aria-label="Вид" aria-orientation="vertical">
+      <button type="button" className="lab-ibtn" aria-label="Во весь экран" data-tip="Во весь экран" onClick={onFullscreen}>
         <Icon name="fullscreen" />
       </button>
       {!readOnly && (
         <>
-          <button type="button" className="lab-ibtn" aria-label="Отменить (Ctrl+Z)" title="Отменить (Ctrl+Z)" disabled={!canUndo} onClick={store.undo}>
+          <button type="button" className="lab-ibtn" aria-label="Отменить (Ctrl+Z)" data-tip="Отменить (Ctrl+Z)" disabled={!canUndo} onClick={store.undo}>
             <Icon name="undo" />
           </button>
-          <button type="button" className="lab-ibtn" aria-label="Повторить (Ctrl+Shift+Z)" title="Повторить (Ctrl+Shift+Z)" disabled={!canRedo} onClick={store.redo}>
+          <button type="button" className="lab-ibtn" aria-label="Повторить (Ctrl+Shift+Z)" data-tip="Повторить (Ctrl+Shift+Z)" disabled={!canRedo} onClick={store.redo}>
             <Icon name="redo" />
           </button>
           <button
             type="button"
             className="lab-ibtn"
             aria-label={`Фон: ${BGS.find((b) => b.id === bg)!.label}. Сменить на «${nextBg.label}»`}
-            title={`Фон: ${BGS.find((b) => b.id === bg)!.label}`}
+            data-tip={`Фон: ${BGS.find((b) => b.id === bg)!.label}. Нажмите — сменить`}
             onClick={() => store.setSettings({ background: nextBg.id })}
           >
             <Icon name="grid" />
           </button>
-          <button type="button" className="lab-ibtn" aria-label="Привязка к сетке" title="Привязка к сетке" aria-pressed={snap} onClick={() => store.setSettings({ snap: !snap })}>
+          <button type="button" className="lab-ibtn" aria-label="Привязка к сетке" data-tip="Привязка к сетке" aria-pressed={snap} onClick={() => store.setSettings({ snap: !snap })}>
             <Icon name="magnet" />
           </button>
         </>
       )}
-      <button type="button" className="lab-ibtn" aria-label="Приблизить" title="Приблизить" onClick={() => zoomBy(1.25)}>
+      <button type="button" className="lab-ibtn" aria-label="Приблизить" data-tip="Приблизить" onClick={() => zoomBy(1.25)}>
         <Icon name="zoomIn" />
       </button>
       <span className="lab-zoom" aria-live="polite">
         {Math.round(zoom * 100)}%
       </span>
-      <button type="button" className="lab-ibtn" aria-label="Отдалить" title="Отдалить" onClick={() => zoomBy(0.8)}>
+      <button type="button" className="lab-ibtn" aria-label="Отдалить" data-tip="Отдалить" onClick={() => zoomBy(0.8)}>
         <Icon name="zoomOut" />
       </button>
-      <button type="button" className="lab-ibtn" aria-label="Показать всё" title="Показать всё" onClick={fit}>
+      <button type="button" className="lab-ibtn" aria-label="Показать всё" data-tip="Показать всё" onClick={fit}>
         <Icon name="fit" />
       </button>
       {!readOnly && (
         <div className="lab-clear">
-          <button type="button" className="lab-ibtn lab-clear__btn" aria-label="Очистить доску" title="Очистить доску" aria-expanded={ask} disabled={!count} onClick={() => setAsk(!ask)}>
+          <button type="button" className="lab-ibtn lab-clear__btn" aria-label="Очистить доску" data-tip="Очистить доску" aria-expanded={ask} disabled={!count} onClick={() => setAsk(!ask)}>
             <Icon name="broom" />
           </button>
           {ask && (

@@ -41,7 +41,7 @@ export default registerTool<Props>({
     const head = 6 + p.width * 2;
     return (
       <>
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={14} />
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={22 / zoom} />
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" strokeDasharray={dashArray(p.dash, p.width)} />
         {p.kind === 'arrow' && (
           <path

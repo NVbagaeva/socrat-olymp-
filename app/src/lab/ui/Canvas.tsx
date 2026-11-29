@@ -54,6 +54,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const gesture = useRef<Gesture | null>(null);
   const space = useRef(false);
   const longPress = useRef<number | null>(null);
+  /** Удержание на объекте: через 0,4 с — перемещение вместо рисования. */
+  const grabArm = useRef<{ id: string; at: P2 } | null>(null);
+  const lastWorld = useRef<P2 | null>(null);
   /** Был стилус — пальцы больше не рисуют, только двигают доску (ладонь на экране). */
   const penSeen = useRef(false);
   const [preview, setPreview] = useState<ReactNode>(null);
@@ -198,6 +201,27 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       return;
     }
 
+    // Удержание на объекте в любом режиме рисования — объект «берётся» и двигается
+    if (itemId && !handle && s.mode !== 'select' && s.mode !== 'pan') {
+      const it = store.itemById(itemId);
+      if (it && !it.locked) {
+        const startW = world;
+        grabArm.current = { id: itemId, at: startW };
+        longPress.current = window.setTimeout(() => {
+          const arm = grabArm.current;
+          grabArm.current = null;
+          if (!arm || !pointers.current.size) return;
+          setPreview(null);
+          store.select([arm.id]);
+          store.beginGesture();
+          const cur = lastWorld.current ?? arm.at;
+          const now = store.itemById(arm.id);
+          if (!now) return;
+          gesture.current = { kind: 'move', start: cur, starts: new Map([[arm.id, { x: now.x, y: now.y }]]), moved: true };
+          navigator.vibrate?.(12);
+        }, 420);
+      }
+    }
     if (s.mode === 'eraser') {
       store.beginGesture();
       gesture.current = { kind: 'erase', last: world };
@@ -283,13 +307,6 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       store.beginGesture();
       gesture.current = { kind: 'move', start: world, starts, moved: false };
-      if (e.pointerType === 'touch') {
-        longPress.current = window.setTimeout(() => {
-          // Долгий тап: выделить и показать контекстное меню (оно у выделенного всегда).
-          store.select([itemId]);
-          store.toast('Действия — на панели над объектом');
-        }, 550);
-      }
       return;
     }
     // Пустое место: мышь — рамка выделения, палец — пан.
@@ -332,6 +349,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (store.live && e.pointerType !== 'touch') store.live({ cursor: toWorld(e) });
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, toScreen(e));
+    lastWorld.current = toWorld(e);
+    if (grabArm.current) {
+      const z = store.getState().board.viewport.zoom;
+      if (Math.hypot(lastWorld.current.x - grabArm.current.at.x, lastWorld.current.y - grabArm.current.at.y) * z > 6) {
+        grabArm.current = null;
+        clearLong();
+      }
+    }
     const g = gesture.current;
     if (!g) return;
     const world = toWorld(e);
@@ -464,6 +489,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.delete(e.pointerId);
     clearLong();
+    grabArm.current = null;
     const g = gesture.current;
     if (g?.kind === 'pinch') {
       // Отпустили один палец — оставшийся продолжает пан.
