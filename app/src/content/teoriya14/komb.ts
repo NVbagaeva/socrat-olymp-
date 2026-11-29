@@ -74,7 +74,7 @@ const P2: Punkt14 = {
     },
     {
       vid: 'primer',
-      title: 'Показательная функция и корень',
+      title: 'Степень и корень',
       primer: {
         uslovie:
           'Решим уравнение $\\dfrac{9^{\\sin 2x}-3^{2\\sqrt{2}\\sin x}}{\\sqrt{2\\sin x}}=0$.',
