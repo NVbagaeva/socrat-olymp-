@@ -81,7 +81,7 @@ export const TEORIYA_8: Razdel8[] = [
       },
       {
         vid: 'formula',
-        tex: '\\cos(\\alpha + \\beta) = \\cos\\alpha\\cos(-\\beta) + \\sin\\alpha\\sin(-\\beta) = \\cos\\alpha\\cos\\beta - \\sin\\alpha\\sin\\beta',
+        tex: '\\begin{aligned}\\cos(\\alpha + \\beta) &= \\cos\\alpha\\cos(-\\beta) \\\\ &\\quad + \\sin\\alpha\\sin(-\\beta) \\\\ &= \\cos\\alpha\\cos\\beta - \\sin\\alpha\\sin\\beta\\end{aligned}',
       },
       {
         vid: 'p',
@@ -89,7 +89,7 @@ export const TEORIYA_8: Razdel8[] = [
       },
       {
         vid: 'formula',
-        tex: '\\begin{aligned}\\sin(\\alpha + \\beta) &= \\cos\\big((90^\\circ - \\alpha) - \\beta\\big) = \\cos(90^\\circ - \\alpha)\\cos\\beta + \\sin(90^\\circ - \\alpha)\\sin\\beta \\\\ &= \\sin\\alpha\\cos\\beta + \\cos\\alpha\\sin\\beta\\end{aligned}',
+        tex: '\\begin{aligned}\\sin(\\alpha + \\beta) &= \\cos\\big((90^\\circ - \\alpha) - \\beta\\big) \\\\ &= \\cos(90^\\circ - \\alpha)\\cos\\beta \\\\ &\\quad + \\sin(90^\\circ - \\alpha)\\sin\\beta \\\\ &= \\sin\\alpha\\cos\\beta + \\cos\\alpha\\sin\\beta\\end{aligned}',
       },
       {
         vid: 'p',
@@ -140,7 +140,7 @@ export const TEORIYA_8: Razdel8[] = [
     bloki: [
       {
         vid: 'formula',
-        tex: '\\begin{aligned}\\sin2\\alpha &= \\sin(\\alpha + \\alpha) = \\sin\\alpha\\cos\\alpha + \\cos\\alpha\\sin\\alpha = 2\\sin\\alpha\\cos\\alpha,\\\\ \\cos2\\alpha &= \\cos(\\alpha + \\alpha) = \\cos\\alpha\\cos\\alpha - \\sin\\alpha\\sin\\alpha = \\cos^2\\alpha - \\sin^2\\alpha.\\end{aligned}',
+        tex: '\\begin{aligned}\\sin2\\alpha &= \\sin(\\alpha + \\alpha) \\\\ &= \\sin\\alpha\\cos\\alpha + \\cos\\alpha\\sin\\alpha \\\\ &= 2\\sin\\alpha\\cos\\alpha,\\\\ \\cos2\\alpha &= \\cos(\\alpha + \\alpha) \\\\ &= \\cos\\alpha\\cos\\alpha - \\sin\\alpha\\sin\\alpha \\\\ &= \\cos^2\\alpha - \\sin^2\\alpha.\\end{aligned}',
       },
       {
         vid: 'p',
