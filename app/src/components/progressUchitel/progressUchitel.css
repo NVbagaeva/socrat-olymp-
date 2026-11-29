@@ -439,3 +439,207 @@ i.pu-cell {
 .pu .tip:focus-within .tip__bubble {
   display: block;
 }
+
+/* ── Журнал по датам (ZhurnalDaty): ученики × дни, как классный журнал ──
+   Сетка с тонкими линиями, имена закреплены слева, выходные — тоном,
+   сегодня — рамкой; отметка — плашка цвета точности с числом задач. */
+.pu-zh-wrap {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 12px);
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.pu-zh {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+.pu-zh th,
+.pu-zh td {
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  text-align: center;
+  padding: 0;
+}
+.pu-zh tbody tr:last-child th,
+.pu-zh tbody tr:last-child td {
+  border-bottom: 0;
+}
+.pu-zh thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+.pu-zh__mesyac {
+  padding: 6px 8px !important;
+  text-align: left !important;
+  text-transform: none;
+}
+.pu-zh__imya {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 132px;
+  max-width: 180px;
+  padding: 0 12px !important;
+  background: var(--color-surface);
+  text-align: left !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 1px 0 0 var(--color-border);
+}
+thead .pu-zh__imya {
+  z-index: 3;
+  background: var(--color-surface-2);
+}
+.pu-zh__imya a {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.pu-zh__den {
+  min-width: 36px;
+  padding: 4px 2px !important;
+  line-height: 1.15;
+}
+.pu-zh__chislo {
+  display: block;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+}
+.pu-zh__nedelya {
+  display: block;
+  font-weight: 400;
+  font-size: 0.6875rem;
+}
+.pu-zh .is-vykhodnoy {
+  background: color-mix(in srgb, var(--color-surface-2) 70%, transparent);
+}
+.pu-zh thead .is-vykhodnoy .pu-zh__chislo {
+  color: var(--color-accent-text, var(--color-accent));
+}
+.pu-zh .is-segodnya {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+.pu-zh__kletka {
+  height: 40px;
+  min-width: 36px;
+}
+.pu-zh__net {
+  color: var(--color-text-tertiary);
+}
+.pu-zh__otmetka {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pu-zh__otmetka:hover {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.pu-zh__otmetka:focus-visible {
+  outline: 3px solid var(--color-focus, var(--color-primary));
+  outline-offset: 2px;
+}
+.pu-zh__itog {
+  min-width: 56px;
+  padding: 0 8px !important;
+  white-space: nowrap;
+  font-weight: 600;
+  background: var(--color-surface);
+}
+thead .pu-zh__itog {
+  background: var(--color-surface-2);
+}
+.pu-zh__itog--pervyy {
+  border-left: 2px solid var(--color-border-strong, var(--color-border));
+}
+.pu-zh__p--1 {
+  color: var(--color-accent-text, var(--color-accent));
+}
+.pu-zh__p--4 {
+  color: var(--color-primary);
+}
+@media (max-width: 480px) {
+  .pu-zh__imya {
+    min-width: 104px;
+    max-width: 120px;
+    padding: 0 8px !important;
+  }
+}
+
+/* Прогресс класса шире кабинета: журнал по датам — во всю ширину страницы. */
+.auth-page__in:has(> .pu-klass) {
+  max-width: 1200px;
+}
+/* Название месяца не уезжает при прокрутке журнала вбок. */
+.pu-zh__mesyac-tekst {
+  position: sticky;
+  left: 144px;
+}
+@media (max-width: 480px) {
+  .pu-zh__mesyac-tekst {
+    left: 112px;
+  }
+}
+
+/* ── Карточка ученика: вкладки и таблицы посещений и мест ───────── */
+.pu-vkladki {
+  overflow-x: auto;
+}
+.pu-tablitsa td {
+  height: 40px;
+  padding: 0 10px !important;
+  white-space: nowrap;
+}
+.pu-tablitsa th {
+  padding: 6px 10px !important;
+}
+.pu-tablitsa__tekst {
+  text-align: left !important;
+  white-space: normal !important;
+  min-width: 160px;
+}
+.pu-tablitsa__data {
+  font-weight: 600;
+}
+.pu-metka {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pu-itog-stroka {
+  margin: 0 0 var(--space-3);
+  font-weight: 600;
+}
+.pu-mesto + .pu-mesto {
+  margin-top: var(--space-5);
+}
+.pu-mesto__zag {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+/* В таблицах карточки первый столбец переносится, а не обрезается:
+   на телефоне в «Когда» видны и дата, и время. */
+.pu-tablitsa .pu-zh__imya {
+  white-space: normal;
+  line-height: 1.25;
+  padding-block: 6px !important;
+}

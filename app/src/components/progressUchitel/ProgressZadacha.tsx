@@ -7,6 +7,7 @@
  * (uchitel_zadacha проверяет связь на сервере).
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge, Card, EmptyState, Tooltip } from '@/components/ui';
@@ -68,7 +69,7 @@ export function ProgressZadacha() {
         </Link>
         <h1 className="t-h2">{podpisRazdela(z.task_no)}</h1>
         <p className="t-caption">
-          {MESTA[z.place] ?? z.place} · тип {z.kind} · {dataRu(z.started_at, true)}
+          {MESTA[z.place] ?? z.place} · {nazvanieTipa(z.task_no, z.kind)} · {dataRu(z.started_at, true)}
         </p>
       </div>
 

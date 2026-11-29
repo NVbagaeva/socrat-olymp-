@@ -73,7 +73,7 @@ export const SHAPKI: Readonly<Partial<Record<RazdelKod, ShapkaRazdela>>> = {
     kartinka: '',
     svoya: {
       src560: '/images/zadaniya/3/kub-shar-560.webp',
-      src280: '/images/zadaniya/3/kub-shar-560.webp',
+      src280: '/images/zadaniya/3/kub-shar-280.webp',
     },
     podskazka: 'Покрути',
     vid: 'krutit',

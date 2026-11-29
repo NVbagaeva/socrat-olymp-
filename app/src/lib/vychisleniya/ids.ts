@@ -37,6 +37,8 @@ export const PROTOTYPE_NAMES: Readonly<Record<string, string>> = {
   '8.X': 'Корни с буквами',
   '8.Y': 'Степени с буквами',
   '8.Z': 'Логарифмы с буквами',
+  '8.R2': 'Синус двойного угла: увидеть формулу',
+  '8.S2': 'Косинус двойного угла: увидеть формулу',
 };
 
 export function taskId(prototype: string, seed: string, level: Level | null): string {

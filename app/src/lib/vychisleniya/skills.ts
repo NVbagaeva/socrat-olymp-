@@ -47,6 +47,12 @@ export const SKILLS: Skill[] = [
   { id: 'S9', group: 'IV', nazvanie: 'Формулы приведения', prototypes: ['8.T', '8.U', '8.V'] },
   { id: 'S10', group: 'V', nazvanie: 'Буквенные: дроби и степени', prototypes: ['8.W', '8.Y'] },
   { id: 'S11', group: 'V', nazvanie: 'Буквенные: корни и логарифмы', prototypes: ['8.X', '8.Z'] },
+  {
+    id: 'S12',
+    group: 'IV',
+    nazvanie: 'Двойной угол: минус, приведение, квадраты',
+    prototypes: ['8.R2', '8.S2'],
+  },
 ];
 
 export interface LevelInfo {

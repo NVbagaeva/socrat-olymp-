@@ -6,11 +6,16 @@ import { cookieNoticeSnapshot, saveCookieChoice, subscribeCookieChoice } from '@
 
 /**
  * Баннер о cookie внизу экрана. Показывается один раз: «Понятно»
- * запоминается в браузере. На сервере не рисуется — что ответил
- * посетитель, известно только в браузере.
+ * запоминается в браузере.
+ *
+ * Баннер есть в HTML каждой страницы (снимок сервера — «открыт»): так он
+ * виден с первой отрисовкой, а не после загрузки скриптов, и не тянет
+ * за собой LCP. Тем, кто уже ответил, его до отрисовки прячет скрипт в
+ * <head> (lib/legal/cookieScript.ts), а после гидрации React убирает
+ * его совсем.
  */
 export function CookieNotice() {
-  const open = useSyncExternalStore(subscribeCookieChoice, cookieNoticeSnapshot, () => false);
+  const open = useSyncExternalStore(subscribeCookieChoice, cookieNoticeSnapshot, () => true);
   const { analytics } = cookieNotice;
 
   if (!open) return null;

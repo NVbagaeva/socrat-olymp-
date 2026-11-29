@@ -4,7 +4,6 @@
  */
 declare global {
   interface Window {
-    ym?: (id: number, action: string, goal: string) => void;
     __YM_ID__?: number;
   }
 }

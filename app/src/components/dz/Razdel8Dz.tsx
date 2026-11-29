@@ -136,7 +136,7 @@ export function IssueHomeworkGenerator8() {
             const params = parseSheetQuery(new URLSearchParams(window.location.search));
             const counts = new Map<string, number>();
             for (const item of params.sostav ?? []) {
-              const kind = /^8\.[A-Z]/.exec(item.id)?.[0];
+              const kind = /^8\.[A-Z]\d?/.exec(item.id)?.[0];
               if (kind !== undefined) counts.set(kind, (counts.get(kind) ?? 0) + item.n);
             }
             const kinds = [...counts.keys()];

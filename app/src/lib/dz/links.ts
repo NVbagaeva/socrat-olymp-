@@ -74,9 +74,9 @@ export function readIssuePreset(search: string): IssuePreset {
       .filter((s) => s !== '');
   return {
     origin: ot !== null && ORIGINS.includes(ot) ? ot : 'kabinet',
-    kinds: list('tipy').filter((k) => /^8\.[A-Z]$/.test(k)),
+    kinds: list('tipy').filter((k) => /^8\.[A-Z]\d?$/.test(k)),
     ...(Number.isInteger(n) && n >= 1 && n <= 10 ? { perKind: n } : {}),
-    refs: list('zadachi').filter((r) => /^8\.[A-Z]\|[^|]{1,40}\|(base|advanced|any)$/.test(r)),
+    refs: list('zadachi').filter((r) => /^8\.[A-Z]\d?\|[^|]{1,40}\|(base|advanced|any)$/.test(r)),
     ...(q.get('oshibki') ? { mistakesOf: q.get('oshibki') as string } : {}),
   };
 }

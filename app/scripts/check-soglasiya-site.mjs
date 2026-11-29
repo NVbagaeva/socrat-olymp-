@@ -73,7 +73,10 @@ function serve() {
 /* Баннер cookie и окно приветствия в снимках и шагах витрины не нужны:
    отмечаем прочитанными. */
 const SEEN = () => {
-  localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+  localStorage.setItem(
+    'budetege:cookie-notice:v1',
+    JSON.stringify({ seen: true, analytics: false }),
+  );
   localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
 };
 
@@ -161,7 +164,11 @@ async function sitePart(browser, base) {
     ),
     'баннер cookie: текст',
   );
-  check((await banner.locator('button').count()) === 1, 'баннер cookie: кнопок не одна');
+  check(
+    (await banner.textContent())?.includes('Ещё мы хотим считать посещения'),
+    'баннер cookie: нет вопроса об аналитике',
+  );
+  check((await banner.locator('button').count()) === 2, 'баннер cookie: кнопок не две');
   check(
     (await banner.locator('a').getAttribute('href')) === '/politika/#razdel-7',
     'баннер: ссылка не на раздел cookie политики',
@@ -172,11 +179,41 @@ async function sitePart(browser, base) {
     await foot.scrollIntoViewIfNeeded();
     await shot(page, `podval-${width}`, false);
   }
-  await banner.locator('button', { hasText: 'Понятно' }).click();
-  check(!(await banner.isVisible()), 'баннер не закрылся по «Понятно»');
+  /* Яндекс Метрика (components/YandexMetrika.tsx): без согласия тег не
+     запрашивается, с согласием — запрашивается. Наружу запросы не идут:
+     перехватываем и отвечаем пустым скриптом. */
+  const metrika = [];
+  await ctx.route(/mc\.yandex\.(ru|com)/, (route) => {
+    metrika.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+  });
+  await banner.locator('button', { hasText: 'Только необходимые' }).click();
+  check(!(await banner.isVisible()), 'баннер не закрылся по «Только необходимые»');
   await page.goto(`${base}/politika/`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(3500);
   check((await page.locator('.cookie-notice').count()) === 0, 'баннер показался второй раз');
+  check(metrika.length === 0, 'Метрика загрузилась без согласия');
   await ctx.close();
+
+  const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const metrika2 = [];
+  await ctx2.route(/mc\.yandex\.(ru|com)/, (route) => {
+    metrika2.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+  });
+  await ctx2.addInitScript(() =>
+    localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true })),
+  );
+  const page2 = await ctx2.newPage();
+  await page2.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await page2.locator('.cookie-notice button', { hasText: 'Разрешить аналитику' }).click();
+  check((await page2.locator('.cookie-notice').count()) === 0, 'баннер не закрылся по согласию');
+  await page2.waitForTimeout(3500);
+  check(
+    metrika2.some((u) => u.includes('/metrika/tag.js?id=114758978')),
+    'Метрика не загрузилась после согласия',
+  );
+  await ctx2.close();
 }
 
 async function demoPart(browser, base) {

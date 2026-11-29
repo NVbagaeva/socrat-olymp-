@@ -112,7 +112,7 @@ const ctx = await browser.newContext({
 });
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+    localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
     localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
     /* Только для съёмки: открывает генераторы на 127.0.0.1. */
     localStorage.setItem('budetege:dostup:proverka', 'true');
