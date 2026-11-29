@@ -7,6 +7,7 @@
  * функция базы uchitel_uchenik_mesta.
  */
 
+import { nazvanieTipa } from '@/lib/kabinet/catalog';
 import { clsx } from 'clsx';
 import { PROGRESS } from '@/content/progressUchitel';
 import type { Mesto, Poseshchenie } from '@/lib/zhurnal/api';
@@ -141,7 +142,7 @@ export function PoMestam({
                           ? (MESTA[m.place] ?? m.place)
                           : m.gruppa === ''
                             ? '—'
-                            : m.gruppa}
+                            : nazvanieTipa(m.task_no, m.gruppa)}
                       </th>
                       <td>{m.zadach}</td>
                       <td>

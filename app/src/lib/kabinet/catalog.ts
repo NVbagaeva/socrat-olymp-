@@ -45,6 +45,17 @@ export function prototypeTitle(code: string | null): string | null {
   return catalogTask(no)?.prototypes.find((p) => p.code === code)?.title ?? code;
 }
 
+const bloki: Record<string, string> = (katalog as { bloki?: Record<string, string> }).bloki ?? {};
+
+/**
+ * Название типа задачи из журнала решения задач: прототип банка, блок
+ * опорных или метод (№14, №19). Неизвестный — сам код.
+ */
+export function nazvanieTipa(taskNo: number, kind: string): string {
+  const code = `${taskNo}:${kind}`;
+  return bloki[code] ?? prototypeTitle(code) ?? kind;
+}
+
 /**
  * «№07»: номер так, как он написан в банке. no — номер хранения раздела
  * (ключ каталога), на экран идёт номер ЕГЭ.
