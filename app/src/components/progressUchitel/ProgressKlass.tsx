@@ -140,7 +140,7 @@ export function ProgressKlass() {
   }
 
   return (
-    <div className="pu kab-stack">
+    <div className="pu pu-klass kab-stack">
       <div className="kab-title-row">
         <div>
           <Link className="pu-nazad" href={klassHref(classId)}>

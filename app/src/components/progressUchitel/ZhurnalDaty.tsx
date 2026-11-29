@@ -10,7 +10,7 @@
  */
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { Modal } from '@/components/ui';
 import { PROGRESS } from '@/content/progressUchitel';
@@ -182,6 +182,13 @@ export function ZhurnalDaty({
     return m;
   }, [dni, st]);
   const [otkryto, setOtkryto] = useState<Otkryto | null>(null);
+  /* Как бумажный журнал, открытый на последней странице: сразу видны
+     последние дни и итоги; раньше — прокруткой влево. */
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = wrap.current;
+    if (el !== null) el.scrollLeft = el.scrollWidth;
+  }, [st]);
 
   /* Шапка: месяцы над числами. */
   const mesyacy: { mesyac: number; n: number }[] = [];
@@ -194,7 +201,7 @@ export function ZhurnalDaty({
   return (
     <>
       {poDnyam ? null : <p className="t-caption pu-lead">{t.nedeli}</p>}
-      <div className="pu-karta-wrap pu-zh-wrap">
+      <div className="pu-karta-wrap pu-zh-wrap" ref={wrap}>
         <table className="pu-zh">
           <thead>
             <tr>
@@ -208,7 +215,7 @@ export function ZhurnalDaty({
                   colSpan={m.n}
                   className="pu-zh__mesyac"
                 >
-                  {MESYACY_ZAG[m.mesyac]}
+                  <span className="pu-zh__mesyac-tekst">{MESYACY_ZAG[m.mesyac]}</span>
                 </th>
               ))}
               <th scope="col" rowSpan={2} className="pu-zh__itog pu-zh__itog--pervyy">
@@ -375,7 +382,11 @@ function OknoDnya({
       ) : zadachi === null ? (
         <p className="pu-zagruzka">{t.den.zagruzka}</p>
       ) : (
-        <Lenta zadachi={zadachi} href={(z) => progressZadachaHref(uchenik.id, z.id)} />
+        <Lenta
+          zadachi={zadachi}
+          href={(z) => progressZadachaHref(uchenik.id, z.id)}
+          bezDney={st.from === st.to}
+        />
       )}
     </Modal>
   );

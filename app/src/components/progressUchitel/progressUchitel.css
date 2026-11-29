@@ -580,3 +580,18 @@ thead .pu-zh__itog {
     padding: 0 8px !important;
   }
 }
+
+/* Прогресс класса шире кабинета: журнал по датам — во всю ширину страницы. */
+.auth-page__in:has(> .pu-klass) {
+  max-width: 1200px;
+}
+/* Название месяца не уезжает при прокрутке журнала вбок. */
+.pu-zh__mesyac-tekst {
+  position: sticky;
+  left: 144px;
+}
+@media (max-width: 480px) {
+  .pu-zh__mesyac-tekst {
+    left: 112px;
+  }
+}
