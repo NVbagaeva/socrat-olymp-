@@ -5270,7 +5270,6 @@ async function runLimity() {
   });
   const vera = mock.users.get('oplata@yandex.ru');
   const den = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
-  const KARTOCHKA = '.modal, [role="dialog"]';
   for (const [width, platnyy] of [
     [375, false],
     [1280, true],
@@ -5278,6 +5277,8 @@ async function runLimity() {
     const errors = [];
     const { context, page } = await newPage(mock, width, errors);
     await context.addInitScript((d) => {
+      /* Ключ проверок открывает всё (lib/tarify/dostup.ts) — здесь проверяем лимиты. */
+      localStorage.removeItem('budetege:dostup:proverka');
       if (localStorage.getItem('budetege:tarif:trenazher') === null) {
         localStorage.setItem(
           'budetege:tarif:trenazher',
@@ -5296,7 +5297,7 @@ async function runLimity() {
     }
     const kartochka = async (tekst) => {
       try {
-        await page.waitForSelector(`${KARTOCHKA} >> text=${tekst}`, { timeout: 8000 });
+        await page.getByRole('dialog').filter({ hasText: tekst }).waitFor({ timeout: 8000 });
         return true;
       } catch {
         return false;
@@ -5306,18 +5307,22 @@ async function runLimity() {
     await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/summa-uglov/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     check(
-      (await page.locator(`${KARTOCHKA} >> text=по тарифу`).count()) === 0,
+      (await page.locator('[data-limit]').count()) === 0,
       `лимиты ${width}: первый блок навыка открыт`,
     );
     await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/smezhnye-i-parallelnye/`, {
       waitUntil: 'networkidle',
     });
-    const opornyeZakryty = await kartochka('Этот блок — по тарифу');
+    const opornyeZakryty = await kartochka('по тарифу');
     check(platnyy ? !opornyeZakryty : opornyeZakryty, `лимиты ${width}: второй блок ${platnyy ? 'открыт с тарифом' : 'закрыт'}`);
     if (!platnyy) await snap('opornye');
 
     await page.goto(`${SITE}/zadaniya/vychisleniya/trenazher/`, { waitUntil: 'networkidle' });
-    const trenazherZakryt = await kartochka('бесплатные задачи закончились');
+    /* Тренировка «Все типы вперемешку»: первая задача — одиннадцатая за день. */
+    await page.click('text=Все типы вперемешку');
+    const nachat = page.locator('button:has-text("Начать")').first();
+    if (await nachat.isVisible().catch(() => false)) await nachat.click();
+    const trenazherZakryt = await kartochka('закончились');
     check(
       platnyy ? !trenazherZakryt : trenazherZakryt,
       `лимиты ${width}: 11-я задача тренажёра ${platnyy ? 'открыта с тарифом' : 'закрыта'}`,
@@ -5325,7 +5330,7 @@ async function runLimity() {
     if (!platnyy) {
       await snap('trenazher');
       check(
-        (await page.getAttribute(`${KARTOCHKA} a[data-testid="limit-tarify"]`, 'href')) === '/tarify/',
+        (await page.getAttribute('[role="dialog"] a[data-testid="limit-tarify"]', 'href')) === '/tarify/',
         'лимиты: из карточки — к тарифам',
       );
     } else {
