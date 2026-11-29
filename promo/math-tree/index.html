@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Математическая ёлка</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   ПАРАМЕТРЫ — всё, что удобно менять, собрано здесь.
+   Цвета: [r, g, b] от 0 до 1 в линейном пространстве (можно больше 1 —
+   тогда частица светится ярче и сильнее «блумит»).
+   Открыть: index.html (превью в реальном времени) или
+   index.html?format=wide, index.html?frame=420 (один кадр), ?caption=1.
+   ════════════════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  fps: 60,
+  duration: 10,        // секунд всего
+  loopStart: 4,        // с этой секунды и до конца — бесшовная петля
+
+  // ── Ёлка: коническая спираль ─────────────────────────────────────────
+  //   x = r(t)·cos(ωt + φk),  y = H·t,  z = r(t)·sin(ωt + φk),
+  //   r(t) = R·(1 − t),  φk = 2πk/arms,  t ∈ [0, 1],  ω = 2π·turns
+  tree: {
+    H: 2.0,                 // высота
+    R: 0.70,                // радиус у основания
+    arms: 3,                // число спиралей (ветвей); петля = поворот на 2π/arms
+    turns: 3.5,             // витков у каждой спирали (ω = 2π·turns)
+    boughParticles: 36000,  // хвоя, на одну спираль
+    coreParticles: 2600,    // светящаяся линия самой спирали, на одну спираль
+    innerParticles: 5000,   // вложенная встречная спираль в глубине, на одну
+    frostParticles: 700,   // искры инея на поверхности, на одну
+    colorBottom: [0.000, 0.190, 0.062],   // тёмный изумруд внизу
+    colorTop:    [0.050, 0.820, 0.200],   // светлая зелень у вершины
+    colorCore:   [0.300, 1.000, 0.520],   // линия спирали
+    colorFrost:  [0.900, 1.000, 0.950],
+    bodyParticles: 7000,    // тёмное «тело» кроны, чтобы ёлка не просвечивала, на одну
+    brightness: 0.36,
+    backDim: 0.11,
+    bulbLight: 0.60,        // насколько лампочки подсвечивают хвою рядом с собой          // во сколько раз темнее дальняя сторона (объём)
+    rotationsPerLoop: 1,    // на сколько шагов 2π/arms ёлка поворачивается за петлю
+  },
+
+  // ── Гирлянды: синусоида, намотанная на конус ─────────────────────────
+  //   θ = −2π·turns·s,  y = H·(s + a·sin(m·θ)),  радиус = 1.045·r(y/H),  нить k повёрнута на φk
+  garland: {
+    strands: 3,
+    turns: 2.25,
+    bulbs: 38,              // лампочек на одной нити
+    wave: 0.014,            // a — амплитуда синусоиды (в долях высоты)
+    waveLobes: 7,           // m — волн на один оборот
+    colors: [               // порядок повторяется вдоль нити
+      [1.00, 0.66, 0.20],   // золотой
+      [1.00, 0.16, 0.13],   // красный
+      [1.00, 0.66, 0.20],   // золотой
+      [0.30, 0.66, 1.00],   // голубой
+    ],
+    brightness: 2.4,
+    size: 0.095,            // диаметр ореола лампочки
+    twinkle: 0.22,          // глубина мерцания
+    runningWaves: 2,        // сколько раз за петлю световая волна проходит снизу вверх
+    runningGain: 1.5,       // насколько волна ярче
+  },
+
+  // ── Звезда: r(φ) = Rs·sin α / sin(α + |φ̃|), φ̃ — угол до ближайшего луча ──
+  star: {
+    R: 0.125,
+    alpha: 0.33,            // полуугол луча, рад (18° = 0.314 — пентаграмма)
+    color: [1.00, 0.74, 0.26],
+    brightness: 0.95,
+    turnsPerLoop: 1,        // шагов по 72° за петлю
+    rays: 1.0,              // сила длинных лучей
+  },
+
+  // ── Снег и сугроб ────────────────────────────────────────────────────
+  snow: {
+    count: 2600,
+    brightness: 0.62,
+    size: [0.010, 0.026],   // диаметр снежинки в фокусе
+    blur: 0.030,            // сила размытия вне фокуса (глубина резкости)
+    sway: 0.10,             // снос по синусоиде
+    starClear: 0.20,        // радиус «чистой» зоны вокруг звезды (в долях высоты кадра)
+    color: [0.80, 0.90, 1.00],
+  },
+  drift: {
+    count: 15000,
+    height: 0.15,
+    radius: 0.62,
+    color: [0.50, 0.66, 1.00],
+    brightness: 0.085,
+  },
+
+  // ── Свет, камера, пост-обработка ─────────────────────────────────────
+  look: {
+    exposure: 1.0,
+    bloomStrength: 0.70,
+    bloomRadius: 0.72,
+    bloomThreshold: 0.80,
+    reflection: 0.09,       // отражение на полу
+    floorGlow: 0.40,
+    grain: 0.007,
+    vignette: 0.55,
+    bgTop:    '#04081a',
+    bgMid:    '#0a1730',
+    bgBottom: '#02040c',
+    bgGlow:   '#0e2a52',
+    saturation: 1.22,       // насыщенность итоговой картинки
+    contrast: 1.10,    // мягкое пятно света за ёлкой
+  },
+  camera: {
+    fov: 26,
+    elevation: 9.5,         // градусов над горизонтом
+    breathe: 0.014,         // «дыхание»: доля расстояния
+    sway: 1.6,              // градусов влево-вправо
+  },
+
+  // ── Хронометраж вступления, секунды ──────────────────────────────────
+  timing: {
+    growStart: 0.10, growEnd: 2.80,   // спираль прорисовывается снизу вверх
+    lightStart: 2.55, lightEnd: 3.40, // зажигаются гирлянды
+    starAt: 3.30,                     // вспыхивает звезда
+    mathIn: 0.45, mathOut: 3.15,      // оси и формулы: появление / начало угасания
+  },
+
+  // ── Кадрирование под форматы ─────────────────────────────────────────
+  formats: {
+    vertical: { w: 1080, h: 1920, visibleHeight: 3.90, baseAt: 0.705, captionBottom: 0.200, captionSize: 44, formulaSize: 31 },
+    wide:     { w: 1920, h: 1080, visibleHeight: 2.95, baseAt: 0.835, captionBottom: 0.058, captionSize: 32, formulaSize: 34 },
+  },
+  // подпись: в вертикальном формате стоит выше нижних 20 % кадра — их закрывает интерфейс Инстаграма
+  caption: 'budetege.ru',
+  captionAt: 3.0,          // секунда, с которой подпись начинает проявляться; дальше остаётся до конца
+  seed: 20270101,
+};
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #02040c; overflow: hidden; }
+  body.transparent, body.transparent html { background: transparent; }
+  #stage { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; overflow: hidden; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #svg path, #svg line { fill: none; stroke: #cfe2ff; stroke-linecap: round; stroke-linejoin: round; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; color: #e4eeff; }
+  .fblock { position: absolute; }
+  .fblock .tag {
+    font: 500 0.50em/1 "Inter", "Helvetica Neue", Arial, sans-serif; letter-spacing: .34em;
+    text-transform: uppercase; color: #8fb4e8; margin-bottom: 1.1em; white-space: nowrap;
+  }
+  .fblock .line { margin: 0 0 .62em; white-space: nowrap; will-change: opacity, transform, filter; }
+  .fblock.right { text-align: right; }
+  .axl { position: absolute; transform: translate(-50%, -50%); color: #cfe2ff; white-space: nowrap; }
+  #tlabel { position: absolute; color: #bfffd8; white-space: nowrap; transform: translate(22px, -50%);
+            font-variant-numeric: tabular-nums; }
+  #caption { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+  #caption::before { content: ""; position: absolute; left: 50%; top: 50%; width: 22em; height: 7em; transform: translate(-50%, -46%);
+    background: radial-gradient(closest-side, rgba(2,5,14,.62), rgba(2,5,14,.34) 55%, rgba(2,5,14,0)); z-index: -1; }
+  #caption .orn { display: flex; align-items: center; justify-content: center; gap: .55em; margin-bottom: .62em; }
+  #caption .ln { display: block; width: 4.6em; height: 1.5px; transform-origin: 100% 50%;
+    background: linear-gradient(90deg, rgba(255,214,140,0), rgba(255,214,140,.85)); }
+  #caption .ln.r { transform-origin: 0 50%; background: linear-gradient(270deg, rgba(255,214,140,0), rgba(255,214,140,.85)); }
+  #caption svg { width: .62em; height: .62em; overflow: visible; filter: drop-shadow(0 0 .18em rgba(255,190,90,.9)); }
+  #caption .txt { display: inline-block; font: 500 1em/1.1 "Inter", "Helvetica Neue", Arial, sans-serif; letter-spacing: .30em; padding-left: .30em;
+    background: linear-gradient(100deg, #f0cf8e 0%, #f7e2b4 38%, #ffffff 50%, #f7e2b4 62%, #f0cf8e 100%); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 .32em rgba(255,196,110,.38)) drop-shadow(0 .05em .22em rgba(2,4,12,.95)); }
+  .katex { font-size: 1em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <svg id="svg"></svg>
+  <div id="overlay">
+    <div class="fblock left" id="fL"></div>
+    <div class="fblock right" id="fR"></div>
+    <div class="axl" id="lx"></div><div class="axl" id="ly"></div><div class="axl" id="lz"></div>
+    <div id="tlabel"></div>
+    <div id="caption"><div class="orn"><span class="ln l"></span><svg viewBox="-1 -1 2 2"><path id="capStar" fill="#ffd98c"/></svg><span class="ln r"></span></div><div class="txt" id="capTxt"></div></div>
+  </div>
+</div>
+<script src="vendor/three.bundle.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script>
+'use strict';
+(() => {
+const C = CONFIG, TAU = Math.PI * 2;
+const Q = new URLSearchParams(location.search);
+const FORMAT = Q.get('format') || (innerWidth > innerHeight ? 'wide' : 'vertical');
+const F = C.formats[FORMAT];
+const CAPTURE = Q.has('capture') || Q.has('frame');
+const CAPTION_ON = Q.get('caption') === '1';
+const CAPTION_ONLY = Q.has('captionOnly');
+const TOTAL = Math.round(C.fps * C.duration), LOOP0 = Math.round(C.fps * C.loopStart);
+
+/* ── детерминированный генератор случайных чисел ── */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const gaussOf = r => () => { let u = 0; while (u < 1e-9) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * r()); };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ── математика ёлки (ровно то, что показано формулами) ── */
+const T = C.tree, OMEGA = TAU * T.turns;
+const rOf = t => T.R * (1 - t);
+const phiK = k => TAU * k / T.arms;
+const spiral = (t, k) => { const th = OMEGA * t + phiK(k), r = rOf(t); return [r * Math.cos(th), T.H * t, r * Math.sin(th)]; };
+
+/* ── сцена ── */
+const stage = document.getElementById('stage'), canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.setClearColor(0x000000, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(C.camera.fov, F.w / F.h, 0.1, 60);
+const U = { // общие униформы
+  uTau: { value: 0 }, uRot: { value: 0 }, uGrow: { value: 0 }, uFront: { value: 1 }, uPx: { value: 500 },
+  uCamDir: { value: new THREE.Vector2(0, 1) }, uLit: { value: 0 }, uLitFlash: { value: 1 },
+  uStarNdc: { value: new THREE.Vector2() }, uAspect: { value: F.w / F.h }, uStarOn: { value: 0 }, uStarBurst: { value: 0 },
+  uStarRot: { value: 0 }, uViewY: { value: 1 }, uFocus: { value: 7 }, uLightAmt: { value: 0 }, uGrowAmt: { value: 0 },
+};
+const additive = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+  depthTest: false, depthWrite: false, transparent: true };
+const GLSL_COMMON = `
+  precision highp float;
+  #define TAU 6.28318530718
+  vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c + p.z*s, p.y, -p.x*s + p.z*c); }
+`;
+
+/* ── математика гирлянды: синусоида, намотанная на конус ── */
+const G = C.garland, G_S0 = 0.045, G_S1 = 0.925;
+const garlandAt = (s, k) => {
+  const th0 = -TAU * G.turns * s + 0.6, th = th0 + TAU * k / G.strands;   // нити отличаются только поворотом на φk
+  const y = T.H * (s + G.wave * Math.sin(G.waveLobes * th0));
+  const rad = 1.045 * rOf(y / T.H) + 0.006;
+  return [rad * Math.cos(th), y, rad * Math.sin(th)];
+};
+const gLen = s => s - s * s / 2, gInv = l => 1 - Math.sqrt(1 - 2 * l);      // равный шаг по длине нити, а не по высоте
+const BULBS = [];
+for (let k = 0; k < G.strands; k++) for (let j = 0; j < G.bulbs; j++) {
+  const s = gInv(lerp(gLen(G_S0), gLen(G_S1), (j + 0.5) / G.bulbs));
+  BULBS.push({ s, k, j, p: garlandAt(s, k), c: G.colors[j % G.colors.length] });   // цвет зависит только от j: нити одинаковы, петля бесшовна
+}
+
+/* ══ Крона: частицы на конических спиралях ══════════════════════════════ */
+function buildTree() {
+  const perArm = T.boughParticles + T.coreParticles + T.innerParticles + T.frostParticles + T.bodyParticles;
+  const N = perArm * T.arms;
+  const pos = new Float32Array(N * 3), org = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  const A = new Float32Array(N * 4), B = new Float32Array(N * 2), glow = new Float32Array(N * 3);
+  const r = rng(C.seed), g = gaussOf(r);
+  const tier = T.H / (T.turns * T.arms);          // расстояние по высоте между соседними витками
+  let i = 0;
+  const put = (k, lp, lo, c, t, size, tw, back, flash, rnd) => {
+    const a = phiK(k), ca = Math.cos(a), sa = Math.sin(a);   // поворот на φk вокруг оси y
+    pos[i*3] = lp[0]*ca - lp[2]*sa; pos[i*3+1] = lp[1]; pos[i*3+2] = lp[0]*sa + lp[2]*ca;
+    org[i*3] = lo[0]*ca - lo[2]*sa; org[i*3+1] = lo[1]; org[i*3+2] = lo[0]*sa + lo[2]*ca;
+    col[i*3] = c[0]; col[i*3+1] = c[1]; col[i*3+2] = c[2];
+    A[i*4] = t; A[i*4+1] = size; A[i*4+2] = tw; A[i*4+3] = rnd;
+    B[i*2] = back; B[i*2+1] = flash; i++;
+  };
+  const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  // генерируем одну спираль и повторяем её arms раз — отсюда точная симметрия для бесшовной петли
+  const one = [];
+  // 1) хвоя: «юбка» вдоль спирали, от кончика ветки внутрь и вверх
+  for (let n = 0; n < T.boughParticles; n++) {
+    const t = r() < 0.22 ? r() * 0.985 : (1 - Math.sqrt(1 - r())) * 0.985;
+    const th0 = OMEGA * t, rad = rOf(t);
+    const lobe = 0.5 + 0.5 * Math.cos(th0 * 8.0);                  // отдельные лапы вдоль витка
+    const reach = 0.86 + 0.14 * lobe;
+    const u = Math.pow(r(), 0.42);                                  // 1 — кончик ветки, 0 — ствол
+    const th = th0 + g() * 0.045;
+    const rr = Math.max(0.004, rad * reach * (0.08 + 0.92 * u) + g() * 0.006);
+    let y = T.H * t + (1 - u) * tier * 0.92 + g() * tier * 0.10;
+    if (u > 0.8) y -= r() * r() * tier * 0.22 * (u - 0.8) * 5;      // свисающие иголки на кончиках
+    y = Math.min(y, T.H * 1.012); y = Math.max(y, 0.004);
+    const hy = clamp(y / T.H);
+    let c = mixc(T.colorBottom, T.colorTop, Math.pow(hy, 1.25));
+    const shade = (0.20 + 0.80 * Math.pow(u, 1.8)) * (0.72 + 0.28 * lobe) * (0.75 + 0.5 * r());
+    c = c.map(v => v * shade);
+    if (u > 0.9) { const k = (u - 0.9) * 10 * (0.4 + 0.6 * lobe); c = [c[0] * (1 + 0.6 * k) + 0.02 * k, c[1] * (1 + 0.8 * k), c[2] * (1 + 0.6 * k) + 0.012 * k]; }
+    one.push([[rr * Math.cos(th), y, rr * Math.sin(th)], spiral(t, 0), c, t, 0.0085 + 0.014 * r() * r(), 0.0, T.backDim, 1.0]);
+  }
+  // 2) линия самой спирали — тонкая и светлая
+  for (let n = 0; n < T.coreParticles; n++) {
+    const t = (1 - Math.sqrt(1 - (n + r()) / T.coreParticles)) * 0.995;
+    const s = spiral(t, 0), j = 0.0035;
+    const c = T.colorCore.map(v => v * (0.55 + 0.25 * r()) * lerp(0.75, 1.0, t));
+    one.push([[s[0] + g() * j, s[1] + g() * j, s[2] + g() * j], s, c, t, 0.011 + 0.008 * r(), 0.12, Math.max(T.backDim, 0.20), 2.4]);
+  }
+  // 3) вложенная встречная спираль в глубине кроны — даёт объём
+  for (let n = 0; n < T.innerParticles; n++) {
+    const t = (1 - Math.sqrt(1 - r())) * 0.97;
+    const th = -OMEGA * 1.6 * t + g() * 0.10, rad = rOf(t) * (0.50 + 0.10 * g());
+    const y = Math.max(0.004, T.H * t + g() * 0.02);
+    const c = mixc(T.colorBottom, T.colorTop, t).map(v => v * (0.21 + 0.17 * r()));
+    one.push([[rad * Math.cos(th), y, rad * Math.sin(th)], spiral(t, 0), c, t, 0.022 + 0.016 * r(), 0.0, T.backDim * 0.8, 0.6]);
+  }
+  // 3b) тело кроны: редкий тёмный объём внутри конуса
+  for (let n = 0; n < T.bodyParticles; n++) {
+    const t = (1 - Math.sqrt(1 - r())) * 0.96, th = r() * TAU, rad = rOf(t) * 0.86 * Math.sqrt(r());
+    const c = mixc(T.colorBottom, T.colorTop, t * 0.7).map(v => v * (0.085 + 0.085 * r()));
+    one.push([[rad * Math.cos(th), T.H * t + 0.012, rad * Math.sin(th)], spiral(t, 0), c, t, 0.034 + 0.026 * r(), 0.0, T.backDim * 0.6, 0.3]);
+  }
+  // 4) иней: редкие искры на поверхности конуса
+  for (let n = 0; n < T.frostParticles; n++) {
+    const t = (1 - Math.sqrt(1 - r())) * 0.98, th = r() * TAU, rad = rOf(t) * (0.90 + 0.12 * r());
+    const c = T.colorFrost.map(v => v * (0.25 + 0.75 * r() * r()));
+    one.push([[rad * Math.cos(th), T.H * t + 0.01, rad * Math.sin(th)], spiral(t, 0), c, t, 0.008 + 0.010 * r(), 0.75, T.backDim, 1.0]);
+  }
+  for (const p of one) p.push(r());                // случайная фаза — одна на все копии частицы, иначе петля не сойдётся
+  for (let k = 0; k < T.arms; k++) for (const p of one) put(k, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aOrigin', new THREE.BufferAttribute(org, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aA', new THREE.BufferAttribute(A, 4));
+  // свет лампочек на хвое: гирлянда вращается вместе с ёлкой, поэтому считаем один раз
+  for (let n = 0; n < N; n++) {
+    const x = pos[n*3], y = pos[n*3+1], z = pos[n*3+2]; let gr = 0, gg = 0, gb = 0;
+    for (const b of BULBS) { const dy = y - b.p[1]; if (dy > 0.22 || dy < -0.22) continue;
+      const dx = x - b.p[0], dz = z - b.p[2], w = 0.0010 / (dx*dx + dy*dy + dz*dz + 0.0010); if (w < 0.05) continue;
+      gr += b.c[0] * w; gg += b.c[1] * w; gb += b.c[2] * w; }
+    const k = T.bulbLight * (0.55 + 0.45 * A[n*4+3]);
+    glow[n*3] = gr * k; glow[n*3+1] = gg * k; glow[n*3+2] = gb * k;
+  }
+  geo.setAttribute('aB', new THREE.BufferAttribute(B, 2));
+  geo.setAttribute('aGlow', new THREE.BufferAttribute(glow, 3));
+  return geo;
+}
+const POINT_VS = `${GLSL_COMMON}
+  attribute vec3 aOrigin, aColor, aGlow; attribute vec4 aA; attribute vec2 aB;
+  uniform float uTau, uRot, uGrow, uFront, uPx, uMirror, uGain, uRotate, uLit; uniform vec2 uCamDir;
+  varying vec3 vColor;
+  void main(){
+    float t = aA.x, dt = uGrow - t;
+    float vis = smoothstep(0.0, 0.012, dt);
+    float unf = clamp(dt / 0.11, 0.0, 1.0); unf = 1.0 - pow(1.0 - unf, 3.0);   // ветка «раскрывается» от линии спирали
+    vec3 p = rotY(mix(aOrigin, position, unf), uRot * uRotate);
+    float facing = dot(normalize(p.xz + 1e-5), uCamDir);
+    float dim = mix(aB.x, 1.0, smoothstep(-0.55, 0.50, facing));
+    float tw = 1.0 + aA.z * sin(TAU * ((2.0 + floor(aA.w * 3.0)) * uTau + aA.w * 7.31));
+    float flash = 1.0 + uFront * aB.y * 3.0 * exp(-max(dt, 0.0) / 0.045);
+    float size = aA.y, refl = 1.0;
+    if (uMirror < 0.0) { refl = ${C.look.reflection.toFixed(3)} * exp(-p.y * 2.6); p.y = -p.y; size *= 1.7; }
+    vec4 mv = viewMatrix * vec4(p, 1.0);
+    float px = size * uPx / -mv.z, fade = 1.0;
+    if (px < 1.6) { fade = (px * px) / 2.56; px = 1.6; }
+    if (uMirror < 0.0) fade /= 2.89;
+    gl_PointSize = px;
+    gl_Position = projectionMatrix * mv;
+    float lit = smoothstep(0.0, 0.06, uLit - position.y / ${T.H.toFixed(3)});
+    vColor = (aColor * (tw * flash) + aGlow * lit) * (vis * dim * refl * fade * uGain);
+  }`;
+const POINT_FS = `precision highp float; varying vec3 vColor;
+  void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float d2 = dot(q, q);
+    float a = max(exp(-d2 * 4.6) - 0.0101, 0.0); gl_FragColor = vec4(vColor * a, 1.0); }`;
+const treeGeo = buildTree();
+function addPoints(geo, vs, fs, uniforms) {
+  for (const m of [1, -1]) {
+    const mat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, ...additive,
+      uniforms: { ...U, ...uniforms, uMirror: { value: m } } });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+    if (uniforms.noMirror) break;
+  }
+}
+
+/* ══ Пол: мягкое пятно света под ёлкой ══════════════════════════════════ */
+{
+  const geo = new THREE.PlaneGeometry(9, 9); geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.ShaderMaterial({ ...additive, uniforms: { ...U },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `precision highp float; varying vec2 vP; uniform float uGrowAmt, uLightAmt, uTau;
+      void main(){ float r2 = dot(vP, vP);
+        vec3 c = vec3(0.01, 0.10, 0.05) * exp(-r2 / 0.55) * uGrowAmt
+               + vec3(0.20, 0.11, 0.035) * exp(-r2 / 1.9) * uLightAmt * (0.92 + 0.08 * sin(6.28318 * 2.0 * uTau))
+               + vec3(0.02, 0.05, 0.12) * exp(-r2 / 6.0);
+        gl_FragColor = vec4(c * ${C.look.floorGlow.toFixed(3)}, 1.0); }` });
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; scene.add(m);
+}
+
+/* ══ Сугроб ═════════════════════════════════════════════════════════════ */
+{
+  const D = C.drift, N = D.count, r = rng(C.seed + 7), g = gaussOf(r);
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), A = new Float32Array(N * 4), B = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) {
+    const wide = r() < 0.30;                                  // часть снега лежит тонким слоем далеко по полу
+    const rho = wide ? Math.sqrt(r()) * 3.2 : Math.abs(g()) * D.radius * 1.05 + r() * 0.1;
+    const th = r() * TAU;
+    const bump = 1 + 0.22 * Math.sin(th * 3 + 1.3) * Math.sin(rho * 5.0) + 0.12 * Math.sin(th * 7 + rho * 9.0);
+    const h = D.height * Math.exp(-rho * rho / (2 * D.radius * D.radius)) * bump;
+    const y = h * Math.pow(r(), 0.28) + 0.003;
+    pos[i*3] = rho * Math.cos(th); pos[i*3+1] = y; pos[i*3+2] = rho * Math.sin(th);
+    const top = clamp(y / (D.height * 1.1));
+    const near = Math.exp(-rho * rho / 0.5) * 0.35;
+    const b = D.brightness * (0.28 + 0.72 * top) * (wide ? 0.30 * Math.exp(-rho * 0.55) + 0.03 : 0.8) * (0.6 + 0.8 * r());
+    col[i*3]   = (D.color[0] + 0.00 * near) * b; col[i*3+1] = (D.color[1] + 0.22 * near) * b; col[i*3+2] = (D.color[2] - 0.20 * near) * b;
+    A[i*4] = -10; A[i*4+1] = (wide ? 0.034 : 0.020) + 0.030 * r() * r(); A[i*4+2] = r() < 0.06 ? 0.85 : 0.0; A[i*4+3] = r();
+    B[i*2] = 1; B[i*2+1] = 0;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aOrigin', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  geo.setAttribute('aA', new THREE.BufferAttribute(A, 4)); geo.setAttribute('aB', new THREE.BufferAttribute(B, 2));
+  addPoints(geo, POINT_VS, POINT_FS, { uGain: { value: 1 }, uRotate: { value: 0 }, noMirror: true });
+}
+addPoints(treeGeo, POINT_VS, POINT_FS, { uGain: { value: T.brightness }, uRotate: { value: 1 } });
+
+/* ══ Гирлянды ═══════════════════════════════════════════════════════════ */
+{
+  const r = rng(C.seed + 3);
+  const wirePer = 520, N = BULBS.length + wirePer * G.strands;
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), A = new Float32Array(N * 4);
+  let i = 0;
+  for (const b of BULBS) { pos.set(b.p, i * 3); col.set(b.c.map(v => v * G.brightness), i * 3);
+    const q = rng(C.seed + 100 + b.j); A.set([b.s, G.size * (0.9 + 0.2 * q()), q(), 1], i * 4); i++; }
+  const wire = []; for (let j = 0; j < wirePer; j++) wire.push([gInv(lerp(gLen(G_S0), gLen(G_S1), (j + r()) / wirePer)), r()]);
+  for (let k = 0; k < G.strands; k++) for (const [s, rnd] of wire) {
+    pos.set(garlandAt(s, k), i * 3); col.set([0.070, 0.050, 0.018], i * 3); A.set([s, 0.010, rnd, 0], i * 4); i++; }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(A, 4));
+  const vs = `${GLSL_COMMON}
+    attribute vec3 aColor; attribute vec4 aA;
+    uniform float uTau, uRot, uLit, uLitFlash, uPx, uMirror; uniform vec2 uCamDir;
+    varying vec3 vColor; varying float vBulb;
+    void main(){
+      float s = aA.x, dt = uLit - s;
+      float on = smoothstep(0.0, 0.03, dt) * (1.0 + 2.2 * uLitFlash * exp(-max(dt, 0.0) / 0.07));
+      vec3 p = rotY(position, uRot);
+      float facing = dot(normalize(p.xz + 1e-5), uCamDir);
+      float dim = mix(0.07, 1.0, smoothstep(-0.30, 0.35, facing));
+      float tw = 1.0 - ${G.twinkle.toFixed(3)} * (0.5 + 0.5 * sin(TAU * ((2.0 + floor(aA.z * 3.0)) * uTau + aA.z * 5.17)));
+      float w = fract(s * 1.0 - uTau * ${G.runningWaves.toFixed(1)});               // бегущая световая волна
+      float run = 1.0 + ${G.runningGain.toFixed(3)} * exp(-pow((w - 0.5) / 0.11, 2.0));
+      float size = aA.y, refl = 1.0;
+      if (uMirror < 0.0) { refl = ${(C.look.reflection * 1.5).toFixed(3)} * exp(-p.y * 2.2); p.y = -p.y; size *= 1.5; refl /= 2.25; }
+      vec4 mv = viewMatrix * vec4(p, 1.0);
+      gl_PointSize = max(size * uPx / -mv.z, 1.6);
+      gl_Position = projectionMatrix * mv;
+      vBulb = aA.w;
+      vColor = aColor * (on * dim * mix(1.0, tw * run, aA.w) * refl);
+    }`;
+  const fs = `precision highp float; varying vec3 vColor; varying float vBulb;
+    void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float d2 = dot(q, q);
+      float halo = max(exp(-d2 * 7.5) - 0.00055, 0.0) * 0.26, core = exp(-d2 * 80.0);
+      vec3 c = vColor * (halo + core * 1.5) + vec3(1.0, 0.95, 0.85) * core * 0.28 * vBulb * max(vColor.r, max(vColor.g, vColor.b)) * 0.5;
+      gl_FragColor = vec4(mix(vColor * max(exp(-d2 * 4.6) - 0.0101, 0.0), c, vBulb), 1.0); }`;
+  addPoints(geo, vs, fs, {});
+}
+
+/* ══ Звезда ═════════════════════════════════════════════════════════════ */
+const STAR_Y = T.H + C.star.R * 0.62, STAR_QUAD = 11;         // полуразмер квада в радиусах звезды
+{
+  const S = C.star;
+  const geo = new THREE.PlaneGeometry(2, 2);
+  for (const m of [1, -1]) {
+    const mat = new THREE.ShaderMaterial({ ...additive, uniforms: { ...U, uMirror: { value: m } },
+      vertexShader: `uniform float uMirror, uStarOn, uStarBurst; varying vec2 vP; varying float vRefl;
+        void main(){ vP = position.xy * ${STAR_QUAD.toFixed(1)};
+          vec3 c = vec3(0.0, ${STAR_Y.toFixed(4)} * uMirror, 0.0);
+          vec4 mv = viewMatrix * vec4(c, 1.0);
+          float sc = ${(S.R * STAR_QUAD).toFixed(4)} * (uMirror < 0.0 ? 1.4 : 1.0);
+          mv.xy += position.xy * sc;
+          vRefl = uMirror < 0.0 ? ${(C.look.reflection * 0.05).toFixed(4)} : 1.0;
+          gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision highp float;
+        #define PI 3.14159265359
+        varying vec2 vP; varying float vRefl; uniform float uStarOn, uStarBurst, uStarRot, uTau;
+        void main(){
+          float grow = 0.35 + 0.65 * uStarOn + 0.22 * uStarBurst;
+          vec2 p = vP / grow; float c = cos(uStarRot), s = sin(uStarRot);
+          vec2 q = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+          float rad = length(q), phi = atan(q.x, q.y);
+          float a = mod(phi + PI / 5.0, 2.0 * PI / 5.0) - PI / 5.0;           // φ̃: угол до ближайшего луча
+          float rs = sin(${S.alpha.toFixed(4)}) / sin(${S.alpha.toFixed(4)} + abs(a));  // r(φ) при Rs = 1
+          float d = (rad - rs) * 0.80, aa = fwidth(d) * 0.9 + 1e-4;
+          float inside = smoothstep(aa, -aa, d);
+          float facet = mix(0.55, 1.0, smoothstep(-0.012, 0.012, a));         // грани лучей
+          float bevel = 0.80 + 0.55 * exp(-rad * 3.2) + 0.25 * smoothstep(-0.25, 0.0, d);
+          vec3 gold = vec3(${S.color.map(v => v.toFixed(3)).join(',')});
+          vec3 col = gold * inside * facet * bevel * 1.5;
+          col += vec3(1.0, 0.93, 0.74) * inside * exp(-rad * 5.0) * 0.9;
+          float r0 = length(p);
+          float glow = 0.42 * exp(-r0 * 1.9) + 0.085 * exp(-r0 * 0.62);
+          col += gold * vec3(1.0, 0.86, 0.62) * glow;
+          float pulse = 0.88 + 0.12 * sin(TAU_ * 3.0 * uTau);
+          float sh = exp(-abs(p.y) * 11.0) * exp(-abs(p.x) * 0.52) + exp(-abs(p.x) * 11.0) * exp(-abs(p.y) * 0.72) * 0.85;
+          float r5 = pow(abs(cos(2.5 * phi)), 90.0) * exp(-rad * 0.95) * 0.55;  // короткие лучи вдоль вершин
+          col += gold * vec3(1.0, 0.9, 0.72) * (sh * 0.55 * pulse + r5) * ${S.rays.toFixed(3)};
+          float edge = 1.0 - smoothstep(0.62, 0.98, max(abs(vP.x), abs(vP.y)) / ${STAR_QUAD.toFixed(1)});
+          float I = ${S.brightness.toFixed(3)} * uStarOn * (1.0 + 2.6 * uStarBurst) * edge * vRefl;
+          gl_FragColor = vec4(col * I, 1.0); }`.replace(/TAU_/g, '6.28318530718') });
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; scene.add(mesh);
+  }
+}
+
+/* ══ Снег ═══════════════════════════════════════════════════════════════ */
+{
+  const S = C.snow, N = S.count, r = rng(C.seed + 11);
+  const pos = new Float32Array(N * 3), A = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    pos[i*3] = (r() * 2 - 1) * 5.2; pos[i*3+1] = r(); pos[i*3+2] = lerp(-5.5, 6.2, Math.pow(r(), 0.85));
+    A[i*4] = r(); A[i*4+1] = lerp(S.size[0], S.size[1], r() * r()); A[i*4+2] = r(); A[i*4+3] = r();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(A, 4));
+  const vs = `${GLSL_COMMON}
+    attribute vec4 aA;
+    uniform float uTau, uPx, uViewY, uFocus, uAspect, uCamZ, uVisK; uniform vec2 uStarNdc;
+    varying float vAlpha, vBlur;
+    void main(){
+      float dist0 = max(uCamZ - position.z, 0.6);
+      float near = clamp(1.0 - dist0 / uFocus, 0.0, 1.0);
+      float Hi = dist0 * uVisK * (1.15 + 0.55 * aA.x + 0.7 * near);          // высота своего «этажа» падения: за петлю — ровно один
+      float y = uViewY + 0.5 * Hi - mod(position.y * Hi + Hi * uTau, Hi);
+      float amp = ${S.sway.toFixed(3)} * (0.5 + aA.z);
+      vec3 p = vec3(position.x + amp * sin(TAU * ((1.0 + floor(aA.w * 2.0)) * uTau + aA.z)),   // снос по синусоиде
+                    y, position.z + 0.6 * amp * cos(TAU * (uTau + aA.w)));
+      vec4 mv = viewMatrix * vec4(p, 1.0); float dist = -mv.z;
+      float coc = abs(dist - uFocus) / dist * ${S.blur.toFixed(4)} * (dist < uFocus ? 1.6 : 0.7);   // кружок размытия
+      coc = min(coc, 0.055);
+      float size = aA.y + coc;
+      gl_PointSize = max(size * uPx / dist, 1.6);
+      gl_Position = projectionMatrix * mv;
+      vec2 dd = (gl_Position.xy / gl_Position.w - uStarNdc) * vec2(uAspect, 1.0) * 0.5;
+      float clearStar = smoothstep(${(S.starClear * 0.55).toFixed(3)}, ${(S.starClear * 1.25).toFixed(3)}, length(dd));
+      float e = aA.y / size;
+      vAlpha = ${S.brightness.toFixed(3)} * max(e * e, 0.028) * smoothstep(0.0, 0.14, p.y) * smoothstep(1.6, 3.2, dist) * mix(0.04, 1.0, clearStar);
+      vBlur = 1.0 - e;
+    }`;
+  const fs = `precision highp float; varying float vAlpha, vBlur;
+    void main(){ float d = length(gl_PointCoord * 2.0 - 1.0);
+      float soft = max(exp(-d * d * 4.6) - 0.0101, 0.0);
+      float disc = (1.0 - smoothstep(0.62, 1.0, d)) * (0.80 + 0.20 * d * d);
+      float a = mix(soft, disc, smoothstep(0.25, 0.8, vBlur));
+      gl_FragColor = vec4(vec3(${S.color.map(v => v.toFixed(3)).join(',')}) * a * vAlpha, 1.0); }`;
+  U.uCamZ = { value: 7 }; U.uVisK = { value: 0.5 };
+  const mat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, ...additive, uniforms: { ...U } });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+}
+
+/* ══ Пост-обработка: bloom → тональная кривая → фон, виньетка, зерно ═════ */
+const composer = new THREE.EffectComposer(renderer);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(F.w, F.h), C.look.bloomStrength, C.look.bloomRadius, C.look.bloomThreshold);
+composer.addPass(bloom);
+const hex = h => { const c = new THREE.Color(); c.setStyle(h, THREE.LinearSRGBColorSpace); return new THREE.Vector3(c.r, c.g, c.b); };
+const finalPass = new THREE.ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uSeed: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.5) }, uAspect: { value: F.w / F.h },
+    uTop: { value: hex(C.look.bgTop) }, uMid: { value: hex(C.look.bgMid) }, uBot: { value: hex(C.look.bgBottom) }, uGlow: { value: hex(C.look.bgGlow) },
+    uFloorY: { value: 0.25 }, uLightAmt: U.uLightAmt },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tDiffuse;
+    uniform float uSeed, uAspect, uFloorY, uLightAmt; uniform vec2 uCenter; uniform vec3 uTop, uMid, uBot, uGlow;
+    float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    void main(){
+      vec3 hdr = texture2D(tDiffuse, vUv).rgb * ${C.look.exposure.toFixed(3)};
+      float m = max(hdr.r, max(hdr.g, hdr.b)), tm = 1.0 - exp(-m);              // кривая по яркости — оттенок не уплывает
+      vec3 c = m > 1e-5 ? hdr * (tm / m) : vec3(0.0);
+      c = mix(c, vec3(tm), smoothstep(1.2, 5.5, m) * 0.55);                     // самые яркие точки слегка выбеливаются
+      c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, ${C.look.saturation.toFixed(3)}); c = max(c, 0.0);
+      c = pow(c, vec3(${C.look.contrast.toFixed(3)} / 2.2));
+      // фон: градиент, пятно света за ёлкой, намёк на пол
+      float y = vUv.y;
+      vec3 bg = mix(uBot, uMid, smoothstep(0.0, 0.42, y)); bg = mix(bg, uTop, smoothstep(0.42, 1.0, y));
+      vec2 d = (vUv - uCenter) * vec2(uAspect, 1.0);
+      bg += uGlow * exp(-dot(d, d) / 0.11) * (0.26 + 0.14 * uLightAmt);
+      bg *= mix(0.80, 1.0, smoothstep(uFloorY - 0.10, uFloorY + 0.03, y));
+      vec3 o = 1.0 - (1.0 - bg) * (1.0 - c);
+      vec2 v = (vUv - 0.5) * vec2(mix(1.0, uAspect, 0.5), mix(1.0, 1.0 / uAspect, 0.5)) * 2.0;
+      o *= 1.0 - ${C.look.vignette.toFixed(3)} * smoothstep(0.55, 1.55, length(v));
+      float n = hash(gl_FragCoord.xy + uSeed * 17.0) + hash(gl_FragCoord.xy * 1.37 + uSeed * 29.0 + 11.0) - 1.0;
+      o += n * ${C.look.grain.toFixed(4)} + (hash(gl_FragCoord.xy + 3.0) - 0.5) / 255.0;
+      gl_FragColor = vec4(o, 1.0); }` });
+composer.addPass(finalPass);
+
+/* ══ Формулы (KaTeX), оси (SVG), подпись ════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const tex = (s, display = false) => katex.renderToString(s, { displayMode: false, throwOnError: false });
+const fmtNum = x => String(+x.toFixed(2)).replace('.', '{,}');
+const omegaTex = Number.isInteger(T.turns * 2) ? (T.turns * 2 === 1 ? '\\pi' : `${T.turns * 2}\\pi`) : `2\\pi\\cdot ${fmtNum(T.turns)}`;
+const kList = Array.from({ length: T.arms }, (_, k) => k).join(',\\,');
+$('fL').innerHTML = `<div class="tag line">коническая спираль</div>` + [
+  `x = r(t)\\,\\cos(\\omega t + \\varphi_k)`,
+  `y = H\\,t`,
+  `z = r(t)\\,\\sin(\\omega t + \\varphi_k)`,
+].map(s => `<div class="line">${tex(s)}</div>`).join('');
+$('fR').innerHTML = `<div class="tag line">радиус убывает линейно</div>` + [
+  `r(t) = R\\,(1 - t)`,
+  `\\varphi_k = \\tfrac{2\\pi k}{${T.arms}},\\quad k = ${kList}`,
+  `\\omega = ${omegaTex},\\quad t \\in [0,\\,1]`,
+].map(s => `<div class="line">${tex(s)}</div>`).join('');
+$('lx').innerHTML = tex('x'); $('ly').innerHTML = tex('y'); $('lz').innerHTML = tex('z');
+$('capTxt').textContent = C.caption;
+{ // звёздочка в подписи — та же полярная кривая, что и у звезды на вершине
+  const al = C.star.alpha, pts = [];
+  for (let j = 0; j < 10; j++) { const phi = Math.PI / 5 * j, a = j % 2 ? Math.PI / 5 : 0, rr = Math.sin(al) / Math.sin(al + a);
+    pts.push((rr * Math.sin(phi)).toFixed(4) + ' ' + (-rr * Math.cos(phi)).toFixed(4)); }
+  $('capStar').setAttribute('d', 'M' + pts.join('L') + 'Z');
+}
+const lines = [...document.querySelectorAll('.fblock .line')];
+const svg = $('svg'), NS = 'http://www.w3.org/2000/svg';
+const mk = (w, o) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('stroke-width', w); e.dataset.o = o; svg.appendChild(e); return e; };
+const pAxes = mk(1.6, 0.55), pTicks = mk(1.3, 0.45), pCircle = mk(1.3, 0.34), pCone = mk(1.2, 0.20), pHead = mk(1.8, 0.95);
+pCircle.setAttribute('stroke-dasharray', '2 7'); pCone.setAttribute('stroke-dasharray', '2 9'); pHead.style.stroke = '#bfffd8';
+
+let W = F.w, H = F.h, scale = 1;
+function layout() {
+  if (CAPTURE || CAPTION_ONLY) { scale = 1; } else { scale = Math.min(innerWidth / F.w, innerHeight / F.h); }
+  stage.style.width = F.w + 'px'; stage.style.height = F.h + 'px';
+  stage.style.transform = `scale(${scale}) translate(-50%, -50%)`;
+  const pr = (window.devicePixelRatio || 1) * (CAPTURE ? 1 : Math.min(1, scale * 1.0) || 1);
+  renderer.setPixelRatio(pr); renderer.setSize(F.w, F.h, false);
+  composer.setPixelRatio(pr); composer.setSize(F.w, F.h);
+  // размытие bloom считаем от размера кадра 1080p, чтобы 4K-кадр выглядел так же, как видео
+  const k = Math.max(1, (F.w * pr) / (FORMAT === 'wide' ? 1920 : 1080));
+  bloom.setSize(Math.round(F.w * pr / k), Math.round(F.h * pr / k));
+  svg.setAttribute('viewBox', `0 0 ${F.w} ${F.h}`);
+  const fs = F.formulaSize;
+  for (const id of ['fL', 'fR']) $(id).style.fontSize = fs + 'px';
+  for (const id of ['lx', 'ly', 'lz']) $(id).style.fontSize = (fs * 0.92) + 'px';
+  $('tlabel').style.fontSize = (fs * 0.78) + 'px';
+  if (FORMAT === 'wide') {
+    $('fL').style.cssText += `left:${F.w * 0.085}px; top:${F.h * 0.30}px;`;
+    $('fR').style.cssText += `right:${F.w * 0.085}px; top:${F.h * 0.30}px;`;
+  } else {
+    $('fL').style.cssText += `left:${F.w * 0.060}px; top:${F.h * 0.232}px;`;
+    $('fR').style.cssText += `right:${F.w * 0.060}px; top:${F.h * 0.232}px;`;
+  }
+  const cap = $('caption'); cap.style.bottom = (F.h * F.captionBottom) + 'px';
+  cap.style.fontSize = F.captionSize + 'px';
+}
+
+/* ══ Кадр: всё состояние — функция номера кадра ═════════════════════════ */
+const tmpV = new THREE.Vector3();
+const proj = (x, y, z) => { tmpV.set(x, y, z).project(camera); return [(tmpV.x * 0.5 + 0.5) * F.w, (0.5 - tmpV.y * 0.5) * F.h]; };
+const rotY = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; };
+const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('');
+
+function renderFrame(frame) {
+  const t = frame / C.fps, tau = (t - C.loopStart) / (C.duration - C.loopStart);   // tau: фаза петли, целое = тот же кадр
+  const K = C.timing;
+  // вступление: всё приходит к установившемуся состоянию строго до loopStart
+  const gp = clamp((t - K.growStart) / (K.growEnd - K.growStart));
+  const grow = (gp * 0.7 + 0.3 * gp * gp * (3 - 2 * gp)) * 1.13;
+  const settle = 1 - sstep(K.growEnd, C.loopStart - 0.3, t);
+  const lit = clamp((t - K.lightStart) / (K.lightEnd - K.lightStart)) * 1.16;
+  const litSettle = 1 - sstep(K.lightEnd, C.loopStart - 0.15, t);
+  const starOn = sstep(K.starAt - 0.05, K.starAt + 0.16, t);
+  const burstDecay = 1 - sstep(K.starAt + 0.08, C.loopStart, t);
+  const starBurst = starOn * burstDecay * burstDecay;
+  const mathIn = sstep(K.mathIn, K.mathIn + 0.55, t), mathOut = 1 - sstep(K.mathOut, K.mathOut + 0.6, t);
+
+  U.uTau.value = tau;
+  U.uRot.value = TAU / T.arms * T.rotationsPerLoop * tau;
+  U.uGrow.value = grow; U.uFront.value = settle;
+  U.uLit.value = lit; U.uLitFlash.value = litSettle;
+  U.uStarOn.value = starOn; U.uStarBurst.value = starBurst;
+  U.uStarRot.value = TAU / 5 * C.star.turnsPerLoop * tau;
+  U.uGrowAmt.value = clamp(grow); U.uLightAmt.value = clamp(lit) * (1 + 0.5 * starBurst);
+
+  // камера: лёгкое дыхание (период = петля) и мягкий наезд во вступлении
+  const cam = C.camera, tanH = Math.tan(cam.fov * Math.PI / 360);
+  const push = 1 + 0.085 * Math.pow(1 - sstep(0, C.loopStart, t), 2);
+  const dist = F.visibleHeight / (2 * tanH) * (1 + cam.breathe * Math.sin(TAU * tau)) * push;
+  const az = cam.sway * Math.PI / 180 * Math.sin(TAU * tau + 1.1);
+  const el = (cam.elevation + 0.7 * Math.sin(TAU * tau + 2.3)) * Math.PI / 180;
+  const cy = (F.baseAt - 0.5) * F.visibleHeight;
+  camera.position.set(dist * Math.sin(az) * Math.cos(el), cy + dist * Math.sin(el), dist * Math.cos(az) * Math.cos(el));
+  camera.lookAt(0, cy, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+  U.uCamDir.value.set(camera.position.x, camera.position.z).normalize();
+  U.uPx.value = renderer.domElement.height / (2 * tanH);
+  U.uFocus.value = dist; U.uViewY.value = cy; U.uCamZ.value = camera.position.z; U.uVisK.value = 2 * tanH;
+  const sp = proj(0, STAR_Y, 0);
+  U.uStarNdc.value.set(sp[0] / F.w * 2 - 1, 1 - sp[1] / F.h * 2);
+  const mid = proj(0, T.H * 0.42, 0), fl = proj(0, 0, 0);
+  finalPass.uniforms.uCenter.value.set(mid[0] / F.w, 1 - mid[1] / F.h);
+  finalPass.uniforms.uFloorY.value = 1 - fl[1] / F.h;
+  finalPass.uniforms.uSeed.value = frame % 997;
+
+  // оси и построения (вращаются вместе с ёлкой)
+  const mo = mathIn * mathOut, rot = U.uRot.value;
+  svg.style.opacity = mo;
+  if (mo > 0.001) {
+    const P = (x, y, z) => { const q = rotY([x, y, z], rot); return proj(q[0], q[1], q[2]); };
+    const ax = (FORMAT === 'wide' ? 1.05 : 0.86), ay = T.H + (FORMAT === 'wide' ? 0.27 : 0.42), dr = sstep(K.mathIn, K.mathIn + 0.9, t);
+    const O = P(0, 0, 0), X = P(ax * dr, 0, 0), Y = P(0, ay * dr, 0), Z = P(0, 0, ax * dr);
+    const arrow = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, s = 11;
+      return `M${b[0] - s * (ux + 0.38 * -uy)} ${b[1] - s * (uy + 0.38 * ux)}L${b[0]} ${b[1]}L${b[0] - s * (ux - 0.38 * -uy)} ${b[1] - s * (uy - 0.38 * ux)}`; };
+    pAxes.setAttribute('d', path([X, O, Y]) + path([O, Z]) + arrow(O, X) + arrow(O, Y) + arrow(O, Z));
+    let tk = '';
+    for (let j = 1; j <= 4; j++) { const y = T.H * j / 4; if (y < ay * dr) tk += path([P(-0.035, y, 0), P(0.035, y, 0)]); }
+    for (const v of [T.R]) if (v < ax * dr) tk += path([P(v, 0, -0.035), P(v, 0, 0.035)]) + path([P(-0.035, 0, v), P(0.035, 0, v)]);
+    pTicks.setAttribute('d', tk);
+    const circ = []; for (let j = 0; j <= 96; j++) { const a = TAU * j / 96 * dr; circ.push(P(T.R * Math.cos(a), 0, T.R * Math.sin(a))); }
+    pCircle.setAttribute('d', path(circ));
+    let cone = ''; for (let k = 0; k < T.arms; k++) { const a = phiK(k); cone += path([P(T.R * Math.cos(a), 0, T.R * Math.sin(a)), P(T.R * Math.cos(a) * (1 - dr), T.H * dr, T.R * Math.sin(a) * (1 - dr))]); }
+    pCone.setAttribute('d', cone);
+    for (const e of [pAxes, pTicks, pCircle, pCone]) e.style.opacity = e.dataset.o;
+    const lab = (id, p, a, off) => { const dx = p[0] - a[0], dy = p[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      $(id).style.left = (p[0] + dx / l * off) + 'px'; $(id).style.top = (p[1] + dy / l * off) + 'px'; $(id).style.opacity = mo * sstep(0.6, 1, dr) * 0.9; };
+    lab('lx', X, O, 26); lab('ly', Y, O, 28); lab('lz', Z, O, 26);
+    // бегущая точка t на первой спирали
+    const tg = clamp(grow), hs = spiral(tg, 0), hp = P(hs[0], hs[1], hs[2]);
+    const showHead = sstep(0.0, 0.04, tg) * (1 - sstep(0.985, 1.0, tg));
+    pHead.setAttribute('d', `M${hp[0] - 9} ${hp[1]}a9 9 0 1 0 18 0a9 9 0 1 0 -18 0`); pHead.style.opacity = showHead;
+    const tl = $('tlabel'); tl.style.left = hp[0] + 'px'; tl.style.top = hp[1] + 'px'; tl.style.opacity = mo * showHead * 0.95;
+    tl.innerHTML = `<span class="katex"><span class="mathnormal" style="font-family:KaTeX_Math;font-style:italic">t</span><span style="font-family:KaTeX_Main"> = ${tg.toFixed(2).replace('.', ',')}</span></span>`;
+  } else { for (const id of ['lx', 'ly', 'lz', 'tlabel']) $(id).style.opacity = 0; }
+  lines.forEach((el, i) => {
+    const a = sstep(0, 0.5, t - K.mathIn - 0.15 - 0.11 * (i % 4) - (i >= 4 ? 0.25 : 0)) * mathOut;
+    el.style.opacity = a * (el.classList.contains('tag') ? 0.85 : 0.94);
+    el.style.transform = `translateY(${(1 - a) * 14 * (mathOut < 1 ? -0.6 : 1)}px)`;
+    el.style.filter = a < 0.995 && a > 0.005 ? `blur(${((1 - a) * 5).toFixed(2)}px)` : 'none';
+  });
+  if (CAPTION_ON || CAPTION_ONLY) {       // подпись: линии расходятся от звёздочки, буквы «собираются», раз в петлю по ним проходит блик
+    const ca = sstep(C.captionAt, C.loopStart - 0.1, t), cl = sstep(C.captionAt, C.loopStart - 0.35, t);
+    $('caption').style.opacity = ca;
+    for (const e of document.querySelectorAll('#caption .ln')) e.style.transform = `scaleX(${cl.toFixed(4)})`;
+    const tx = $('capTxt'), ls = lerp(0.52, 0.30, ca);
+    tx.style.letterSpacing = ls.toFixed(4) + 'em'; tx.style.paddingLeft = ls.toFixed(4) + 'em';
+    tx.style.backgroundPositionX = (100 - 100 * (((tau + 0.55) % 1 + 1) % 1)).toFixed(3) + '%';
+    $('capStar').setAttribute('transform', `rotate(${(72 * C.star.turnsPerLoop * tau).toFixed(3)})`);
+  } else $('caption').style.opacity = 0;
+
+  if (!CAPTION_ONLY) composer.render();
+}
+window.renderFrame = renderFrame;
+window.TOTAL_FRAMES = TOTAL;
+
+/* ══ Запуск ═════════════════════════════════════════════════════════════ */
+layout();
+if (CAPTION_ONLY) { document.body.classList.add('transparent'); document.documentElement.style.background = 'transparent';
+  canvas.style.display = 'none'; svg.style.display = 'none'; for (const id of ['fL', 'fR']) $(id).style.display = 'none'; }
+const fonts = ['400 30px KaTeX_Main', 'italic 400 30px KaTeX_Math', '400 30px KaTeX_Size1', '500 30px Inter'];
+window.ready = Promise.all(fonts.map(f => document.fonts.load(f).catch(() => 0))).then(() => document.fonts.ready).then(() => {
+  if (Q.has('frame')) renderFrame(+Q.get('frame'));
+  else if (!CAPTURE) {            // превью: вступление, затем бесконечная петля; кадр считается из времени, а не наоборот
+    addEventListener('resize', layout);
+    const t0 = performance.now();
+    const tick = () => { let f = Math.floor((performance.now() - t0) / 1000 * C.fps);
+      if (f >= TOTAL) f = LOOP0 + (f - LOOP0) % (TOTAL - LOOP0);
+      renderFrame(f); requestAnimationFrame(tick); };
+    tick();
+  }
+  return true;
+});
+})();
+</script>
+</body>
+</html>

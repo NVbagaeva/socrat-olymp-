@@ -1,0 +1,4 @@
+out/*.mp4
+out/record.log
+out/shots/crop.png
+node_modules/
