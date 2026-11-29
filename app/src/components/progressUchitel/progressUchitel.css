@@ -636,3 +636,10 @@ thead .pu-zh__itog {
   margin: 0 0 var(--space-2);
   font-size: 1rem;
 }
+/* В таблицах карточки первый столбец переносится, а не обрезается:
+   на телефоне в «Когда» видны и дата, и время. */
+.pu-tablitsa .pu-zh__imya {
+  white-space: normal;
+  line-height: 1.25;
+  padding-block: 6px !important;
+}
