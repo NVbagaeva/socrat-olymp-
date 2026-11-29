@@ -393,6 +393,16 @@ for (const [imya, zapros, sPrimerami, klyuch] of [
     };
   });
   await page.goto(`${BASE}/zadaniya/planimetriya/teoriya/`, { waitUntil: 'networkidle' });
+  /* Адрес PDF ставится после гидратации (на сервере iPhone не узнать):
+     networkidle её не дожидается, ленивые части страницы грузятся позже. */
+  await page
+    .waitForFunction(
+      (fayl) =>
+        document.querySelector('.spr1-pdf__pechat')?.getAttribute('href')?.split('?')[0] === fayl,
+      MANIFEST.sPrimerami.fayl,
+      { timeout: 15000 },
+    )
+    .catch(() => {});
   const vPaneli = (await page.locator('.spr1-pdf__pechat').getAttribute('href')) ?? '';
   proverka(
     vPaneli.split('?')[0] === MANIFEST.sPrimerami.fayl,
