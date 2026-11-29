@@ -54,11 +54,11 @@ function svernut(r: Rng, vid: 'sin+' | 'sin-' | 'cos+' | 'cos-'): PrepGenerated 
   let formula: string;
   let num: number;
   if (sin) {
-    tex = `${c}\\sin${A}\\cos${B} ${plus ? '+' : '-'} ${c}\\cos${A}\\sin${B}`;
+    tex = `${c}(\\sin${A}\\cos${B} ${plus ? '+' : '-'} \\cos${A}\\sin${B})`;
     formula = `\\sin\\alpha\\cos\\beta ${plus ? '+' : '-'} \\cos\\alpha\\sin\\beta = \\sin(\\alpha ${plus ? '+' : '-'} \\beta)`;
     num = c * (S(a) * C(b) + (plus ? 1 : -1) * C(a) * S(b));
   } else {
-    tex = `${c}\\cos${A}\\cos${B} ${plus ? '-' : '+'} ${c}\\sin${A}\\sin${B}`;
+    tex = `${c}(\\cos${A}\\cos${B} ${plus ? '-' : '+'} \\sin${A}\\sin${B})`;
     formula = `\\cos\\alpha\\cos\\beta ${plus ? '-' : '+'} \\sin\\alpha\\sin\\beta = \\cos(\\alpha ${plus ? '+' : '-'} \\beta)`;
     num = c * (C(a) * C(b) + (plus ? -1 : 1) * S(a) * S(b));
   }
@@ -70,7 +70,7 @@ function svernut(r: Rng, vid: 'sin+' | 'sin-' | 'cos+' | 'cos-'): PrepGenerated 
     otvet: u.ans,
     razbor: [
       shag(
-        `Выносим $${c}$ за скобки — в скобках ${sin ? 'синус' : 'косинус'} ${plus ? 'суммы' : 'разности'}: $${zn(formula)}$. Угол: $${A} ${plus ? '+' : '-'} ${B} = ${deg(T)}$`,
+        `В скобках ${sin ? 'синус' : 'косинус'} ${plus ? 'суммы' : 'разности'}: $${zn(formula)}$. Угол: $${A} ${plus ? '+' : '-'} ${B} = ${deg(T)}$`,
         `${tex} = ${c}${F}(${A} ${plus ? '+' : '-'} ${B}) = ${c}${F}${deg(T)}`,
       ),
       shag(
