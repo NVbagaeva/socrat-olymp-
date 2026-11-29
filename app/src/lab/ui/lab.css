@@ -2379,3 +2379,107 @@
   background: linear-gradient(180deg, var(--color-error), color-mix(in srgb, var(--color-error) 80%, var(--color-text)));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-surface) 25%, transparent), 0 6px 14px -6px var(--color-error);
 }
+
+/* ── Подсказки инструментов ([data-tip]) ── */
+.lab [data-tip] {
+  position: relative;
+}
+.lab [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--color-surface-inverse, var(--color-text));
+  color: var(--color-text-inverse, var(--color-surface));
+  box-shadow: var(--lab-elev-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.12s ease 0.35s, transform 0.12s ease 0.35s;
+}
+.lab [data-tip]:hover::after,
+.lab [data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* Правая панель — подсказка слева от кнопки */
+.lab [data-tip-side='left'] [data-tip]::after {
+  left: auto;
+  right: calc(100% + 10px);
+  bottom: 50%;
+  transform: translate(4px, 50%);
+}
+.lab [data-tip-side='left'] [data-tip]:hover::after,
+.lab [data-tip-side='left'] [data-tip]:focus-visible::after {
+  transform: translate(0, 50%);
+}
+/* Плитки панели — подсказка справа, над холстом */
+.lab .lab-tile[data-tip]::after {
+  left: calc(100% + 8px);
+  bottom: 50%;
+  transform: translate(-4px, 50%);
+}
+.lab .lab-tile[data-tip]:hover::after {
+  transform: translate(0, 50%);
+}
+/* Контекстная панель у верхнего края — подсказка снизу */
+.lab .lab-ctx [data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+/* На тач-экранах «наведения» нет — подсказка не застревает после тапа */
+@media (hover: none) {
+  .lab [data-tip]::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab [data-tip]::after {
+    transition: none;
+  }
+}
+.lab-side {
+  overflow: visible;
+}
+/* Ручки уходят вниз под край панели; подсказкам нужен верх — режем только снизу */
+@media (min-width: 768px) {
+  .lab-tray {
+    overflow: visible;
+    clip-path: inset(-400px -400px 0 -400px round 0 0 24px 24px);
+  }
+}
+/* Телефон: панель свойств компактнее — не закрывает пол-доски */
+@media (max-width: 599.98px) {
+  .lab-ctx {
+    max-height: 34vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lab-ctx .lab-ibtn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .lab-ctx__row--tool button {
+    padding: 6px 12px;
+    font-size: 0.875rem;
+  }
+}
+/* Цвет линейки */
+.lab-instrument.lab-ruler--pink {
+  fill: color-mix(in srgb, var(--pink-600) 22%, transparent);
+  stroke: color-mix(in srgb, var(--pink-600) 60%, var(--color-text));
+}
+.lab-instrument.lab-ruler--blue {
+  fill: color-mix(in srgb, var(--lab-c-0e8fb0) 20%, transparent);
+  stroke: color-mix(in srgb, var(--lab-c-0e8fb0) 65%, var(--color-text));
+}

@@ -25,11 +25,15 @@ import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
+/** Инструменты, которые крутят двумя пальцами. */
+const TWIST = new Set(['ruler', 'setSquare', 'protractor']);
+
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
 
 type Gesture =
   | { kind: 'pan'; vp: Viewport; start: P2 }
   | { kind: 'pinch'; vp: Viewport; dist: number; mid: P2 }
+  | { kind: 'twist'; id: string; a0: number; r0: number; mid: P2; pos: P2 }
   | { kind: 'move'; start: P2; starts: Map<string, P2>; moved: boolean }
   | { kind: 'marquee'; start: P2; cur: P2 }
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
@@ -51,9 +55,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const width = useLab((s) => s.width);
   const wrap = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, P2>());
+  /** Инструмент (линейка, угольник, транспортир) под первым пальцем — для поворота двумя пальцами. */
+  const firstInstr = useRef<string | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const space = useRef(false);
   const longPress = useRef<number | null>(null);
+  /** Удержание на объекте: через 0,4 с — перемещение вместо рисования. */
+  const grabArm = useRef<{ id: string; at: P2 } | null>(null);
+  const lastWorld = useRef<P2 | null>(null);
   /** Был стилус — пальцы больше не рисуют, только двигают доску (ладонь на экране). */
   const penSeen = useRef(false);
   const [preview, setPreview] = useState<ReactNode>(null);
@@ -141,12 +150,26 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     pointers.current.set(e.pointerId, toScreen(e));
     const world = toWorld(e);
 
+    const instrAt = (el: Element) => {
+      const id = el.closest('[data-item]')?.getAttribute('data-item');
+      const it = id ? store.itemById(id) : null;
+      return it && TWIST.has(it.type) && !it.locked ? it.id : null;
+    };
+    if (pointers.current.size === 1) firstInstr.current = instrAt(e.target as Element);
     // Второй палец — щипок (пан + зум), текущий жест отменяется.
     if (pointers.current.size === 2) {
       clearLong();
       if (gesture.current && gesture.current.kind !== 'pan') store.endGesture();
       setPreview(null);
       const [a, b] = [...pointers.current.values()] as [P2, P2];
+      // Оба пальца (или хотя бы один) на линейке — крутим и двигаем её, а не доску
+      const tid = firstInstr.current ?? instrAt(e.target as Element);
+      const it = tid ? store.itemById(tid) : null;
+      if (it && e.pointerType === 'touch') {
+        store.beginGesture();
+        gesture.current = { kind: 'twist', id: it.id, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: it.rotation, mid: mid(a, b), pos: { x: it.x, y: it.y } };
+        return;
+      }
       gesture.current = { kind: 'pinch', vp: s.board.viewport, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: mid(a, b) };
       return;
     }
@@ -198,11 +221,32 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       return;
     }
 
+    // Удержание на объекте в любом режиме рисования — объект «берётся» и двигается
+    if (itemId && !handle && s.mode !== 'select' && s.mode !== 'pan') {
+      const it = store.itemById(itemId);
+      if (it && !it.locked) {
+        const startW = world;
+        grabArm.current = { id: itemId, at: startW };
+        longPress.current = window.setTimeout(() => {
+          const arm = grabArm.current;
+          grabArm.current = null;
+          if (!arm || !pointers.current.size) return;
+          setPreview(null);
+          store.select([arm.id]);
+          store.beginGesture();
+          const cur = lastWorld.current ?? arm.at;
+          const now = store.itemById(arm.id);
+          if (!now) return;
+          gesture.current = { kind: 'move', start: cur, starts: new Map([[arm.id, { x: now.x, y: now.y }]]), moved: true };
+          navigator.vibrate?.(12);
+        }, 420);
+      }
+    }
     if (s.mode === 'eraser') {
       store.beginGesture();
       gesture.current = { kind: 'erase', last: world };
-      eraseAt(store, target);
-      store.eraseCircle(world, world, eraserRadius(store));
+      if (s.eraseKind === 'object') eraseAt(store, target);
+      else store.eraseCircle(world, world, eraserRadius(store));
       return;
     }
     if (s.mode === 'geo') {
@@ -283,13 +327,6 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       store.beginGesture();
       gesture.current = { kind: 'move', start: world, starts, moved: false };
-      if (e.pointerType === 'touch') {
-        longPress.current = window.setTimeout(() => {
-          // Долгий тап: выделить и показать контекстное меню (оно у выделенного всегда).
-          store.select([itemId]);
-          store.toast('Действия — на панели над объектом');
-        }, 550);
-      }
       return;
     }
     // Пустое место: мышь — рамка выделения, палец — пан.
@@ -332,6 +369,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (store.live && e.pointerType !== 'touch') store.live({ cursor: toWorld(e) });
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, toScreen(e));
+    lastWorld.current = toWorld(e);
+    if (grabArm.current) {
+      const z = store.getState().board.viewport.zoom;
+      if (Math.hypot(lastWorld.current.x - grabArm.current.at.x, lastWorld.current.y - grabArm.current.at.y) * z > 6) {
+        grabArm.current = null;
+        clearLong();
+      }
+    }
     const g = gesture.current;
     if (!g) return;
     const world = toWorld(e);
@@ -345,6 +390,19 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         const k = d / (g.dist || 1);
         const z = zoomAt({ ...g.vp, x: g.vp.x + (m.x - g.mid.x), y: g.vp.y + (m.y - g.mid.y) }, m, k);
         store.setViewport(z);
+        return;
+      }
+      case 'twist': {
+        const pts = [...pointers.current.values()];
+        if (pts.length < 2) return;
+        const [a, b] = pts as [P2, P2];
+        const m = mid(a, b);
+        const z = store.getState().board.viewport.zoom;
+        let r = g.r0 + ((Math.atan2(b.y - a.y, b.x - a.x) - g.a0) * 180) / Math.PI;
+        // Прилипание к круглым углам (каждые 15°) в пределах 2°
+        const near = Math.round(r / 15) * 15;
+        if (Math.abs(r - near) < 2) r = near;
+        store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360, x: g.pos.x + (m.x - g.mid.x) / z, y: g.pos.y + (m.y - g.mid.y) / z }, false);
         return;
       }
       case 'pan': {
@@ -430,8 +488,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         return;
       case 'erase': {
         const el = document.elementFromPoint(e.clientX, e.clientY);
-        if (el) eraseAt(store, el);
-        store.eraseCircle(g.last, world, eraserRadius(store));
+        if (store.getState().eraseKind === 'object') {
+          if (el) eraseAt(store, el);
+        } else store.eraseCircle(g.last, world, eraserRadius(store));
         g.last = world;
         setPreview(<circle cx={world.x} cy={world.y} r={eraserRadius(store)} className="lab-eraser-ring" />);
         return;
@@ -464,7 +523,13 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.delete(e.pointerId);
     clearLong();
+    grabArm.current = null;
     const g = gesture.current;
+    if (g?.kind === 'twist') {
+      store.endGesture();
+      gesture.current = null;
+      return;
+    }
     if (g?.kind === 'pinch') {
       // Отпустили один палец — оставшийся продолжает пан.
       const rest = [...pointers.current.values()][0];
@@ -618,12 +683,12 @@ function findEdge(store: LabStore, p: P2): [P2, P2] | null {
   return best;
 }
 
-/** Ластик: штрихи пера стираются частями (store.eraseCircle), остальные рисунки — целиком. */
+/** Ластик объектов: убирает рисунок, штрих или фигуру целиком. */
 function eraseAt(store: LabStore, el: Element) {
   const id = el.closest('[data-item]')?.getAttribute('data-item');
   if (!id) return;
   const it = store.itemById(id);
-  if (it && it.type !== 'stroke' && getTool(it.type)?.erasable && !it.locked) store.removeItems([id]);
+  if (it && (it.type === 'stroke' || getTool(it.type)?.erasable) && !it.locked) store.removeItems([id]);
 }
 
 const eraserRadius = (store: LabStore) => Math.max(6, store.getState().width * 3) / store.getState().board.viewport.zoom;

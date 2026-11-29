@@ -34,3 +34,9 @@
 body:has(.lab-page) .help-fab {
   display: none;
 }
+
+/* Плашка cookie на доске — сверху: снизу она закрывала бы панель ручек */
+body:has(.lab-page) .cookie-notice {
+  top: calc(var(--space-4) + env(safe-area-inset-top));
+  bottom: auto;
+}

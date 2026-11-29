@@ -29,14 +29,14 @@ export default registerTool<Props>({
   anchors: (p) =>
     p.points.length === 2 ? p.points.map(([x, y]) => ({ x, y })) : [],
   bounds: (p) => boundsOf(p.points.map(([x, y]) => ({ x, y })), p.width),
-  render: ({ props: p }) => {
+  render: ({ props: p, zoom }) => {
     const brush: Brush = p.brush ?? (p.marker ? 'highlighter' : 'gel');
     if (p.points.length === 2 && brush !== 'highlighter')
       return <line x1={p.points[0]![0]} y1={p.points[0]![1]} x2={p.points[1]![0]} y2={p.points[1]![1]} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" />;
     return (
       <>
         {/* широкая прозрачная зона — чтобы ластик и выделение попадали */}
-        <path d={smoothPath(p.points)} fill={p.fill ? 'transparent' : 'none'} stroke="transparent" strokeWidth={Math.max(12, p.width * 3)} />
+        <path d={smoothPath(p.points)} fill={p.fill ? 'transparent' : 'none'} stroke="transparent" strokeWidth={Math.max(22 / zoom, p.width * 3)} />
         <g opacity={p.opacity ?? 1}>
         <StrokeArt pts={p.points} color={p.color} width={!p.brush && p.marker ? p.width / 4 : p.width} brush={brush} fill={p.fill} />
         </g>
