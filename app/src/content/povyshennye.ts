@@ -6,7 +6,7 @@
 import { counted } from '@/lib/plural';
 import { maxPervichnyy, nomeraChasti } from '@/content/struktura';
 
-export const POV_HREF = '/povyshennye/';
+export { POV_HREF } from '@/lib/paths';
 
 export const POV_TITLE = 'Вариант повышенной сложности';
 
