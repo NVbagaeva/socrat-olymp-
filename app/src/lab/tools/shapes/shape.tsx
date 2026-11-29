@@ -111,7 +111,7 @@ registerTool<Props>({
   icon: <path d="M4 4h16v16H4z" />,
   hidden: true,
   version: 1,
-  defaultProps: () => ({ kind: 'rect', w: 4 * CM, h: 2.5 * CM, k: 0.4, color: LC.blue, fill: null, info: false }),
+  defaultProps: () => ({ kind: 'rect', w: 4 * CM, h: 2.5 * CM, k: 0.4, color: LC.blue, fill: null, info: false, width: 2.2, dash: 'solid' }),
   bounds: (p) => ({ x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }),
   anchors: (p) => (p.kind === 'ellipse' ? [{ x: 0, y: 0 }] : shapeVertices(p)),
   render: ({ props: p, selected, zoom, item }) => {

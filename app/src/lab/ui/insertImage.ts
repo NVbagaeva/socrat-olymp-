@@ -34,8 +34,8 @@ async function toItem(blob: Blob): Promise<{ src: string; w: number; h: number }
 
 /**
  * Поставить картинки на доску. at — мировая точка (куда бросили файл);
- * без неё — центр видимой области. Картинка занимает не больше 60 %
- * экрана при текущем масштабе; несколько — лесенкой.
+ * без неё — центр видимой области. Картинка вписывается в видимую часть
+ * доски; одна — сразу с рамкой обрезки, несколько — лесенкой.
  */
 export async function insertImages(store: LabStore, blobs: readonly Blob[], at?: P2): Promise<number> {
   const list = blobs.filter((b) => b.type.startsWith('image/'));
@@ -52,16 +52,18 @@ export async function insertImages(store: LabStore, blobs: readonly Blob[], at?:
   }
   const s = store.getState();
   const zoom = s.board.viewport.zoom;
-  const room = (0.6 * Math.min(s.screen.w, s.screen.h)) / zoom;
+  // Влезает в видимую часть доски с запасом (на телефоне экран узкий)
+  const fit = Math.min(480, (s.screen.w * 0.7) / zoom, (s.screen.h * 0.45) / zoom);
   const c = at ?? store.viewCenter();
   const step = 28 / zoom;
+  const one = good.length === 1;
   const ids: string[] = [];
   store.beginGesture();
   good.forEach((g, i) => {
-    // Вписать в 60 % экрана, но мелкую картинку не раздувать больше её пикселей на экране
-    const k = Math.min(room / Math.max(g.w, g.h), 1 / zoom);
+    const k = Math.min(1, fit / g.w, fit / g.h);
     const off = (i - (good.length - 1) / 2) * step;
-    ids.push(store.addItem({ type: 'image', x: c.x + off, y: c.y + off, props: { src: g.src, w: g.w * k, h: g.h * k } }, { select: false }));
+    // Одна картинка — сразу в режиме обрезки: рамку тянут за углы
+    ids.push(store.addItem({ type: 'image', x: c.x + off, y: c.y + off, props: { src: g.src, w: g.w * k, h: g.h * k, cropping: one } }, { select: false }));
   });
   store.endGesture();
   store.setMode('select');
@@ -71,7 +73,7 @@ export async function insertImages(store: LabStore, blobs: readonly Blob[], at?:
     failed
       ? `На доске картинок: ${good.length}, не открылось: ${failed}`
       : good.length === 1
-        ? 'Картинка на доске. Двигайте и вращайте двумя пальцами, обрезать — «Обрезать» над ней'
+        ? 'Тяните рамку за углы, чтобы обрезать. Нажмите «Готово», когда хватит'
         : `Картинок на доске: ${good.length}`,
   );
   return good.length;

@@ -8,7 +8,7 @@ import { Icon } from './icons';
 
 function Btn({ icon, label, onClick, pressed }: { icon: string; label: string; onClick: () => void; pressed?: boolean }) {
   return (
-    <button type="button" className="lab-ibtn" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
+    <button type="button" className="lab-ibtn" aria-label={label} data-tip={label} aria-pressed={pressed} onClick={onClick}>
       <Icon name={icon} size={18} />
     </button>
   );
@@ -40,7 +40,9 @@ function ActionControl({ a, item }: { a: ContextAction<Record<string, unknown>>;
       );
     }
     case 'slider': {
-      const v = Number(item.props[a.key]);
+      const raw = Number(item.props[a.key]);
+      // Старые объекты без этого свойства: показываем начало шкалы, а не NaN
+      const v = Number.isFinite(raw) ? raw : a.key === 'width' ? Math.max(a.min, 2) : a.min;
       return (
         <label className="lab-field">
           <span>{a.label}</span>

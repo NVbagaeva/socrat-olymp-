@@ -35,8 +35,8 @@ export default registerTool<Props>({
       return <line x1={p.points[0]![0]} y1={p.points[0]![1]} x2={p.points[1]![0]} y2={p.points[1]![1]} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" />;
     return (
       <>
-        {/* широкая прозрачная зона — чтобы ластик и выделение попадали */}
-        <path d={smoothPath(p.points)} fill={p.fill ? 'transparent' : 'none'} stroke="transparent" strokeWidth={Math.max(12, p.width * 3)} />
+        {/* прозрачная зона 22 px экрана при любом масштабе — чтобы ластик и выделение попадали; от zoom не зависит, штрих при зуме не перерисовывается */}
+        <path d={smoothPath(p.points)} fill={p.fill ? 'transparent' : 'none'} stroke="transparent" strokeWidth={22} vectorEffect="non-scaling-stroke" />
         <g opacity={p.opacity ?? 1}>
         <StrokeArt pts={p.points} color={p.color} width={!p.brush && p.marker ? p.width / 4 : p.width} brush={brush} fill={p.fill} />
         </g>

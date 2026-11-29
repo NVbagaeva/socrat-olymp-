@@ -40,47 +40,47 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
   };
   const nextBg = BGS[(BGS.findIndex((b) => b.id === bg) + 1) % BGS.length]!;
   return (
-    <div className="lab-side" role="toolbar" aria-label="Вид" aria-orientation="vertical">
-      <button type="button" className="lab-ibtn" aria-label="Во весь экран" title="Во весь экран" onClick={onFullscreen}>
+    <div className="lab-side" data-tip-side="left" role="toolbar" aria-label="Вид" aria-orientation="vertical">
+      <button type="button" className="lab-ibtn" aria-label="Во весь экран" data-tip="Во весь экран" onClick={onFullscreen}>
         <Icon name="fullscreen" />
       </button>
       {!readOnly && (
         <>
-          <button type="button" className="lab-ibtn" aria-label="Отменить (Ctrl+Z)" title="Отменить (Ctrl+Z)" disabled={!canUndo} onClick={store.undo}>
+          <button type="button" className="lab-ibtn" aria-label="Отменить (Ctrl+Z)" data-tip="Отменить (Ctrl+Z)" disabled={!canUndo} onClick={store.undo}>
             <Icon name="undo" />
           </button>
-          <button type="button" className="lab-ibtn" aria-label="Повторить (Ctrl+Shift+Z)" title="Повторить (Ctrl+Shift+Z)" disabled={!canRedo} onClick={store.redo}>
+          <button type="button" className="lab-ibtn" aria-label="Повторить (Ctrl+Shift+Z)" data-tip="Повторить (Ctrl+Shift+Z)" disabled={!canRedo} onClick={store.redo}>
             <Icon name="redo" />
           </button>
           <button
             type="button"
             className="lab-ibtn"
             aria-label={`Фон: ${BGS.find((b) => b.id === bg)!.label}. Сменить на «${nextBg.label}»`}
-            title={`Фон: ${BGS.find((b) => b.id === bg)!.label}`}
+            data-tip={`Фон: ${BGS.find((b) => b.id === bg)!.label}. Нажмите — сменить`}
             onClick={() => store.setSettings({ background: nextBg.id })}
           >
             <Icon name="grid" />
           </button>
-          <button type="button" className="lab-ibtn" aria-label="Привязка к сетке" title="Привязка к сетке" aria-pressed={snap} onClick={() => store.setSettings({ snap: !snap })}>
+          <button type="button" className="lab-ibtn" aria-label="Привязка к сетке" data-tip="Привязка к сетке" aria-pressed={snap} onClick={() => store.setSettings({ snap: !snap })}>
             <Icon name="magnet" />
           </button>
         </>
       )}
-      <button type="button" className="lab-ibtn" aria-label="Приблизить" title="Приблизить" onClick={() => zoomBy(1.25)}>
+      <button type="button" className="lab-ibtn" aria-label="Приблизить" data-tip="Приблизить" onClick={() => zoomBy(1.25)}>
         <Icon name="zoomIn" />
       </button>
       <span className="lab-zoom" aria-live="polite">
         {Math.round(zoom * 100)}%
       </span>
-      <button type="button" className="lab-ibtn" aria-label="Отдалить" title="Отдалить" onClick={() => zoomBy(0.8)}>
+      <button type="button" className="lab-ibtn" aria-label="Отдалить" data-tip="Отдалить" onClick={() => zoomBy(0.8)}>
         <Icon name="zoomOut" />
       </button>
-      <button type="button" className="lab-ibtn" aria-label="Показать всё" title="Показать всё" onClick={fit}>
+      <button type="button" className="lab-ibtn" aria-label="Показать всё" data-tip="Показать всё" onClick={fit}>
         <Icon name="fit" />
       </button>
       {!readOnly && (
         <div className="lab-clear">
-          <button type="button" className="lab-ibtn lab-clear__btn" aria-label="Очистить доску" title="Очистить доску" aria-expanded={ask} disabled={!count} onClick={() => setAsk(!ask)}>
+          <button type="button" className="lab-ibtn lab-clear__btn" aria-label="Очистить доску" data-tip="Очистить доску" aria-expanded={ask} disabled={!count} onClick={() => setAsk(!ask)}>
             <Icon name="broom" />
           </button>
           {ask && (

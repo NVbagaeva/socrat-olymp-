@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LC } from '../core/colors';
+import { assetUrl } from '@/lib/assetUrl';
 import { ERASER_SIZES, type DockSide, type GeoTool, type Mode } from '../core/store';
 import { useLab, useStore } from '../core/useLab';
 import { SWATCHES } from './Bars';
@@ -56,116 +56,34 @@ const MORE: { mode: Mode; icon: string; label: string }[] = [
 ];
 
 /**
- * Рисунок инструмента: белый корпус с объёмом (блик и тени по краям),
- * кольцо и кончик — выбранного цвета. Каждая деталь рисуется дважды:
- * цвет и поверх — общая «цилиндрическая» растушёвка (PenDefs).
+ * Картинка инструмента — фотография (public/images/lab/pens, собирает
+ * scripts/build-lab-pens.mjs) в три слоя: сам инструмент, выбранный цвет
+ * по маске кольца и кончика, поверх — их свет и тень, чтобы кольцо
+ * оставалось объёмным при любом цвете. У ластика красить нечего.
  */
-function Part({ d, fill, flat }: { d: string; fill: string; flat?: boolean }) {
-  return (
-    <>
-      <path d={d} fill={fill} />
-      {!flat && <path d={d} fill="url(#lab-pen-shade)" />}
-    </>
-  );
-}
-const METAL = LC.silver;
-const BODY = LC.white;
+const PHOTO: Record<Brush | 'eraser', string> = {
+  gel: 'ruchka',
+  ballpoint: 'sharik',
+  fountain: 'pero',
+  pencil: 'karandash',
+  pastel: 'karandash',
+  highlighter: 'marker',
+  eraser: 'lastik',
+};
 
 function PenArt({ id, color }: { id: Brush | 'eraser'; color: string }) {
-  /** Корпус от y вниз и цветное кольцо на нём. */
-  const barrel = (y: number, band: number, x = 6.5, w = 17) => (
-    <>
-      <Part d={`M${x} ${y}h${w}V92h${-w}z`} fill={BODY} />
-      <Part d={`M${x - 0.4} ${band}h${w + 0.8}v4.6h${-w - 0.8}z`} fill={color} />
-    </>
-  );
-  switch (id) {
-    case 'gel':
-    case 'ballpoint':
-      // Ручка: плечо корпуса, металлический конус и тонкий пишущий узел (у шариковой конус короче)
-      return id === 'gel' ? (
-        <>
-          {barrel(31, 43, 7, 16)}
-          <Part d="M7 31.500v-2.200q0-1.300 1.300-1.300h13.400q1.300 0 1.300 1.300v2.200z" fill={BODY} />
-          <Part d="M8.400 28.200L13.300 9.400h3.400l4.900 18.800z" fill={METAL} />
-          <Part d="M13.500 9.600l.8-4.700a.7.7 0 0 1 1.400 0l.8 4.700z" fill={color} />
-        </>
-      ) : (
-        <>
-          {barrel(31, 47, 7, 16)}
-          <Part d="M7 31.500C7.300 25 11 19 12.400 14.500h5.200C19 19 22.700 25 23 31.500z" fill={BODY} />
-          <Part d="M12.500 14.700L14 6.600h2l1.500 8.100z" fill={METAL} />
-          <circle cx="15" cy="5.800" r="1.500" fill={color} />
-        </>
-      );
-    case 'fountain':
-      // Перо: стальное, с плечами, прорезью и отверстием; цвет — на кончике и кольце
-      return (
-        <>
-          {barrel(44, 45, 7.500, 15)}
-          <Part d="M7.500 44.500C7.600 38.500 10.300 36 10.300 31.500h9.400c0 4.500 2.700 7 2.800 13z" fill={BODY} />
-          <Part d="M10 27.500h10v2.200H10zM10.300 29.600h9.400v2H10.300z" fill={METAL} />
-          <Part d="M15 1.200C14.300 6.500 9 12 8.700 17c-.2 3.200 2.700 5.700 2.900 10.600h6.800c.200-4.900 3.100-7.400 2.900-10.600C21 12 15.700 6.500 15 1.200z" fill={METAL} />
-          <path d="M15 4.500V15.400" stroke={LC.ink} strokeWidth="0.45" fill="none" />
-          <circle cx="15" cy="16.200" r="1.150" fill={LC.ink} />
-          <path d="M15 1.200c-.25 1.400-.6 2.300-.95 3.100h1.900c-.35-.8-.7-1.700-.95-3.100z" fill={color} />
-        </>
-      );
-    case 'pencil':
-      // Карандаш: гранёный корпус, дерево и грифель выбранного цвета
-      return (
-        <>
-          {barrel(29, 40, 7.500, 15)}
-          <path d="M11.600 45V92M18.400 45V92" stroke={LC.silver} strokeOpacity="0.4" strokeWidth="0.5" fill="none" />
-          <Part d="M7.700 30L15 5.500 22.300 30z" fill="var(--lab-pen-wood)" />
-          <path d="M12.300 14.600L15 5.500l2.700 9.100q-.7.700-1.350 0-.65.700-1.350 0-.7.700-1.350 0-.65.700-1.350 0z" fill={color} />
-          <path d="M7.500 33V28.800q1.500-2.400 3-.2 1.500-2.300 3 0 1.500-2.300 3 0 1.500-2.300 3 0 1.500-2.200 3 .2V33z" fill={BODY} />
-        </>
-      );
-    case 'pastel':
-      // Пастель: цветной мелок в белой обёртке
-      return (
-        <>
-          {barrel(30, 40, 7.500, 15)}
-          <Part d="M8.500 30.500V11c0-5.500 13-5.500 13 0v19.500z" fill={color} />
-        </>
-      );
-    case 'highlighter':
-      // Маркер: широкий корпус с плечами и скошенный наконечник
-      return (
-        <>
-          {barrel(41, 49, 5.500, 19)}
-          <Part d="M5.500 41.500C5.500 32 10.200 32 10.200 24.500V23h9.600v1.500C19.800 32 24.500 32 24.500 41.500z" fill={BODY} />
-          <path d="M11 23.200V13.200L18.600 7.200a.7.700 0 0 1 1.150.550V23.200z" fill={color} />
-          <path d="M11 13.200L18.600 7.200a.7.700 0 0 1 1.150.550V9.300L11 16.400z" fill={LC.white} fillOpacity="0.26" />
-        </>
-      );
-    case 'eraser':
-      // Ластик: мягкая резинка в металлическом кольце
-      return (
-        <>
-          {barrel(33, 200, 6.500, 17)}
-          <Part d="M7.300 24V11.500a4.500 4.500 0 0 1 4.500-4.500h6.400a4.500 4.500 0 0 1 4.500 4.500V24z" fill="var(--lab-pen-rubber)" />
-          <Part d="M6.200 23.500h17.600v10H6.200z" fill={METAL} />
-        </>
-      );
-  }
-}
-
-/** Общая растушёвка инструментов: тень по краям и блик слева от середины. Один раз на панель. */
-function PenDefs() {
+  const url = (tail: string) => assetUrl(`/images/lab/pens/${PHOTO[id]}${tail}`);
+  const mask = `url("${url('-mask.png')}")`;
   return (
-    <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
-      <defs>
-        <linearGradient id="lab-pen-shade" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor={LC.grey} stopOpacity="0.34" />
-          <stop offset="0.2" stopColor={LC.grey} stopOpacity="0.06" />
-          <stop offset="0.42" stopColor={LC.white} stopOpacity="0.36" />
-          <stop offset="0.64" stopColor={LC.white} stopOpacity="0" />
-          <stop offset="1" stopColor={LC.grey} stopOpacity="0.3" />
-        </linearGradient>
-      </defs>
-    </svg>
+    <span className="lab-pen__art" aria-hidden="true">
+      <img src={url('.webp')} alt="" draggable={false} />
+      {id !== 'eraser' && (
+        <>
+          <span className="lab-pen__tint" style={{ background: color, maskImage: mask, WebkitMaskImage: mask }} />
+              <img src={url('-shade.webp')} alt="" draggable={false} />
+        </>
+      )}
+    </span>
   );
 }
 
@@ -308,7 +226,6 @@ export function Dock() {
     const cur = active ? brushOf(active) : null;
     return (
       <div ref={root} className="lab-dock lab-dock--min" data-side={side}>
-        <PenDefs />
         <button
           type="button"
           className="lab-dock__bubble"
@@ -325,9 +242,7 @@ export function Dock() {
           }}
         >
           {cur ? (
-            <svg viewBox="0 0 30 40" width="27" height="36" aria-hidden="true">
-              <PenArt id={cur} color={color} />
-            </svg>
+            <PenArt id={cur} color={color} />
           ) : (
             <Icon name={mode === 'pan' ? 'hand' : mode === 'lasso' ? 'lasso' : 'pen'} size={22} />
           )}
@@ -339,7 +254,6 @@ export function Dock() {
   const slot = SLOTS.find((s) => s.id === active);
   return (
     <div ref={root} className="lab-dock" data-side={side}>
-      <PenDefs />
       {mode === 'geo' && (
         <div className="lab-brushes" role="radiogroup" aria-label="Построения">
           {GEO.map((g) => (
@@ -428,18 +342,18 @@ export function Dock() {
         <div className="lab-palette-pop" role="dialog" aria-label="Палитра">
           <div className="lab-palette-grid">
             {SWATCHES.map((c) => (
-              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => { pick(c); setPop(null); }} />
             ))}
           </div>
           <label className="lab-custom-color">
-            <input type="color" value={color} onChange={(e) => pick(e.target.value)} />
+            <input type="color" value={color} onChange={(e) => pick(e.target.value)} onBlur={() => setPop(null)} />
             <span>Свой цвет</span>
           </label>
           {recent.length > 0 && (
             <div className="lab-palette-recent">
               <span>Недавние</span>
               {recent.map((c) => (
-                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => { pick(c); setPop(null); }} />
               ))}
             </div>
           )}
@@ -456,7 +370,7 @@ export function Dock() {
             <span>Снять камерой</span>
           </button>
           <button type="button" className="lab-brush" onClick={() => { void pasteFromClipboard(store); setPop(null); }}>
-            <span className="lab-brush__ico"><Icon name="clipboard" size={22} /></span>
+            <span className="lab-brush__ico"><Icon name="paste" size={22} /></span>
             <span>Из буфера</span>
           </button>
         </div>
@@ -477,7 +391,7 @@ export function Dock() {
             <span className="lab-brush__ico"><Icon name="ruler" size={22} /></span>
             <span>Линейка</span>
           </button>
-          <button type="button" className="lab-brush" aria-pressed={fingerDraw} title="Выключено — палец только двигает доску, рисует стилус" onClick={() => store.setFingerDraw(!fingerDraw)}>
+          <button type="button" className="lab-brush" aria-pressed={fingerDraw} data-tip="Выключено — палец только двигает доску, рисует стилус" onClick={() => store.setFingerDraw(!fingerDraw)}>
             <span className="lab-brush__ico"><Icon name="finger" size={22} /></span>
             <span>Рисовать пальцем</span>
           </button>
@@ -492,22 +406,22 @@ export function Dock() {
           <span />
         </div>
         <div className="lab-tray__nav">
-          <button type="button" className="lab-round" aria-label="Отменить" title="Отменить (или тап двумя пальцами)" disabled={!canUndo} onClick={store.undo}>
+          <button type="button" className="lab-round" aria-label="Отменить" data-tip="Отменить (или тап двумя пальцами)" disabled={!canUndo} onClick={store.undo}>
             <Icon name="undo" size={18} />
           </button>
-          <button type="button" className="lab-round" aria-label="Повторить" title="Повторить (или тап тремя пальцами)" disabled={!canRedo} onClick={store.redo}>
+          <button type="button" className="lab-round" aria-label="Повторить" data-tip="Повторить (или тап тремя пальцами)" disabled={!canRedo} onClick={store.redo}>
             <Icon name="redo" size={18} />
           </button>
-          <button type="button" className="lab-round" aria-pressed={mode === 'select'} aria-label="Выделение (V)" title="Выделение (V)" onClick={() => setMode('select')}>
+          <button type="button" className="lab-round" aria-pressed={mode === 'select'} aria-label="Выделение (V)" data-tip="Выделение (V)" onClick={() => setMode('select')}>
             <Icon name="select" size={18} />
           </button>
-          <button type="button" className="lab-round" aria-pressed={mode === 'pan'} aria-label="Рука (пробел)" title="Рука (пробел)" onClick={() => setMode('pan')}>
+          <button type="button" className="lab-round" aria-pressed={mode === 'pan'} aria-label="Рука (пробел)" data-tip="Рука (пробел)" onClick={() => setMode('pan')}>
             <Icon name="hand" size={18} />
           </button>
-          <button type="button" className="lab-round" aria-pressed={mode === 'lasso'} aria-label="Лассо: обвести и выделить написанное" title="Лассо: обвести и выделить написанное" onClick={() => setMode('lasso')}>
+          <button type="button" className="lab-round" aria-pressed={mode === 'lasso'} aria-label="Лассо: обвести и выделить написанное" data-tip="Лассо: обвести и выделить написанное" onClick={() => setMode('lasso')}>
             <Icon name="lasso" size={18} />
           </button>
-          <button type="button" className="lab-round" aria-expanded={pop === 'image'} aria-label="Картинка" title="Картинка: из файлов, с камеры, из буфера" onClick={() => toggle('image')}>
+          <button type="button" className="lab-round" aria-expanded={pop === 'image'} aria-label="Картинка" data-tip="Картинка: из файлов, с камеры, из буфера" onClick={() => toggle('image')}>
             <Icon name="image" size={18} />
           </button>
         </div>
@@ -516,10 +430,10 @@ export function Dock() {
             const b = brushOf(p.id);
             const name = b === 'eraser' ? 'Ластик' : p.brushes.length > 1 ? `${p.title}: ${BRUSH_TITLE[b].toLowerCase()}` : p.title;
             return (
-              <button key={p.id} type="button" role="radio" aria-checked={active === p.id} aria-label={name} aria-expanded={active === p.id ? pop === 'tool' : undefined} title={active === p.id ? `${name} — настройки: ещё раз` : name} className="lab-pen" onClick={() => choose(p.id)}>
-                <svg viewBox="0 0 30 92" width="30" height="92" aria-hidden="true">
+              <button key={p.id} type="button" role="radio" aria-checked={active === p.id} aria-label={name} aria-expanded={active === p.id ? pop === 'tool' : undefined} data-tip={active === p.id ? `${name} — настройки: ещё раз` : name} className="lab-pen" onClick={() => choose(p.id)}>
+                <span className="lab-pen__clip">
                   <PenArt id={b} color={color} />
-                </svg>
+                </span>
               </button>
             );
           })}
@@ -530,8 +444,8 @@ export function Dock() {
           ))}
         </div>
         <div className="lab-tray__tail">
-          <button type="button" className="lab-round lab-round--wheel" aria-expanded={pop === 'palette'} aria-label="Палитра" title="Палитра" style={{ ['--sw' as string]: color }} onClick={() => toggle('palette')} />
-          <button type="button" className="lab-round" aria-expanded={pop === 'more'} aria-label="Ещё инструменты" title="Ещё: построения, текст, формула, заливка, линейка" onClick={() => toggle('more')}>
+          <button type="button" className="lab-round lab-round--wheel" aria-expanded={pop === 'palette'} aria-label="Палитра" data-tip="Палитра" style={{ ['--sw' as string]: color }} onClick={() => toggle('palette')} />
+          <button type="button" className="lab-round" aria-expanded={pop === 'more'} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка" onClick={() => toggle('more')}>
             <Icon name="more" size={18} />
           </button>
         </div>
