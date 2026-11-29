@@ -114,6 +114,8 @@
     "test:quadratic-hints": "node scripts/check-quadratic-hints.mjs",
     "preview:shots": "node scripts/preview-shots.mjs",
     "preview:planimetriya": "node scripts/galereya-planimetrii.mjs",
+    "build:besplatnye-opornye": "node scripts/build-besplatnye-opornye.mjs",
+    "test:besplatnye-opornye": "node scripts/build-besplatnye-opornye.mjs --check",
     "test:tarify-tseny": "node scripts/check-tarify-tseny.mjs",
     "test:secrets": "node scripts/check-infra-secrets.mjs && node scripts/check-bundle-secrets.mjs",
     "test:infra-secrets": "node scripts/check-infra-secrets.mjs --self-test && node scripts/check-infra-secrets.mjs",

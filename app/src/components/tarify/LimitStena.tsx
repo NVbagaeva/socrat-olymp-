@@ -28,7 +28,12 @@ function LimitStena({ vid }: { vid: VidLimita }) {
   const dostup = useMoyDostup();
   /* Вошедшему — только когда доступ уже известен: у кого тариф, карточку не видят даже мельком. */
   const izvestno = user === null || dostup !== null;
-  const t = vid === 'trenazher' ? TARIFY.stena : TARIFY.stenaVariant;
+  const t =
+    vid === 'trenazher'
+      ? TARIFY.stena
+      : vid === 'opornye'
+        ? TARIFY.stenaOpornye
+        : TARIFY.stenaVariant;
   return (
     <Modal
       open={izvestno && !polnyy}

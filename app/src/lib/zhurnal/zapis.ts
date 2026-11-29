@@ -38,7 +38,7 @@ import {
   type ZapisZadachi,
 } from './model';
 import { dosylka, otpravit, zapisatZadachu } from './ochered';
-import { pokazatLimit, ubratLimit, zadachaTrenazhera } from '@/lib/tarify/limity';
+import { opornyyBlokOtkryt, pokazatLimit, ubratLimit, zadachaTrenazhera } from '@/lib/tarify/limity';
 
 /* ── Таймер страницы ───────────────────────────────────────────── */
 
@@ -160,15 +160,24 @@ export function useZapisZadachi(meta: NovayaZadacha | null): ZapisZadachiApi | n
   /* meta пересобирается на каждом рендере; запись живёт, пока тот же id. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const zapis = useMemo(() => (meta === null ? null : nachatZapis(meta)), [id]);
-  /* Лимит бесплатного тренажёра (lib/tarify/limity.ts): задача сверх
-     дневного лимита закрыта карточкой поверх экрана. */
-  const trenazher = meta?.place === 'trenazher';
+  /* Лимиты бесплатного доступа (lib/tarify/limity.ts): задача тренажёра
+     сверх дневного лимита и опорная не из первого блока навыка закрыты
+     карточкой поверх экрана. */
+  const mesto = meta?.place;
+  const taskNo = meta?.task_no;
+  const blok = meta?.place_ref;
   useEffect(() => {
-    if (id === null || !trenazher) return undefined;
-    if (zadachaTrenazhera(id)) return undefined;
-    pokazatLimit('trenazher');
-    return () => ubratLimit();
-  }, [id, trenazher]);
+    if (id === null) return undefined;
+    if (mesto === 'trenazher' && !zadachaTrenazhera(id)) {
+      pokazatLimit('trenazher');
+      return () => ubratLimit();
+    }
+    if (mesto === 'opornye' && taskNo !== undefined && !opornyyBlokOtkryt(taskNo, blok)) {
+      pokazatLimit('opornye');
+      return () => ubratLimit();
+    }
+    return undefined;
+  }, [id, mesto, taskNo, blok]);
   useEffect(
     () => () => {
       if (zapis instanceof Zapisyvatel) zapis.otpustit();

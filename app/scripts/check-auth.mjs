@@ -3358,6 +3358,7 @@ async function runEnabled() {
   if (DZ2_ON) await runDz2();
   if (UVED_ON) await runUvedomleniya();
   if (PAYMENTS_ON) await runOplata();
+  if (PAYMENTS_ON) await runLimity();
 
   sdkOutsideFirstLoad();
 }
@@ -5256,6 +5257,92 @@ async function runOplata() {
   }
 }
 
+/* ── Лимиты бесплатного доступа (lib/tarify/limity.ts) ──
+   Без тарифа: опорные — первый блок навыка открыт, второй закрыт
+   карточкой «Этот блок — по тарифу»; тренажёр — 11-я задача за день
+   закрыта карточкой «На сегодня бесплатные задачи закончились»;
+   «Назад» уводит со страницы. «Моя статистика» — карточка «по тарифу».
+   С тарифом карточек нет. */
+async function runLimity() {
+  const mock = makeMock();
+  registerInMock(mock, 'oplata@yandex.ru', 'oplata-parol-1', 'Вера Платова', 'student', {
+    birth_year: 2000,
+  });
+  const vera = mock.users.get('oplata@yandex.ru');
+  const den = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const KARTOCHKA = '.modal, [role="dialog"]';
+  for (const [width, platnyy] of [
+    [375, false],
+    [1280, true],
+  ]) {
+    const errors = [];
+    const { context, page } = await newPage(mock, width, errors);
+    await context.addInitScript((d) => {
+      if (localStorage.getItem('budetege:tarif:trenazher') === null) {
+        localStorage.setItem(
+          'budetege:tarif:trenazher',
+          JSON.stringify({ den: d, ids: Array.from({ length: 10 }, (_, i) => `staraya-${i}`) }),
+        );
+      }
+    }, den);
+    const snap = async (name) => {
+      check(await noHorizontalScroll(page), `Лимиты ${width} ${name}: без горизонтальной прокрутки`);
+      if (SHOTS === null) return;
+      await page.screenshot({ path: path.join(SHOTS, `limit-${name}-${width}.png`) });
+    };
+    if (platnyy) {
+      mock.tarif.dostup.set(vera.id, { tarif: 'uchenik', do: new Date(Date.now() + 864e5).toISOString() });
+      await login(page, 'oplata@yandex.ru', 'oplata-parol-1');
+    }
+    const kartochka = async (tekst) => {
+      try {
+        await page.waitForSelector(`${KARTOCHKA} >> text=${tekst}`, { timeout: 8000 });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/summa-uglov/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    check(
+      (await page.locator(`${KARTOCHKA} >> text=по тарифу`).count()) === 0,
+      `лимиты ${width}: первый блок навыка открыт`,
+    );
+    await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/smezhnye-i-parallelnye/`, {
+      waitUntil: 'networkidle',
+    });
+    const opornyeZakryty = await kartochka('Этот блок — по тарифу');
+    check(platnyy ? !opornyeZakryty : opornyeZakryty, `лимиты ${width}: второй блок ${platnyy ? 'открыт с тарифом' : 'закрыт'}`);
+    if (!platnyy) await snap('opornye');
+
+    await page.goto(`${SITE}/zadaniya/vychisleniya/trenazher/`, { waitUntil: 'networkidle' });
+    const trenazherZakryt = await kartochka('бесплатные задачи закончились');
+    check(
+      platnyy ? !trenazherZakryt : trenazherZakryt,
+      `лимиты ${width}: 11-я задача тренажёра ${platnyy ? 'открыта с тарифом' : 'закрыта'}`,
+    );
+    if (!platnyy) {
+      await snap('trenazher');
+      check(
+        (await page.getAttribute(`${KARTOCHKA} a[data-testid="limit-tarify"]`, 'href')) === '/tarify/',
+        'лимиты: из карточки — к тарифам',
+      );
+    } else {
+      await page.goto(`${SITE}/kabinet/statistika/`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      check((await page.locator('[data-testid="po-tarifu"]').count()) === 0, 'Моя статистика с тарифом открыта');
+      mock.tarif.dostup.delete(vera.id);
+      await page.goto(`${SITE}/kabinet/statistika/`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid="po-tarifu"]', { timeout: 8000 }).catch(() => {});
+      check((await page.locator('[data-testid="po-tarifu"]').count()) === 1, 'Моя статистика без тарифа — по тарифу');
+      await snap('statistika');
+    }
+    check(errors.length === 0, `лимиты ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+    await context.close();
+  }
+}
+
 async function runUvedomleniya() {
   const mock = makeMock();
   registerInMock(mock, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2', 'Журнал Учитель', 'tutor');
@@ -6083,7 +6170,10 @@ try {
   else if (process.argv.includes('--progress')) await runProgress();
   else if (process.argv.includes('--dz2')) await runDz2();
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
-  else if (process.argv.includes('--oplata')) await runOplata();
+  else if (process.argv.includes('--oplata')) {
+    await runOplata();
+    await runLimity();
+  }
   else if (TEMA_KABINETY) {
     const { temaKabinety } = await import('./lib/tema-kabinety.mjs');
     const dir = process.argv[process.argv.indexOf('--tema-kabinety') + 1];

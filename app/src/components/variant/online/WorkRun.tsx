@@ -51,6 +51,7 @@ import {
 } from '@/lib/variant/online/kabinetWork';
 import type { VariantTask } from '@/lib/variant/types';
 import { pokazatLimit, ubratLimit, variantOnlayn } from '@/lib/tarify/limity';
+import { OknoPoTarifu, useNuzhenTarif } from '@/components/tarify/TolkoPoTarifu';
 import { WorkResult } from './WorkResult';
 import { WorkScreen } from './WorkScreen';
 import { podpis1, podpis2 } from '@/lib/variant/struktura';
@@ -148,6 +149,8 @@ export function WorkRun({ link, initial, outdated, series, kabinet }: WorkRunPro
     emptyRef.current = list;
   }, []);
   const [wrongForOshibki, setWrongForOshibki] = useState<number[] | null>(null);
+  const nuzhenTarif = useNuzhenTarif();
+  const [oknoTarifa, setOknoTarifa] = useState(false);
 
   /* Версия варианта повышенной сложности называется по разделу: «Вариант 7.3». */
   const nabor = naborRazdela(link.code);
@@ -171,6 +174,7 @@ export function WorkRun({ link, initial, outdated, series, kabinet }: WorkRunPro
      «К результатам варианта» возвращает к ним, а не к началу. */
   return (
     <>
+      <OknoPoTarifu open={oknoTarifa} onClose={() => setOknoTarifa(false)} />
       {mode === 'oshibki' && wrongForOshibki !== null ? (
         <OshibkiRun
           link={link}
@@ -232,6 +236,11 @@ export function WorkRun({ link, initial, outdated, series, kabinet }: WorkRunPro
                 link={link}
                 kabinet={kabinet}
                 onOshibki={(wrong) => {
+                  /* Без тарифа — окно тарифов (работы из кабинета — без ограничений). */
+                  if (kabinet === undefined && nuzhenTarif === true) {
+                    setOknoTarifa(true);
+                    return;
+                  }
                   setWrongForOshibki(wrong);
                   setMode('oshibki');
                 }}

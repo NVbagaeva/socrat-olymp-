@@ -3,7 +3,8 @@
 /**
  * Лимиты бесплатного доступа (docs/tarify-oplata.md): тренажёр —
  * BESPLATNO.trenazherVDen задач в день, варианты онлайн —
- * BESPLATNO.variantovOnlayn всего. Действуют только с включённой оплатой
+ * BESPLATNO.variantovOnlayn всего, опорные задачи — первый блок каждого
+ * навыка. Действуют только с включённой оплатой
  * (PAYMENTS_ENABLED): без неё купить нечего.
  *
  * Счёт — в браузере (localStorage), как у пробных генераций: сайт
@@ -14,13 +15,14 @@
  * если у человека тариф, пробный доступ или доступ от учителя.
  */
 
+import besplatnye from '@/content/tarify/besplatnyeOpornye.json';
 import { storage } from '@/lib/storage';
 import { BESPLATNO, PAYMENTS_ENABLED, segodnya } from './config';
 
 const KEY_TRENAZHER = 'tarif:trenazher';
 const KEY_VARIANTY = 'tarif:varianty';
 
-export type VidLimita = 'trenazher' | 'variant';
+export type VidLimita = 'trenazher' | 'variant' | 'opornye';
 
 interface DenTrenazhera {
   den: string;
@@ -50,6 +52,17 @@ export function variantOnlayn(scope: string): boolean {
   if (vse.includes(scope)) return vse.indexOf(scope) < BESPLATNO.variantovOnlayn;
   storage.set(KEY_VARIANTY, [...vse, scope].slice(0, BESPLATNO.variantovOnlayn + 1));
   return vse.length < BESPLATNO.variantovOnlayn;
+}
+
+/**
+ * Открыт ли блок опорных задач без тарифа: первый блок каждого навыка
+ * (content/tarify/besplatnyeOpornye.json, pnpm build:besplatnye-opornye).
+ * Разделы без навыков (№8, №14) открыты целиком.
+ */
+export function opornyyBlokOtkryt(taskNo: number, blok: string | undefined): boolean {
+  if (!PAYMENTS_ENABLED || blok === undefined) return true;
+  const spisok = (besplatnye as Record<string, readonly string[]>)[String(taskNo)];
+  return spisok === undefined || spisok.includes(blok);
 }
 
 /* ── Карточка поверх экрана ────────────────────────────────────── */
