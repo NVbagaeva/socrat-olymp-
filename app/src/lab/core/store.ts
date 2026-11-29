@@ -19,6 +19,8 @@ export interface LabState {
   color: string;
   width: number;
   brush: Brush;
+  /** Непрозрачность пера 0,1…1 (ползунок в окне толщины). */
+  opacity: number;
   /** Инструмент построений (режим geo). */
   geo: GeoTool;
   /** Уже выбранные точки построения (отрезок — 2, угол — 3). */
@@ -57,6 +59,7 @@ export class LabStore {
       color: LC.navy,
       width: 3,
       brush: 'gel',
+      opacity: 1,
       geo: 'segment',
       geoPts: [],
       recent: [],
@@ -143,6 +146,13 @@ export class LabStore {
     this.live = fn;
   }
 
+  /** Очистить доску одним шагом истории — «Отменить» вернёт всё. */
+  clearBoard() {
+    if (!this.state.board.items.length) return;
+    this.setBoard({ ...this.state.board, items: [] }, true);
+    this.set({ selection: [], editing: null });
+  }
+
   setTitle(title: string) {
     this.setBoard({ ...this.state.board, title }, true);
   }
@@ -166,6 +176,9 @@ export class LabStore {
   }
   setBrush(brush: Brush) {
     this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });
+  }
+  setOpacity(opacity: number) {
+    this.set({ opacity });
   }
   setWidth(width: number) {
     this.set({ width });

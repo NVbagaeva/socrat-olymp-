@@ -18,6 +18,7 @@ import { ContextBar } from './ContextBar';
 import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
 import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
+import { insertImage, pasteFromClipboard } from './insertImage';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
 
@@ -389,6 +390,11 @@ function Header({
                   <Icon name="save" size={16} /> Сохранить в «Мои доски»
                 </button>
               )}
+              {!readOnly && (
+                <button type="button" role="menuitem" onClick={() => void pasteFromClipboard(store)}>
+                  <Icon name="image" size={16} /> Вставить скриншот из буфера
+                </button>
+              )}
               <button type="button" role="menuitem" onClick={onBoards}>
                 <Icon name="boards" size={16} /> Мои доски
               </button>
@@ -464,11 +470,8 @@ function useKeyboard() {
         store.copy();
         return;
       }
-      if (mod && (k === 'v' || k === 'м')) {
-        e.preventDefault();
-        store.paste();
-        return;
-      }
+      // Ctrl+V — через событие paste ниже: там видно, картинка в буфере или объекты доски
+      if (mod && (k === 'v' || k === 'м')) return;
       if (mod && (k === 'a' || k === 'ф')) {
         e.preventDefault();
         store.select(s.board.items.map((i) => i.id));
@@ -494,8 +497,33 @@ function useKeyboard() {
         store.nudge(a[0], a[1]);
       }
     };
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTyping(e.target) || store.getState().readOnly) return;
+      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      e.preventDefault();
+      if (file) void insertImage(store, file);
+      else store.paste();
+    };
+    // Картинку можно и перетащить на доску из папки или другого окна
+    const onDrop = (e: DragEvent) => {
+      const file = [...(e.dataTransfer?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      if (!file || store.getState().readOnly) return;
+      e.preventDefault();
+      void insertImage(store, file);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('dragover', onDragOver);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('paste', onPaste);
+      window.removeEventListener('drop', onDrop);
+      window.removeEventListener('dragover', onDragOver);
+    };
   }, [store]);
 }
 

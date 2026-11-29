@@ -28,3 +28,9 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Кнопка «?» сайта (onboarding/HelpFab) на доске мешает: перекрывает
+   палитру и угол холста. На страницах лаборатории её нет. */
+body:has(.lab-page) .help-fab {
+  display: none;
+}
