@@ -1982,3 +1982,59 @@
   stroke-width: 1.6;
   vector-effect: non-scaling-stroke;
 }
+
+/* ── Панель цвета: слева, вертикально ── */
+.lab-colors {
+  position: absolute;
+  left: var(--space-4);
+  top: 50%;
+  z-index: 10;
+  transform: translateY(-50%);
+}
+.lab-colors__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--lab-edge);
+  border-radius: var(--lab-r);
+  background: var(--lab-glass);
+  box-shadow: var(--lab-elev);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  backdrop-filter: saturate(1.6) blur(18px);
+}
+.lab-colors__bar .lab-swatch {
+  width: var(--lab-touch);
+  height: 40px;
+}
+.lab-colors__bar .lab-swatch::before {
+  inset: 6px;
+}
+.lab-colors__pop {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 320px;
+}
+@media (max-width: 767.98px) {
+  .lab-colors {
+    left: var(--space-2);
+    top: 64px;
+    transform: none;
+  }
+  .lab-colors__bar .lab-swatch {
+    height: 38px;
+  }
+  .lab-colors__pop {
+    top: 0;
+    transform: none;
+    width: min(300px, calc(100vw - 80px));
+  }
+}
+.lab-colors {
+  z-index: 14;
+}
+.lab-colors__pop .lab-palette-grid {
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+}

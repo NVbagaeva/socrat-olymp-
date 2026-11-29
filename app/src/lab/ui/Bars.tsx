@@ -47,15 +47,12 @@ function ModeBtn({ m, mode, onClick }: { m: { mode: Mode; icon: string; label: s
   );
 }
 
-/** Нижняя плавающая панель: режимы, кисти, цвет, толщина. */
+/** Нижняя плавающая панель: режимы и кисти. Цвет — ColorPanel. */
 export function BottomBar() {
   const store = useStore();
   const mode = useLab((s) => s.mode);
   const color = useLab((s) => s.color);
-  const width = useLab((s) => s.width);
   const brush = useLab((s) => s.brush);
-  const recent = useLab((s) => s.recent);
-  const [palette, setPalette] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const drawing = mode === 'pen' || mode === 'marker';
   const geo = useLab((s) => s.geo);
@@ -75,13 +72,6 @@ export function BottomBar() {
       img.src = String(reader.result);
     };
     reader.readAsDataURL(f);
-  };
-  const pick = (c: string) => {
-    store.setColor(c);
-    for (const id of store.getState().selection) {
-      const it = store.itemById(id);
-      if (it && 'color' in it.props) store.updateProps(id, { color: c });
-    }
   };
 
   return (
@@ -110,32 +100,6 @@ export function BottomBar() {
               <span>{g.title}</span>
             </button>
           ))}
-        </div>
-      )}
-      {palette && (
-        <div className="lab-palette-pop" role="dialog" aria-label="Палитра">
-          <div className="lab-palette-grid">
-            {SWATCHES.map((c) => (
-              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
-            ))}
-          </div>
-          <label className="lab-custom-color">
-            <input type="color" value={color} onChange={(e) => pick(e.target.value)} />
-            <span>Свой цвет</span>
-          </label>
-          {recent.length > 0 && (
-            <div className="lab-palette-recent">
-              <span>Недавние</span>
-              {recent.map((c) => (
-                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
-              ))}
-            </div>
-          )}
-          <label className="lab-width lab-width--pop">
-            <span>Толщина</span>
-            <input type="range" min={1} max={16} value={width} onChange={(e) => store.setWidth(Number(e.target.value))} />
-            <span className="lab-width__dot" style={{ width: width + 4, height: width + 4, background: color }} aria-hidden="true" />
-          </label>
         </div>
       )}
       <div className="lab-bottom" role="toolbar" aria-label="Рисование">
@@ -170,15 +134,6 @@ export function BottomBar() {
             e.target.value = '';
           }}
         />
-        <span className="lab-sep" aria-hidden="true" />
-        <div className="lab-palette" role="radiogroup" aria-label="Цвет">
-          {SWATCHES.slice(0, 6).map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Цвет ${c}`} className="lab-swatch" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
-          ))}
-        </div>
-        <button type="button" className="lab-ibtn lab-ibtn--palette" aria-expanded={palette} aria-label="Палитра и толщина" title="Палитра и толщина" onClick={() => setPalette(!palette)}>
-          <span className="lab-palette-cur" style={{ background: color }} />
-        </button>
       </div>
     </div>
   );
@@ -250,6 +205,60 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
       <button type="button" className="lab-ibtn" aria-label="Показать всё" title="Показать всё" onClick={fit}>
         <Icon name="fit" />
       </button>
+    </div>
+  );
+}
+
+/** Цвет и толщина — отдельной панелью слева: на телефоне нижняя панель и так длинная. */
+export function ColorPanel() {
+  const store = useStore();
+  const color = useLab((s) => s.color);
+  const width = useLab((s) => s.width);
+  const recent = useLab((s) => s.recent);
+  const [palette, setPalette] = useState(false);
+  const pick = (c: string) => {
+    store.setColor(c);
+    for (const id of store.getState().selection) {
+      const it = store.itemById(id);
+      if (it && 'color' in it.props) store.updateProps(id, { color: c });
+    }
+  };
+  return (
+    <div className="lab-colors">
+      <div className="lab-colors__bar" role="radiogroup" aria-label="Цвет">
+        {SWATCHES.slice(0, 6).map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Цвет ${c}`} className="lab-swatch" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+        ))}
+        <button type="button" className="lab-ibtn lab-ibtn--palette" aria-expanded={palette} aria-label="Палитра и толщина" title="Палитра и толщина" onClick={() => setPalette(!palette)}>
+          <span className="lab-palette-cur" style={{ background: color }} />
+        </button>
+      </div>
+      {palette && (
+        <div className="lab-palette-pop lab-colors__pop" role="dialog" aria-label="Палитра">
+          <div className="lab-palette-grid">
+            {SWATCHES.map((c) => (
+              <button key={c} type="button" className="lab-swatch lab-swatch--big" aria-label={`Цвет ${c}`} aria-checked={color === c} role="radio" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+            ))}
+          </div>
+          <label className="lab-custom-color">
+            <input type="color" value={color} onChange={(e) => pick(e.target.value)} />
+            <span>Свой цвет</span>
+          </label>
+          {recent.length > 0 && (
+            <div className="lab-palette-recent">
+              <span>Недавние</span>
+              {recent.map((c) => (
+                <button key={c} type="button" className="lab-swatch" aria-label={`Цвет ${c}`} style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+              ))}
+            </div>
+          )}
+          <label className="lab-width lab-width--pop">
+            <span>Толщина</span>
+            <input type="range" min={1} max={16} value={width} onChange={(e) => store.setWidth(Number(e.target.value))} />
+            <span className="lab-width__dot" style={{ width: width + 4, height: width + 4, background: color }} aria-hidden="true" />
+          </label>
+        </div>
+      )}
     </div>
   );
 }
