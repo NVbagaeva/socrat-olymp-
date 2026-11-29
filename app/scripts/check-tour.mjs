@@ -197,7 +197,7 @@ for (const size of SIZES) {
       await context.addInitScript(
         ([cookieKey, onbKey, id, n]) => {
           try {
-            localStorage.setItem(cookieKey, JSON.stringify({ seen: true }));
+            localStorage.setItem(cookieKey, JSON.stringify({ seen: true, analytics: false }));
             localStorage.setItem(
               onbKey,
               JSON.stringify({

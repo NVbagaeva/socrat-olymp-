@@ -33,7 +33,7 @@ async function session(browser) {
   if (COOKIE_SEEN) {
     await context.addInitScript(() => {
       try {
-        localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+        localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
       } catch {}
     });
   }

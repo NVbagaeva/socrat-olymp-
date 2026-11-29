@@ -25,7 +25,7 @@ async function shot(base, p, width, cookieSeen = true) {
   });
   await ctx.addInitScript((seen) => {
     try {
-      if (seen) localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+      if (seen) localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
       localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
     } catch {}
   }, cookieSeen);
