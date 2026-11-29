@@ -1,0 +1,16 @@
+== 4400
+{"path":"/zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/","fcp":1304,"lcp":3012,"lcpEl":"P.cookie-notice__t","load":2724,"longTasksMs":664,"blockingMs":264,"zhivaya":4377.100000000093,"dom":1874,"webgl":0,"kb":653,"errors":0}
+{"path":"/zadaniya/grafiki-funkciy/exponential/razbor/exp-value/","fcp":972,"lcp":972,"lcpEl":"P.rich-p","load":2342,"longTasksMs":420,"blockingMs":157,"zhivaya":3833.899999999907,"dom":980,"webgl":0,"kb":578,"errors":0}
+{"path":"/zadaniya/stereometriya-dokazatelstvo/","fcp":1240,"lcp":1240,"lcpEl":"P.stereo-about__p","load":2596,"longTasksMs":529,"blockingMs":198,"zhivaya":4150.299999999814,"dom":736,"webgl":0,"kb":616,"errors":0}
+{"path":"/zadaniya/stereometriya/","fcp":1712,"lcp":3956,"lcpEl":"P.cookie-notice__t","load":3430,"longTasksMs":1042,"blockingMs":451,"zhivaya":4143.399999999907,"dom":4549,"webgl":0,"kb":956,"errors":0}
+{"path":"/zadaniya/uravneniya/","fcp":1996,"lcp":1996,"lcpEl":"IMG.","load":3570,"longTasksMs":1614,"blockingMs":648,"zhivaya":6120.199999999721,"dom":10568,"webgl":0,"kb":930,"errors":0}
+{"path":"/zadaniya/stereometriya/trenazher/","fcp":1348,"lcp":3648,"lcpEl":"P.cookie-notice__t","load":3371,"longTasksMs":431,"blockingMs":220,"zhivaya":3587.6999999997206,"dom":560,"webgl":0,"kb":865,"errors":0}
+{"path":"/zadaniya/","fcp":876,"lcp":3012,"lcpEl":"P.cookie-notice__t","load":2845,"longTasksMs":437,"blockingMs":129,"zhivaya":3332.600000000093,"dom":478,"webgl":0,"kb":929,"errors":0}
+== 4402
+{"path":"/zadaniya/stereometriya-dokazatelstvo/razbor/ploshchad-secheniya/","fcp":1276,"lcp":1276,"lcpEl":"P.cookie-notice__t","load":2736,"longTasksMs":618,"blockingMs":187,"zhivaya":4283.699999999721,"dom":1875,"webgl":0,"kb":652,"errors":0}
+{"path":"/zadaniya/grafiki-funkciy/exponential/razbor/exp-value/","fcp":936,"lcp":936,"lcpEl":"P.rich-p","load":2331,"longTasksMs":316,"blockingMs":121,"zhivaya":2315.399999999907,"dom":981,"webgl":0,"kb":502,"errors":0}
+{"path":"/zadaniya/stereometriya-dokazatelstvo/","fcp":1204,"lcp":1204,"lcpEl":"P.stereo-about__p","load":2609,"longTasksMs":388,"blockingMs":130,"zhivaya":4091.100000000093,"dom":737,"webgl":0,"kb":615,"errors":0}
+{"path":"/zadaniya/stereometriya/","fcp":1756,"lcp":1756,"lcpEl":"P.cookie-notice__t","load":3377,"longTasksMs":893,"blockingMs":362,"zhivaya":4061.8000000002794,"dom":4552,"webgl":0,"kb":955,"errors":0}
+{"path":"/zadaniya/uravneniya/","fcp":1900,"lcp":1900,"lcpEl":"IMG.","load":3175,"longTasksMs":1469,"blockingMs":653,"zhivaya":6024.699999999721,"dom":10566,"webgl":0,"kb":906,"errors":0}
+{"path":"/zadaniya/stereometriya/trenazher/","fcp":1380,"lcp":1380,"lcpEl":"P.cookie-notice__t","load":3275,"longTasksMs":382,"blockingMs":154,"zhivaya":3259.5,"dom":562,"webgl":0,"kb":804,"errors":0}
+{"path":"/zadaniya/","fcp":876,"lcp":876,"lcpEl":"P.cookie-notice__t","load":2503,"longTasksMs":338,"blockingMs":131,"zhivaya":2687.6999999997206,"dom":487,"webgl":0,"kb":717,"errors":0}

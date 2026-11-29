@@ -47,6 +47,16 @@ function podpisatsyaTiho(cb: () => void): () => void {
   return () => mq.removeEventListener('change', cb);
 }
 
+/** Медленная сеть или экономия трафика (Network Information API; где его нет — нет). */
+function medlennayaSet(): boolean {
+  const c = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  if (c === undefined) return false;
+  if (c.saveData === true) return true;
+  return c.effectiveType !== undefined && c.effectiveType !== '4g';
+}
+
 function tihoSeychas(): boolean {
   if (typeof window === 'undefined') return false;
   return (
@@ -93,9 +103,13 @@ export function ZhivayaKartinka({
     return modul.current;
   }, [kod]);
 
-  /* Код чертежа — после первой отрисовки, когда браузер свободен. */
+  /* Код чертежа — после первой отрисовки, когда браузер свободен. На
+     медленной сети и в режиме экономии трафика заранее не грузим: у
+     стереометрии это three.js, ≈135 КБ gzip, они отнимали канал у самой
+     страницы. Тогда код приезжает по намерению — наведение, касание,
+     фокус (onPointerEnter/onTouchStart/onFocus ниже) — или по нажатию. */
   useEffect(() => {
-    if (kod === undefined) return undefined;
+    if (kod === undefined || medlennayaSet()) return undefined;
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
@@ -210,6 +224,10 @@ export function ZhivayaKartinka({
             if (e.pointerType === 'mouse' && kod !== undefined) ozhivit();
           }}
           onClick={ozhivit}
+          /* Намерение: код чертежа начинает грузиться до нажатия. */
+          onPointerEnter={() => void zagruzit()}
+          onTouchStart={() => void zagruzit()}
+          onFocus={() => void zagruzit()}
           onKeyDown={onPosterKey}
           tabIndex={pokazan ? -1 : 0}
           aria-hidden={pokazan || undefined}

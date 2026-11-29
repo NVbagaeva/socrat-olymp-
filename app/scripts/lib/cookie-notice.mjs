@@ -28,7 +28,7 @@ export function bezBanneraCookie(browser) {
     await context.addInitScript(
       ([cookieKey, onboardingKey, dostupKey]) => {
         try {
-          window.localStorage.setItem(cookieKey, JSON.stringify({ seen: true }));
+          window.localStorage.setItem(cookieKey, JSON.stringify({ seen: true, analytics: false }));
           if (window.localStorage.getItem(onboardingKey) === null) {
             window.localStorage.setItem(onboardingKey, JSON.stringify({ welcomeSeen: true }));
           }

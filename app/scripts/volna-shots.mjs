@@ -77,7 +77,7 @@ try {
     });
     await ctx.addInitScript(() => {
       try {
-        localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true }));
+        localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
         localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
       } catch {
         /* без хранилища */
