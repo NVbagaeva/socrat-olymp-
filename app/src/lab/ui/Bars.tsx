@@ -10,6 +10,7 @@ import { Icon } from './icons';
 
 const MODES: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'select', icon: 'select', label: 'Выделение' },
+  { mode: 'lasso', icon: 'lasso', label: 'Лассо: обвести и выделить написанное' },
   { mode: 'pan', icon: 'hand', label: 'Рука (пробел)' },
   { mode: 'pen', icon: 'pen', label: 'Перо' },
   { mode: 'marker', icon: 'marker', label: 'Маркер' },

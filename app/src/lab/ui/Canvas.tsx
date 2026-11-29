@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { P2 } from '../math/vec';
-import { distToSegment, projectOnLine } from '../math/geometry2d';
+import { distToSegment, pointInPolygon, projectOnLine } from '../math/geometry2d';
 import { getTool } from '../core/registry';
 import { sortByZ } from '../core/board';
 import {
@@ -10,6 +10,7 @@ import {
   itemTransform,
   localToWorld,
   rectsIntersect,
+  unionRect,
   screenToWorld,
   worldToLocal,
   zoomAt,
@@ -33,7 +34,9 @@ type Gesture =
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
   | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; marker: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
-  | { kind: 'erase' };
+  | { kind: 'erase'; last: P2 }
+  | { kind: 'lasso'; pts: P2[] }
+  | { kind: 'group'; op: 'scale' | 'rotate'; center: P2; start: P2; items: Map<string, { x: number; y: number; scale: number; rotation: number }> };
 
 export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | null> }) {
   const store = useStore();
@@ -48,6 +51,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const gesture = useRef<Gesture | null>(null);
   const space = useRef(false);
   const longPress = useRef<number | null>(null);
+  /** Был стилус — пальцы больше не рисуют, только двигают доску (ладонь на экране). */
+  const penSeen = useRef(false);
   const [preview, setPreview] = useState<ReactNode>(null);
 
   /* Размер холста */
@@ -144,7 +149,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     if (pointers.current.size > 2) return;
 
-    const panLike = space.current || e.button === 1 || s.mode === 'pan';
+    if (e.pointerType === 'pen') penSeen.current = true;
+    const drawMode = s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
+    const palm = e.pointerType === 'touch' && penSeen.current && drawMode;
+    const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
       gesture.current = { kind: 'pan', vp: s.board.viewport, start: toScreen(e) };
       return;
@@ -159,6 +167,22 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       return;
     }
 
+    // Ручки общей рамки нескольких объектов
+    if (sel === 'gscale' || sel === 'grotate') {
+      const sel2 = s.selection.map((id) => store.itemById(id)).filter((i): i is Item => !!i && !i.locked);
+      const r = unionRect(sel2.map(itemBounds));
+      if (r) {
+        store.beginGesture();
+        gesture.current = {
+          kind: 'group',
+          op: sel === 'gscale' ? 'scale' : 'rotate',
+          center: { x: r.x + r.w / 2, y: r.y + r.h / 2 },
+          start: world,
+          items: new Map(sel2.map((i) => [i.id, { x: i.x, y: i.y, scale: i.scale, rotation: i.rotation }])),
+        };
+      }
+      return;
+    }
     // Ручки рамки выделения
     if (sel && s.selection.length === 1) {
       const it = store.itemById(s.selection[0]!)!;
@@ -173,8 +197,13 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
 
     if (s.mode === 'eraser') {
       store.beginGesture();
-      gesture.current = { kind: 'erase' };
+      gesture.current = { kind: 'erase', last: world };
       eraseAt(store, target);
+      store.eraseCircle(world, world, eraserRadius(store));
+      return;
+    }
+    if (s.mode === 'lasso') {
+      gesture.current = { kind: 'lasso', pts: [world] };
       return;
     }
     if (s.mode === 'pen' || s.mode === 'marker') {
@@ -353,6 +382,30 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       case 'erase': {
         const el = document.elementFromPoint(e.clientX, e.clientY);
         if (el) eraseAt(store, el);
+        store.eraseCircle(g.last, world, eraserRadius(store));
+        g.last = world;
+        setPreview(<circle cx={world.x} cy={world.y} r={eraserRadius(store)} className="lab-eraser-ring" />);
+        return;
+      }
+      case 'lasso':
+        g.pts.push(world);
+        setPreview(<polygon points={g.pts.map((q) => `${q.x},${q.y}`).join(' ')} className="lab-lasso" />);
+        return;
+      case 'group': {
+        const c = g.center;
+        const patches = new Map<string, Partial<Item>>();
+        if (g.op === 'scale') {
+          const f = Math.max(0.1, Math.hypot(world.x - c.x, world.y - c.y) / (Math.hypot(g.start.x - c.x, g.start.y - c.y) || 1));
+          for (const [id, o] of g.items) patches.set(id, { x: c.x + (o.x - c.x) * f, y: c.y + (o.y - c.y) * f, scale: Math.max(0.05, o.scale * f) });
+        } else {
+          let d = Math.atan2(world.y - c.y, world.x - c.x) - Math.atan2(g.start.y - c.y, g.start.x - c.x);
+          if (e.shiftKey) d = (Math.round((d * 180) / Math.PI / 15) * 15 * Math.PI) / 180;
+          const cs = Math.cos(d);
+          const sn = Math.sin(d);
+          for (const [id, o] of g.items)
+            patches.set(id, { x: c.x + (o.x - c.x) * cs - (o.y - c.y) * sn, y: c.y + (o.x - c.x) * sn + (o.y - c.y) * cs, rotation: (((o.rotation + (d * 180) / Math.PI) % 360) + 360) % 360 });
+        }
+        store.updateItems(patches, false);
         return;
       }
     }
@@ -378,8 +431,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       case 'rotate':
       case 'scale':
       case 'erase':
+      case 'group':
+        setPreview(null);
         store.endGesture();
         break;
+      case 'lasso': {
+        setPreview(null);
+        if (g.pts.length > 4) store.select(store.getState().board.items.filter((i) => inLasso(i, g.pts)).map((i) => i.id));
+        break;
+      }
       case 'handle':
         runHandle(g, 'end', world, e.shiftKey);
         store.endGesture();
@@ -504,11 +564,30 @@ function findEdge(store: LabStore, p: P2): [P2, P2] | null {
   return best;
 }
 
+/** Ластик: штрихи пера стираются частями (store.eraseCircle), остальные рисунки — целиком. */
 function eraseAt(store: LabStore, el: Element) {
   const id = el.closest('[data-item]')?.getAttribute('data-item');
   if (!id) return;
   const it = store.itemById(id);
-  if (it && getTool(it.type)?.erasable && !it.locked) store.removeItems([id]);
+  if (it && it.type !== 'stroke' && getTool(it.type)?.erasable && !it.locked) store.removeItems([id]);
+}
+
+const eraserRadius = (store: LabStore) => Math.max(6, store.getState().width * 3) / store.getState().board.viewport.zoom;
+
+/** Объект внутри лассо: для штриха — большая часть точек, для остального — центр. */
+function inLasso(it: Item, poly: P2[]): boolean {
+  if (it.type === 'stroke') {
+    const ps = (it.props as { points: [number, number][] }).points;
+    const step = Math.max(1, Math.floor(ps.length / 20));
+    let inside = 0;
+    let total = 0;
+    for (let i = 0; i < ps.length; i += step) {
+      total++;
+      if (pointInPolygon(localToWorld(it, { x: ps[i]![0], y: ps[i]![1] }), poly) !== 'outside') inside++;
+    }
+    return total > 0 && inside / total > 0.6;
+  }
+  return pointInPolygon({ x: it.x, y: it.y }, poly) !== 'outside';
 }
 
 function finishStroke(store: LabStore, raw: SP[], marker: boolean, straight: boolean) {
@@ -610,8 +689,20 @@ function SelectionLayer() {
   const readOnly = useLab((s) => s.readOnly);
   if (readOnly || !selection.length) return null;
   const k = 1 / zoom;
+  const many = selection.length > 1 ? unionRect(items.filter((i) => selection.includes(i.id) && !i.locked).map(itemBounds)) : null;
   return (
     <g data-ui="selection">
+      {many && (
+        <g>
+          <rect x={many.x - 8 * k} y={many.y - 8 * k} width={many.w + 16 * k} height={many.h + 16 * k} className="lab-sel" strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} pointerEvents="none" />
+          <circle data-sel="grotate" className="lab-sel-handle" cx={many.x + many.w / 2} cy={many.y - 30 * k} r={9 * k} strokeWidth={1.5 * k}>
+            <title>Повернуть всё выделенное</title>
+          </circle>
+          <rect data-sel="gscale" className="lab-sel-handle lab-sel-handle--scale" x={many.x + many.w + 2 * k} y={many.y + many.h + 2 * k} width={14 * k} height={14 * k} strokeWidth={1.5 * k}>
+            <title>Масштаб всего выделенного</title>
+          </rect>
+        </g>
+      )}
       {selection.map((id) => {
         const it = items.find((i) => i.id === id);
         const tool = it && getTool(it.type);

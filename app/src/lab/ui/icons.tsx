@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 /** Значки интерфейса лаборатории — свои, линейные, 24×24. */
 const P: Record<string, ReactNode> = {
   select: <path d="M5 3l14 8-6 1.5L10 19z" />,
+  lasso: <path d="M12 4c5 0 8 2.2 8 5s-3.6 5-8 5-8-2.2-8-5 3-5 8-5zM7 13c-1 2-1 4 1 5s3 3 1 4" strokeDasharray="3 2" />,
   pen: <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />,
   marker: <path d="M4 20h7M6 17l-1-4 9-9 5 5-9 9zM12 6l5 5" />,
   eraser: <path d="M4 16l9-9 6 6-7 7H8zM9 20h11M10 10l6 6" />,
