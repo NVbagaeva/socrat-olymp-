@@ -25,6 +25,7 @@ import { PUNKT_10 } from './teoriya14/p10-odnorodnye';
 import { PUNKT_11 } from './teoriya14/p11-vspomogatelnyy';
 import { PUNKT_12 } from './teoriya14/p12-abc';
 import { PUNKTY_IRR } from './teoriya14/irr';
+import { PUNKTY_LOG } from './teoriya14/log';
 
 export const GLAVY_14: Glava14[] = [
   {
@@ -57,9 +58,8 @@ export const GLAVY_14: Glava14[] = [
   {
     id: 'log',
     title: 'Логарифмические уравнения',
-    skoro: true,
-    lead: 'Область допустимых значений, свойства логарифмов и замена. Глава готовится.',
-    punkty: [],
+    lead: 'Определение логарифма, равенство логарифмов с условием, сумма логарифмов на ОДЗ, произведение и дробь с логарифмом. В ЕГЭ под логарифмом обычно тригонометрия — условия отбираем на окружности.',
+    punkty: PUNKTY_LOG,
   },
   {
     id: 'irr',

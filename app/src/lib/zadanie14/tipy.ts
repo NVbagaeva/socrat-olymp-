@@ -32,7 +32,9 @@ export type Metod14 =
   | 'vspomogatelnyy'
   | 'abc'
   | 'koren-mnozh'
-  | 'koren-kvadrat';
+  | 'koren-kvadrat'
+  | 'log-ravno'
+  | 'log-mnozh';
 
 /** Уравнение в формате №14: пункт а — решить, пункт б — отобрать корни. */
 export interface Uravnenie14 {

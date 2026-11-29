@@ -1,5 +1,5 @@
 /**
- * «Опорные задачи» задания №14: 17 блоков навыков по 10 задач.
+ * «Опорные задачи» задания №14: 19 блоков навыков по 10 задач.
  * Первая задача блока — с полным разбором, остальные — с подсказками
  * (вопросы с кнопками). На карточке блока формул нет (правило раздела),
  * правило с формулами — в «Запомни» внутри блока, и к нему пример.
@@ -23,6 +23,8 @@ import { ZADACHI_14 } from './b14-vspomogatelnyy';
 import { ZADACHI_15 } from './b15-abc';
 import { ZADACHI_16 } from './b16-koren-mnozh';
 import { ZADACHI_17 } from './b17-koren-kvadrat';
+import { ZADACHI_18 } from './b18-log-ravno';
+import { ZADACHI_19 } from './b19-log-mnozh';
 
 export const BLOKI_14: Blok14[] = [
   {
@@ -231,5 +233,31 @@ export const BLOKI_14: Blok14[] = [
     primer:
       '$\\sqrt{1-\\sin x}=\\cos x$: $1-\\sin x=\\cos^2x$ даёт $\\sin x=0$ или $\\sin x=1$. Условие $\\cos x\\ge0$ отсекает точку $\\pi$: там слева $1$, справа $-1$. Ответ: $x=2\\pi k$, $x=\\dfrac{\\pi}{2}+2\\pi k$.',
     zadachi: ZADACHI_17,
+  },
+  {
+    id: 'log-ravno',
+    slug: 'log-ravno',
+    no: 18,
+    nazvanie: 'Логарифм равен числу или логарифму',
+    opisanie:
+      'Тригонометрия под логарифмом: по определению логарифма или равенству аргументов с условием.',
+    zapomni:
+      '$\\log_a f=c\\ \\Leftrightarrow\\ f=a^c$ — ОДЗ выполнится сама. $\\log_a f=\\log_a g\\ \\Leftrightarrow\\ \\left\\{\\begin{aligned}&f=g,\\\\&g>0.\\end{aligned}\\right.$ Сумму логарифмов сворачиваем только после ОДЗ каждого.',
+    primer:
+      '$\\log_2(\\cos 2x)=\\log_2(\\sin x)$: $\\cos 2x=\\sin x$ при $\\sin x>0$ даёт $\\sin x=\\dfrac{1}{2}$; корень $\\sin x=-1$ посторонний.',
+    zadachi: ZADACHI_18,
+  },
+  {
+    id: 'log-mnozh',
+    slug: 'log-mnozh',
+    no: 19,
+    nazvanie: 'Произведение и дробь с логарифмом',
+    opisanie:
+      'Логарифм равен нулю, когда аргумент равен единице; нули другого множителя — только в ОДЗ.',
+    zapomni:
+      '$A\\log_a B=0\\ \\Leftrightarrow\\ \\left[\\begin{aligned}&\\left\\{\\begin{aligned}&A=0,\\\\&B>0,\\end{aligned}\\right.\\\\&B=1.\\end{aligned}\\right.$ Логарифм в знаменателе: $B>0$ и $B\\ne1$.',
+    primer:
+      '$(2\\sin x+1)\\log_2(\\cos x)=0$: $\\cos x=1$ даёт $x=2\\pi k$; из точек $\\sin x=-\\dfrac{1}{2}$ при $\\cos x>0$ — только $-\\dfrac{\\pi}{6}+2\\pi k$.',
+    zadachi: ZADACHI_19,
   },
 ];

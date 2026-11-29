@@ -95,9 +95,9 @@ export const TIPY_14: Tip14[] = [
   {
     id: 'log',
     title: 'Логарифмические',
-    text: 'Область допустимых значений, свойства логарифмов, замена.',
-    primer: '2\\log_9^2 x-3\\log_9 x+1=0',
-    gotovo: false,
+    text: 'ОДЗ, определение логарифма, равенство логарифмов с условием, произведение с логарифмом.',
+    primer: '\\log_2(\\cos 2x)=\\log_2(\\sin x)',
+    gotovo: true,
   },
   {
     id: 'irr',
@@ -136,12 +136,6 @@ export const OTLOZHENO_14: {
   { glava: 'pokaz', uravnenie: '4^x-2^{x+3}+15=0', promezhutok: '\\left[2;\\,\\sqrt{10}\\right]' },
   {
     glava: 'komb',
-    podtip: 'log',
-    uravnenie: '\\log_2(\\sin 2x)=\\log_2(\\sqrt{2}\\cos x)',
-    promezhutok: '\\left[-\\pi;\\,\\dfrac{\\pi}{2}\\right]',
-  },
-  {
-    glava: 'komb',
     podtip: 'pokaz',
     uravnenie: '3^{2\\sin^2 x+1}+3^{2\\cos^2 x}=12',
     promezhutok: '\\left[\\dfrac{5\\pi}{2};\\,4\\pi\\right]',
@@ -171,12 +165,6 @@ export const OTLOZHENO_14: {
     podtip: 'drob',
     uravnenie: '\\dfrac{9^{\\sin 2x}-3^{2\\sqrt{2}\\sin x}}{\\sqrt{2\\sin x}}=0',
     promezhutok: '\\left[\\dfrac{7\\pi}{2};\\,5\\pi\\right]',
-  },
-  {
-    glava: 'komb',
-    podtip: 'log',
-    uravnenie: '\\log_3(\\sin 2x+\\cos(\\pi-x)+9)=2',
-    promezhutok: '\\left[2\\pi;\\,\\dfrac{7\\pi}{2}\\right]',
   },
 ];
 
