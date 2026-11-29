@@ -7,8 +7,34 @@ import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
 import { History } from './history';
 import { newId } from './ids';
 import { getTool } from './registry';
+import { itemBounds, rectsIntersect } from './transform';
 import { track } from './analytics';
 import type { Board, Item, ToolApi, Viewport } from './types';
+
+/** Ластик: «точный» стирает часть штриха, «объектом» — штрих или рисунок целиком. */
+export type EraserKind = 'precise' | 'object';
+/** Край холста, к которому прилипла панель рисования. */
+export type DockSide = 'bottom' | 'top' | 'left' | 'right';
+export const ERASER_SIZES = [6, 10, 16, 26, 40];
+type ToolPref = { width: number; opacity: number };
+
+const PREFS_KEY = 'lab:prefs';
+interface Prefs {
+  tools?: Partial<Record<Brush, ToolPref>>;
+  eraser?: EraserKind;
+  eraserSize?: number;
+  fingerDraw?: boolean;
+  dock?: DockSide;
+  dockMin?: boolean;
+}
+function readPrefs(): Prefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Prefs;
+    return p && typeof p === 'object' ? p : {};
+  } catch {
+    return {};
+  }
+}
 
 export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
 
@@ -21,6 +47,18 @@ export interface LabState {
   brush: Brush;
   /** Непрозрачность пера 0,1…1 (ползунок в окне толщины). */
   opacity: number;
+  /** Толщина и прозрачность — свои у каждой кисти (width и opacity выше — у текущей). */
+  tools: Partial<Record<Brush, ToolPref>>;
+  eraser: EraserKind;
+  /** Радиус ластика в px экрана. */
+  eraserSize: number;
+  /** Палец рисует (иначе — только двигает доску; выключается само при первом касании стилусом). */
+  fingerDraw: boolean;
+  dock: DockSide;
+  /** Панель рисования свёрнута в кружок. */
+  dockMin: boolean;
+  /** Показать на холсте все объекты, в том числе за краем экрана (экспорт картинки). */
+  renderAll: boolean;
   /** Инструмент построений (режим geo). */
   geo: GeoTool;
   /** Уже выбранные точки построения (отрезок — 2, угол — 3). */
@@ -52,14 +90,23 @@ export class LabStore {
   private gesture: Board | null = null;
 
   constructor(board: Board = emptyBoard(), readOnly = false) {
+    const prefs = readPrefs();
+    const tools = prefs.tools ?? {};
     this.state = {
       board,
       selection: [],
       mode: 'select',
       color: LC.navy,
-      width: 3,
+      width: tools.gel?.width ?? 3,
       brush: 'gel',
-      opacity: 1,
+      opacity: tools.gel?.opacity ?? 1,
+      tools,
+      eraser: prefs.eraser === 'object' ? 'object' : 'precise',
+      eraserSize: typeof prefs.eraserSize === 'number' ? prefs.eraserSize : 10,
+      fingerDraw: prefs.fingerDraw !== false,
+      dock: prefs.dock ?? 'bottom',
+      dockMin: prefs.dockMin === true,
+      renderAll: false,
       geo: 'segment',
       geoPts: [],
       recent: [],
@@ -92,6 +139,15 @@ export class LabStore {
     this.set({ board, canUndo: this.history.canUndo || record, canRedo: record ? false : this.history.canRedo });
   }
 
+  private savePrefs() {
+    const { tools, eraser, eraserSize, fingerDraw, dock, dockMin } = this.state;
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ tools, eraser, eraserSize, fingerDraw, dock, dockMin } satisfies Prefs));
+    } catch {
+      /* нет хранилища — настройки живут до закрытия вкладки */
+    }
+  }
+
   /* ── Жесты: всё, что меняется за одно перетаскивание, — один шаг истории ── */
   beginGesture() {
     this.gesture = this.state.board;
@@ -103,6 +159,13 @@ export class LabStore {
       this.history.push(g);
       this.set({ canUndo: true, canRedo: false });
     }
+  }
+
+  /** Жест оборвался (системный жест, второй палец): вернуть доску к началу жеста. */
+  cancelGesture() {
+    const g = this.gesture;
+    this.gesture = null;
+    if (g && g !== this.state.board) this.set({ board: { ...g, viewport: this.state.board.viewport } });
   }
 
   undo = () => {
@@ -175,13 +238,47 @@ export class LabStore {
     this.set({ geoPts });
   }
   setBrush(brush: Brush) {
-    this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [] });
+    const pref = this.state.tools[brush];
+    this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [], width: pref?.width ?? 3, opacity: pref?.opacity ?? 1 });
+  }
+  /** Толщина и прозрачность запоминаются за текущей кистью. */
+  private keepTool(patch: Partial<ToolPref>) {
+    const { mode, brush, width, opacity } = this.state;
+    if (mode !== 'pen' && mode !== 'marker') return;
+    const key: Brush = mode === 'marker' ? 'highlighter' : brush;
+    this.set({ tools: { ...this.state.tools, [key]: { width, opacity, ...patch } } });
+    this.savePrefs();
   }
   setOpacity(opacity: number) {
     this.set({ opacity });
+    this.keepTool({ opacity });
   }
   setWidth(width: number) {
     this.set({ width });
+    this.keepTool({ width });
+  }
+  setEraser(eraser: EraserKind) {
+    this.set({ eraser });
+    this.savePrefs();
+  }
+  setEraserSize(eraserSize: number) {
+    this.set({ eraserSize });
+    this.savePrefs();
+  }
+  setFingerDraw(fingerDraw: boolean) {
+    this.set({ fingerDraw });
+    this.savePrefs();
+  }
+  setDock(dock: DockSide) {
+    this.set({ dock });
+    this.savePrefs();
+  }
+  setDockMin(dockMin: boolean) {
+    this.set({ dockMin });
+    this.savePrefs();
+  }
+  setRenderAll(renderAll: boolean) {
+    this.set({ renderAll });
   }
   setReadOnly(readOnly: boolean) {
     this.set({ readOnly, selection: [], editing: null });
@@ -207,8 +304,12 @@ export class LabStore {
   }
 
   /* ── Объекты ── */
+  /** Указатель «id → объект» строится один раз на версию списка объектов. */
+  private index: { of: Item[]; map: Map<string, Item> } | null = null;
   itemById(id: string): Item | undefined {
-    return this.state.board.items.find((i) => i.id === id);
+    const items = this.state.board.items;
+    if (this.index?.of !== items) this.index = { of: items, map: new Map(items.map((i) => [i.id, i])) };
+    return this.index.map.get(id);
   }
 
   /** Центр видимой области в мировых координатах. */
@@ -328,9 +429,10 @@ export class LabStore {
     for (const i of this.selected()) if (!i.locked) m.set(i.id, { rotation: (i.rotation + deg + 360) % 360 });
     this.updateItems(m);
   }
-  flipSelection() {
+  /** Отразить: по горизонтали или (vertical) по вертикали — в осях самого объекта. */
+  flipSelection(vertical = false) {
     const m = new Map<string, Partial<Item>>();
-    for (const i of this.selected()) if (!i.locked) m.set(i.id, { flip: !i.flip });
+    for (const i of this.selected()) if (!i.locked) m.set(i.id, vertical ? { flip: !i.flip, rotation: (i.rotation + 180) % 360 } : { flip: !i.flip });
     this.updateItems(m);
   }
   toFront() {
@@ -354,46 +456,56 @@ export class LabStore {
   }
 
   /**
-   * Ластик-резинка: из штрихов пера убираются точки внутри полосы
-   * радиуса r вдоль пути ластика a→b; штрих распадается на куски.
+   * Ластик: полоса радиуса r вдоль пути a→b. «Точный» убирает из
+   * штрихов пера точки внутри полосы (штрих распадается на куски),
+   * «объектом» (whole) — убирает задетый штрих целиком. Штрихи, чьи
+   * габариты полосу не задевают, не перебираются по точкам.
    */
-  eraseCircle(a: P2, b: P2, r: number) {
+  eraseCircle(a: P2, b: P2, r: number, whole = false) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy;
     const hit = (q: P2) => {
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const l2 = dx * dx + dy * dy;
       const t = l2 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)) : 0;
       return Math.hypot(a.x + dx * t - q.x, a.y + dy * t - q.y) <= r;
     };
-    const out: Item[] = [];
-    let changed = false;
-    for (const it of this.state.board.items) {
-      if (it.type !== 'stroke' || it.locked) {
-        out.push(it);
+    const band = { x: Math.min(a.x, b.x) - r, y: Math.min(a.y, b.y) - r, w: Math.abs(dx) + 2 * r, h: Math.abs(dy) + 2 * r };
+    const items = this.state.board.items;
+    let out: Item[] | null = null;
+    for (let k = 0; k < items.length; k++) {
+      const it = items[k]!;
+      if (it.type !== 'stroke' || it.locked || !rectsIntersect(band, itemBounds(it))) {
+        out?.push(it);
         continue;
       }
       const pts = (it.props as { points: [number, number, number][] }).points;
       const rad = (it.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
       const world = (p: [number, number, number]): P2 => {
         const x = (it.flip ? -p[0] : p[0]) * it.scale;
         const y = p[1] * it.scale;
-        return { x: it.x + x * Math.cos(rad) - y * Math.sin(rad), y: it.y + x * Math.sin(rad) + y * Math.cos(rad) };
+        return { x: it.x + x * cos - y * sin, y: it.y + x * sin + y * cos };
       };
       const keep = pts.map((p) => !hit(world(p)));
       if (keep.every(Boolean)) {
-        out.push(it);
+        out?.push(it);
         continue;
       }
-      changed = true;
+      out ??= items.slice(0, k);
+      if (whole) continue;
       let run: [number, number, number][] = [];
+      let first = true;
       const flush = () => {
-        if (run.length >= 2) out.push({ ...it, id: newId(), props: { ...it.props, points: run } });
+        // Первый кусок сохраняет id штриха: меньше перестроек на холсте и в совместной работе
+        if (run.length >= 2) out!.push({ ...it, id: first ? it.id : newId(), props: { ...it.props, points: run } });
+        if (run.length >= 2) first = false;
         run = [];
       };
       pts.forEach((p, i) => (keep[i] ? run.push(p) : flush()));
       flush();
     }
-    if (changed) this.setBoard({ ...this.state.board, items: out }, true);
+    if (out) this.setBoard({ ...this.state.board, items: out }, true);
   }
 
   snap(p: P2): P2 {

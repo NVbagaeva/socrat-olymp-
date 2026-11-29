@@ -1,44 +1,54 @@
 import { ballpointOutline, calligraphyOutline, pressureOutline, smoothPath, type Brush, type SP } from './strokes';
 
+/** Контуры считаются один раз на массив точек: перенос, выделение и смена масштаба их не пересчитывают. */
+const cache = new WeakMap<readonly SP[], Map<string, string>>();
+function memo(pts: readonly SP[], key: string, make: () => string): string {
+  let m = cache.get(pts);
+  if (!m) cache.set(pts, (m = new Map()));
+  let d = m.get(key);
+  if (d === undefined) m.set(key, (d = make()));
+  return d;
+}
+
 /** Как выглядит штрих данной кисти. Одно место для холста, предпросмотра и чужих штрихов. */
 export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP[]; color: string; width: number; brush: Brush; fill?: string | null }) {
-  const area = fill ? <path d={smoothPath(pts) + 'Z'} fill={fill} fillOpacity={0.35} stroke="none" /> : null;
+  const area = fill ? <path d={memo(pts, 'line', () => smoothPath(pts)) + 'Z'} fill={fill} fillOpacity={0.35} stroke="none" /> : null;
   switch (brush) {
     case 'highlighter':
-      return <path d={smoothPath(pts)} fill="none" stroke={color} strokeOpacity={0.38} strokeWidth={width * 4} strokeLinecap="butt" strokeLinejoin="round" style={{ mixBlendMode: 'multiply' }} />;
+      return <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.38} strokeWidth={width * 4} strokeLinecap="butt" strokeLinejoin="round" style={{ mixBlendMode: 'multiply' }} />;
     case 'pencil':
       return (
         <>
           {area}
-          <path d={smoothPath(pts)} fill="none" stroke={color} strokeOpacity={0.85} strokeWidth={Math.max(1, width * 0.8)} strokeLinecap="round" strokeLinejoin="round" filter="url(#lab-f-pencil)" />
+          <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.85} strokeWidth={Math.max(1, width * 0.8)} strokeLinecap="round" strokeLinejoin="round" filter="url(#lab-f-pencil)" />
         </>
       );
     case 'pastel':
       return (
         <>
           {area}
-          <path d={smoothPath(pts)} fill="none" stroke={color} strokeOpacity={0.8} strokeWidth={width * 3} strokeLinecap="round" strokeLinejoin="round" filter="url(#lab-f-pastel)" />
+          <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.8} strokeWidth={width * 3} strokeLinecap="round" strokeLinejoin="round" filter="url(#lab-f-pastel)" />
         </>
       );
     case 'fountain':
       return (
         <>
           {area}
-          <path d={calligraphyOutline(pts, width * 1.4)} fill={color} />
+          <path d={memo(pts, `f${width}`, () => calligraphyOutline(pts, width * 1.4))} fill={color} />
         </>
       );
     case 'ballpoint':
       return (
         <>
           {area}
-          <path d={ballpointOutline(pts, width)} fill={color} />
+          <path d={memo(pts, `b${width}`, () => ballpointOutline(pts, width))} fill={color} />
         </>
       );
     default:
       return (
         <>
           {area}
-          <path d={pressureOutline(pts, width)} fill={color} />
+          <path d={memo(pts, `g${width}`, () => pressureOutline(pts, width))} fill={color} />
         </>
       );
   }

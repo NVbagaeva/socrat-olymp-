@@ -36,6 +36,8 @@ export class Collab {
   status: 'connecting' | 'online' | 'offline' = 'connecting';
   private channel: RealtimeChannel | null = null;
   private synced = new Map<string, string>(); // id → JSON последней разосланной версии
+  /** id → объект, уже сверенный с synced: неизменившиеся объекты (в том числе картинки на мегабайты) заново в JSON не переводятся. */
+  private seen = new Map<string, Item>();
   private joinedAt = Date.now();
   private unsub: (() => void) | null = null;
   private timer: number | null = null;
@@ -120,19 +122,29 @@ export class Collab {
   /** Разослать то, что изменилось с последней рассылки. */
   private flush() {
     this.timer = null;
-    const items = serializeBoard(this.store.getState().board).items;
+    const board = this.store.getState().board;
     const upsert: Item[] = [];
     const ids = new Set<string>();
-    for (const i of items) {
+    let changed: Item[] | null = null;
+    for (const i of board.items) {
       ids.add(i.id);
-      const j = JSON.stringify(i);
-      if (this.synced.get(i.id) !== j) {
-        upsert.push(i);
-        this.synced.set(i.id, j);
-      }
+      if (this.seen.get(i.id) === i) continue;
+      this.seen.set(i.id, i);
+      (changed ??= []).push(i);
     }
+    if (changed)
+      for (const i of serializeBoard({ ...board, items: changed }).items) {
+        const j = JSON.stringify(i);
+        if (this.synced.get(i.id) !== j) {
+          upsert.push(i);
+          this.synced.set(i.id, j);
+        }
+      }
     const remove = [...this.synced.keys()].filter((id) => !ids.has(id));
-    remove.forEach((id) => this.synced.delete(id));
+    remove.forEach((id) => {
+      this.synced.delete(id);
+      this.seen.delete(id);
+    });
     if (upsert.length || remove.length) void this.channel?.send({ type: 'broadcast', event: 'ops', payload: { from: this.me, upsert, remove } satisfies Ops });
   }
 

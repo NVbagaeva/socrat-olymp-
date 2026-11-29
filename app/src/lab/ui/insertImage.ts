@@ -1,55 +1,93 @@
 import type { LabStore } from '../core/store';
+import type { P2 } from '../math/vec';
 
 /**
- * Картинка на доску: файл, скриншот из буфера, перетаскивание. Большие
- * снимки уменьшаются до 1600 px по длинной стороне и пережимаются —
- * доска уходит в ссылки и в совместную работу, мегабайты там ни к чему.
+ * Картинки на доску: файлы (сразу несколько), камера, скриншот из
+ * буфера, перетаскивание. Большие снимки уменьшаются до 1600 px по
+ * длинной стороне и пережимаются — доска уходит в ссылки и в
+ * совместную работу, мегабайты там ни к чему.
  */
 const MAX_SIDE = 1600;
 
-export async function insertImage(store: LabStore, blob: Blob) {
-  if (!blob.type.startsWith('image/')) return;
-  if (blob.size > 25_000_000) {
-    store.toast('Картинка больше 25 МБ — уменьшите её');
-    return;
-  }
+async function toItem(blob: Blob): Promise<{ src: string; w: number; h: number }> {
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
     const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const cw = Math.round(img.naturalWidth * k);
-    const ch = Math.round(img.naturalHeight * k);
+    const w = Math.round(img.naturalWidth * k);
+    const h = Math.round(img.naturalHeight * k);
     const canvas = document.createElement('canvas');
-    canvas.width = cw;
-    canvas.height = ch;
-    canvas.getContext('2d')!.drawImage(img, 0, 0, cw, ch);
-    // Скриншоты (PNG) остаются PNG, пока не тяжелее 1,5 МБ: текст на них чище
-    let src = canvas.toDataURL('image/png');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d')!.drawImage(img, 0, 0, w, h);
+    // Скриншоты (PNG) остаются PNG, пока не тяжелее 1,5 МБ: текст на них чище. Фото — сразу JPEG.
+    const photo = blob.type === 'image/jpeg' || blob.type === 'image/heic' || blob.type === 'image/heif';
+    let src = photo ? canvas.toDataURL('image/jpeg', 0.85) : canvas.toDataURL('image/png');
     if (src.length > 2_000_000) src = canvas.toDataURL('image/jpeg', 0.85);
-    const show = Math.min(1, 480 / Math.max(cw, ch));
-    store.addItem({ type: 'image', props: { src, w: cw * show, h: ch * show } });
-    store.toast('Картинка на доске. Обрезать — кнопка «Обрезать» над ней');
-  } catch {
-    store.toast('Не получилось открыть картинку');
+    return { src, w, h };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/**
+ * Поставить картинки на доску. at — мировая точка (куда бросили файл);
+ * без неё — центр видимой области. Картинка занимает не больше 60 %
+ * экрана при текущем масштабе; несколько — лесенкой.
+ */
+export async function insertImages(store: LabStore, blobs: readonly Blob[], at?: P2): Promise<number> {
+  const list = blobs.filter((b) => b.type.startsWith('image/'));
+  if (!list.length) return 0;
+  if (list.some((b) => b.size > 25_000_000)) store.toast('Картинка больше 25 МБ — уменьшите её');
+  const ok = list.filter((b) => b.size <= 25_000_000).slice(0, 12);
+  if (!ok.length) return 0;
+  store.toast(ok.length === 1 ? 'Ставлю картинку…' : `Ставлю картинки: ${ok.length}…`);
+  const done = await Promise.all(ok.map((b) => toItem(b).catch(() => null)));
+  const good = done.filter((d): d is { src: string; w: number; h: number } => !!d);
+  if (!good.length) {
+    store.toast('Не получилось открыть картинку');
+    return 0;
+  }
+  const s = store.getState();
+  const zoom = s.board.viewport.zoom;
+  const room = (0.6 * Math.min(s.screen.w, s.screen.h)) / zoom;
+  const c = at ?? store.viewCenter();
+  const step = 28 / zoom;
+  const ids: string[] = [];
+  store.beginGesture();
+  good.forEach((g, i) => {
+    // Вписать в 60 % экрана, но мелкую картинку не раздувать больше её пикселей на экране
+    const k = Math.min(room / Math.max(g.w, g.h), 1 / zoom);
+    const off = (i - (good.length - 1) / 2) * step;
+    ids.push(store.addItem({ type: 'image', x: c.x + off, y: c.y + off, props: { src: g.src, w: g.w * k, h: g.h * k } }, { select: false }));
+  });
+  store.endGesture();
+  store.setMode('select');
+  store.select(ids);
+  const failed = ok.length - good.length;
+  store.toast(
+    failed
+      ? `На доске картинок: ${good.length}, не открылось: ${failed}`
+      : good.length === 1
+        ? 'Картинка на доске. Двигайте и вращайте двумя пальцами, обрезать — «Обрезать» над ней'
+        : `Картинок на доске: ${good.length}`,
+  );
+  return good.length;
 }
 
 /** Вставить из буфера обмена кнопкой (iPad: клавиатуры и Ctrl+V нет). */
 export async function pasteFromClipboard(store: LabStore) {
   try {
     const items = await navigator.clipboard.read();
+    const blobs: Blob[] = [];
     for (const it of items) {
       const type = it.types.find((t) => t.startsWith('image/'));
-      if (type) {
-        await insertImage(store, await it.getType(type));
-        return;
-      }
+      if (type) blobs.push(await it.getType(type));
     }
-    store.paste();
+    if (blobs.length) await insertImages(store, blobs);
+    else store.paste();
   } catch {
     store.toast('Браузер не дал доступ к буферу — разрешите вставку или нажмите Ctrl+V');
   }

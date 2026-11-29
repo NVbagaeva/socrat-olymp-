@@ -45,29 +45,47 @@ export interface Rect {
   h: number;
 }
 
-/** Мировые габариты объекта (с учётом поворота). */
+const boundsCache = new WeakMap<Item, Rect>();
+
+/** Мировые габариты объекта (с учётом поворота). Объекты неизменяемы — считаем один раз на версию. */
 export function itemBounds(item: Item): Rect {
+  const hit = boundsCache.get(item);
+  if (hit) return hit;
   const tool = getTool(item.type);
   const b = tool ? tool.bounds(item.props) : { x: -20, y: -20, w: 40, h: 40 };
-  const corners = [
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const c of [
     { x: b.x, y: b.y },
     { x: b.x + b.w, y: b.y },
     { x: b.x + b.w, y: b.y + b.h },
     { x: b.x, y: b.y + b.h },
-  ].map((c) => localToWorld(item, c));
-  const xs = corners.map((c) => c.x);
-  const ys = corners.map((c) => c.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  ]) {
+    const w = localToWorld(item, c);
+    x1 = Math.min(x1, w.x);
+    y1 = Math.min(y1, w.y);
+    x2 = Math.max(x2, w.x);
+    y2 = Math.max(y2, w.y);
+  }
+  const r = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  boundsCache.set(item, r);
+  return r;
 }
 
 export function unionRect(rs: Rect[]): Rect | null {
   if (!rs.length) return null;
-  const x = Math.min(...rs.map((r) => r.x));
-  const y = Math.min(...rs.map((r) => r.y));
-  const x2 = Math.max(...rs.map((r) => r.x + r.w));
-  const y2 = Math.max(...rs.map((r) => r.y + r.h));
+  let x = Infinity;
+  let y = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  for (const r of rs) {
+    x = Math.min(x, r.x);
+    y = Math.min(y, r.y);
+    x2 = Math.max(x2, r.x + r.w);
+    y2 = Math.max(y2, r.y + r.h);
+  }
   return { x, y, w: x2 - x, h: y2 - y };
 }
 
