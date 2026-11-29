@@ -1,5 +1,6 @@
 reference.mp4
 shots/3d/
 out/*.mp4
+out/*.zip
 out/check/
 node_modules/

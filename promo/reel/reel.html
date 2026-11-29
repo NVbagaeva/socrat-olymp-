@@ -19,20 +19,20 @@ const CONFIG = {
   frames: 419,                       // 13,97 с — как у референса (13,95 с)
   hook: ['Когда в очередной раз', 'рассказываешь коллегам', 'о своей платформе'],
   site: 'budetege.ru',
-  card: { x: 60, y: 596, w: 960, h: 900, radius: 46 },
+  card: { x: 60, y: 606, w: 960, h: 910, radius: 46 },
   shots: [
     { at: 0.00,  name: 'Главная: попугай на кристалле', img: 'shots/01-home-a.png',
-      zoom: [0.96, 1.10], focus: [[0.50, 0.36], [0.50, 0.41]] },
-    { at: 2.13,  name: '№4. Вероятность: задача с иллюстрацией', img: 'shots/03-v4-a.png',
-      zoom: [1.55, 1.12], focus: [[0.50, 0.18], [0.50, 0.30]] },
-    { at: 2.83,  name: '№5. Вероятность: задача с иллюстрацией', img: 'shots/03-v5-a.png',
-      zoom: [1.10, 1.42], focus: [[0.50, 0.32], [0.50, 0.20]] },
+      zoom: [0.94, 0.98], focus: [[0.50, 0.487], [0.50, 0.492]] },
+    { at: 2.13,  name: '№4. Вероятность: задача с иллюстрацией', img: 'shots/03-v4-c.png',
+      zoom: [1.70, 1.14], focus: [[0.50, 0.33], [0.50, 0.42]] },
+    { at: 2.83,  name: '№5. Вероятность: задача с иллюстрацией', img: 'shots/03-v5-b.png',
+      zoom: [1.12, 1.50], focus: [[0.50, 0.44], [0.50, 0.35]] },
     { at: 3.50,  name: '№10. Текстовая задача с картинкой', img: 'shots/06-t10-a.png',
-      zoom: [1.45, 1.15], focus: [[0.50, 0.17], [0.50, 0.28]] },
+      zoom: [1.60, 1.14], focus: [[0.50, 0.34], [0.50, 0.42]] },
     { at: 4.00,  name: '«Собрать вариант»: плитки и «Сформировать»', img: 'shots/04-variant-b.png',
       zoom: [1.00, 1.16], focus: [[0.50, 0.38], [0.52, 0.56]], caption: 'Варианты без конца' },
     { at: 4.96,  name: 'Лист ученика', img: 'shots/05-list-uchenik-1.png', paper: true,
-      zoom: [1.00, 1.30], focus: [[0.50, 0.30], [0.50, 0.36]] },
+      zoom: [1.25, 1.62], focus: [[0.46, 0.20], [0.56, 0.30]] },
     { at: 5.95,  name: 'Лист учителя: решение по шагам', img: 'shots/05-list-uchitel-4.png', paper: true,
       zoom: [1.75, 1.50], focus: [[0.40, 0.22], [0.44, 0.44]], caption: 'Решения по шагам' },
     { at: 6.69,  name: 'Стереометрия: фигура вращается', seq: 'shots/3d/f', seqCount: 72,
@@ -40,13 +40,13 @@ const CONFIG = {
     { at: 8.95,  name: 'Лист учителя: таблица ответов', img: 'shots/05-list-uchitel-1.png', paper: true,
       zoom: [1.70, 1.38], focus: [[0.38, 0.26], [0.46, 0.34]] },
     { at: 9.78,  name: 'Тренажёр: подсказка-вопрос с кнопками', img: 'shots/07-hint-a.png',
-      zoom: [1.00, 1.22], focus: [[0.50, 0.40], [0.50, 0.52]], caption: 'Проверка онлайн' },
+      zoom: [1.00, 1.20], focus: [[0.50, 0.42], [0.50, 0.50]], caption: 'Проверка онлайн' },
     { at: 10.41, name: 'Разбор для ученика', img: 'shots/05-list-razbor-1.png', paper: true,
       zoom: [1.50, 1.28], focus: [[0.56, 0.24], [0.50, 0.36]] },
     { at: 11.12, name: '«Сложные варианты»: 36 вариантов', img: 'shots/08-hard-long.png', long: true,
-      zoom: [1.00, 1.00], focus: [[0.50, 0.040], [0.50, 0.300]] },
+      zoom: [1.00, 1.00], focus: [[0.50, 0.045], [0.50, 0.330]] },
     { at: 12.97, name: 'Финал: budetege.ru на фоне главной', img: 'shots/01-home-a.png', end: true,
-      zoom: [1.12, 1.02], focus: [[0.50, 0.40], [0.50, 0.38]] },
+      zoom: [1.08, 1.00], focus: [[0.50, 0.50], [0.50, 0.50]] },
   ],
 };
 </script>
@@ -60,7 +60,7 @@ const CONFIG = {
   #hook { position: absolute; left: 0; right: 0; top: 286px; text-align: center; font-weight: 760; font-size: 66px; line-height: 1.17; letter-spacing: -0.022em; }
   #hook span { display: block; will-change: transform, opacity; text-shadow: 0 0 34px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.8); }
   #hook span.accent { color: #1f5fd0; }
-  #card { position: absolute; overflow: hidden; background: #fff;
+  #card { position: absolute; overflow: hidden; background: #f4f7fe;
     box-shadow: 0 44px 90px -22px rgba(22,52,120,.42), 0 12px 30px -10px rgba(22,52,120,.22), 0 0 0 2px rgba(255,255,255,.95); will-change: transform; }
   #pic { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; display: block; }
   #endveil { position: absolute; inset: 0; background: rgba(244,247,255,.80); opacity: 0; }

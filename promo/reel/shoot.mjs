@@ -49,8 +49,8 @@ async function open(ctx, url) {
 // Шрифты загружены, формулы KaTeX и чертежи отрисованы.
 async function ready(p) {
   await p.evaluate(() => document.fonts.ready);
-  await p.waitForFunction(() => [...document.images].every(i => i.complete), null, { timeout: 15000 }).catch(() => {});
-  await p.waitForTimeout(900);
+  await p.waitForFunction(() => [...document.images].every(i => i.complete || i.loading === 'lazy' && i.getBoundingClientRect().top > innerHeight), null, { timeout: 4000 }).catch(() => {});
+  await p.waitForTimeout(700);
 }
 const shot = async (p, name, opts = {}) => { await p.screenshot({ path: path.join(OUT, name + '.png'), ...opts }); console.log('снято', name); };
 const scrollTo = async (p, y) => { await p.evaluate(v => window.scrollTo({ top: v, behavior: 'instant' }), y); await p.waitForTimeout(500); };
@@ -95,7 +95,7 @@ if (want('3d')) {
 }
 
 /* 3, 6, 7. Тренажёр: задача с иллюстрацией; для №4 — ещё и подсказка-вопрос */
-async function trainer(prefix, url, start, wanted, { hint = false, tries = 40 } = {}) {
+async function trainer(prefix, url, start, wanted, { hint = false, tries = 60 } = {}) {
   const found = new Set();
   for (let i = 0; i < tries && found.size < wanted.length; i++) {
     const ctx = await context(), p = await open(ctx, url);
@@ -124,7 +124,7 @@ async function trainer(prefix, url, start, wanted, { hint = false, tries = 40 } 
 }
 if (want('v4')) await trainer('03-v4', '/zadaniya/veroyatnost/trenazher/', 'Все методы вперемешку', [/./, /./, /./], { hint: true });
 if (want('v5')) await trainer('03-v5', '/zadaniya/slozhnaya-veroyatnost/trenazher/', 'вперемешку', [/тестировании по математике/, /онлайн-игру/, /Интернет-магазин|посыл/]);
-if (want('t10')) await trainer('06-t10', '/zadaniya/tekstovye-zadachi/trenazher/', 'Все типы вперемешку', [/соке|сока/, /Велосипедист/, /./]);
+if (want('t10')) await trainer('06-t10', '/zadaniya/tekstovye-zadachi/trenazher/', 'Все типы вперемешку', [/./, /./, /./]);
 
 /* 4, 5. «Собрать вариант»: плитки и кнопка, затем готовые листы */
 if (want('variant')) {
@@ -156,8 +156,13 @@ if (want('hard')) {
   const ctx = await context(), p = await open(ctx, '/povyshennye/');
   await shot(p, '08-hard-a');
   await alignText(p, 'Вариант 1', 96); await shot(p, '08-hard-b');
-  await shot(p, '08-hard-long', { fullPage: true });
   await ctx.close();
+  // длинный кадр для прокрутки в ролике: высокое окно, чтобы закреплённые панели остались наверху, а не посреди списка
+  const tall = await browser.newContext({ viewport: { width: 360, height: 3400 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'light', locale: 'ru-RU' });
+  await tall.addInitScript(() => { try { localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true, active: null, tours: {} })); localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false })); } catch {} });
+  const q = await open(tall, '/povyshennye/');
+  await shot(q, '08-hard-long');
+  await tall.close();
 }
 
 await browser.close();
