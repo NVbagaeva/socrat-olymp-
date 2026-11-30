@@ -3,7 +3,7 @@
 import '../tools';
 import './lab.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { emptyBoard, migrateBoard, serializeBoard } from '../core/board';
+import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
@@ -320,7 +320,8 @@ function Header({
     }
   };
 
-  const exportJson = () => {
+  const exportJson = async () => {
+    await ensureBoardImages(store.getState().board);
     const b = serializeBoard(store.getState().board);
     download(new Blob([JSON.stringify(b, null, 1)], { type: 'application/json' }), `${b.title || 'доска'}.lab.json`);
     setExportOpen(false);

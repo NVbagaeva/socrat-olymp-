@@ -1,3 +1,4 @@
+import { ensureImages, imageUnsaved, inlineImage, isImageRef } from './images';
 import { getTool } from './registry';
 import { CM, SCHEMA_VERSION, type Board, type Item } from './types';
 
@@ -82,15 +83,27 @@ export function migrateItem(raw: unknown): Item | null {
   };
 }
 
-export function serializeBoard(b: Board): Board {
+/**
+ * Доска для записи. Картинки в объектах — ссылки на хранилище (images.ts):
+ * наружу (ссылка «Поделиться», файл, совместная работа) они уезжают
+ * байтами — inline; в хранилище браузера остаются ссылками, кроме тех,
+ * чьи байты ещё не сохранены отдельно.
+ */
+export function serializeBoard(b: Board, inline = true): Board {
   return {
     ...b,
-    items: b.items.map((i) => {
-      const tool = getTool(i.type);
-      return tool?.serialize ? { ...i, props: tool.serialize(i.props) as Record<string, unknown> } : i;
+    items: b.items.map((i0) => {
+      const tool = getTool(i0.type);
+      const i = tool?.serialize ? { ...i0, props: tool.serialize(i0.props) as Record<string, unknown> } : i0;
+      const src = i.type === 'image' ? i.props.src : null;
+      if (!isImageRef(src) || (!inline && !imageUnsaved(src))) return i;
+      return { ...i, props: { ...i.props, src: inlineImage(src) } };
     }),
   };
 }
+
+/** Все картинки доски — в память: после этого serializeBoard вывезет их целиком. */
+export const ensureBoardImages = (b: Board) => ensureImages(b.items.filter((i) => i.type === 'image').map((i) => i.props.src));
 
 export const sortByZ = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.z - b.z);
 export const maxZ = (items: readonly Item[]): number => items.reduce((m, i) => Math.max(m, i.z), 0);

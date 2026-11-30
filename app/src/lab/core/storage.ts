@@ -58,7 +58,7 @@ export class LocalBoardStore implements BoardStore {
   }
   async save(id: string, board: Board) {
     try {
-      localStorage.setItem(KEY(id), JSON.stringify(serializeBoard(board)));
+      localStorage.setItem(KEY(id), JSON.stringify(serializeBoard(board, false)));
       if (id === AUTOSAVE_ID) return;
       const list = (read<BoardMeta[]>(INDEX) ?? []).filter((m) => m.id !== id);
       list.push({ id, title: board.title, updated: Date.now(), count: board.items.length });
@@ -153,7 +153,7 @@ export class IdbBoardStore implements BoardStore {
     try {
       const db = await this.open();
       const t = db.transaction([BOARDS, META], 'readwrite');
-      t.objectStore(BOARDS).put(serializeBoard(board), id);
+      t.objectStore(BOARDS).put(serializeBoard(board, false), id);
       if (id !== AUTOSAVE_ID) t.objectStore(META).put({ id, title: board.title, updated: Date.now(), count: board.items.length } satisfies BoardMeta);
       await finished(t);
     } catch {
@@ -215,7 +215,7 @@ class FallbackStore implements BoardStore {
   remove = (id: string) => this.run((s) => s.remove(id));
   saveNow = (id: string, board: Board) => {
     try {
-      localStorage.setItem(TAIL(id), JSON.stringify(serializeBoard(board)));
+      localStorage.setItem(TAIL(id), JSON.stringify(serializeBoard(board, false)));
     } catch {
       /* не поместилось (доска с картинками) — остаётся обычная запись ниже */
     }

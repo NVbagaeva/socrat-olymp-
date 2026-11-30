@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+/* scripts/check-lab-collab.mjs — совместная работа на доске (pnpm test:lab-collab).
+
+   Запуск: сборка со входом, адрес сервера любой — сеть подменяется:
+     NEXT_PUBLIC_AUTH_ENABLED=1 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 \
+     NEXT_PUBLIC_SUPABASE_ANON_KEY=mock-anon-key pnpm build && pnpm test:lab-collab
+   (или --base http://localhost:3000 для dev-сервера с теми же переменными).
+   На сборке без входа совместной работы нет — проверка это скажет и выйдет.
+
+   Два браузера в одной комнате (?room=…), между ними — имитация Supabase
+   Realtime (scripts/lab/realtime-mock.mjs). Проверяется:
+     — оба видят друг друга («Вместе: 2»);
+     — новичок получает доску старожила, вместе с картинкой;
+     — штрих, перенос, стирание и отмена доходят в обе стороны;
+     — байты картинки рассылаются один раз, дальше — короткая ссылка;
+     — большая доска уходит новичку несколькими сообщениями;
+     — после обрыва связи доски сливаются: никто ничего не теряет.
+   Сам сервер (Caddy + Realtime) проверяет infra/lite/test/realtime.mjs,
+   разрешение веб-сокета в политике сайта — pnpm test:headers. */
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { APP } from './lib/load-ts.mjs';
+import { bezBanneraCookie } from './lib/cookie-notice.mjs';
+import { serve } from './lab/server.mjs';
+import { realtimeMock } from './lab/realtime-mock.mjs';
+
+const arg = (name, def) => {
+  const i = process.argv.indexOf('--' + name);
+  return i > 0 ? process.argv[i + 1] : def;
+};
+let base = arg('base', '');
+let close = () => {};
+if (!base) ({ base, close } = await serve(path.resolve(arg('out', path.join(APP, 'out')))));
+
+const browser = bezBanneraCookie(await chromium.launch());
+const mock = realtimeMock();
+const fails = [];
+let passed = 0;
+const ok = (cond, what) => {
+  if (cond) passed++;
+  else {
+    fails.push(what);
+    console.log('  ✗ ' + what);
+  }
+};
+const errors = [];
+const ROOM = 'proverka' + Date.now().toString(36);
+
+async function open(room = ROOM) {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 700 } });
+  await mock.attach(context);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${base}/lab/?room=${room}`, { timeout: 120000 });
+  await page.waitForSelector('.lab-canvas', { timeout: 120000 });
+  await page.waitForFunction(() => !!window.__lab);
+  return page;
+}
+const count = (p) => p.evaluate(() => window.__lab.getState().board.items.length);
+const badge = (p) => p.locator('.lab-collab-badge').textContent({ timeout: 3000 }).catch(() => '');
+const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+
+const a = await open();
+await a.waitForTimeout(1500);
+if (!(await badge(a))) {
+  const toast = await a.locator('.lab-toast').textContent().catch(() => '');
+  console.log(`Совместной работы на этой сборке нет (${toast || 'сборка без входа'}): соберите с NEXT_PUBLIC_AUTH_ENABLED=1. Проверка пропущена.`);
+  await browser.close();
+  close();
+  process.exit(arg('strict', '') ? 1 : 0);
+}
+
+console.log('• старожил один в комнате, рисует и ставит картинку');
+ok(await until(a, () => document.querySelector('.lab-collab-badge')?.textContent.includes('Вместе: 1')), 'первый участник на связи');
+await a.evaluate(() => {
+  const l = window.__lab;
+  const c = l.viewCenter();
+  l.addItem({ type: 'stroke', x: c.x - 100, y: c.y, props: { points: [[0, 0, 0.5], [40, 20, 0.5], [80, 0, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+  // Картинка ~400 КБ: уезжает к новичку байтами
+  const cv = document.createElement('canvas');
+  cv.width = 500;
+  cv.height = 400;
+  const g = cv.getContext('2d');
+  for (let i = 0; i < 3000; i++) {
+    g.fillStyle = `hsl(${(i * 47) % 360} 70% ${30 + (i % 50)}%)`;
+    g.fillRect((i * 131) % 500, (i * 71) % 400, 22, 22);
+  }
+  window.__img = cv.toDataURL('image/png');
+  l.pasteItems([{ id: 'x', type: 'image', x: c.x + 120, y: c.y, rotation: 0, scale: 1, z: 5, locked: false, v: 1, props: { src: window.__img, w: 200, h: 160 } }], 0);
+});
+ok((await count(a)) === 2, 'на доске штрих и картинка');
+const src = await a.evaluate(() => window.__lab.getState().board.items.find((i) => i.type === 'image').props.src);
+ok(src.startsWith('lab-img:'), 'в данных доски — короткая ссылка на картинку, а не её байты');
+
+console.log('• приходит второй участник');
+const b = await open();
+ok(await until(b, () => document.querySelector('.lab-collab-badge')?.textContent.includes('Вместе: 2')), 'второй видит двоих');
+ok(await until(a, () => document.querySelector('.lab-collab-badge')?.textContent.includes('Вместе: 2')), 'первый видит двоих');
+ok(await until(b, () => window.__lab.getState().board.items.length === 2), 'новичок получил доску старожила');
+ok(await until(b, () => !!document.querySelector('[data-item] image')?.getAttribute('href')?.startsWith('data:image/png')), 'и картинку целиком — она показана');
+
+console.log('• изменения ходят в обе стороны');
+await a.evaluate(() => {
+  const l = window.__lab;
+  const c = l.viewCenter();
+  l.addItem({ type: 'stroke', x: c.x, y: c.y + 120, props: { points: [[0, 0, 0.5], [30, 30, 0.5]], color: '#dc2626', width: 3 } }, { select: false });
+});
+ok(await until(b, () => window.__lab.getState().board.items.length === 3), 'штрих первого дошёл до второго');
+await b.evaluate(() => {
+  const l = window.__lab;
+  const c = l.viewCenter();
+  l.addItem({ type: 'stroke', x: c.x, y: c.y - 120, props: { points: [[0, 0, 0.5], [30, -30, 0.5]], color: '#0a9a6e', width: 3 } }, { select: false });
+});
+ok(await until(a, () => window.__lab.getState().board.items.length === 4), 'штрих второго дошёл до первого');
+// Перенос картинки: вторым сообщением уходит ссылка, а не байты
+const before = mock.log.sent.length;
+await a.evaluate(() => {
+  const l = window.__lab;
+  const im = l.getState().board.items.find((i) => i.type === 'image');
+  l.updateItem(im.id, { x: im.x + 77 });
+});
+ok(await until(b, (x) => window.__lab.getState().board.items.some((i) => i.type === 'image' && Math.abs(i.x - x) < 0.01), await a.evaluate(() => window.__lab.getState().board.items.find((i) => i.type === 'image').x)), 'перенос картинки дошёл');
+const moved = mock.log.sent.slice(before).filter((m) => m.event === 'ops');
+ok(moved.length > 0 && moved.every((m) => m.bytes < 2000), `перенос картинки — маленькое сообщение (${moved.map((m) => m.bytes).join(', ')} байт), байты не шлются повторно`);
+ok(await b.evaluate(() => !!document.querySelector('[data-item] image')?.getAttribute('href')?.startsWith('data:image/png')), 'картинка у второго по-прежнему показана');
+// Стирание и отмена
+await b.evaluate(() => {
+  const l = window.__lab;
+  l.removeItems([l.getState().board.items.find((i) => i.props.color === '#dc2626').id]);
+});
+ok(await until(a, () => window.__lab.getState().board.items.length === 3), 'стирание у второго дошло до первого');
+await b.evaluate(() => window.__lab.undo());
+ok(await until(a, () => window.__lab.getState().board.items.length === 4), 'отмена стирания тоже дошла');
+
+console.log('• обрыв связи: оба рисуют без сети, потом доски сливаются');
+mock.dropAll();
+await a.evaluate(() => {
+  const l = window.__lab;
+  l.addItem({ type: 'stroke', x: 1000, y: 1000, props: { points: [[0, 0, 0.5], [10, 10, 0.5]], color: '#7c4dcc', width: 3 } }, { select: false });
+});
+await b.evaluate(() => {
+  const l = window.__lab;
+  l.addItem({ type: 'stroke', x: -1000, y: -1000, props: { points: [[0, 0, 0.5], [10, 10, 0.5]], color: '#e6b800', width: 3 } }, { select: false });
+});
+ok(await until(a, () => document.querySelector('.lab-collab-badge')?.textContent.includes('Вместе: 2')), 'связь восстановилась сама');
+const merged = (p) => until(p, () => window.__lab.getState().board.items.length === 6 && ['#7c4dcc', '#e6b800'].every((c) => window.__lab.getState().board.items.some((i) => i.props.color === c)));
+ok(await merged(a), 'у первого есть и своё, и нарисованное вторым без связи');
+ok(await merged(b), 'у второго — тоже');
+
+console.log('• большая доска уходит новичку частями');
+await a.evaluate(() => {
+  const l = window.__lab;
+  const pts = Array.from({ length: 60 }, (_, i) => [i * 3.1, Math.sin(i / 4) * 20, 0.5]);
+  l.pasteItems(Array.from({ length: 700 }, (_, k) => ({ id: 'n' + k, type: 'stroke', x: (k % 40) * 30, y: Math.floor(k / 40) * 30, rotation: 0, scale: 1, z: 10 + k, locked: false, v: 1, props: { points: pts, color: '#16326b', width: 3 } })), 0);
+});
+ok(await until(b, () => window.__lab.getState().board.items.length === 706), 'семьсот штрихов дошли до второго');
+const big = mock.log.sent.filter((m) => m.event === 'ops' && m.bytes > 100_000);
+ok(big.length >= 2 && big.every((m) => m.bytes < 260_000), `большое изменение разбито на сообщения до 260 КБ (их ${big.length})`);
+const marker = mock.log.sent.length;
+const c = await open();
+ok(await until(c, () => window.__lab.getState().board.items.length === 706), 'третий участник получил всю большую доску');
+const states = mock.log.sent.slice(marker).filter((m) => m.event === 'state');
+ok(states.length >= 3 && states.every((m) => m.bytes < 800_000), `доска новичку — частями (${states.length} сообщ.)`);
+ok(await until(c, () => !!document.querySelector('[data-item] image')?.getAttribute('href')?.startsWith('data:image/png')), 'и картинка у третьего показана');
+
+ok(errors.length === 0, 'нет ошибок страницы: ' + errors.slice(0, 2).join(' | '));
+await browser.close();
+close();
+console.log(fails.length ? `\nПроблем: ${fails.length}\n` + fails.map((f) => ' — ' + f).join('\n') : `\nСовместная работа: все проверки пройдены (${passed}).`);
+process.exit(fails.length ? 1 : 0);

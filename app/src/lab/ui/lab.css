@@ -3280,3 +3280,10 @@
 .lab-sel-h--ns {
   cursor: ns-resize;
 }
+
+/* Картинка ещё подтягивается из хранилища браузера */
+.lab-image-wait {
+  fill: color-mix(in srgb, var(--color-text) 7%, transparent);
+  stroke: var(--color-border);
+  stroke-dasharray: 4 4;
+}

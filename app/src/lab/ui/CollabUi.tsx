@@ -2,7 +2,7 @@
 
 import { LC } from '../core/colors';
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Collab, randomRoom, type Peer } from '../core/collab';
 import { useStore } from '../core/useLab';
 import { labHref } from '../paths';
@@ -24,9 +24,14 @@ function savedName() {
 export function useCollabProvider() {
   const store = useStore();
   const [collab, setCollab] = useState<Collab | null>(null);
+  /** Текущее подключение — и вне рендера: повторный вызов start (двойной эффект, второй тап) не плодит второе. */
+  const cur = useRef<Collab | null>(null);
   const start = async (room?: string) => {
     const id = room ?? randomRoom();
+    if (cur.current?.room === id) return;
+    cur.current?.disconnect();
     const c = new Collab(store, id, savedName() || 'Участник');
+    cur.current = c;
     store.setLive((m) => c.sendLive(m));
     setCollab(c);
     const u = new URL(location.href);
@@ -40,7 +45,8 @@ export function useCollabProvider() {
     }
   };
   const stop = () => {
-    collab?.disconnect();
+    cur.current?.disconnect();
+    cur.current = null;
     store.setLive(null);
     setCollab(null);
     const u = new URL(location.href);
@@ -49,10 +55,15 @@ export function useCollabProvider() {
   };
   useEffect(() => {
     const room = new URLSearchParams(location.search).get('room');
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- комната известна только из адреса в браузере
+     
     if (room && /^[a-z0-9]{4,32}$/i.test(room)) void start(room);
-    return () => collab?.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз при открытии
+  }, []);
+  // Вкладку закрывают — уйти из комнаты сразу, а не ждать, пока сервер заметит обрыв
+  useEffect(() => {
+    const bye = () => cur.current?.disconnect();
+    window.addEventListener('pagehide', bye);
+    return () => window.removeEventListener('pagehide', bye);
   }, []);
   return { collab, start, stop };
 }

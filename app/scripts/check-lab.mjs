@@ -212,6 +212,36 @@ async function section(name, fn) {
       return { x: i.x * s.board.viewport.zoom + s.board.viewport.x, y: i.y * s.board.viewport.zoom + s.board.viewport.y };
     });
     ok(near(pos.x, at.x - box.x, 2) && near(pos.y, at.y - box.y, 2), 'брошенная картинка встала под указателем');
+    // Байты картинки — в отдельном хранилище: в самой доске короткая ссылка
+    const src = await st(page, () => window.__lab.getState().board.items[0].props.src);
+    ok(src.startsWith('lab-img:'), 'в данных доски — ссылка на картинку, а не её байты');
+    ok(await page.locator('[data-item] image').first().getAttribute('href').then((h) => h.startsWith('data:image/'), () => false), 'картинка при этом показана');
+    await st(page, () => window.__lab.updateItem(window.__lab.getState().board.items[0].id, { props: { cropping: false } }));
+    await page.waitForTimeout(900);
+    const saved = await page.evaluate(
+      () =>
+        new Promise((res) => {
+          const r = indexedDB.open('lab');
+          r.onsuccess = () => {
+            const q = r.result.transaction('boards').objectStore('boards').get('autosave');
+            q.onsuccess = () => res(JSON.stringify(q.result));
+          };
+        }),
+    );
+    ok(saved.includes('lab-img:') && !saved.includes('data:image'), `автосохранение не таскает байты картинки (${saved.length} знаков)`);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__lab && window.__lab.getState().board.items.length === 1);
+    ok(await page.waitForFunction(() => document.querySelector('[data-item] image')?.getAttribute('href')?.startsWith('data:image/'), null, { timeout: 5000 }).then(() => true, () => false), 'после перезагрузки картинка подтянулась из хранилища');
+    // Старая доска с картинкой-dataURL внутри (файл, ссылка): байты переезжают в хранилище при открытии
+    const moved = await page.evaluate(() => {
+      const l = window.__lab;
+      const old = l.getState().board.items[0];
+      const url = document.querySelector('[data-item] image').getAttribute('href');
+      l.clearBoard();
+      l.pasteItems([{ ...old, id: 'old', props: { ...old.props, src: url } }], 0);
+      return l.getState().board.items[0].props.src;
+    });
+    ok(moved === src, 'картинка из старой доски (dataURL внутри) стала той же ссылкой');
   });
 
   await section('растровый кэш линий', async () => {
