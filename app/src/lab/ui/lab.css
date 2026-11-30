@@ -3263,3 +3263,13 @@
 .lab .lab-dock__bubble {
   touch-action: none;
 }
+
+/* Растровый кэш линий — поверх SVG, того же размера и с тем же запасом; касаний не ловит */
+.lab-cache {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}

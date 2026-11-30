@@ -22,6 +22,7 @@ import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
 import { settle, thin, type Brush, type SP } from './strokes';
 import { LiveInk } from './liveInk';
+import { cacheable, coversIndex, StrokeCache, strokeAt } from './strokeCache';
 import { StrokeArt } from './StrokeArt';
 import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
@@ -108,6 +109,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const lastWorld = useRef<P2 | null>(null);
   const ink = useRef<LiveInk | null>(null);
   const inkEl = useRef<HTMLCanvasElement>(null);
+  /** Растровый кэш линий (strokeCache.ts): едет и растягивается вместе с холстом. */
+  const cacheEl = useRef<HTMLCanvasElement>(null);
   const ringEl = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<ReactNode>(null);
 
@@ -145,6 +148,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         const v = live.current;
         live.current = null;
         if (svgRef.current) svgRef.current.style.transform = '';
+        if (cacheEl.current) cacheEl.current.style.transform = '';
         store.setViewport(v);
       }
     }, 160);
@@ -161,6 +165,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     (v: Viewport) => {
       live.current = null;
       if (svgRef.current) svgRef.current.style.transform = '';
+      if (cacheEl.current) cacheEl.current.style.transform = '';
       store.setViewport(v);
     },
     [store, svgRef],
@@ -187,7 +192,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         return;
       }
       live.current = v;
-      svg.style.transform = `translate(${M - k * (M + c.x) + v.x}px, ${M - k * (M + c.y) + v.y}px) scale(${k})`;
+      const tr = `translate(${M - k * (M + c.x) + v.x}px, ${M - k * (M + c.y) + v.y}px) scale(${k})`;
+      svg.style.transform = tr;
+      if (cacheEl.current) cacheEl.current.style.transform = tr;
     },
     [store, svgRef, commit],
   );
@@ -203,6 +210,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     flush();
     settleView();
   }, [flush, settleView]);
+
+  /* Растровый кэш линий: следит за стором сам, без React */
+  useEffect(() => {
+    if (!cacheEl.current) return;
+    const cache = new StrokeCache(cacheEl.current, store, viewMargin);
+    cache.sync();
+    const off = store.subscribe(() => cache.sync());
+    return () => void off();
+  }, [store]);
 
   /* Размер холста */
   useEffect(() => {
@@ -381,10 +397,19 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     // Внутри HTML-объекта (3D, поля ввода) — только выделение, события — его.
     const htmlRoot = target.closest('[data-html]');
     const itemEl = target.closest('[data-item]');
-    const itemId = itemEl?.getAttribute('data-item') ?? null;
+    let itemId = itemEl?.getAttribute('data-item') ?? null;
     if (htmlRoot) {
       if (itemId && store.getState().mode === 'select' && !store.getState().selection.includes(itemId)) store.select([itemId]);
       return;
+    }
+    // Линии из растрового кэша в SVG нет — ищем под пальцем сами (ручки рамки и инструментов главнее)
+    if (!target.closest('[data-sel], [data-handle]')) {
+      const st = store.getState();
+      const covers = coversIndex(st.board.items);
+      const vpNow = curVp();
+      const hit = strokeAt(st.board.items, screenToWorld(vpNow, toScreen(e)), 11 / vpNow.zoom, (it) => !st.selection.includes(it.id) && cacheable(it, covers));
+      const under = itemId ? store.itemById(itemId) : undefined;
+      if (hit && (!under || under.z < hit.z)) itemId = hit.id;
     }
     // Стилус главнее пальцев: ладонь, уже лежащая на экране, жест пера не ломает.
     if (e.pointerType === 'pen') {
@@ -1041,6 +1066,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           <g pointerEvents="none">{preview}</g>
         </g>
       </svg>
+      <canvas ref={cacheEl} className="lab-cache" aria-hidden="true" style={{ left: -M, top: -M, width: `calc(100% + ${2 * M}px)`, height: `calc(100% + ${2 * M}px)` }} />
       <canvas ref={inkEl} className="lab-ink" aria-hidden="true" />
       <div ref={ringEl} className="lab-eraser-cursor" aria-hidden="true" />
     </div>
@@ -1234,6 +1260,7 @@ const ItemsLayer = memo(function ItemsLayer() {
   const cell = useLab(viewCell);
   const sorted = useMemo(() => sortByZ(items), [items]);
   const sel = useMemo(() => new Set(selection), [selection]);
+  const covers = coversIndex(items);
   const box = useMemo<Rect>(() => {
     const [x, y, w, h] = cell.split(' ').map(Number) as [number, number, number, number];
     return { x, y, w, h };
@@ -1241,7 +1268,8 @@ const ItemsLayer = memo(function ItemsLayer() {
   return (
     <g data-layer="items">
       {sorted.map((it) =>
-        it.type !== 'stroke' || all || sel.has(it.id) || rectsIntersect(box, itemBounds(it)) ? (
+        // Штрих в SVG — только если его нет в растровом кэше (выделен, под фигурой, текстовыделитель, экспорт) и он у экрана
+        it.type !== 'stroke' || all || sel.has(it.id) || (!cacheable(it, covers) && rectsIntersect(box, itemBounds(it))) ? (
           <ItemView key={it.id} item={it} selected={sel.has(it.id)} zoom={zoom} settings={settings} />
         ) : null,
       )}

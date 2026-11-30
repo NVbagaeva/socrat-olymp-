@@ -1,4 +1,4 @@
-import { ballpointOutline, calligraphyOutline, pressureOutline, smoothPath, type Brush, type SP } from './strokes';
+import { ballpointOutline, calligraphyOutline, GRAIN_PASTEL, GRAIN_PENCIL, pressureOutline, smoothPath, type Brush, type SP } from './strokes';
 
 /** Контуры считаются один раз на массив точек: перенос, выделение и смена масштаба их не пересчитывают. */
 const cache = new WeakMap<readonly SP[], Map<string, string>>();
@@ -25,7 +25,7 @@ export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP
         <>
           {area}
           <path d={d} fill="none" stroke={color} strokeOpacity={0.62} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
-          <path d={d} fill="none" stroke={color} strokeOpacity={0.4} strokeWidth={w * 0.6} strokeLinejoin="round" strokeDasharray={GRAIN_PENCIL} />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.4} strokeWidth={w * 0.6} strokeLinejoin="round" strokeDasharray={GRAIN_PENCIL.join(' ')} />
         </>
       );
     }
@@ -37,7 +37,7 @@ export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP
         <>
           {area}
           <path d={d} fill="none" stroke={color} strokeOpacity={0.5} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
-          <path d={d} fill="none" stroke={color} strokeOpacity={0.22} strokeWidth={w * 0.55} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={GRAIN_PASTEL} />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.22} strokeWidth={w * 0.55} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={GRAIN_PASTEL.join(' ')} />
           <path d={d} fill="none" stroke={color} strokeOpacity={0.2} strokeWidth={w * 0.22} strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
@@ -65,8 +65,3 @@ export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP
       );
   }
 }
-
-/** Неровный ритм зерна, px холста: штрих, просвет, штрих… — мелко и без заметного периода. */
-const GRAIN = [2.1, 0.6, 1.0, 0.4, 3.4, 0.7, 1.5, 0.5, 0.8, 0.4, 2.7, 0.8];
-const GRAIN_PENCIL = GRAIN.join(' ');
-const GRAIN_PASTEL = GRAIN.map((k) => k * 2.2).join(' ');

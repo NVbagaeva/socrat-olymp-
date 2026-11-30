@@ -14,7 +14,9 @@
        тап двумя пальцами — отмена, тремя — повтор; ручки рамки берутся
        пальцем с запасом; долгий тап по пустому месту — рамка выделения;
      — картинки: несколько файлов разом, бросок файла в точку доски;
-     — штрихи за краем экрана не выводятся, для экспорта — выводятся все;
+     — растровый кэш линий: готовая линия рисуется на canvas, а не лежит в
+       SVG; стирание, отмена, выделение тапом, сдвиг доски, порядок с
+       картинками, экспорт (для него линии возвращаются в SVG);
      — доска сохраняется в IndexedDB и переживает перезагрузку, старая
        доска из localStorage переносится. */
 import path from 'node:path';
@@ -212,21 +214,91 @@ async function section(name, fn) {
     ok(near(pos.x, at.x - box.x, 2) && near(pos.y, at.y - box.y, 2), 'брошенная картинка встала под указателем');
   });
 
-  await section('штрихи за экраном не выводятся, для экспорта — все', async () => {
+  await section('растровый кэш линий', async () => {
+    /** Есть ли чернила в кэше под точкой экрана (в квадрате 5×5 px). */
+    const inked = (x, y) =>
+      page.evaluate(
+        ([x, y]) => {
+          const c = document.querySelector('.lab-cache');
+          const r = c.getBoundingClientRect();
+          const k = c.width / r.width;
+          const d = c.getContext('2d').getImageData(Math.round((x - r.left) * k) - 2, Math.round((y - r.top) * k) - 2, 5, 5).data;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 40) return true;
+          return false;
+        },
+        [x, y],
+      );
+    const inDom = () => page.locator('[data-layer="items"] [data-item]').count();
+    await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      l.setEraser('precise');
+      l.setBrush('gel');
+      l.setWidth(5);
+    });
+    await drawLine(cx - 200, cy, cx + 200, cy);
+    ok((await inDom()) === 0, 'готовая линия не лежит в SVG отдельным элементом');
+    ok((await inked(cx - 150, cy)) && (await inked(cx, cy)) && (await inked(cx + 150, cy)), 'линия нарисована в кэше');
+    ok(!(await inked(cx, cy - 40)), 'рядом с линией кэш пуст');
+    // Точный ластик поперёк середины: кусок пропал, концы на месте
+    await st(page, () => window.__lab.setMode('eraser'));
+    await drawLine(cx, cy - 50, cx, cy + 50, 10);
+    ok(!(await inked(cx, cy)), 'стёртый кусок исчез из кэша');
+    ok((await inked(cx - 150, cy)) && (await inked(cx + 150, cy)), 'остальная линия на месте');
+    await st(page, () => window.__lab.undo());
+    ok(await inked(cx, cy), 'отмена вернула кусок');
+    // Вторая линия поверх: дорисовывается, первая не страдает
+    await st(page, () => window.__lab.setBrush('pencil'));
+    await drawLine(cx - 100, cy - 80, cx + 100, cy + 80);
+    ok((await inked(cx - 60, cy - 48)) && (await inked(cx - 150, cy)), 'новая линия дорисована поверх, прежняя цела');
+    // Тап по линии из кэша выделяет её: она переезжает в SVG, из кэша уходит
+    await st(page, () => window.__lab.setMode('select'));
+    await page.mouse.click(cx - 150, cy + 3);
+    const sel = await st(page, () => window.__lab.getState().selection.length);
+    ok(sel === 1, 'тап по линии из кэша выделяет её');
+    ok((await inDom()) === 1 && !(await inked(cx - 150, cy)), 'выделенная линия — в SVG, в кэше её нет');
+    await page.mouse.click(cx + 250, cy - 200);
+    ok((await inDom()) === 0 && (await inked(cx - 150, cy)), 'сняли выделение — линия снова в кэше');
+    // Сдвиг вида: кэш перерисован на новом месте
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x + 70, y: v.y - 30 });
+    });
+    ok((await inked(cx - 150 + 70, cy - 30)) && !(await inked(cx - 150, cy)), 'после сдвига доски линия в кэше на новом месте');
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x - 70, y: v.y + 30 });
+    });
+    // Картинка поверх линии: линия уходит в SVG под неё, а не рисуется поверх
+    await st(page, () => {
+      const l = window.__lab;
+      const c = l.viewCenter();
+      l.addItem({ type: 'image', x: c.x + 150, y: c.y, props: { src: '', w: 120, h: 80 } }, { select: false });
+    });
+    await page.waitForTimeout(60);
+    ok(!(await inked(cx + 150, cy)), 'линия под картинкой не рисуется в кэше поверх неё');
+    // Обе линии задевают картинку габаритами — обе в SVG, вместе с самой картинкой
+    ok((await inDom()) === 3, 'она в SVG, под картинкой');
+    // Текстовыделитель — всегда в SVG (ему нужно наложение на то, что под ним)
     await st(page, () => {
       const l = window.__lab;
       l.clearBoard();
       const c = l.viewCenter();
       const pts = [[0, 0, 0.5], [30, 10, 0.5], [60, 0, 0.5]];
-      l.addItem({ type: 'stroke', x: c.x, y: c.y, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
+      l.addItem({ type: 'stroke', x: c.x, y: c.y, props: { points: pts, color: '#e6b800', width: 3, brush: 'highlighter' } }, { select: false });
+      l.addItem({ type: 'stroke', x: c.x, y: c.y + 60, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
       l.addItem({ type: 'stroke', x: c.x + 9000, y: c.y, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
     });
-    await page.waitForTimeout(100);
-    ok((await page.locator('[data-layer="items"] [data-item]').count()) === 1, 'на холсте только штрих у экрана');
+    await page.waitForTimeout(60);
+    ok((await inDom()) === 1, 'текстовыделитель остаётся в SVG, обычные линии — в кэше');
+    // Экспорт в картинку собирается из SVG: для него выводятся все линии, и далёкие тоже
     await st(page, () => window.__lab.setRenderAll(true));
     await page.waitForTimeout(100);
-    ok((await page.locator('[data-layer="items"] [data-item]').count()) === 2, 'для экспорта выводятся все');
+    ok((await inDom()) === 3, 'для экспорта все линии выводятся в SVG');
+    ok(!(await inked(cx + 20, cy + 62)), 'и кэш на это время пуст (линии не двоятся)');
     await st(page, () => window.__lab.setRenderAll(false));
+    await page.waitForTimeout(100);
+    ok((await inDom()) === 1 && (await inked(cx + 20, cy + 62)), 'после экспорта линии вернулись в кэш');
   });
 
   await section('перенос объекта мышью: быстрый путь', async () => {

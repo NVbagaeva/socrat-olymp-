@@ -151,3 +151,7 @@ export function calligraphyOutline(pts: readonly SP[], width: number): string {
 export function ballpointOutline(pts: readonly SP[], width: number): string {
   return outlineBy(pts, (i) => width * 0.75 * (0.85 + 0.3 * pts[i]![2]));
 }
+
+/** Неровный ритм зерна карандаша и пастели, px холста: штрих, просвет, штрих… — мелко и без заметного периода. */
+export const GRAIN_PENCIL = [2.1, 0.6, 1.0, 0.4, 3.4, 0.7, 1.5, 0.5, 0.8, 0.4, 2.7, 0.8];
+export const GRAIN_PASTEL = GRAIN_PENCIL.map((k) => k * 2.2);
