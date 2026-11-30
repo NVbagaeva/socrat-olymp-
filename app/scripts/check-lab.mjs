@@ -550,7 +550,7 @@ async function section(name, fn) {
     await page.waitForTimeout(350);
     const a2 = await read();
     ok(a2.tr === '' && near(a2.vp.x - a0.vp.x, 60, 0.01), 'палец остановился — вид записан, холст перерисован');
-    ok(near(a2.x, a1.x, 0.5) && near(a2.y, a1.y, 0.5), 'и ничего не сдвинулось при перерисовке');
+    ok(near(a2.x, a1.x, 0.75) && near(a2.y, a1.y, 0.75), 'и ничего не сдвинулось при перерисовке');
     await t.end();
     await t.start([{ x: cx - 50, y: cy, id: 0 }, { x: cx + 50, y: cy, id: 1 }]);
     for (let i = 1; i <= 6; i++) await t.move([{ x: cx - 50 - i * 3, y: cy, id: 0 }, { x: cx + 50 + i * 3, y: cy + i, id: 1 }]);
@@ -559,7 +559,7 @@ async function section(name, fn) {
     await page.waitForTimeout(350);
     const b2 = await read();
     ok(b1.tr.includes('scale(1.36') && near(b1.w / a2.w, 1.36, 0.01), 'щипок растягивает готовую картинку');
-    ok(near(b2.x, b1.x, 0.5) && near(b2.y, b1.y, 0.5) && near(b2.w, b1.w, 0.5), 'после перерисовки объект там же и того же размера');
+    ok(near(b2.x, b1.x, 0.75) && near(b2.y, b1.y, 0.75) && near(b2.w, b1.w, 0.5), 'после перерисовки объект там же и того же размера');
     await t.end();
     // Далёкий сдвиг: запас холста кончается — перерисовка на ходу, пустых краёв нет
     await t.start([{ x: cx + 300, y: cy + 200 }]);

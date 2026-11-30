@@ -147,10 +147,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       // Движение остановилось — холст перерисовывается резким на новом месте
       if (live.current) {
         const v = live.current;
+        const dpr = window.devicePixelRatio || 1;
         live.current = null;
         if (svgRef.current) svgRef.current.style.transform = '';
         if (cacheEl.current) cacheEl.current.style.transform = '';
-        store.setViewport(v);
+        store.setViewport({ ...v, x: Math.round(v.x * dpr) / dpr, y: Math.round(v.y * dpr) / dpr });
       }
     }, 160);
   }, [store, svgRef]);
@@ -163,7 +164,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
    */
   const live = useRef<Viewport | null>(null);
   const commit = useCallback(
-    (v: Viewport) => {
+    (v0: Viewport) => {
+      // Сдвиг — по целым пикселям устройства (палец отдаёт дробные): тогда кэш линий переносит готовую
+      // картинку, а не перерисовывает все линии; на глаз это меньше половины пикселя
+      const dpr = window.devicePixelRatio || 1;
+      const v = { ...v0, x: Math.round(v0.x * dpr) / dpr, y: Math.round(v0.y * dpr) / dpr };
       live.current = null;
       if (svgRef.current) svgRef.current.style.transform = '';
       if (cacheEl.current) cacheEl.current.style.transform = '';
