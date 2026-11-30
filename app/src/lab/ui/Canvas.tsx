@@ -20,7 +20,7 @@ import {
 import type { BoardSettings, Item, Viewport } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
-import { smooth, thin, type Brush, type SP } from './strokes';
+import { settle, thin, type Brush, type SP } from './strokes';
 import { LiveInk } from './liveInk';
 import { StrokeArt } from './StrokeArt';
 import { recognize, type Shape } from '../math/recognize';
@@ -1117,7 +1117,8 @@ function inLasso(it: Item, poly: P2[]): boolean {
 
 function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolean) {
   const s = store.getState();
-  let pts = straight ? raw : smooth(thin(raw, 1.5 / s.board.viewport.zoom), 2);
+  const unit = 1 / s.board.viewport.zoom;
+  let pts = straight ? raw : settle(thin(raw, 1.5 * unit), unit);
   if (!pts.length) return;
   let x1 = Infinity;
   let y1 = Infinity;

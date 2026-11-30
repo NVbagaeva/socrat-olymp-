@@ -42,6 +42,10 @@ AddType application/manifest+json .webmanifest
 # --url — на живом сайте) и scripts/check-csp.mjs (pnpm test:csp:
 # страницы в Chromium без нарушений политики).
 #
+# Совместная доска лаборатории (lab/core/collab.ts) — веб-сокет Supabase
+# Realtime на сервере входа: wss://api.budetege.ru/realtime/v1. Адрес
+# https:// сокет не разрешает, wss:// в connect-src нужен отдельно.
+#
 # Яндекс Метрика (components/YandexMetrika.tsx, только с согласия в
 # баннере cookie): тег с mc.yandex.ru и yastatic.net, отправка данных и
 # пиксель — mc.yandex.ru/.com, Вебвизор — blob:-рамки и wss. Чтобы
@@ -51,7 +55,7 @@ AddType application/manifest+json .webmanifest
 
 <IfModule mod_headers.c>
   Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com; font-src 'self' data:; connect-src 'self' https://api.budetege.ru https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; child-src 'self' blob: https://mc.yandex.ru; frame-src 'self' blob: https://mc.yandex.ru; frame-ancestors 'self' https://metrika.yandex.ru https://metrika.yandex.by https://metrika.yandex.kz https://metrica.yandex.com https://metrica.yandex.com.tr https://webvisor.com https://*.webvisor.com; base-uri 'self'; object-src 'none'; form-action 'self' https://api.budetege.ru"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com; font-src 'self' data:; connect-src 'self' https://api.budetege.ru wss://api.budetege.ru https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; child-src 'self' blob: https://mc.yandex.ru; frame-src 'self' blob: https://mc.yandex.ru; frame-ancestors 'self' https://metrika.yandex.ru https://metrika.yandex.by https://metrika.yandex.kz https://metrica.yandex.com https://metrica.yandex.com.tr https://webvisor.com https://*.webvisor.com; base-uri 'self'; object-src 'none'; form-action 'self' https://api.budetege.ru"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"

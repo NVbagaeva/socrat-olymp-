@@ -160,6 +160,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab'>(null);
 
   useKeyboard();
+  useFastTap(root);
   const collab = useCollabProvider();
 
   /* Первая доска — сетка в центре экрана */
@@ -479,6 +480,54 @@ function Header({
       </nav>
     </header>
   );
+}
+
+/**
+ * Тап по кнопке срабатывает сразу. Браузер не шлёт click, если палец
+ * коснулся кнопки вскоре после движения по экрану (только что провели
+ * штрих или сдвинули доску): тап «съедается», и инструмент приходится
+ * нажимать второй раз. Поэтому для пальца и стилуса кнопка нажимается
+ * по отпусканию, а настоящий click, если он всё-таки придёт, гасится.
+ */
+function useFastTap(root: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let down: { el: HTMLElement; x: number; y: number; id: number } | null = null;
+    let done: { el: HTMLElement; t: number } | null = null;
+    const pick = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('button, a[href], [role="button"]') : null);
+    const onDown = (e: PointerEvent) => {
+      const b = e.pointerType === 'mouse' ? null : pick(e.target);
+      down = b && el.contains(b) ? { el: b, x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    };
+    const onUp = (e: PointerEvent) => {
+      const d = down;
+      down = null;
+      if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+      if (pick(document.elementFromPoint(e.clientX, e.clientY)) !== d.el || (d.el as HTMLButtonElement).disabled) return;
+      done = { el: d.el, t: performance.now() };
+      d.el.click();
+    };
+    const onCancel = () => {
+      down = null;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!e.isTrusted || !done || performance.now() - done.t > 700 || !(e.target instanceof Node) || !done.el.contains(e.target)) return;
+      done = null;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onCancel);
+    el.addEventListener('click', onClick, true);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onCancel);
+      el.removeEventListener('click', onClick, true);
+    };
+  }, [root]);
 }
 
 function useKeyboard() {

@@ -48,7 +48,8 @@ export class LiveInk {
   private dirty = false;
 
   constructor(private el: HTMLCanvasElement) {
-    this.ctx = el.getContext('2d');
+    // desynchronized: где браузер умеет, штрих рисуется в обход общей очереди кадров — линия ближе к перу
+    this.ctx = el.getContext('2d', { desynchronized: true });
   }
 
   begin(style: InkStyle) {

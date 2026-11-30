@@ -2989,3 +2989,277 @@
 .lab-main[data-moving] .lab-editor {
   visibility: hidden;
 }
+
+/* ══════ Размеры под палец ══════
+   Мышь — кнопки 34 px; сенсорный экран — 44 px (минимум, по которому палец не промахивается). */
+.lab {
+  --lab-btn: 34px;
+  --lab-pen-w: 36px;
+}
+@media (pointer: coarse) {
+  .lab {
+    --lab-btn: 44px;
+    --lab-pen-w: 46px;
+  }
+  .lab-round::before {
+    inset: 0;
+  }
+  .lab-seg button {
+    min-height: 44px;
+  }
+  .lab-swatch {
+    width: 44px;
+  }
+  .lab-search input,
+  .lab-panel input[type='search'],
+  .lab-panel input[type='text'] {
+    min-height: 44px;
+  }
+}
+.lab-dock {
+  --lab-th: max(76px, calc(2 * var(--lab-btn) + 6px));
+  --lab-tw: calc(2 * var(--lab-btn) + 10px);
+}
+.lab-round {
+  width: var(--lab-btn);
+  height: var(--lab-btn);
+}
+.lab-tray {
+  height: var(--lab-th);
+}
+.lab-tray__nav,
+.lab-tray__tail {
+  grid-template-rows: repeat(2, var(--lab-btn));
+}
+.lab-tray__colors {
+  grid-template-columns: repeat(3, var(--lab-btn));
+}
+.lab-tray__colors .lab-swatch {
+  width: var(--lab-btn);
+  height: var(--lab-btn);
+}
+.lab-tray__colors .lab-swatch::before {
+  width: calc(var(--lab-btn) - 8px);
+  height: calc(var(--lab-btn) - 8px);
+}
+.lab-pens {
+  height: var(--lab-th);
+}
+.lab-pen,
+.lab-dock[data-side='bottom'] .lab-pen,
+.lab-dock[data-side='top'] .lab-pen {
+  width: var(--lab-pen-w);
+  height: 100%;
+}
+.lab-pen .lab-pen__art,
+.lab-dock[data-side='bottom'] .lab-pen .lab-pen__art,
+.lab-dock[data-side='top'] .lab-pen .lab-pen__art {
+  left: calc((var(--lab-pen-w) - 31px) / 2);
+}
+.lab-dock[data-side='left'] .lab-tray,
+.lab-dock[data-side='right'] .lab-tray {
+  width: var(--lab-tw);
+  height: auto;
+}
+.lab-dock[data-side='left'] .lab-tray__nav,
+.lab-dock[data-side='right'] .lab-tray__nav,
+.lab-dock[data-side='left'] .lab-tray__tail,
+.lab-dock[data-side='right'] .lab-tray__tail,
+.lab-dock[data-side='left'] .lab-tray__colors,
+.lab-dock[data-side='right'] .lab-tray__colors {
+  grid-template-rows: none;
+  grid-template-columns: repeat(2, var(--lab-btn));
+}
+.lab-dock[data-side='left'] .lab-pens,
+.lab-dock[data-side='right'] .lab-pens {
+  width: var(--lab-tw);
+  height: auto;
+}
+.lab-dock[data-side='left'] .lab-pen,
+.lab-dock[data-side='right'] .lab-pen {
+  width: var(--lab-tw);
+  height: var(--lab-pen-w);
+}
+.lab-dock[data-side='left'] .lab-pen .lab-pen__art,
+.lab-dock[data-side='right'] .lab-pen .lab-pen__art {
+  left: 0;
+  --py: calc((var(--lab-pen-w) - 31px) / 2);
+}
+.lab-dock[data-side='left'] .lab-pen .lab-pen__art {
+  transform: translate(calc(var(--lab-tw) - 26px), var(--py)) rotate(90deg);
+}
+.lab-dock[data-side='left'] .lab-pen:hover:not([aria-checked='true']) .lab-pen__art {
+  transform: translate(calc(var(--lab-tw) - 20px), var(--py)) rotate(90deg);
+}
+.lab-dock[data-side='left'] .lab-pen[aria-checked='true'] .lab-pen__art {
+  transform: translate(calc(var(--lab-tw) - 4px), var(--py)) rotate(90deg);
+}
+.lab-dock[data-side='right'] .lab-pen .lab-pen__art {
+  transform: translate(26px, calc(var(--py) + 31px)) rotate(-90deg);
+}
+.lab-dock[data-side='right'] .lab-pen:hover:not([aria-checked='true']) .lab-pen__art {
+  transform: translate(20px, calc(var(--py) + 31px)) rotate(-90deg);
+}
+.lab-dock[data-side='right'] .lab-pen[aria-checked='true'] .lab-pen__art {
+  transform: translate(4px, calc(var(--py) + 31px)) rotate(-90deg);
+}
+
+/* ══════ Телефон ══════
+   Панель — один ряд в зоне большого пальца: инструменты, цвет, толщина, «ещё».
+   Отмена, повтор и меню вида — маленькой плашкой в углу. Шапка доски — одной строкой. */
+.lab-tray--phone {
+  --lab-th: 60px;
+  gap: 6px;
+  padding: 12px 8px 0;
+}
+.lab-tray--phone .lab-tray__tail {
+  display: flex;
+  gap: 6px;
+  align-self: center;
+}
+.lab-dock[data-side='bottom'] .lab-tray--phone .lab-pen .lab-pen__art,
+.lab-dock[data-side='top'] .lab-tray--phone .lab-pen .lab-pen__art {
+  bottom: -44px;
+  opacity: 0.82;
+}
+.lab-dock[data-side='bottom'] .lab-tray--phone .lab-pen[aria-checked='true'] .lab-pen__art,
+.lab-dock[data-side='top'] .lab-tray--phone .lab-pen[aria-checked='true'] .lab-pen__art {
+  transform: translateY(-11px);
+  opacity: 1;
+}
+.lab-dock[data-side='left'] .lab-tray--phone,
+.lab-dock[data-side='right'] .lab-tray--phone {
+  padding: 26px 0 10px;
+}
+.lab-dock[data-side='left'] .lab-tray--phone .lab-tray__tail,
+.lab-dock[data-side='right'] .lab-tray--phone .lab-tray__tail {
+  display: grid;
+}
+.lab-side--phone {
+  flex-direction: row;
+  gap: 0;
+  padding: 2px;
+}
+.lab-side__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, var(--lab-touch));
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--lab-edge);
+  border-radius: var(--lab-r);
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  box-shadow: var(--lab-elev);
+  animation: lab-pop 0.16s ease-out;
+}
+@media (max-width: 767.98px) {
+  .lab-head {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .lab-title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .lab-title input {
+    min-width: 0;
+    width: 100%;
+    height: 44px;
+  }
+  .lab-head__actions {
+    flex: 0 0 auto;
+    overflow: visible;
+    gap: 0;
+  }
+  .lab-hbtn {
+    min-width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .lab-dock[data-side='right'] {
+    right: var(--space-2);
+  }
+  .lab-dock[data-side='top'],
+  .lab-dock[data-side='left'],
+  .lab-dock[data-side='right'] {
+    top: 64px;
+  }
+  .lab-ctx {
+    bottom: 84px;
+  }
+  .lab-toast {
+    bottom: 96px;
+  }
+}
+
+/* Сенсорный экран: шапка доски и ползунки — тоже под палец */
+@media (pointer: coarse) {
+  .lab-hbtn {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .lab-title input {
+    height: 44px;
+  }
+  .lab-penpop__op input {
+    height: 44px;
+    border-radius: 22px;
+  }
+  .lab-custom-color input {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Узкий холст (планшет с открытой панелью инструментов, окно в пол-экрана): цвета — через палитру */
+.lab-main {
+  container: lab-main / inline-size;
+}
+@container lab-main (max-width: 700px) {
+  .lab-dock[data-side='bottom'],
+  .lab-dock[data-side='top'] {
+    left: var(--space-2);
+    right: var(--space-2);
+  }
+  .lab-dock[data-side='bottom'] .lab-tray:not(.lab-tray--phone) .lab-tray__colors,
+  .lab-dock[data-side='top'] .lab-tray:not(.lab-tray--phone) .lab-tray__colors {
+    grid-template-columns: var(--lab-btn);
+  }
+  .lab-dock[data-side='bottom'] .lab-tray__colors .lab-swatch:nth-child(n + 3),
+  .lab-dock[data-side='top'] .lab-tray__colors .lab-swatch:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container lab-main (max-width: 560px) {
+  .lab-dock[data-side='bottom'] .lab-tray:not(.lab-tray--phone) .lab-tray__colors,
+  .lab-dock[data-side='top'] .lab-tray:not(.lab-tray--phone) .lab-tray__colors {
+    display: none;
+  }
+}
+/* На сенсорном экране ряд выше — инструмент выглядывает из панели заметнее */
+@media (pointer: coarse) {
+  .lab-dock[data-side='bottom'] .lab-tray:not(.lab-tray--phone) .lab-pen .lab-pen__art,
+  .lab-dock[data-side='top'] .lab-tray:not(.lab-tray--phone) .lab-pen .lab-pen__art {
+    bottom: -22px;
+  }
+}
+
+/* Окно настроек не сжимает свои строки: кнопки в нём остаются под палец */
+.lab-penpop > *,
+.lab-palette-pop > * {
+  flex: none;
+}
+
+/* Кнопки срабатывают сразу: без этого браузер ждёт ~0,3 с — не начало ли это двойного тапа для увеличения страницы */
+.lab button,
+.lab a,
+.lab label,
+.lab [role='button'] {
+  touch-action: manipulation;
+}
+.lab .lab-tray__grip,
+.lab .lab-dock__bubble {
+  touch-action: none;
+}

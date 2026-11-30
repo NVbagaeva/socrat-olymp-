@@ -492,6 +492,11 @@ async function section(name, fn) {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${base}/lab/`);
   await page.waitForSelector('.lab-tray', { timeout: 60000 });
+  await section('перенос старой доски из localStorage', async () => {
+    const r = await page.evaluate(() => ({ n: window.__lab.getState().board.items.length, title: window.__lab.getState().board.title, old: localStorage.getItem('lab:board:autosave'), flag: localStorage.getItem('lab:idb') }));
+    ok(r.n === 1 && r.title === 'Старая', 'старая доска открылась');
+    ok(r.old === null && r.flag === '1', 'и переехала в IndexedDB');
+  });
   await section('телефон 390 px', async () => {
     const tray = await page.locator('.lab-tray').boundingBox();
     ok(tray.x >= 0 && tray.x + tray.width <= 390, `панель помещается по ширине (${Math.round(tray.width)} px)`);
@@ -500,8 +505,44 @@ async function section(name, fn) {
       return el.scrollWidth <= el.clientWidth + 1;
     });
     ok(fits, 'панель не приходится прокручивать');
-    const small = await page.evaluate(() => [...document.querySelectorAll('.lab-tray button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().width < 30 || b.getBoundingClientRect().height < 30)).length);
-    ok(small === 0, 'кнопок мельче 30 px нет');
+    const small = () => page.evaluate(() => [...document.querySelectorAll('.lab button, .lab a, .lab input, .lab select')].filter((b) => b.offsetParent && b.type !== 'file').map((b) => { const q = b.getBoundingClientRect(); return [b.getAttribute('aria-label') ?? b.textContent.trim().slice(0, 16), Math.round(q.width), Math.round(q.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
+    let bad = await small();
+    ok(bad.length === 0, 'все кнопки не меньше 44×44: ' + JSON.stringify(bad.slice(0, 4)));
+    const canvas = await page.locator('.lab-canvas').boundingBox();
+    const side = await page.locator('.lab-side').boundingBox();
+    ok(side.height <= 56, `панель вида не занимает полосу письма (высота ${Math.round(side.height)})`);
+    ok(tray.y + tray.height <= 844 && tray.y > canvas.y + canvas.height * 0.8, 'панель рисования — у нижнего края, в зоне большого пальца');
+    ok(tray.height <= 80, `панель в один ряд (${Math.round(tray.height)} px)`);
+    // Толщина и цвет — в один тап; окно закрывается само, когда начинают писать
+    await page.locator('.lab-round[aria-label="Толщина"]').tap();
+    ok(await page.locator('.lab-penpop [role="radio"][aria-label^="Толщина"]').first().isVisible(), 'толщина открывается одним тапом');
+    await page.waitForTimeout(250);
+    bad = await small();
+    ok(bad.length === 0, 'в окне толщины кнопки не меньше 44: ' + JSON.stringify(bad.slice(0, 4)));
+    const cdp = await context.newCDPSession(page);
+    const tt = touches(cdp);
+    const n0 = await page.evaluate(() => window.__lab.getState().board.items.length);
+    await tt.start([{ x: 120, y: 330 }]);
+    for (let i = 1; i <= 8; i++) await tt.move([{ x: 120 + i * 12, y: 330 + i * 6 }]);
+    await tt.end();
+    ok((await page.locator('.lab-penpop').count()) === 0, 'начали писать — окно закрылось само');
+    ok((await page.evaluate(() => window.__lab.getState().board.items.length)) === n0 + 1, 'и штрих при этом нарисован');
+    await page.locator('.lab-round[aria-label="Палитра"]').tap();
+    await page.waitForTimeout(150);
+    ok(await page.locator('.lab-palette-pop').isVisible(), 'палитра открывается одним тапом — сразу после штриха, без задержки');
+    await page.waitForTimeout(250);
+    bad = await small();
+    ok(bad.length === 0, 'в палитре кнопки не меньше 44: ' + JSON.stringify(bad.slice(0, 4)));
+    await page.locator('.lab-palette-pop .lab-swatch').nth(8).tap();
+    ok((await page.locator('.lab-palette-pop').count()) === 0, 'выбрали цвет — палитра закрылась');
+    // Смахнуть панель вниз — свернуть: вся доска свободна
+    const g = await page.locator('.lab-tray__grip').boundingBox();
+    await tt.start([{ x: g.x + g.width / 2, y: g.y + 8 }]);
+    for (let i = 1; i <= 6; i++) await tt.move([{ x: g.x + g.width / 2, y: g.y + 8 + i * 9 }]);
+    await tt.end();
+    ok((await page.locator('.lab-dock__bubble').count()) === 1, 'панель сворачивается смахиванием вниз');
+    await page.locator('.lab-dock__bubble').tap();
+    ok((await page.locator('.lab-tray').count()) === 1, 'и разворачивается тапом');
     for (const side of ['left', 'right', 'top']) {
       await page.evaluate((s) => window.__lab.setDock(s), side);
       await page.waitForTimeout(250);
@@ -510,11 +551,6 @@ async function section(name, fn) {
       ok(r.x >= m.x - 1 && r.x + r.width <= m.x + m.width + 1 && r.y >= m.y - 1 && r.y + r.height <= m.y + m.height + 1, `панель у края «${side}» целиком в холсте`);
     }
     await page.evaluate(() => window.__lab.setDock('bottom'));
-  });
-  await section('перенос старой доски из localStorage', async () => {
-    const r = await page.evaluate(() => ({ n: window.__lab.getState().board.items.length, title: window.__lab.getState().board.title, old: localStorage.getItem('lab:board:autosave'), flag: localStorage.getItem('lab:idb') }));
-    ok(r.n === 1 && r.title === 'Старая', 'старая доска открылась');
-    ok(r.old === null && r.flag === '1', 'и переехала в IndexedDB');
   });
   ok(errors.length === 0, 'нет ошибок страницы (телефон): ' + errors.slice(0, 2).join(' | '));
   await context.close();
