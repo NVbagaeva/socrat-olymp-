@@ -16,20 +16,32 @@ export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP
   switch (brush) {
     case 'highlighter':
       return <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.38} strokeWidth={width * 4} strokeLinecap="butt" strokeLinejoin="round" style={{ mixBlendMode: 'multiply' }} />;
-    case 'pencil':
+    case 'pencil': {
+      // Графит: ровная основа и поверх — неровный «зернистый» слой штрихами разной длины.
+      // Раньше зерно давал SVG-фильтр (feTurbulence) — он пересчитывался при каждой перерисовке и тормозил большие доски.
+      const d = memo(pts, 'line', () => smoothPath(pts));
+      const w = Math.max(1, width * 0.8);
       return (
         <>
           {area}
-          <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.85} strokeWidth={Math.max(1, width * 0.8)} strokeLinecap="round" strokeLinejoin="round" filter="url(#lab-f-pencil)" />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.62} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.4} strokeWidth={w * 0.6} strokeLinejoin="round" strokeDasharray={GRAIN_PENCIL} />
         </>
       );
-    case 'pastel':
+    }
+    case 'pastel': {
+      // Пастель: широкая мягкая линия, плотность «рвётся» крупнее, чем у карандаша
+      const d = memo(pts, 'line', () => smoothPath(pts));
+      const w = width * 3;
       return (
         <>
           {area}
-          <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.8} strokeWidth={width * 3} strokeLinecap="round" strokeLinejoin="round" filter="url(#lab-f-pastel)" />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.5} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.22} strokeWidth={w * 0.55} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={GRAIN_PASTEL} />
+          <path d={d} fill="none" stroke={color} strokeOpacity={0.2} strokeWidth={w * 0.22} strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
+    }
     case 'fountain':
       return (
         <>
@@ -54,22 +66,7 @@ export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP
   }
 }
 
-/** Фильтры фактуры: карандаш — зерно, пастель — рваный край. Лежат в слое объектов, чтобы попадать в PNG. */
-export function BrushFilters() {
-  return (
-    <defs>
-      <filter id="lab-f-pencil" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3" result="n" />
-        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.3" result="grain" />
-        <feComposite in="SourceGraphic" in2="grain" operator="in" result="g" />
-        <feDisplacementMap in="g" in2="n" scale="1.2" />
-      </filter>
-      <filter id="lab-f-pastel" x="-20%" y="-20%" width="140%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="n" />
-        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.7" result="grain" />
-        <feComposite in="SourceGraphic" in2="grain" operator="in" result="g" />
-        <feDisplacementMap in="g" in2="n" scale="4" />
-      </filter>
-    </defs>
-  );
-}
+/** Неровный ритм зерна, px холста: штрих, просвет, штрих… — мелко и без заметного периода. */
+const GRAIN = [2.1, 0.6, 1.0, 0.4, 3.4, 0.7, 1.5, 0.5, 0.8, 0.4, 2.7, 0.8];
+const GRAIN_PENCIL = GRAIN.join(' ');
+const GRAIN_PASTEL = GRAIN.map((k) => k * 2.2).join(' ');

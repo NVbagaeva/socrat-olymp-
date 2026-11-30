@@ -229,6 +229,43 @@ async function section(name, fn) {
     await st(page, () => window.__lab.setRenderAll(false));
   });
 
+  await section('перенос объекта мышью: быстрый путь', async () => {
+    const id = await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      l.setMode('select');
+      l.setSettings({ snap: false });
+      const c = l.viewCenter();
+      return l.addItem({ type: 'image', x: c.x, y: c.y, props: { src: '', w: 200, h: 120 } }, { select: false });
+    });
+    await page.waitForTimeout(80);
+    const p0 = (await items(page)).find((i) => i.id === id);
+    const rect = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x, y: r.y }; }, sel);
+    const node = `[data-layer="items"] > [data-item="${id}"]`;
+    const r0 = await rect(node);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 40, cy + 20, { steps: 4 });
+    await page.mouse.move(cx + 90, cy + 50, { steps: 4 });
+    await page.waitForTimeout(60);
+    const mid = (await items(page)).find((i) => i.id === id);
+    const r1 = await rect(node);
+    ok(near(r1.x - r0.x, 90, 1) && near(r1.y - r0.y, 50, 1), 'объект едет за указателем');
+    ok(mid.x === p0.x && mid.y === p0.y, 'пока тащат, доска в сторе не пересобирается');
+    const frame = await rect('[data-ui="selection"] .lab-sel');
+    ok(near(frame.x - r1.x, -6, 3), 'рамка выделения едет вместе с объектом');
+    await page.mouse.up();
+    const p1 = (await items(page)).find((i) => i.id === id);
+    ok(near(p1.x - p0.x, 90, 0.5) && near(p1.y - p0.y, 50, 0.5), 'после отпускания новое место записано');
+    const r2 = await rect(node);
+    ok(near(r2.x, r1.x, 0.5) && near(r2.y, r1.y, 0.5), 'и объект не дёрнулся');
+    await st(page, () => window.__lab.undo());
+    const p2 = (await items(page)).find((i) => i.id === id);
+    ok(p2.x === p0.x && p2.y === p0.y, 'перенос — один шаг отмены');
+    const r3 = await rect(node);
+    ok(near(r3.x, r0.x, 0.5), 'после отмены объект на прежнем месте и на холсте');
+  });
+
   await section('отражение и поворот', async () => {
     const r = await st(page, () => {
       const l = window.__lab;
@@ -321,6 +358,47 @@ async function section(name, fn) {
     ok(after.scale === before.scale && after.x === before.x, 'объекты не тронуты');
     await st(page, () => {
       const s = window.__lab.getState().screen;
+      window.__lab.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+    });
+  });
+
+  await section('сдвиг и щипок двигают готовую картинку, без перерисовки', async () => {
+    const id = await fresh();
+    await st(page, () => window.__lab.setMode('pan'));
+    await page.waitForTimeout(80);
+    const node = `[data-layer="items"] > [data-item="${id}"]`;
+    const read = () => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, tr: document.querySelector('.lab-svg').style.transform, vp: window.__lab.getState().board.viewport }; }, node);
+    const a0 = await read();
+    await t.start([{ x: cx - 300, y: cy - 200 }]);
+    for (let i = 1; i <= 6; i++) await t.move([{ x: cx - 300 + i * 10, y: cy - 200 + i * 7 }]);
+    await page.waitForTimeout(50);
+    const a1 = await read();
+    ok(a1.tr !== '' && a1.vp.x === a0.vp.x, 'во время сдвига холст не перерисовывается (двигается картинка)');
+    ok(near(a1.x - a0.x, 60, 0.5) && near(a1.y - a0.y, 42, 0.5), 'картинка едет ровно за пальцем');
+    await page.waitForTimeout(350);
+    const a2 = await read();
+    ok(a2.tr === '' && near(a2.vp.x - a0.vp.x, 60, 0.01), 'палец остановился — вид записан, холст перерисован');
+    ok(near(a2.x, a1.x, 0.5) && near(a2.y, a1.y, 0.5), 'и ничего не сдвинулось при перерисовке');
+    await t.end();
+    await t.start([{ x: cx - 50, y: cy, id: 0 }, { x: cx + 50, y: cy, id: 1 }]);
+    for (let i = 1; i <= 6; i++) await t.move([{ x: cx - 50 - i * 3, y: cy, id: 0 }, { x: cx + 50 + i * 3, y: cy + i, id: 1 }]);
+    await page.waitForTimeout(50);
+    const b1 = await read();
+    await page.waitForTimeout(350);
+    const b2 = await read();
+    ok(b1.tr.includes('scale(1.36') && near(b1.w / a2.w, 1.36, 0.01), 'щипок растягивает готовую картинку');
+    ok(near(b2.x, b1.x, 0.5) && near(b2.y, b1.y, 0.5) && near(b2.w, b1.w, 0.5), 'после перерисовки объект там же и того же размера');
+    await t.end();
+    // Далёкий сдвиг: запас холста кончается — перерисовка на ходу, пустых краёв нет
+    await t.start([{ x: cx + 300, y: cy + 200 }]);
+    for (let i = 1; i <= 20; i++) await t.move([{ x: cx + 300 - i * 30, y: cy + 200 }]);
+    await page.waitForTimeout(40);
+    const edge = await page.evaluate(() => { const r = document.querySelector('.lab-svg').getBoundingClientRect(); const c = document.querySelector('.lab-canvas').getBoundingClientRect(); return r.left <= c.left && r.right >= c.right && r.top <= c.top && r.bottom >= c.bottom; });
+    ok(edge, 'при долгом сдвиге холст всегда закрывает экран');
+    await t.end();
+    await st(page, () => {
+      const s = window.__lab.getState().screen;
+      window.__lab.setMode('select');
       window.__lab.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
     });
   });

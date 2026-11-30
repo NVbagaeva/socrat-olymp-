@@ -22,7 +22,7 @@ import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
 import { smooth, thin, type Brush, type SP } from './strokes';
 import { LiveInk } from './liveInk';
-import { StrokeArt, BrushFilters } from './StrokeArt';
+import { StrokeArt } from './StrokeArt';
 import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
 
@@ -34,6 +34,14 @@ type Start = { x: number; y: number; scale: number; rotation: number; rigid: boo
 
 /** Инструменты, которые двумя пальцами крутят и двигают в любом режиме (перо вдоль линейки). */
 const TWIST = new Set(['ruler', 'setSquare', 'protractor']);
+
+/**
+ * Быстрый перенос: пока объекты тащат, двигаются сами их узлы на холсте
+ * (и рамка выделения), а доска в сторе не меняется — тысячи остальных
+ * объектов не сверяются на каждом кадре. В стор новое место пишется один
+ * раз, когда объект отпустили.
+ */
+type FastMove = { nodes: [Element, Item][]; sel: Element | null };
 
 const GEO_TYPES = new Set(['gpoint', 'gline', 'gcircle', 'gangle']);
 
@@ -59,7 +67,7 @@ type Gesture =
   | { kind: 'pan'; vp: Viewport; start: P2; world?: P2 }
   | { kind: 'pinch'; vp: Viewport; dist: number; mid: P2 }
   | { kind: 'twist'; id: string; a0: number; r0: number; mid: P2; pos: P2 }
-  | { kind: 'move'; start: P2; starts: Map<string, Start>; moved: boolean }
+  | { kind: 'move'; start: P2; starts: Map<string, Start>; moved: boolean; fast?: FastMove | null; pending?: Map<string, Partial<Item>> }
   | { kind: 'marquee'; start: P2; cur: P2 }
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
@@ -77,6 +85,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const settings = useLab((s) => s.board.settings);
   const mode = useLab((s) => s.mode);
   const readOnly = useLab((s) => s.readOnly);
+  const screen = useLab((s) => s.screen);
   const color = useLab((s) => s.color);
   const width = useLab((s) => s.width);
   const wrap = useRef<HTMLDivElement>(null);
@@ -131,15 +140,69 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     calm.current = window.setTimeout(() => {
       calm.current = null;
       delete root.dataset.moving;
+      // Движение остановилось — холст перерисовывается резким на новом месте
+      if (live.current) {
+        const v = live.current;
+        live.current = null;
+        if (svgRef.current) svgRef.current.style.transform = '';
+        store.setViewport(v);
+      }
     }, 160);
-  }, []);
+  }, [store, svgRef]);
+  /*
+   * Сдвиг и масштаб доски без перерисовки. Холст нарисован с запасом за
+   * краями экрана (viewMargin); пока доска едет, двигается и растягивается
+   * уже готовая картинка — CSS-преобразованием, это делает видеокарта.
+   * Перерисовка (запись вида в стор) — когда запас кончился, картинка
+   * растянута больше чем в полтора раза или движение остановилось.
+   */
+  const live = useRef<Viewport | null>(null);
+  const commit = useCallback(
+    (v: Viewport) => {
+      live.current = null;
+      if (svgRef.current) svgRef.current.style.transform = '';
+      store.setViewport(v);
+    },
+    [store, svgRef],
+  );
+  const settleView = useCallback(() => {
+    if (live.current) commit(live.current);
+  }, [commit]);
+  const curVp = useCallback(() => live.current ?? store.getState().board.viewport, [store]);
+  const applyLive = useCallback(
+    (v: Viewport) => {
+      const s = store.getState();
+      const c = s.board.viewport;
+      const { w, h } = s.screen;
+      const M = viewMargin(s.screen);
+      const k = v.zoom / c.zoom;
+      // Где на экране окажутся края нарисованного холста
+      const x0 = k * (-M - c.x) + v.x;
+      const y0 = k * (-M - c.y) + v.y;
+      const x1 = k * (w + M - c.x) + v.x;
+      const y1 = k * (h + M - c.y) + v.y;
+      const svg = svgRef.current;
+      if (!svg || k > 1.5 || k < 0.5 || x0 > 0 || y0 > 0 || x1 < w || y1 < h) {
+        commit(v);
+        return;
+      }
+      live.current = v;
+      svg.style.transform = `translate(${M - k * (M + c.x) + v.x}px, ${M - k * (M + c.y) + v.y}px) scale(${k})`;
+    },
+    [store, svgRef, commit],
+  );
   const view = useCallback(
     (v: Viewport) => {
       moving();
-      frame(() => store.setViewport(v));
+      frame(() => applyLive(v));
     },
-    [frame, moving, store],
+    [frame, moving, applyLive],
   );
+  /** Закончить движение вида: выполнить отложенное и перерисовать холст на новом месте. */
+  const settle = useCallback(() => {
+    flush();
+    settleView();
+  }, [flush, settleView]);
 
   /* Размер холста */
   useEffect(() => {
@@ -185,7 +248,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       e.preventDefault();
       const r = el.getBoundingClientRect();
       flush();
-      const v = store.getState().board.viewport;
+      const v = curVp();
       const p = { x: e.clientX - r.left, y: e.clientY - r.top };
       if (e.shiftKey && !e.ctrlKey) {
         view({ ...v, x: v.x - e.deltaY, y: v.y });
@@ -196,15 +259,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [store, view, flush]);
+  }, [view, flush, curVp]);
 
   const toScreen = useCallback((e: { clientX: number; clientY: number }): P2 => {
     const r = (rect.current ??= wrap.current!.getBoundingClientRect());
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }, []);
   const toWorld = useCallback(
-    (e: { clientX: number; clientY: number }) => screenToWorld(store.getState().board.viewport, toScreen(e)),
-    [store, toScreen],
+    (e: { clientX: number; clientY: number }) => screenToWorld(curVp(), toScreen(e)),
+    [curVp, toScreen],
   );
 
   const clearLong = () => {
@@ -234,6 +297,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     ink.current?.clear();
     hideRing();
     if (!g) return;
+    if (g.kind === 'move') moveEnd(g, false);
     if (g.kind === 'draw') {
       if (g.hold !== null) window.clearTimeout(g.hold);
       store.live?.({ end: true });
@@ -242,6 +306,56 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       if (tap.current && performance.now() - tap.current.t < 300) store.cancelGesture();
       else store.endGesture();
     } else if (g.kind !== 'pan' && g.kind !== 'pinch' && g.kind !== 'marquee' && g.kind !== 'lasso' && g.kind !== 'line') store.cancelGesture();
+  };
+
+  /** Узлы переносимых объектов — или null, если быстрый путь не годится (построения по точкам, совместная работа). */
+  const fastNodes = (g: Extract<Gesture, { kind: 'move' }>): FastMove | null => {
+    const root = wrap.current;
+    if (!root || store.live) return null;
+    const nodes: [Element, Item][] = [];
+    for (const [id, st] of g.starts) {
+      const it = store.itemById(id);
+      const node = root.querySelector(`[data-layer="items"] > [data-item="${CSS.escape(id)}"]`);
+      if (st.rigid || !it || !node) return null;
+      nodes.push([node, it]);
+    }
+    const main = root.closest<HTMLElement>('.lab-main');
+    if (main) main.dataset.drag = '1';
+    return { nodes, sel: root.querySelector('[data-ui="selection"]') };
+  };
+  const moveFrame = (g: Extract<Gesture, { kind: 'move' }>, dx: number, dy: number) => {
+    const patches = new Map<string, Partial<Item>>();
+    const single = g.starts.size === 1;
+    for (const [id, p] of g.starts) {
+      let np = { x: p.x + dx, y: p.y + dy };
+      if (single) np = store.snap(np);
+      patches.set(id, np);
+    }
+    if (g.fast === undefined) g.fast = fastNodes(g);
+    if (!g.fast) {
+      store.updateItems(patches, false);
+      return;
+    }
+    g.pending = patches;
+    let shift: P2 = { x: dx, y: dy };
+    for (const [node, it] of g.fast.nodes) {
+      const np = patches.get(it.id) as P2;
+      node.setAttribute('transform', itemTransform({ ...it, x: np.x, y: np.y }));
+      if (single) shift = { x: np.x - it.x, y: np.y - it.y };
+    }
+    g.fast.sel?.setAttribute('transform', `translate(${shift.x} ${shift.y})`);
+  };
+  /** Конец быстрого переноса: записать новое место в стор (keep) или вернуть узлы на место. */
+  const moveEnd = (g: Extract<Gesture, { kind: 'move' }>, keep: boolean) => {
+    const f = g.fast;
+    if (!f) return;
+    g.fast = null;
+    f.sel?.removeAttribute('transform');
+    const main = wrap.current?.closest<HTMLElement>('.lab-main');
+    if (main) delete main.dataset.drag;
+    if (keep && g.pending) store.updateItems(g.pending, false);
+    else for (const [node, it] of f.nodes) node.setAttribute('transform', itemTransform(it));
+    g.pending = undefined;
   };
 
   const instrAt = (el: Element) => {
@@ -279,7 +393,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         if (store.getState().fingerDraw) store.setFingerDraw(false);
       }
       if (pointers.current.size) {
-        flush();
+        settle();
         dropGesture();
         pointers.current.clear();
       }
@@ -287,7 +401,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       penId.current = e.pointerId;
     } else if (e.pointerType === 'touch' && penId.current !== null) return;
 
-    flush();
+    settle();
+    // Второй палец во время переноса: новое место объектов — в стор, дальше жест считает от него
+    if (gesture.current?.kind === 'move') moveEnd(gesture.current, true);
     const s = store.getState();
     rect.current = null;
     try {
@@ -507,7 +623,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       longPress.current = window.setTimeout(() => {
         longPress.current = null;
         if (gesture.current?.kind !== 'pan' || pointers.current.size !== 1 || tap.current?.moved) return;
-        flush();
+        settle();
         gesture.current = { kind: 'marquee', start: world, cur: world };
         navigator.vibrate?.(10);
         setPreview(<circle cx={world.x} cy={world.y} r={16 / store.getState().board.viewport.zoom} className="lab-marquee" />);
@@ -650,16 +766,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         const dy = world.y - g.start.y;
         if (!g.moved && Math.hypot(dx, dy) * store.getState().board.viewport.zoom < 3) return;
         g.moved = true;
-        frame(() => {
-          const patches = new Map<string, Partial<Item>>();
-          const single = g.starts.size === 1;
-          for (const [id, p] of g.starts) {
-            let np = { x: p.x + dx, y: p.y + dy };
-            if (single) np = store.snap(np);
-            patches.set(id, np);
-          }
-          store.updateItems(patches, false);
-        });
+        frame(() => moveFrame(g, dx, dy));
         return;
       }
       case 'marquee':
@@ -779,7 +886,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
 
   const onPointerUp = (e: React.PointerEvent) => {
     if (!pointers.current.has(e.pointerId)) return;
-    flush();
+    settle();
     pointers.current.delete(e.pointerId);
     if (penId.current === e.pointerId) penId.current = null;
     clearLong();
@@ -813,6 +920,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     const world = toWorld(e);
     switch (g.kind) {
       case 'move':
+        moveEnd(g, true);
+        setPreview(null);
+        store.endGesture();
+        break;
       case 'rotate':
       case 'scale':
       case 'group':
@@ -898,6 +1009,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   };
 
   const bgSize = settings.grid * vp.zoom;
+  // Холст шире экрана на запас с каждой стороны: при сдвиге доски края не пустеют
+  const M = viewMargin(screen);
   return (
     <div
       ref={wrap}
@@ -910,9 +1023,16 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       onDoubleClick={onDoubleClick}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <svg ref={svgRef} className="lab-svg" role="img" aria-label="Холст лаборатории" data-readonly={readOnly || undefined}>
-        <Background kind={settings.background} size={bgSize} vp={vp} />
-        <g transform={`translate(${vp.x} ${vp.y}) scale(${vp.zoom})`}>
+      <svg
+        ref={svgRef}
+        className="lab-svg"
+        role="img"
+        aria-label="Холст лаборатории"
+        data-readonly={readOnly || undefined}
+        style={{ left: -M, top: -M, width: `calc(100% + ${2 * M}px)`, height: `calc(100% + ${2 * M}px)` }}
+      >
+        <Background kind={settings.background} size={bgSize} vp={{ ...vp, x: vp.x + M, y: vp.y + M }} />
+        <g transform={`translate(${vp.x + M} ${vp.y + M}) scale(${vp.zoom})`}>
           <ItemsLayer />
           <SelectionLayer />
           <Peers />
@@ -1084,6 +1204,9 @@ function Background({ kind, size, vp }: { kind: string; size: number; vp: Viewpo
   );
 }
 
+/** Запас холста за каждым краем экрана, px: четверть большей стороны. */
+export const viewMargin = (screen: { w: number; h: number }) => Math.round(Math.max(screen.w, screen.h) / 4);
+
 /**
  * Видимая область в мировых координатах с запасом, округлённая до
  * четверти экрана: штрихи за её пределами на холст не выводятся, а
@@ -1092,10 +1215,12 @@ function Background({ kind, size, vp }: { kind: string; size: number; vp: Viewpo
 function viewCell(s: { board: { viewport: Viewport }; screen: { w: number; h: number } }): string {
   const v = s.board.viewport;
   const step = Math.max(s.screen.w, s.screen.h) / zoomStep(v.zoom) / 4 || 1;
-  const x0 = Math.floor(-v.x / v.zoom / step) - 1;
-  const y0 = Math.floor(-v.y / v.zoom / step) - 1;
-  const x1 = Math.ceil((s.screen.w - v.x) / v.zoom / step) + 1;
-  const y1 = Math.ceil((s.screen.h - v.y) / v.zoom / step) + 1;
+  // Вместе с запасом холста за краями экрана (viewMargin)
+  const M = viewMargin(s.screen);
+  const x0 = Math.floor((-v.x - M) / v.zoom / step);
+  const y0 = Math.floor((-v.y - M) / v.zoom / step);
+  const x1 = Math.ceil((s.screen.w + M - v.x) / v.zoom / step);
+  const y1 = Math.ceil((s.screen.h + M - v.y) / v.zoom / step);
   return `${x0 * step} ${y0 * step} ${(x1 - x0) * step} ${(y1 - y0) * step}`;
 }
 
@@ -1114,7 +1239,6 @@ const ItemsLayer = memo(function ItemsLayer() {
   }, [cell]);
   return (
     <g data-layer="items">
-      <BrushFilters />
       {sorted.map((it) =>
         it.type !== 'stroke' || all || sel.has(it.id) || rectsIntersect(box, itemBounds(it)) ? (
           <ItemView key={it.id} item={it} selected={sel.has(it.id)} zoom={zoom} settings={settings} />

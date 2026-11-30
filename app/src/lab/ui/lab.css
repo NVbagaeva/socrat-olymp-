@@ -2877,14 +2877,16 @@
   cursor: nwse-resize;
 }
 
-/* Пока доска едет: без фактуры кистей, наложения и размытия под панелями — кадры дешевле */
-.lab-main[data-moving] .lab-svg [filter] {
-  filter: none;
-}
-.lab-main[data-moving] .lab-tray,
-.lab-main[data-moving] .lab-side,
-.lab-main[data-moving] .lab-ctx,
-.lab-main[data-moving] .lab-dock__bubble {
+/* Панели поверх холста — без размытия подложки (backdrop-filter): браузер пересчитывал его на каждый
+   кадр рисования, стирания и сдвига. Вместо стекла — почти непрозрачный фон. */
+.lab-tray,
+.lab-side,
+.lab-ctx,
+.lab-brushes,
+.lab-palette-pop,
+.lab-penpop,
+.lab-bottom,
+.lab-dock__bubble {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: color-mix(in srgb, var(--color-surface) 96%, transparent);
@@ -2970,4 +2972,20 @@
   .lab-dock[data-side='top'] .lab-tray__colors {
     display: none;
   }
+}
+
+/* Холст с запасом за краями экрана; при сдвиге и щипке двигается готовая картинка (Canvas.tsx, applyLive) */
+.lab-svg {
+  position: absolute;
+  /* Общий сброс ограничивает картинки шириной родителя — холсту нужен запас шире экрана */
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* Пока доска едет, панель над объектом и редактор текста стоят на старом месте — прячем */
+.lab-main[data-drag] .lab-ctx,
+.lab-main[data-moving] .lab-ctx,
+.lab-main[data-moving] .lab-editor {
+  visibility: hidden;
 }

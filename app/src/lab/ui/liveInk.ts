@@ -17,7 +17,7 @@ export interface InkStyle {
   zoom: number;
 }
 
-const ALPHA: Record<Brush, number> = { gel: 1, ballpoint: 1, fountain: 1, pencil: 0.85, pastel: 0.8, highlighter: 0.38 };
+const ALPHA: Record<Brush, number> = { gel: 1, ballpoint: 1, fountain: 1, pencil: 0.72, pastel: 0.66, highlighter: 0.38 };
 
 /** Ширина линии кисти на экране — те же формулы, что у контуров в strokes.ts. */
 function widthAt(s: InkStyle, pressure: number, dx: number, dy: number): number {
