@@ -29,6 +29,18 @@ export default registerTool<Props>({
   anchors: (p) =>
     p.points.length === 2 ? p.points.map(([x, y]) => ({ x, y })) : [],
   bounds: (p) => boundsOf(p.points.map(([x, y]) => ({ x, y })), p.width),
+  // Написанное тянется от середины своих габаритов; толщина линии не меняется
+  stretch: (p, axis, k) => {
+    const i = axis === 'x' ? 0 : 1;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const q of p.points) {
+      lo = Math.min(lo, q[i]);
+      hi = Math.max(hi, q[i]);
+    }
+    const c = (lo + hi) / 2;
+    return { points: p.points.map((q) => (i === 0 ? [c + (q[0] - c) * k, q[1], q[2]] : [q[0], c + (q[1] - c) * k, q[2]]) as SP) };
+  },
   render: ({ props: p }) => {
     const brush: Brush = p.brush ?? (p.marker ? 'highlighter' : 'gel');
     if (p.points.length === 2 && brush !== 'highlighter')

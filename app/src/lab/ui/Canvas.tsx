@@ -73,6 +73,7 @@ type Gesture =
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
+  | { kind: 'stretch'; axis: 'x' | 'y'; c: P2; rot: number; d0: number; items: Item[] }
   | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; brush: Brush; shape: Shape | null; hold: number | null; still: P2 }
   | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
@@ -510,6 +511,27 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       return;
     }
 
+    // Боковые ручки: растяжение по одной оси — одного объекта (в его осях) или всего выделенного (по осям доски)
+    if (sel === 'sx' || sel === 'sy' || sel === 'gsx' || sel === 'gsy') {
+      const picked = s.selection.map((id) => store.itemById(id)).filter((i): i is Item => !!i && !i.locked);
+      const group = sel.startsWith('g');
+      const r = unionRect(picked.map(itemBounds));
+      const one = picked[0];
+      if (r && one) {
+        const axis = sel.endsWith('x') ? 'x' : 'y';
+        const tool = getTool(one.type);
+        const b = tool?.bounds(one.props);
+        // Центр рамки: у одного объекта — середина его габаритов в его же осях
+        const c = group || !b ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : localToWorld(one, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        const rot = group ? 0 : one.rotation;
+        const u = alongAxis(world, c, rot, axis);
+        if (Math.abs(u) > 1e-6) {
+          store.beginGesture();
+          gesture.current = { kind: 'stretch', axis, c, rot, d0: u, items: picked };
+        }
+      }
+      return;
+    }
     // Ручки общей рамки нескольких объектов
     if (sel === 'gscale' || sel === 'grotate') {
       const sel2 = s.selection.map((id) => store.itemById(id)).filter((i): i is Item => !!i && !i.locked);
@@ -815,6 +837,33 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           store.updateItem(g.id, { rotation: ((r % 360) + 360) % 360 }, false);
         });
         return;
+      case 'stretch':
+        frame(() => {
+          const k = Math.max(0.1, Math.min(10, Math.abs(alongAxis(world, g.c, g.rot, g.axis) / g.d0)));
+          const a = (g.rot * Math.PI) / 180;
+          const cs = Math.cos(a);
+          const sn = Math.sin(a);
+          const patches = new Map<string, Partial<Item>>();
+          for (const it of g.items) {
+            // Место объекта: его смещение от центра рамки вдоль оси растёт в k раз
+            const dx = it.x - g.c.x;
+            const dy = it.y - g.c.y;
+            let lx = dx * cs + dy * sn;
+            let ly = -dx * sn + dy * cs;
+            if (g.axis === 'x') lx *= k;
+            else ly *= k;
+            const patch: Partial<Item> = { x: g.c.x + lx * cs - ly * sn, y: g.c.y + lx * sn + ly * cs };
+            // Сам объект тянется, если его оси совпадают с осями рамки (повёрнут на 0°, 90°, 180°…)
+            const turn = ((((it.rotation - g.rot) % 180) + 180) % 180);
+            const own = turn < 1 || turn > 179 ? g.axis : Math.abs(turn - 90) < 1 ? (g.axis === 'x' ? 'y' : 'x') : null;
+            const tool = getTool(it.type);
+            if (own && tool?.stretch) patch.props = tool.stretch(it.props, own, k) as Record<string, unknown>;
+            patches.set(it.id, patch);
+          }
+          // От начального состояния, а не от прошлого кадра: множитель не накапливается
+          store.updateItems(new Map(g.items.map((it) => [it.id, { ...it, ...patches.get(it.id), props: { ...it.props, ...(patches.get(it.id)?.props ?? {}) } }])), false);
+        });
+        return;
       case 'scale':
         frame(() => {
           const d = Math.hypot(world.x - g.center.x, world.y - g.center.y);
@@ -951,6 +1000,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         break;
       case 'rotate':
       case 'scale':
+      case 'stretch':
       case 'group':
         setPreview(null);
         store.endGesture();
@@ -1080,6 +1130,14 @@ function isTyping(t: EventTarget | null) {
 export { isTyping };
 
 const Peers = memo(PeersLayer);
+
+/** Координата точки вдоль оси рамки, повёрнутой на rot градусов вокруг c. */
+function alongAxis(p: P2, c: P2, rot: number, axis: 'x' | 'y'): number {
+  const a = (rot * Math.PI) / 180;
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  return axis === 'x' ? dx * Math.cos(a) + dy * Math.sin(a) : -dx * Math.sin(a) + dy * Math.cos(a);
+}
 
 const mid = (a: P2, b: P2): P2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const rectOf = (a: P2, b: P2): Rect => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
@@ -1296,12 +1354,23 @@ const ItemView = memo(
 );
 
 /** Ручка рамки: видимая часть маленькая, зона касания — до 44 px. */
-function SelHandle({ kind, x, y, k, hit, shape, title }: { kind: string; x: number; y: number; k: number; hit: number; shape: 'round' | 'square'; title: string }) {
+function SelHandle({ kind, x, y, k, hit, shape, title }: { kind: string; x: number; y: number; k: number; hit: number; shape: 'round' | 'square' | 'bar'; title: string }) {
   return (
-    <g data-sel={kind} className={shape === 'square' ? 'lab-sel-h lab-sel-h--scale' : 'lab-sel-h'}>
+    <g data-sel={kind} className={shape === 'square' ? 'lab-sel-h lab-sel-h--scale' : shape === 'bar' ? `lab-sel-h lab-sel-h--${kind.endsWith('x') ? 'ew' : 'ns'}` : 'lab-sel-h'}>
       <circle cx={x} cy={y} r={hit * k} fill="transparent" stroke="none" />
       {shape === 'round' ? (
         <circle className="lab-sel-handle" cx={x} cy={y} r={8 * k} strokeWidth={1.5 * k} />
+      ) : shape === 'bar' ? (
+        // Боковая ручка — «таблетка» вдоль стороны: тянет только по одной оси
+        <rect
+          className="lab-sel-handle"
+          x={x - (kind.endsWith('x') ? 3.5 : 9) * k}
+          y={y - (kind.endsWith('x') ? 9 : 3.5) * k}
+          width={(kind.endsWith('x') ? 7 : 18) * k}
+          height={(kind.endsWith('x') ? 18 : 7) * k}
+          rx={3.5 * k}
+          strokeWidth={1.5 * k}
+        />
       ) : (
         <rect className="lab-sel-handle" x={x - 6.5 * k} y={y - 6.5 * k} width={13 * k} height={13 * k} rx={3 * k} strokeWidth={1.5 * k} />
       )}
@@ -1339,6 +1408,12 @@ const SelectionLayer = memo(function SelectionLayer() {
           ).map(([x, y], i) => (
             <SelHandle key={i} kind="gscale" shape="square" x={x} y={y} k={k} hit={Math.max(12, Math.min(22, (Math.min(many.w, many.h) * zoom) / 3))} title="Масштаб всего выделенного" />
           ))}
+          {picked.some((i) => !i.locked && getTool(i.type)?.stretch) && (
+            <>
+              <SelHandle kind="gsx" shape="bar" x={many.x + many.w + 8 * k} y={many.y + many.h / 2} k={k} hit={Math.max(12, Math.min(22, (many.h * zoom) / 4))} title="Растянуть по ширине" />
+              <SelHandle kind="gsy" shape="bar" x={many.x + many.w / 2} y={many.y + many.h + 8 * k} k={k} hit={Math.max(12, Math.min(22, (many.w * zoom) / 4))} title="Растянуть по высоте" />
+            </>
+          )}
         </g>
       )}
       {picked.map((it) => {
@@ -1376,6 +1451,12 @@ const SelectionLayer = memo(function SelectionLayer() {
                 ).map(([x, y], i) => (
                   <SelHandle key={i} kind="scale" shape="square" x={x} y={y} k={sk} hit={hit} title="Масштаб" />
                 ))}
+                {tool.stretch && (
+                  <>
+                    <SelHandle kind="sx" shape="bar" x={b.x + b.w + pad} y={b.y + b.h / 2} k={sk} hit={Math.max(12, Math.min(22, (b.h * it.scale * zoom) / 4))} title="Растянуть по ширине" />
+                    <SelHandle kind="sy" shape="bar" x={b.x + b.w / 2} y={b.y + b.h + pad} k={sk} hit={Math.max(12, Math.min(22, (b.w * it.scale * zoom) / 4))} title="Растянуть по высоте" />
+                  </>
+                )}
               </>
             )}
           </g>

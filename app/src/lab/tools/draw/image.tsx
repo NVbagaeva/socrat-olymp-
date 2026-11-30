@@ -61,6 +61,8 @@ export default registerTool<Props>({
     const c = crop(p);
     return { x: (-p.w * c.w) / 2, y: (-p.h * c.h) / 2, w: p.w * c.w, h: p.h * c.h };
   },
+  // Растяжение по оси меняет пропорции всей картинки; рамка обрезки задана долями и едет вместе с ней
+  stretch: (p, axis, k) => (axis === 'x' ? { w: p.w * k } : { h: p.h * k }),
   render: ({ props: p, zoom, item, selected }) => {
     const c = crop(p);
     if (!p.cropping) {

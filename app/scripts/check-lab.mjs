@@ -338,6 +338,62 @@ async function section(name, fn) {
     ok(near(r3.x, r0.x, 0.5), 'после отмены объект на прежнем месте и на холсте');
   });
 
+  await section('растяжение по одной оси', async () => {
+    const dragSel = async (kind, dx, dy) => {
+      const h = await page.locator(`[data-sel="${kind}"] .lab-sel-handle`).boundingBox();
+      const x = h.x + h.width / 2;
+      const y = h.y + h.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 3 });
+      await page.mouse.move(x + dx, y + dy, { steps: 3 });
+      await page.mouse.up();
+    };
+    // Картинка 200×120: тянем правую сторону на 100 px — ширина вдвое, высота прежняя
+    const img = await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      l.setMode('select');
+      l.setSettings({ snap: false });
+      const c = l.viewCenter();
+      const id = l.addItem({ type: 'image', x: c.x, y: c.y, props: { src: '', w: 200, h: 120 } });
+      return id;
+    });
+    await page.waitForTimeout(80);
+    await dragSel('sx', 106, 0);
+    let p = await st(page, () => window.__lab.getState().board.items[0].props);
+    ok(near(p.w, 400, 8) && p.h === 120, `картинка растянулась по ширине, высота та же (${Math.round(p.w)}×${p.h})`);
+    await dragSel('sy', 0, 66);
+    p = await st(page, () => window.__lab.getState().board.items[0].props);
+    ok(near(p.h, 240, 8), `и по высоте (${Math.round(p.h)})`);
+    await st(page, () => { window.__lab.undo(); window.__lab.undo(); });
+    p = await st(page, () => window.__lab.getState().board.items[0].props);
+    ok(p.w === 200 && p.h === 120 && !!img, 'каждое растяжение — один шаг отмены');
+    // Написанное от руки: две линии, выделены вместе — тянем группу по ширине
+    const span = () =>
+      st(page, () => {
+        const its = window.__lab.getState().board.items;
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const it of its) for (const q of it.props.points) { x0 = Math.min(x0, it.x + q[0]); x1 = Math.max(x1, it.x + q[0]); y0 = Math.min(y0, it.y + q[1]); y1 = Math.max(y1, it.y + q[1]); }
+        return { w: x1 - x0, h: y1 - y0 };
+      });
+    await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      const c = l.viewCenter();
+      const a = l.addItem({ type: 'stroke', x: c.x - 60, y: c.y, props: { points: [[-40, -20, 0.5], [0, 20, 0.5], [40, -20, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+      const b = l.addItem({ type: 'stroke', x: c.x + 60, y: c.y, props: { points: [[-40, 20, 0.5], [0, -20, 0.5], [40, 20, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+      l.select([a, b]);
+    });
+    await page.waitForTimeout(80);
+    const s0 = await span();
+    await dragSel('gsx', 110, 0);
+    const s1 = await span();
+    ok(s1.w > s0.w * 1.7 && near(s1.h, s0.h, 0.5), `группа линий растянулась по ширине (×${(s1.w / s0.w).toFixed(2)}), высота та же`);
+    const w = await st(page, () => window.__lab.getState().board.items.map((i) => i.props.width));
+    ok(w.every((x) => x === 3), 'толщина линий не изменилась');
+  });
+
   await section('отражение и поворот', async () => {
     const r = await st(page, () => {
       const l = window.__lab;

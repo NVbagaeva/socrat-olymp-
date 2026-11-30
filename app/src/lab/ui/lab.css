@@ -3273,3 +3273,10 @@
   will-change: transform;
   pointer-events: none;
 }
+
+.lab-sel-h--ew {
+  cursor: ew-resize;
+}
+.lab-sel-h--ns {
+  cursor: ns-resize;
+}

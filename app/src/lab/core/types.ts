@@ -131,6 +131,12 @@ export interface ToolDef<P = any> {
   defaultProps(): P;
   /** Габариты в локальных координатах (центр — 0,0). */
   bounds(props: P): { x: number; y: number; w: number; h: number };
+  /**
+   * Растяжение по одной оси объекта в k раз (боковые ручки рамки
+   * выделения). Возвращает изменённые props. Нет метода — объект по
+   * одной оси не тянется (у фигур для этого свои ручки ширины и высоты).
+   */
+  stretch?(props: P, axis: 'x' | 'y', k: number): Partial<P>;
   render(ctx: RenderCtx<P>): ReactNode;
   /** Перетаскивание ручек `data-handle` внутри объекта. */
   onHandle?(e: HandleEvent<P>): Partial<P> | void;
