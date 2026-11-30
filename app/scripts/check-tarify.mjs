@@ -168,6 +168,7 @@ if (!fs.existsSync(path.join(OUT, 'index.html'))) {
     const html = fs.readFileSync(file, 'utf8');
     if (html.includes('data-oplata="vklyuchena"')) fail(`${rel}: активная кнопка оплаты`);
     if (/href="\/voyti\/\?[^"]*tarif=/.test(html)) fail(`${rel}: ссылка на оплату тарифа`);
+    if (/href="\/oplata\/\?srok=/.test(html)) fail(`${rel}: ссылка на оплату тарифа`);
     if (/"@type":"Offer"/.test(html)) fail(`${rel}: разметка Offer при выключенной оплате`);
     if (html.includes('tf-stena') && !rel.startsWith(`styleguide${path.sep}tarify`)) {
       fail(`${rel}: «мягкая стена» на боевой странице`);

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MoyaStatistika } from '@/components/progressUchitel/MoyaStatistika';
+import { TolkoPoTarifu } from '@/components/tarify/TolkoPoTarifu';
 import { ProgressStranitsa } from '@/components/progressUchitel/ProgressStranitsa';
 import { PROGRESS_UCHENIK_ON } from '@/lib/zhurnal/config';
 
@@ -12,7 +13,9 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <ProgressStranitsa vkl={PROGRESS_UCHENIK_ON}>
-      <MoyaStatistika />
+      <TolkoPoTarifu>
+        <MoyaStatistika />
+      </TolkoPoTarifu>
     </ProgressStranitsa>
   );
 }

@@ -295,6 +295,20 @@ const SUITES = [
     ],
   },
   {
+    /* Тарифы и оплата (docs/tarify-oplata.md): пробный доступ один раз,
+       конец срока закрывает сразу, ученик за счёт учителя, цена платежа
+       из базы, провести платёж может только сервер; чужое не видно. */
+    name: 'Тарифы и оплата',
+    db: 'tarify',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['tarify.test.sql', path.join(SUPA, 'tests', 'tarify.test.sql')],
+    ],
+  },
+  {
     /* Уведомления (docs/kabinet-uvedomleniya.md): события ДЗ →
        колокольчик и очередь отправки, напоминания за 24 и 3 ч только
        несдавшим и без дублей, перенос дедлайна, закрытое ДЗ, «срок» и «не

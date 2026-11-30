@@ -6,7 +6,8 @@
 #   заголовок apikey обязателен и должен быть ключом anon или
 #   service_role, иначе 401 — как у Supabase;
 #   без apikey открыты только адреса из писем (/auth/v1/verify,
-#   /otpiska и /roditel), по ним человек переходит из почты обычной ссылкой;
+#   /otpiska и /roditel), по ним человек переходит из почты обычной ссылкой,
+#   и оплата (/oplata/*: токен вошедшего или подпись Robokassa);
 #   CORS — только для адресов сайта.
 #
 # Сертификат Caddy получает и продлевает сам (Let's Encrypt), как только
@@ -107,6 +108,15 @@
 	# «Отписаться» из писем уведомлений (RFC 8058): ключа в ссылке нет,
 	# подпись проверяет база; отвечает рассыльщик (compose.yml, notifier).
 	handle /otpiska* {
+		reverse_proxy notifier:8090 {
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+
+	# Оплата Robokassa: /oplata/sozdat — сайт с токеном вошедшего,
+	# /oplata/result — уведомление Robokassa об оплате (подпись паролем 2
+	# проверяет сервер оплаты). Ключа apikey нет ни там, ни там.
+	handle /oplata/* {
 		reverse_proxy notifier:8090 {
 			header_down -Access-Control-Allow-Origin
 		}

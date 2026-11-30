@@ -1,0 +1,226 @@
+-- Проверка supabase/migrations/20261130120000_tarify.sql (docs/tarify-oplata.md):
+-- доступ по тарифам, пробный доступ, доступ ученика за счёт учителя,
+-- конец срока закрывает сразу, платёж с ценой базы и проведение только
+-- сервером; чужое не видно, писать в таблицы напрямую нельзя.
+-- Запуск: node app/scripts/check-soglasiya-sql.mjs (своя временная база).
+
+\set ON_ERROR_STOP on
+set client_min_messages = notice;
+
+insert into public.legal_editions (version) values ('2026-11-11');
+
+create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
+  select jsonb_build_object('role', 'tutor', 'name', 'Тест', 'documents_version', '2026-11-11',
+    'accept_soglashenie', true, 'accept_soglasie', true) || extra
+$$;
+
+create function pg_temp.fails(sql text, needle text) returns void language plpgsql as $$
+begin
+  begin
+    execute sql;
+  exception when others then
+    if not exists (select 1 from unnest(string_to_array(needle, '|')) as part
+                   where sqlerrm like '%' || part || '%') then
+      raise exception 'FAIL: ждали «%», получили «%» на: %', needle, sqlerrm, sql;
+    end if;
+    return;
+  end;
+  raise exception 'FAIL: прошло, а не должно: %', sql;
+end $$;
+
+create function pg_temp.ok(cond boolean, what text) returns void language plpgsql as $$
+begin
+  if cond is not true then raise exception 'FAIL: %', what; end if;
+end $$;
+
+create function pg_temp.as_user(id text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', id, false)
+$$;
+
+\set t1 'b1000000-0000-0000-0000-000000000000'
+\set t2 'b2000000-0000-0000-0000-000000000000'
+\set s1 'c1000000-0000-0000-0000-000000000000'
+\set s2 'c2000000-0000-0000-0000-000000000000'
+\set s3 'c3000000-0000-0000-0000-000000000000'
+
+insert into vault.secrets (name, secret)
+values ('allowed_emails', 't1@x.ru,t2@x.ru,s1@x.ru,s2@x.ru,s3@x.ru,'
+  || (select string_agg('m' || i || '@x.ru', ',') from generate_series(1, 30) i));
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:'t1', 't1@x.ru', pg_temp.meta('{"name":"Учитель 1"}')),
+  (:'t2', 't2@x.ru', pg_temp.meta('{"name":"Учитель 2"}')),
+  (:'s1', 's1@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 1","birth_year":2000}')),
+  (:'s2', 's2@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 2","birth_year":2000}')),
+  (:'s3', 'S3@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 3","birth_year":2000}'));
+insert into public.tutor_students (tutor_id, user_id) values (:'t1', :'s1'), (:'t2', :'s2');
+
+/* ── 1. Цены базы ───────────────────────────────────────────────── */
+
+select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 390, 'ученик 30 дней');
+select pg_temp.ok(public.tarif_tsena('repetitor', 'd30', date '2026-12-01') = 890, 'учитель 30 дней');
+select pg_temp.ok(public.tarif_tsena('uchenik', 'ege', date '2026-12-01') = 1990, 'ученик до ЕГЭ, декабрь');
+select pg_temp.ok(public.tarif_tsena('repetitor', 'ege', date '2027-03-15') = 2990, 'учитель до ЕГЭ, март');
+select pg_temp.ok(public.tarif_tsena('uchenik', 'ege', date '2027-06-01') is null, 'до ЕГЭ в июне не продаётся');
+select pg_temp.ok(public.tarif_tsena('probnyy', 'd30', date '2026-12-01') is null, 'пробный не продаётся');
+
+/* ── 2. Без тарифа доступа нет; пробный — один раз ─────────────── */
+
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select pg_temp.ok(public.moy_dostup() = '{"est": false, "admin": false, "probnyy_mozhno": true}', 'без тарифа');
+select pg_temp.ok(public.probnyy_nachat() ->> 'tarif' = 'probnyy', 'пробный начался');
+select pg_temp.ok((public.moy_dostup() ->> 'do')::timestamptz between now() + interval '7 days' - interval '1 minute'
+                                                              and now() + interval '7 days', 'пробный на 7 дней');
+select pg_temp.fails('select public.probnyy_nachat()', 'probnyy_uzhe_byl');
+
+-- Писать в таблицы напрямую нельзя.
+select pg_temp.fails($q$insert into public.tarify_dostup (user_id, tarif, konets, istochnik)
+  values ('c3000000-0000-0000-0000-000000000000', 'uchenik', now() + interval '1 year', 'admin')$q$,
+  'permission denied');
+select pg_temp.fails($q$update public.tarify_dostup set konets = now() + interval '1 year'$q$, 'permission denied');
+select pg_temp.fails($q$update public.platezhi set status = 'oplachen'$q$, 'permission denied');
+-- Провести платёж и выдать доступ сам себе нельзя.
+select pg_temp.fails('select public.oplata_provesti(1, 390)', 'permission denied');
+select pg_temp.fails('select public.dostup_dobavit(auth.uid(), ''uchenik'', ''ege'', ''admin'')', 'permission denied');
+select pg_temp.fails('select public.admin_vydat_dostup(''s3@x.ru'', ''ege'')', 'tolko_admin');
+reset role;
+
+-- Конец пробного — доступ закрыт сразу.
+update public.tarify_dostup set nachalo = now() - interval '8 days', konets = now() - interval '1 second'
+ where user_id = :'s3';
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select pg_temp.ok(public.moy_dostup() = '{"est": false, "admin": false, "probnyy_mozhno": false}', 'пробный кончился — закрыто');
+reset role;
+
+/* ── 3. Платёж: цена базы, проведение сервером, повтор ─────────── */
+
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select public.oplata_sozdat('d30') as p1 \gset
+select pg_temp.ok((:'p1'::jsonb ->> 'summa')::numeric = 390, 'цена из базы');
+select pg_temp.ok(:'p1'::jsonb ->> 'tarif' = 'uchenik', 'тариф по роли');
+select pg_temp.ok(:'p1'::jsonb ->> 'email' = 's1@x.ru', 'почта для чека');
+select pg_temp.fails('select public.oplata_sozdat(''god'')', 'srok_ne_prodaetsya');
+select pg_temp.ok(public.moy_platezh((:'p1'::jsonb ->> 'inv')::bigint) ->> 'status' = 'sozdan', 'счёт создан');
+-- Чужой платёж не виден.
+select pg_temp.as_user(:'s2');
+select pg_temp.ok(public.moy_platezh((:'p1'::jsonb ->> 'inv')::bigint) is null, 'чужой платёж виден');
+reset role;
+
+set role service_role;
+select pg_temp.fails(format('select public.oplata_provesti(%s, 1)', :'p1'::jsonb ->> 'inv'), 'summa_ne_ta');
+select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 390) = '{"ok": true, "povtor": false}',
+  'платёж проведён');
+select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 390.00) = '{"ok": true, "povtor": true}',
+  'повтор уведомления');
+select pg_temp.fails('select public.oplata_provesti(999999, 390)', 'net_platezha');
+reset role;
+select pg_temp.ok((select count(*) from public.tarify_dostup where user_id = :'s1') = 1, 'повтор дал второй срок');
+
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.ok(public.moy_dostup() ->> 'tarif' = 'uchenik' and public.moy_dostup() ->> 'cherez' = 'sam',
+  'доступ ученика');
+-- Продление: новый срок с конца прежнего.
+select public.oplata_sozdat('d30') as p2 \gset
+reset role;
+set role service_role;
+select public.oplata_provesti((:'p2'::jsonb ->> 'inv')::bigint, 390);
+reset role;
+select pg_temp.ok((select max(konets) - min(nachalo) from public.tarify_dostup where user_id = :'s1')
+                  between interval '60 days' - interval '1 minute' and interval '60 days',
+  'продление не с конца прежнего срока');
+
+/* ── 4. Ученик за счёт учителя ─────────────────────────────────── */
+
+-- Пробный учителя ученикам доступа не даёт.
+set role authenticated;
+select pg_temp.as_user(:'t2');
+select public.probnyy_nachat();
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, 'пробный учителя открыл ученику');
+
+select pg_temp.as_user(:'t2');
+select public.oplata_sozdat('ege') as p3 \gset
+select pg_temp.ok((:'p3'::jsonb ->> 'tarif') = 'repetitor', 'учитель покупает «Учитель»');
+reset role;
+set role service_role;
+select public.oplata_provesti((:'p3'::jsonb ->> 'inv')::bigint, (:'p3'::jsonb ->> 'summa')::numeric);
+reset role;
+
+set role authenticated;
+select pg_temp.as_user(:'t2');
+select pg_temp.ok(public.moy_dostup() ->> 'tarif' = 'repetitor', 'платный важнее пробного');
+select pg_temp.ok((public.moy_dostup() ->> 'do')::timestamptz = public.tarif_do_ege(), 'до ЕГЭ — до 30 июня');
+select pg_temp.as_user(:'s2');
+select pg_temp.ok(public.moy_dostup() ->> 'cherez' = 'uchitel' and public.moy_dostup() ->> 'uchitel' = 'Учитель 2',
+  'ученик учителя получил доступ');
+-- Ученик другого учителя — нет.
+select pg_temp.as_user(:'s3');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, 'чужой ученик получил доступ');
+reset role;
+
+-- Тариф учителя — первым 30 ученикам: 31-й (позже всех) без доступа.
+reset role;
+insert into auth.users (id, email, raw_user_meta_data)
+select ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'm' || i || '@x.ru',
+       pg_temp.meta(jsonb_build_object('role', 'student', 'name', 'М' || i, 'birth_year', 2000))
+  from generate_series(1, 30) i;
+insert into public.tutor_students (tutor_id, user_id, linked_at)
+select :'t2', ('a0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, now() + i * interval '1 minute'
+  from generate_series(1, 30) i;
+set role authenticated;
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean, 'первый ученик без доступа');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000029');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean, '30-й ученик без доступа');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000030');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, '31-й ученик получил доступ');
+reset role;
+-- Один ушёл — место освободилось.
+update public.tutor_students set ended_at = now()
+ where tutor_id = :'t2' and user_id = 'a0000000-0000-0000-0000-000000000001';
+set role authenticated;
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000030');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean, 'место не освободилось');
+reset role;
+
+-- Учитель перестал вести ученика — доступ закрыт.
+update public.tutor_students set ended_at = now() where tutor_id = :'t2' and user_id = :'s2';
+set role authenticated;
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, 'связь кончилась, доступ остался');
+reset role;
+update public.tutor_students set ended_at = null where tutor_id = :'t2' and user_id = :'s2';
+
+-- Срок учителя кончился — у ученика закрыто сразу.
+update public.tarify_dostup set konets = now() - interval '1 second', nachalo = now() - interval '1 day'
+ where user_id = :'t2';
+set role authenticated;
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean = false, 'срок учителя кончился, у ученика открыто');
+reset role;
+
+/* ── 5. Администратор выдаёт доступ по почте ───────────────────── */
+
+update public.profiles set role = 'admin' where user_id = :'t1';
+set role authenticated;
+select pg_temp.as_user(:'t1');
+select pg_temp.ok((public.moy_dostup() ->> 'admin')::boolean, 'администратор не отмечен');
+select pg_temp.ok(public.admin_vydat_dostup(' s3@X.ru ', 'd30') ->> 'tarif' = 'uchenik', 'выдача по почте');
+select pg_temp.fails('select public.admin_vydat_dostup(''net@x.ru'', ''d30'')', 'net_akkaunta');
+select pg_temp.as_user(:'s3');
+select pg_temp.ok(public.moy_dostup() ->> 'tarif' = 'uchenik', 'выданный доступ не виден');
+-- Свои строки видно, чужие — нет.
+select pg_temp.ok((select count(*) from public.tarify_dostup) = 2, 'видно чужие сроки');
+select pg_temp.ok((select count(*) from public.platezhi) = 0, 'видно чужие платежи');
+reset role;
+
+-- Аноним ничего не вызывает.
+set role anon;
+select pg_temp.fails('select public.moy_dostup()', 'permission denied');
+select pg_temp.fails('select public.oplata_sozdat(''d30'')', 'permission denied');
+reset role;
+
+select 'tarify: всё прошло' as itog;

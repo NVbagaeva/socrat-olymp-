@@ -54,7 +54,7 @@ jobs:
 
       # Письма, SMTP, цикл и «Отписаться» — с поддельными SMTP и PostgREST.
       - name: Рассыльщик без базы и почты
-        run: node infra/lite/notifier/check.mjs
+        run: node infra/lite/notifier/check.mjs && node infra/lite/notifier/check-oplata.mjs
 
       - name: Проверить скрипты
         run: |

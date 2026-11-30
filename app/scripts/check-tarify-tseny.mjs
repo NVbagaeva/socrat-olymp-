@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+/* scripts/check-tarify-tseny.mjs — цены в базе те же, что на сайте.
+
+   Запуск: pnpm test:tarify-tseny
+
+   Цену платежа считает база (tarif_tsena в миграции тарифов), а
+   страница тарифов показывает цены из lib/tarify/config.ts. Скрипт
+   сверяет их: цена за 30 дней, каждая ступень «До ЕГЭ» с датой, дата
+   конца продаж «До ЕГЭ» и последний день доступа. Поменяли цену в
+   config.ts — поменяйте её новой миграцией, иначе проверка упадёт. */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { requireSrc, APP } from './lib/load-ts.mjs';
+
+const C = requireSrc('lib/tarify/config.ts');
+const dir = path.join(APP, '..', 'supabase', 'migrations');
+/* Действует последняя миграция, где задана tarif_tsena. */
+const files = fs
+  .readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .filter((f) =>
+    fs.readFileSync(path.join(dir, f), 'utf8').includes('function public.tarif_tsena('),
+  );
+if (files.length === 0) {
+  console.error('Нет миграции с tarif_tsena.');
+  process.exit(1);
+}
+const file = files.at(-1);
+const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+const body = sql.slice(sql.indexOf('function public.tarif_tsena('));
+const tsenaSql = body.slice(0, body.indexOf('$$;'));
+
+const problems = [];
+const est = (text, what) => {
+  if (!tsenaSql.includes(text)) problems.push(`${what}: в ${file} нет «${text}»`);
+};
+
+const SQL_IMYA = { uchenik: 'uchenik', repetitor: 'repetitor' };
+for (const [rol, t] of Object.entries(C.PLATNYE)) {
+  est(`when '${SQL_IMYA[rol]}' then ${t.tsena30}`, `${t.nazvanie}, 30 дней`);
+  const vetka = tsenaSql.slice(tsenaSql.indexOf(`when p_tarif = '${SQL_IMYA[rol]}' then case`));
+  const konets = vetka.indexOf(' end') + 4;
+  const stupeni = vetka.slice(0, konets);
+  const [pervaya, ...ostalnye] = t.doEge;
+  for (const s of ostalnye) {
+    if (!stupeni.includes(`when p_data >= date '${s.s}' then ${s.tsena}`))
+      problems.push(`${t.nazvanie}, «До ЕГЭ» с ${s.s}: в базе не ${s.tsena}`);
+  }
+  if (!stupeni.includes(`else ${pervaya.tsena} end`))
+    problems.push(`${t.nazvanie}, «До ЕГЭ» с ${pervaya.s}: в базе не ${pervaya.tsena}`);
+  const vBaze = (stupeni.match(/when p_data >= date/g) ?? []).length;
+  if (vBaze !== ostalnye.length)
+    problems.push(`${t.nazvanie}: ступеней в базе ${vBaze + 1}, на сайте ${t.doEge.length}`);
+}
+est(`p_data >= date '${C.DO_EGE_KONETS_PRODAZH}' then null`, 'конец продаж «До ЕГЭ»');
+
+const doEge = new Date(`${C.DO_EGE.data}T00:00:00+03:00`);
+doEge.setUTCDate(doEge.getUTCDate() + 1);
+const sledDen = new Date(doEge.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+if (!sql.includes(`timestamptz '${sledDen} 00:00:00+03'`))
+  problems.push(`последний день «До ЕГЭ» ${C.DO_EGE.data}: в базе нет конца ${sledDen} 00:00 МСК`);
+
+if (problems.length) {
+  console.error('Цены базы и сайта расходятся:');
+  for (const p of problems) console.error(`  - ${p}`);
+  process.exit(1);
+}
+console.log(`Цены базы (${file}) и сайта совпадают.`);

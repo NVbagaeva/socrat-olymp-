@@ -17,6 +17,7 @@
  *   GET  /otpiska?u=&t= — страница с кнопкой «Отписаться»;
  *   POST /otpiska?u=&t= — отписка (кнопка и «в один клик» из почтовика,
  *        RFC 8058); подпись t проверяет база (notify_otpiska);
+ *   POST /oplata/sozdat, /oplata/result — оплата Robokassa (oplata.mjs);
  *   GET  /roditel?t= — страница «Даю согласие» для родителя ученика младше 18;
  *   POST /roditel?t= — согласие (confirm_parent_consent), IP — из X-Forwarded-For;
  *   GET  /health — жив ли цикл.
@@ -32,6 +33,7 @@ import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
 import { ekran, pismo, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
+import { nastroykiOplaty, oplata } from './oplata.mjs';
 
 export function nastroyki(env = process.env) {
   const port = Number(env.SMTP_PORT || 465);
@@ -53,6 +55,7 @@ export function nastroyki(env = process.env) {
     pauzaMs: Number(env.NOTIFIER_PAUZA_MS || 1000),
     pachka: Number(env.NOTIFIER_PACHKA || 20),
     httpPort: Number(env.NOTIFIER_PORT || 8090),
+    oplata: nastroykiOplaty(env),
   };
 }
 
@@ -343,6 +346,7 @@ export function obrabotchik(cfg, sostoyanie) {
       const zhiv = Date.now() - sostoyanie.posledniyUspeh < Math.max(5 * 60000, cfg.intervalMs * 5);
       return otvet(zhiv ? 200 : 503, zhiv ? 'ok' : 'stale', 'text/plain; charset=utf-8');
     }
+    if (await oplata(req, res, url, cfg, rpc, log, cfg.oplata)) return undefined;
     if (url.pathname === '/roditel' || url.pathname === '/roditel/') return roditel(req, url, otvet, cfg);
     if (url.pathname !== '/otpiska' && url.pathname !== '/otpiska/') return otvet(404, 'not found', 'text/plain');
     const u = url.searchParams.get('u') ?? '';

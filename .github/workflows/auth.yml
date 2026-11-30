@@ -92,6 +92,8 @@ jobs:
           NEXT_PUBLIC_DZ2_RAZDELY: '1,3,4,5,7,8,9,11,12,13'
           NEXT_PUBLIC_UVEDOMLENIYA: '1'
           NEXT_PUBLIC_UVEDOMLENIYA_PUSH: '1'
+          # Тарифы и оплата (docs/tarify-oplata.md): сценарий runOplata.
+          NEXT_PUBLIC_PAYMENTS_ENABLED: '1'
         run: pnpm build
 
       - name: Поставить Chromium
@@ -111,6 +113,7 @@ jobs:
           NEXT_PUBLIC_DZ2_RAZDELY: '1,3,4,5,7,8,9,11,12,13'
           NEXT_PUBLIC_UVEDOMLENIYA: '1'
           NEXT_PUBLIC_UVEDOMLENIYA_PUSH: '1'
+          NEXT_PUBLIC_PAYMENTS_ENABLED: '1'
         run: pnpm ${{ matrix.test }} ${{ matrix.shots }}
 
       # «← К карте» в обоих кабинетах (ученик — /kabinet/, учитель —

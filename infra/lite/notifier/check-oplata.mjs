@@ -1,0 +1,300 @@
+#!/usr/bin/env node
+/**
+ * Проверка сервера оплаты (oplata.mjs, docs/tarify-oplata.md) без
+ * Robokassa и без базы: поддельный PostgREST на 127.0.0.1.
+ *
+ *   node infra/lite/notifier/check-oplata.mjs
+ *
+ * Ссылка на оплату: подпись логин:сумма:InvId:Receipt:пароль1, Receipt в
+ * адресе закодирован дважды, тестовый режим, почта для чека. Result URL:
+ * верная подпись паролем 2 проводит платёж и отвечает OK<InvId>, неверная
+ * и подпись паролем 1 — 400, база не вызывается. Создание счёта — токеном
+ * вошедшего, без токена 401; без паролей оба адреса — 503.
+ */
+
+import assert from "node:assert/strict";
+import http from "node:http";
+import { obrabotchik } from "./notifier.mjs";
+import {
+  hesh,
+  opisanie,
+  podpisRezultataVerna,
+  ssylkaOplaty,
+  summaStr,
+} from "./oplata.mjs";
+
+let n = 0;
+const ok = (name, fn) =>
+  Promise.resolve()
+    .then(fn)
+    .then(
+      () => {
+        n += 1;
+      },
+      (e) => {
+        console.error(`✗ ${name}\n  ${e.stack ?? e}`);
+        process.exitCode = 1;
+      },
+    );
+
+const O = {
+  login: "budetege",
+  pass1: "parol-odin",
+  pass2: "parol-dva",
+  test: true,
+};
+
+await ok("ссылка на оплату", () => {
+  const url = new URL(
+    ssylkaOplaty(O, {
+      inv: 42,
+      summa: 390,
+      tarif: "uchenik",
+      srok: "d30",
+      email: "a@x.ru",
+    }),
+  );
+  assert.equal(
+    url.origin + url.pathname,
+    "https://auth.robokassa.ru/Merchant/Index.aspx",
+  );
+  const p = url.searchParams;
+  assert.equal(p.get("MerchantLogin"), "budetege");
+  assert.equal(p.get("OutSum"), "390.00");
+  assert.equal(p.get("InvId"), "42");
+  assert.equal(p.get("IsTest"), "1");
+  assert.equal(p.get("Email"), "a@x.ru");
+  assert.equal(p.get("Description"), "Будет на ЕГЭ: тариф «Ученик», 30 дней");
+  // searchParams раскодировал один раз: остался один слой кодирования.
+  const receipt = p.get("Receipt");
+  assert.match(receipt, /^%7B/);
+  const chek = JSON.parse(decodeURIComponent(receipt));
+  assert.deepEqual(chek.items, [
+    {
+      name: "Будет на ЕГЭ: тариф «Ученик», 30 дней",
+      quantity: 1,
+      sum: 390,
+      payment_method: "full_payment",
+      payment_object: "service",
+      tax: "none",
+    },
+  ]);
+  assert.equal(
+    p.get("SignatureValue"),
+    hesh(`budetege:390.00:42:${receipt}:parol-odin`),
+  );
+  assert.match(p.get("SignatureValue"), /^[0-9a-f]{64}$/);
+  // Без тестового режима — без IsTest.
+  const boevaya = new URL(
+    ssylkaOplaty(
+      { ...O, test: false },
+      { inv: 1, summa: 4990, tarif: "repetitor", srok: "ege" },
+    ),
+  );
+  assert.equal(boevaya.searchParams.get("IsTest"), null);
+  assert.equal(boevaya.searchParams.get("OutSum"), "4990.00");
+  assert.equal(
+    opisanie("repetitor", "ege"),
+    "Будет на ЕГЭ: тариф «Учитель», до ЕГЭ",
+  );
+  assert.equal(summaStr("1290.5"), "1290.50");
+});
+
+await ok("подпись уведомления", () => {
+  const pole = (sig, extra = {}) =>
+    new URLSearchParams({
+      OutSum: "390.000000",
+      InvId: "42",
+      SignatureValue: sig,
+      ...extra,
+    });
+  assert.equal(
+    podpisRezultataVerna(O, pole(hesh("390.000000:42:parol-dva"))),
+    true,
+  );
+  assert.equal(
+    podpisRezultataVerna(
+      O,
+      pole(hesh("390.000000:42:parol-dva").toUpperCase()),
+    ),
+    true,
+  );
+  assert.equal(
+    podpisRezultataVerna(O, pole(hesh("390.000000:42:parol-odin"))),
+    false,
+  );
+  assert.equal(
+    podpisRezultataVerna(O, pole(hesh("390.000000:43:parol-dva"))),
+    false,
+  );
+  assert.equal(podpisRezultataVerna(O, pole("")), false);
+  assert.equal(podpisRezultataVerna(O, pole("zz")), false);
+  // Параметры Shp_ — в подписи по алфавиту.
+  assert.equal(
+    podpisRezultataVerna(
+      O,
+      pole(hesh("390.000000:42:parol-dva:Shp_a=1:Shp_b=2"), {
+        Shp_b: "2",
+        Shp_a: "1",
+      }),
+    ),
+    true,
+  );
+});
+
+/* ── Обработчик целиком: поддельный PostgREST ─────────────────── */
+
+function restServer() {
+  const st = { vyzovy: [] };
+  const server = http.createServer(async (req, res) => {
+    let s = "";
+    for await (const c of req) s += c;
+    const imya = req.url.replace("/rpc/", "");
+    st.vyzovy.push({
+      imya,
+      args: JSON.parse(s || "{}"),
+      auth: req.headers.authorization,
+    });
+    const json = (kod, d) => {
+      res.writeHead(kod, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(d));
+    };
+    if (imya === "oplata_sozdat") {
+      if (req.headers.authorization !== "Bearer token-uchenika")
+        return json(401, { message: "JWT expired" });
+      return json(200, {
+        inv: 7,
+        summa: 390,
+        tarif: "uchenik",
+        srok: "d30",
+        email: "a@x.ru",
+      });
+    }
+    if (imya === "oplata_provesti") {
+      if (st.lomaem) return json(503, { message: "db down" });
+      return json(200, {
+        ok: true,
+        povtor: st.vyzovy.filter((v) => v.imya === imya).length > 1,
+      });
+    }
+    json(404, { message: "no" });
+  });
+  return new Promise((r) =>
+    server.listen(0, "127.0.0.1", () =>
+      r({ server, st, port: server.address().port }),
+    ),
+  );
+}
+
+const rs = await restServer();
+const cfg = (oplata) => ({
+  rest: `http://127.0.0.1:${rs.port}`,
+  klyuch: "service-key",
+  sayt: "https://budetege.ru",
+  oplata,
+});
+const zapusk = (c) =>
+  new Promise((r) => {
+    const s = http.createServer(obrabotchik(c, { posledniyUspeh: Date.now() }));
+    s.listen(0, "127.0.0.1", () =>
+      r({ s, H: `http://127.0.0.1:${s.address().port}` }),
+    );
+  });
+const { s: hs, H } = await zapusk(cfg(O));
+const { s: hsPusto, H: Hpusto } = await zapusk(
+  cfg({ login: "", pass1: "", pass2: "", test: false }),
+);
+
+await ok("создание счёта", async () => {
+  const bez = await fetch(`${H}/oplata/sozdat`, {
+    method: "POST",
+    body: '{"srok":"d30"}',
+  });
+  assert.equal(bez.status, 401);
+  const chuzhoy = await fetch(`${H}/oplata/sozdat`, {
+    method: "POST",
+    headers: { Authorization: "Bearer drugoy" },
+    body: '{"srok":"d30"}',
+  });
+  assert.equal(chuzhoy.status, 401);
+  const plohoy = await fetch(`${H}/oplata/sozdat`, {
+    method: "POST",
+    headers: { Authorization: "Bearer token-uchenika" },
+    body: '{"srok":"god"}',
+  });
+  assert.equal(plohoy.status, 400);
+  const r = await fetch(`${H}/oplata/sozdat`, {
+    method: "POST",
+    headers: { Authorization: "Bearer token-uchenika" },
+    body: '{"srok":"d30"}',
+  });
+  assert.equal(r.status, 200);
+  const d = await r.json();
+  assert.equal(d.inv, 7);
+  assert.equal(new URL(d.url).searchParams.get("InvId"), "7");
+  // Счёт создаётся токеном человека, а не ключом сервера.
+  const v = rs.st.vyzovy.filter((x) => x.imya === "oplata_sozdat").at(-1);
+  assert.equal(v.auth, "Bearer token-uchenika");
+  assert.deepEqual(v.args, { p_srok: "d30" });
+  assert.equal((await fetch(`${H}/oplata/sozdat`)).status, 405);
+});
+
+await ok("уведомление об оплате", async () => {
+  const otpravit = (pole) =>
+    fetch(`${H}/oplata/result`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(pole).toString(),
+    });
+  const bylo = rs.st.vyzovy.length;
+  const plohaya = await otpravit({
+    OutSum: "390.000000",
+    InvId: "7",
+    SignatureValue: hesh("390.000000:7:parol-odin"),
+  });
+  assert.equal(plohaya.status, 400);
+  assert.equal(rs.st.vyzovy.length, bylo, "с чужой подписью база вызвана");
+
+  const pole = {
+    OutSum: "390.000000",
+    InvId: "7",
+    SignatureValue: hesh("390.000000:7:parol-dva"),
+  };
+  const r = await otpravit(pole);
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), "OK7");
+  const v = rs.st.vyzovy.at(-1);
+  assert.equal(v.imya, "oplata_provesti");
+  assert.deepEqual(v.args, { p_inv: 7, p_summa: 390 });
+  assert.equal(v.auth, "Bearer service-key");
+  // Повтор — тоже OK.
+  const povtor = await otpravit(pole);
+  assert.equal(await povtor.text(), "OK7");
+  // База недоступна — 503, Robokassa повторит.
+  rs.st.lomaem = true;
+  assert.equal((await otpravit(pole)).status, 503);
+  rs.st.lomaem = false;
+  assert.equal((await otpravit({ ...pole, InvId: "7; drop" })).status, 400);
+});
+
+await ok("без паролей оплата выключена", async () => {
+  assert.equal(
+    (await fetch(`${Hpusto}/oplata/sozdat`, { method: "POST" })).status,
+    503,
+  );
+  assert.equal(
+    (await fetch(`${Hpusto}/oplata/result`, { method: "POST" })).status,
+    503,
+  );
+  assert.equal((await fetch(`${H}/oplata/drugoe`)).status, 404);
+});
+
+hs.close();
+hsPusto.close();
+rs.server.close();
+
+if (process.exitCode) {
+  console.error("Оплата: есть ошибки.");
+} else {
+  console.log(`Оплата: все проверки прошли (${n}).`);
+}
