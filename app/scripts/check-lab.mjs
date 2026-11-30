@@ -295,6 +295,20 @@ async function section(name, fn) {
       window.__lab.setViewport({ ...v, x: v.x + 70, y: v.y - 30 });
     });
     ok((await inked(cx - 150 + 70, cy - 30)) && !(await inked(cx - 150, cy)), 'после сдвига доски линия в кэше на новом месте');
+    // Сдвиг далеко: линия уходит за край холста и возвращается — открывшаяся полоса дорисована
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x + 900 });
+    });
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x - 450 });
+    });
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x - 450 });
+    });
+    ok((await inked(cx - 150 + 70, cy - 30)) && (await inked(cx + 150 + 70, cy - 30)), 'ушла за край и вернулась — линия целая');
     await st(page, () => {
       const v = window.__lab.getState().board.viewport;
       window.__lab.setViewport({ ...v, x: v.x - 70, y: v.y + 30 });
@@ -664,6 +678,8 @@ async function section(name, fn) {
     });
     ok(fits, 'панель не приходится прокручивать');
     const small = () => page.evaluate(() => [...document.querySelectorAll('.lab button, .lab a, .lab input, .lab select')].filter((b) => b.offsetParent && b.type !== 'file').map((b) => { const q = b.getBoundingClientRect(); return [b.getAttribute('aria-label') ?? b.textContent.trim().slice(0, 16), Math.round(q.width), Math.round(q.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
+    // Панель появляется с короткой анимацией (чуть уменьшена) — меряем после неё
+    await page.waitForTimeout(400);
     let bad = await small();
     ok(bad.length === 0, 'все кнопки не меньше 44×44: ' + JSON.stringify(bad.slice(0, 4)));
     const canvas = await page.locator('.lab-canvas').boundingBox();

@@ -260,9 +260,63 @@ export class StrokeCache {
       for (const it of next.values()) drawStroke(ctx, it);
     };
 
-    if (viewChanged) all();
+    /** Перерисовать прямоугольник (пиксели устройства): очистить и нарисовать заново всё, что его задевает. */
+    const list = [...next.values()];
+    const repaint = (x0: number, y0: number, x1: number, y1: number) => {
+      x0 = Math.max(0, x0);
+      y0 = Math.max(0, y0);
+      x1 = Math.min(pw, x1);
+      y1 = Math.min(ph, y1);
+      if (x1 <= x0 || y1 <= y0) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.beginPath();
+      ctx.rect(x0, y0, x1 - x0, y1 - y0);
+      ctx.clip();
+      ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+      world();
+      const area: Rect = { x: (x0 - ox) / k, y: (y0 - oy) / k, w: (x1 - x0) / k, h: (y1 - y0) / k };
+      for (const it of list) if (rectsIntersect(area, reach(it, vp.zoom))) drawStroke(ctx, it);
+      ctx.restore();
+    };
+
+    // Доску только сдвинули (масштаб, размер и сами линии те же): готовую картинку переносим целиком
+    // и дорисовываем две открывшиеся полосы — вместо перерисовки всех линий
+    const dx = was ? (now.vx - was.vx) * dpr : 0;
+    const dy = was ? (now.vy - was.vy) * dpr : 0;
+    const shift =
+      viewChanged &&
+      !!was &&
+      was.items === items &&
+      was.selection === now.selection &&
+      was.all === now.all &&
+      was.zoom === now.zoom &&
+      was.w === now.w &&
+      was.h === now.h &&
+      was.dpr === dpr &&
+      el.width === pw &&
+      el.height === ph &&
+      Math.abs(dx - Math.round(dx)) < 0.01 &&
+      Math.abs(dy - Math.round(dy)) < 0.01 &&
+      Math.abs(dx) < pw * 0.6 &&
+      Math.abs(dy) < ph * 0.6;
+
+    if (shift) {
+      const sx = Math.round(dx);
+      const sy = Math.round(dy);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'copy';
+      ctx.drawImage(el, sx, sy);
+      ctx.restore();
+      // Полосы берём с запасом в 2 px: на стыке со сдвинутой картинкой не остаётся шва
+      if (sx > 0) repaint(0, 0, sx + 2, ph);
+      else if (sx < 0) repaint(pw + sx - 2, 0, pw, ph);
+      if (sy > 0) repaint(0, 0, pw, sy + 2);
+      else if (sy < 0) repaint(0, ph + sy - 2, pw, ph);
+    } else if (viewChanged) all();
     else {
-      const dirty: Rect[] = [];
+      let dirty: Rect[] = [];
       const added: Item[] = [];
       let onlyAdded = true;
       for (const [id, it] of next) {
@@ -284,27 +338,23 @@ export class StrokeCache {
           // Новые линии поверх всех прежних — просто дорисовать
           world();
           for (const it of added) drawStroke(ctx, it);
-        } else if (dirty.length > 24) all();
-        else {
-          const list = [...next.values()];
-          for (const r of dirty) {
-            // Прямоугольник — по целым пикселям устройства, иначе на его границе остаётся шов
-            const x0 = Math.max(0, Math.floor(r.x * k + ox) - 1);
-            const y0 = Math.max(0, Math.floor(r.y * k + oy) - 1);
-            const x1 = Math.min(pw, Math.ceil((r.x + r.w) * k + ox) + 1);
-            const y1 = Math.min(ph, Math.ceil((r.y + r.h) * k + oy) + 1);
-            if (x1 <= x0 || y1 <= y0) continue;
-            ctx.save();
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.beginPath();
-            ctx.rect(x0, y0, x1 - x0, y1 - y0);
-            ctx.clip();
-            ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
-            world();
-            const area: Rect = { x: (x0 - ox) / k, y: (y0 - oy) / k, w: (x1 - x0) / k, h: (y1 - y0) / k };
-            for (const it of list) if (rectsIntersect(area, reach(it, vp.zoom))) drawStroke(ctx, it);
-            ctx.restore();
+        } else {
+          // Много мелких прямоугольников (ластик прошёл по десятку линий) — один общий: они рядом
+          if (dirty.length > 6) {
+            let x0 = Infinity;
+            let y0 = Infinity;
+            let x1 = -Infinity;
+            let y1 = -Infinity;
+            for (const r of dirty) {
+              x0 = Math.min(x0, r.x);
+              y0 = Math.min(y0, r.y);
+              x1 = Math.max(x1, r.x + r.w);
+              y1 = Math.max(y1, r.y + r.h);
+            }
+            dirty = [{ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }];
           }
+          // Прямоугольник — по целым пикселям устройства, иначе на его границе остаётся шов
+          for (const r of dirty) repaint(Math.floor(r.x * k + ox) - 1, Math.floor(r.y * k + oy) - 1, Math.ceil((r.x + r.w) * k + ox) + 1, Math.ceil((r.y + r.h) * k + oy) + 1);
         }
       }
     }

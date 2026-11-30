@@ -47,7 +47,11 @@ for (const dark of [false, true]) {
     await page.locator('.lab-pen[aria-label="Ластик"]').click();
     await page.waitForTimeout(250);
     await shot('okno-lastika');
-    await page.locator('.lab-round[aria-label="Картинка"]').click();
+    // На телефоне «Картинка» — внутри «Ещё»
+    if (name === 'telefon') {
+      await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+      await page.getByRole('button', { name: 'Картинка' }).click();
+    } else await page.locator('.lab-round[aria-label="Картинка"]').click();
     await page.waitForTimeout(250);
     await shot('kartinka');
     await page.evaluate(() => window.__lab.setDockMin(true));
