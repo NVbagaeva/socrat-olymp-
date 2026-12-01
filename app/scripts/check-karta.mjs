@@ -215,14 +215,17 @@ const karta1 = (log, now = NOW) => K.postroitKartu([RAZDEL], { 8: log }, now).ob
 
   const seredina = karta('seredina');
   const o8 = seredina.oblasti.find((o) => o.no === 8);
+  /* Число типов №8 — из каталога: прибавится прототип — тест не сломается. */
+  const tipov8 = C.KARTA_RAZDELY.find((r) => r.no === 8).gruppy.flatMap((g) => g.tipy).length;
+  const procent8 = Math.round((100 * 10) / tipov8);
   check(
     [1, 2, 3, 4].every((no) => seredina.oblasti.find((o) => o.no === no).sostoyanie === 'osvoeno'),
     'середина: №1–4 освоены',
   );
   check(seredina.osvoeno === 4, `середина: освоено 4 (вышло ${seredina.osvoeno})`);
   check(
-    o8.sostoyanie === 'v-processe' && o8.osvoeno === 10 && o8.vsego === 26 && o8.procent === 38,
-    `середина: №8 в процессе, 10 из 26 = 38 % (вышло ${o8.osvoeno} из ${o8.vsego}, ${o8.procent} %)`,
+    o8.sostoyanie === 'v-processe' && o8.osvoeno === 10 && o8.vsego === tipov8 && o8.procent === procent8,
+    `середина: №8 в процессе, 10 из ${tipov8} = ${procent8} % (вышло ${o8.osvoeno} из ${o8.vsego}, ${o8.procent} %)`,
   );
   const g8 = Object.fromEntries(o8.gruppy.map((g) => [g.id, g.procent]));
   check(
@@ -234,8 +237,8 @@ const karta1 = (log, now = NOW) => K.postroitKartu([RAZDEL], { 8: log }, now).ob
   check(seredina.sleduyushchaya === 8 && seredina.put.join() === '1,2,3,4,8', 'середина: путь 1 → 2 → 3 → 4 → 8');
   check(seredina.prognoz.gotov === true, 'середина: прогноз показан');
   check(
-    Math.abs(o8.p - 8.6 / 26) < 1e-9,
-    `середина: доля верных по №8 — (3·1 + 4·0,8 + 0,6·3 + 0,4 + 0,2) / 26 = 8,6 / 26 (вышло ${o8.p})`,
+    Math.abs(o8.p - 8.6 / tipov8) < 1e-9,
+    `середина: доля верных по №8 — (3·1 + 4·0,8 + 0,6·3 + 0,4 + 0,2) / ${tipov8} (вышло ${o8.p})`,
   );
   check(
     seredina.prognoz.ball === K.testovyyBall(seredina.prognoz.pervichnyy) && seredina.prognoz.ball > 0,

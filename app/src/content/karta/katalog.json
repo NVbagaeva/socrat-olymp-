@@ -647,10 +647,15 @@
       "8.P",
       "8.R",
       "8.S",
+      "8.R2",
+      "8.S2",
       "8.Q",
       "8.T",
       "8.U",
-      "8.V"
+      "8.V",
+      "8.T2",
+      "8.Q2",
+      "8.O2"
      ],
      "trenazher": "/zadaniya/vychisleniya/trenazher/?tip=8.M"
     },
@@ -1251,6 +1256,110 @@
      "nazvanie": "Синус и косинус с числом справа: два способа",
      "tipy": [
       "abc"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "koren-mnozh",
+     "nazvanie": "Произведение и дробь с корнем",
+     "tipy": [
+      "koren-mnozh"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "koren-kvadrat",
+     "nazvanie": "Корень равен выражению",
+     "tipy": [
+      "koren-kvadrat"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "log-ravno",
+     "nazvanie": "Логарифм равен числу или логарифму",
+     "tipy": [
+      "log-ravno"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "log-mnozh",
+     "nazvanie": "Произведение и дробь с логарифмом",
+     "tipy": [
+      "log-mnozh"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "pokaz-osnovanie",
+     "nazvanie": "Показательное: одно основание",
+     "tipy": [
+      "pokaz-osnovanie"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "pokaz-zamena",
+     "nazvanie": "Показательное: замена",
+     "tipy": [
+      "pokaz-zamena"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "komb-drob",
+     "nazvanie": "Комбинированные: дробь",
+     "tipy": [
+      "komb-drob"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "komb-sistema",
+     "nazvanie": "Комбинированные: несколько ограничений",
+     "tipy": [
+      "komb-sistema"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "otbor-nerav-2",
+     "nazvanie": "Отбор двойным неравенством: тренировка",
+     "tipy": [
+      "otbor-nerav-2"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "sravnenie-korni",
+     "nazvanie": "Отбор сравнением: числа с корнями",
+     "tipy": [
+      "sravnenie-korni"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "sravnenie-log",
+     "nazvanie": "Отбор сравнением: числа с логарифмами",
+     "tipy": [
+      "sravnenie-log"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "pokaz-chisla",
+     "nazvanie": "Показательные уравнения без тригонометрии",
+     "tipy": [
+      "pokaz-chisla"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "log-chisla",
+     "nazvanie": "Логарифмические уравнения без тригонометрии",
+     "tipy": [
+      "log-chisla"
      ],
      "trenazher": null
     }
