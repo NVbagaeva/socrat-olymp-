@@ -1,6 +1,7 @@
 import { LC } from './colors';
 import type { P2 } from '../math/vec';
 import type { Brush } from '../ui/strokes';
+import type { ShapeKind } from '../tools/shapes/shape';
 
 export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
@@ -37,7 +38,7 @@ function readPrefs(): Prefs {
   }
 }
 
-export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser';
+export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser' | 'shape';
 
 export interface LabState {
   board: Board;
@@ -62,6 +63,8 @@ export interface LabState {
   renderAll: boolean;
   /** Инструмент построений (режим geo). */
   geo: GeoTool;
+  /** Какую фигуру рисовать протяжкой (режим shape). */
+  shapeKind: ShapeKind;
   /** Уже выбранные точки построения (отрезок — 2, угол — 3). */
   geoPts: string[];
   /** Последние выбранные цвета (палитра). */
@@ -111,6 +114,7 @@ export class LabStore {
       dockMin: prefs.dockMin === true,
       renderAll: false,
       geo: 'segment',
+      shapeKind: 'rect',
       geoPts: [],
       recent: [],
       canUndo: false,
@@ -333,6 +337,10 @@ export class LabStore {
   }
   setColor(color: string) {
     this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
+  }
+  /** Фигура протяжкой: выбрать вид — и тянуть по холсту от угла до угла. */
+  setShapeKind(shapeKind: ShapeKind) {
+    this.set({ shapeKind, mode: 'shape', selection: [], editing: null });
   }
   setGeo(geo: GeoTool) {
     this.set({ geo, mode: 'geo', geoPts: [], selection: [] });

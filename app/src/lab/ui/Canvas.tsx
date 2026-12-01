@@ -29,6 +29,7 @@ import { PeersLayer } from './CollabUi';
 import { LaserLayer } from './LaserLayer';
 import { lasers, ME as LASER_ME } from '../core/laser';
 import { LC } from '../core/colors';
+import { shapeVertices, type ShapeKind } from '../tools/shapes/shape';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -82,6 +83,7 @@ type Gesture =
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
   | { kind: 'laser' }
+  | { kind: 'shapeDrag'; a: P2; b: P2; square: boolean }
   | { kind: 'lasso'; pts: P2[] }
   | { kind: 'group'; op: 'scale' | 'rotate'; center: P2; start: P2; items: Map<string, { x: number; y: number; scale: number; rotation: number }> };
 
@@ -503,7 +505,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     if (pointers.current.size > 2) return;
 
-    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
+    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso' || s.mode === 'shape';
     const palm = e.pointerType === 'touch' && !s.fingerDraw && drawMode;
     const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
@@ -642,6 +644,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         ink.current.begin({ brush, color: s.color, width: s.width, opacity: s.opacity, zoom: s.board.viewport.zoom });
         if (!edge) ink.current.add(scr, pressure(e));
       }
+      return;
+    }
+    if (s.mode === 'shape') {
+      const a = store.snap(world);
+      gesture.current = { kind: 'shapeDrag', a, b: a, square: e.shiftKey };
       return;
     }
     if (s.mode === 'line' || s.mode === 'arrow') {
@@ -940,6 +947,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         }
         return;
       }
+      case 'shapeDrag': {
+        g.b = store.snap(world);
+        g.square = e.shiftKey;
+        const box = dragBox(g);
+        const kind = store.getState().shapeKind;
+        frame(() => setPreview(<ShapeDragPreview kind={kind} box={box} color={color} />));
+        return;
+      }
       case 'laser': {
         const evs = typeof e.nativeEvent.getCoalescedEvents === 'function' ? e.nativeEvent.getCoalescedEvents() : [];
         for (const ce of evs.length ? evs : [e.nativeEvent]) {
@@ -1068,6 +1083,27 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         store.live?.({ end: true });
         break;
       }
+      case 'shapeDrag': {
+        setPreview(null);
+        const st = store.getState();
+        const zoom = st.board.viewport.zoom;
+        const box = dragBox(g);
+        // Тап без протяжки — фигура обычного размера там, где коснулись
+        const tiny = box.w * zoom < 8 && box.h * zoom < 8;
+        const tool = getTool(`shape:${st.shapeKind}`);
+        if (tiny && tool?.create) tool.create(g.a, store.api);
+        else {
+          // Тонкая протяжка по одной оси — не «плоская» фигура, а хотя бы видимая
+          const w = Math.max(box.w, 12 / zoom);
+          const h = Math.max(box.h, 12 / zoom);
+          store.addItem({ type: 'shape', x: box.x + box.w / 2, y: box.y + box.h / 2, props: { kind: st.shapeKind, w, h, color: st.color } }, { select: false });
+        }
+        // Нарисовали — сразу можно подвинуть, растянуть, залить
+        const last = store.getState().board.items.at(-1);
+        store.setMode('select');
+        if (last) store.select([last.id]);
+        break;
+      }
       case 'line': {
         setPreview(null);
         if (Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y) > 4) {
@@ -1152,6 +1188,25 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       <div ref={ringEl} className="lab-eraser-cursor" aria-hidden="true" />
     </div>
   );
+}
+
+/** Рамка протяжки фигуры; с Shift — квадрат (круг, равносторонний вид). */
+function dragBox(g: { a: P2; b: P2; square: boolean }) {
+  let dx = g.b.x - g.a.x;
+  let dy = g.b.y - g.a.y;
+  if (g.square) {
+    const m = Math.max(Math.abs(dx), Math.abs(dy));
+    dx = Math.sign(dx || 1) * m;
+    dy = Math.sign(dy || 1) * m;
+  }
+  return { x: Math.min(g.a.x, g.a.x + dx), y: Math.min(g.a.y, g.a.y + dy), w: Math.abs(dx), h: Math.abs(dy) };
+}
+
+function ShapeDragPreview({ kind, box, color }: { kind: ShapeKind; box: { x: number; y: number; w: number; h: number }; color: string }) {
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const pts = shapeVertices({ kind, w: box.w, h: box.h, k: kind === 'trapezoid' ? 0.45 : kind === 'kite' ? 0.3 : 0.4 });
+  return <polygon points={pts.map((p) => `${cx + p.x},${cy + p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeDasharray="6 4" />;
 }
 
 /** Своя указка — красная; у участников — цвет их курсора. */

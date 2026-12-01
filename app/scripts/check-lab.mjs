@@ -205,6 +205,49 @@ async function section(name, fn) {
     ok((await page.locator('.lab-pages__num').textContent())?.trim() === '1 / 1' && (await items(page)).length === n0, 'страницу удалили — осталась первая с её объектами');
   });
 
+  await section('фигура протяжкой', async () => {
+    const n0 = (await items(page)).length;
+    await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    await page.getByRole('button', { name: 'Эллипс, круг' }).click();
+    ok((await page.evaluate(() => [window.__lab.getState().mode, window.__lab.getState().shapeKind].join())) === 'shape,ellipse', 'в «Ещё» выбрали эллипс');
+    const c = await page.locator('.lab-canvas').boundingBox();
+    const zoom = await page.evaluate(() => window.__lab.getState().board.viewport.zoom);
+    const [x0, y0] = [c.x + c.width / 2 - 100, c.y + c.height / 2 - 60];
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + i * 16, y0 + i * 8);
+    ok((await page.locator('svg.lab-svg polygon[stroke-dasharray]').count()) === 1, 'пока тянем — пунктирный контур будущей фигуры');
+    await page.mouse.up();
+    const last = () => page.evaluate(() => window.__lab.getState().board.items.at(-1));
+    let it = await last();
+    ok((await items(page)).length === n0 + 1 && it.type === 'shape' && it.props.kind === 'ellipse', 'появился эллипс');
+    ok(Math.abs(it.props.w - 160 / zoom) < 25 && Math.abs(it.props.h - 80 / zoom) < 25, `его размер — как протянули (${Math.round(it.props.w)}×${Math.round(it.props.h)})`);
+    ok((await page.evaluate(() => [window.__lab.getState().mode, window.__lab.getState().selection.length].join())) === 'select,1', 'нарисовали — фигура выделена, можно двигать');
+    // Shift — ровная: круг
+    await st(page, () => window.__lab.setShapeKind('rect'));
+    await page.keyboard.down('Shift');
+    await page.mouse.move(x0, y0 + 150);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + i * 20, y0 + 150 + i * 6);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    it = await last();
+    ok(it.props.kind === 'rect' && Math.abs(it.props.w - it.props.h) < 1, `с Shift — квадрат (${Math.round(it.props.w)}×${Math.round(it.props.h)})`);
+    // Тап без протяжки — фигура обычного размера
+    await st(page, () => window.__lab.setShapeKind('triangle'));
+    await page.mouse.click(x0 + 250, y0 + 200);
+    it = await last();
+    ok(it.props.kind === 'triangle' && it.props.w > 100, 'тап — треугольник обычного размера');
+    await st(page, () => {
+      const l = window.__lab;
+      l.undo();
+      l.undo();
+      l.undo();
+      l.setMode('select');
+    });
+    ok((await items(page)).length === n0, 'каждая фигура — один шаг отмены');
+  });
+
   await section('формула обычной записью и шаблонами', async () => {
     await st(page, () => window.__lab.setMode('formula'));
     const c = await page.locator('.lab-canvas').boundingBox();
