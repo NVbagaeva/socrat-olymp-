@@ -438,6 +438,36 @@ async function section(name, fn) {
     ok(inIdb, 'автосохранение лежит в IndexedDB');
   });
 
+  await section('PDF подложкой', async () => {
+    await st(page, () => window.__lab.clearBoard());
+    const { PDFDocument, StandardFonts } = await import('pdf-lib');
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    for (const t of ['Page one', 'Page two']) pdf.addPage([595, 842]).drawText(t, { x: 60, y: 760, size: 32, font });
+    const bytes = Buffer.from(await pdf.save());
+    const pages0 = await st(page, () => window.__lab.getState().board.pages?.length || 1);
+    await page.locator('.lab-round[aria-label="Картинка"]').click();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Из файлов/ }).click()]);
+    await chooser.setFiles([{ name: 'listok.pdf', mimeType: 'application/pdf', buffer: bytes }]);
+    ok(await page.waitForFunction((p0) => (window.__lab.getState().board.pages?.length || 1) === p0 + 1, pages0, { timeout: 20000 }).then(() => true, () => false), 'PDF из двух листов: первый — на пустую страницу, второй — на новую');
+    const it = await st(page, () => window.__lab.getState().board.items[0]);
+    ok(it?.type === 'image' && it.locked && it.props.h > it.props.w, 'на странице — закреплённая картинка листа (книжного)');
+    ok((await st(page, () => window.__lab.getState().mode)) === 'pen', 'сразу можно писать поверх');
+    await st(page, () => {
+      const l = window.__lab;
+      l.addItem({ type: 'stroke', x: 0, y: 0, props: { points: [[0, 0, 0.5], [40, 20, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+    });
+    const order = await st(page, () => window.__lab.getState().board.items.map((i) => i.type).join());
+    ok(order === 'image,stroke' && (await st(page, () => window.__lab.getState().board.items[0].z < window.__lab.getState().board.items[1].z)), 'линия — поверх листа');
+    // Убрать: страницы PDF и сам лист
+    await st(page, () => {
+      const l = window.__lab;
+      for (const p of [...(l.getState().board.pages ?? [])].reverse()) if ((l.getState().board.pages?.length || 1) > 1 && p.id !== l.getState().board.pages[0].id) l.dropPage(p.id);
+      l.clearBoard();
+      l.setMode('select');
+    });
+  });
+
   await section('картинки: несколько файлов и бросок в точку', async () => {
     await st(page, () => window.__lab.clearBoard());
     await page.locator('.lab-round[aria-label="Картинка"]').click();

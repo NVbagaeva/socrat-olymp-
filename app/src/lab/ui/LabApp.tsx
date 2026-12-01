@@ -23,6 +23,7 @@ import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
 import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
 import { insertImages, pasteFromClipboard } from './insertImage';
+import { insertPdf, isPdf } from './insertPdf';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
@@ -669,7 +670,14 @@ function useKeyboard() {
     const onDrop = (e: DragEvent) => {
       over = 0;
       lit(false);
-      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+      const all = [...(e.dataTransfer?.files ?? [])];
+      const pdf = all.find(isPdf);
+      if (pdf && !store.getState().readOnly) {
+        e.preventDefault();
+        void insertPdf(store, pdf);
+        return;
+      }
+      const files = all.filter((f) => f.type.startsWith('image/'));
       if (!files.length || store.getState().readOnly) return;
       e.preventDefault();
       const el = document.querySelector('.lab-canvas');
