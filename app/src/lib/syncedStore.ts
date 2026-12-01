@@ -61,11 +61,22 @@ export function createSyncedStore<T>(
   empty: T,
 ): SyncedStore<T> {
   let cache: T | null = null;
+  /** Строка localStorage, из которой собран cache: по ней видно, что ключ переписали в обход. */
+  let cacheRaw: string | null = null;
   const listeners = new Set<() => void>();
+
+  function rawNow(): string | null {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
 
   function read(): T {
     try {
-      const raw = window.localStorage.getItem(key);
+      const raw = rawNow();
+      cacheRaw = raw;
       return raw === null ? empty : parse(JSON.parse(raw));
     } catch {
       return empty;
@@ -90,7 +101,8 @@ export function createSyncedStore<T>(
   function set(next: T): void {
     cache = next;
     try {
-      window.localStorage.setItem(key, JSON.stringify(next));
+      cacheRaw = JSON.stringify(next);
+      window.localStorage.setItem(key, cacheRaw);
     } catch {
       /* Хранилище недоступно — значение живёт до перезагрузки. */
     }
@@ -109,6 +121,11 @@ export function createSyncedStore<T>(
     };
     window.addEventListener('storage', fromTab);
     window.addEventListener(SYNC_APPLIED_EVENT, fromSync);
+    /* Снимок читается при отрисовке, подписка — позже. Синхронизация,
+       закончившаяся между ними, уже записала ключ и отправила событие,
+       которое никто не слушал: сверяем строку и перечитываем, если ключ
+       переписан. Без изменений — ничего не делаем (лишних перерисовок нет). */
+    if (cache !== null && rawNow() !== cacheRaw) reload();
     return () => {
       listeners.delete(listener);
       window.removeEventListener('storage', fromTab);
@@ -128,6 +145,7 @@ export function createSyncedStore<T>(
     },
     reset() {
       cache = empty;
+      cacheRaw = null;
       try {
         window.localStorage.removeItem(key);
       } catch {
