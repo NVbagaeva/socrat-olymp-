@@ -584,6 +584,37 @@ async function section(name, fn) {
     ok(moved === src, 'картинка из старой доски (dataURL внутри) стала той же ссылкой');
   });
 
+  await section('уборка ненужных картинок', async () => {
+    const mk = (color) => page.evaluate((color) => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 40;
+      const g = cv.getContext('2d');
+      g.fillStyle = color;
+      g.fillRect(0, 0, 40, 40);
+      const l = window.__lab;
+      l.pasteItems([{ id: 'x', type: 'image', x: 0, y: 0, rotation: 0, scale: 1, z: 1, locked: false, v: 1, props: { src: cv.toDataURL('image/png'), w: 40, h: 40 } }], 0);
+      return l.getState().board.items.at(-1).props.src;
+    }, color);
+    const keep = await mk('#2563eb');
+    const gone = await mk('#dc2626');
+    await st(page, (ref) => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.props.src === ref).map((i) => i.id)), gone);
+    await page.waitForTimeout(1200);
+    const has = (ref) => page.evaluate((ref) => new Promise((res) => {
+      const r = indexedDB.open('lab-images');
+      r.onsuccess = () => { const q = r.result.transaction('images').objectStore('images').getKey(ref); q.onsuccess = () => res(q.result === ref); };
+    }), ref);
+    ok((await has(keep)) && (await has(gone)), 'обе картинки сначала лежат в хранилище браузера');
+    // Новая вкладка (в памяти картинок нет): ничья картинка помечается, удаляется через неделю
+    await page.reload();
+    await page.waitForFunction(() => !!window.__labGc);
+    ok((await page.evaluate(() => window.__labGc())) === 0 && (await has(gone)), 'первая уборка ничего не удаляет — только запоминает ничью картинку');
+    // Удаляются и ничьи картинки прошлых проверок (PDF, вставка) — поэтому «не меньше одной»
+    const removed = await page.evaluate(() => window.__labGc(Date.now() + 8 * 86_400_000));
+    ok(removed >= 1, `через неделю ничьи картинки удаляются (${removed})`);
+    ok(!(await has(gone)) && (await has(keep)), 'удалена только ничья; картинка с доски на месте');
+    await st(page, () => window.__lab.clearBoard());
+  });
+
   await section('растровый кэш линий', async () => {
     /** Есть ли чернила в кэше под точкой экрана (в квадрате 5×5 px). */
     const inked = (x, y) =>

@@ -125,3 +125,56 @@ export const imageUnsaved = (src: string): boolean => unsaved.has(src);
 export function ensureImages(srcs: readonly unknown[]): Promise<unknown> {
   return Promise.all(srcs.filter(isImageRef).map((s) => loadImage(s)));
 }
+
+/* ── Уборка ──────────────────────────────────────────────────────────── */
+
+const ORPHANS = 'lab:img-orphans';
+/** Сколько картинка должна пролежать никому не нужной, прежде чем её удалят. */
+export const ORPHAN_DAYS = 7;
+const REF_RE = /lab-img:[a-z0-9]+-[a-z0-9]+/g;
+
+/**
+ * Удалить из IndexedDB картинки, на которые не ссылается ни одна доска
+ * браузера (сохранённые, автосохранение, запасное хранилище). Осторожно:
+ * картинка удаляется, только если была ничьей при прошлых уборках не
+ * меньше ORPHAN_DAYS дней (её могла держать «Отменить» или другая вкладка)
+ * и её нет в памяти этой вкладки. Возвращает число удалённых.
+ */
+export async function collectImages(boardsJson: string[], now = Date.now()): Promise<number> {
+  const used = new Set<string>();
+  for (const j of boardsJson) for (const m of j.match(REF_RE) ?? []) used.add(m);
+  const d = await open();
+  const keys = await new Promise<string[]>((res, rej) => {
+    const q = d.transaction(STORE).objectStore(STORE).getAllKeys();
+    q.onsuccess = () => res((q.result as IDBValidKey[]).filter((k): k is string => typeof k === 'string'));
+    q.onerror = () => rej(q.error);
+  });
+  let seen: Record<string, number> = {};
+  try {
+    seen = JSON.parse(localStorage.getItem(ORPHANS) ?? '{}') as Record<string, number>;
+  } catch {
+    /* начнём заново */
+  }
+  const next: Record<string, number> = {};
+  const drop: string[] = [];
+  for (const k of keys) {
+    if (used.has(k) || mem.has(k)) continue;
+    const since = typeof seen[k] === 'number' ? seen[k] : now;
+    if (now - since >= ORPHAN_DAYS * 86_400_000) drop.push(k);
+    else next[k] = since;
+  }
+  if (drop.length) {
+    await new Promise<void>((res, rej) => {
+      const t = d.transaction(STORE, 'readwrite');
+      for (const k of drop) t.objectStore(STORE).delete(k);
+      t.oncomplete = () => res();
+      t.onerror = t.onabort = () => rej(t.error);
+    });
+  }
+  try {
+    localStorage.setItem(ORPHANS, JSON.stringify(next));
+  } catch {
+    /* нет места — в следующий раз */
+  }
+  return drop.length;
+}

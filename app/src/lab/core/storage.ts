@@ -242,3 +242,34 @@ class FallbackStore implements BoardStore {
 }
 
 export const boardStore: BoardStore = new FallbackStore();
+
+/** JSON всех досок этого браузера — для уборки картинок (images.ts → collectImages). */
+export async function allLocalBoardsJson(): Promise<string[]> {
+  const out: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith('lab:board:')) out.push(localStorage.getItem(k) ?? '');
+    }
+  } catch {
+    /* нет хранилища */
+  }
+  if (typeof indexedDB === 'undefined') return out;
+  const db = await new Promise<IDBDatabase>((res, rej) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore(BOARDS);
+      req.result.createObjectStore(META, { keyPath: 'id' });
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+  const all = await new Promise<unknown[]>((res, rej) => {
+    const q = db.transaction(BOARDS).objectStore(BOARDS).getAll();
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+  db.close();
+  for (const b of all) out.push(JSON.stringify(b));
+  return out;
+}

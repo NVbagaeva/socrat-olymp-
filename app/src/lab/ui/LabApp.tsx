@@ -6,7 +6,8 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
-import { AUTOSAVE_ID, boardStore } from '../core/storage';
+import { allLocalBoardsJson, AUTOSAVE_ID, boardStore } from '../core/storage';
+import { collectImages } from '../core/images';
 import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
 import { pageCount, pageId, pageList } from '../core/pages';
 import { AUTH_ENABLED } from '@/lib/auth/config';
@@ -98,6 +99,18 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       alive = false;
     };
   }, [store, initialBoard, variant, noAutosave]);
+
+  /* Уборка картинок, на которые не ссылается ни одна доска браузера (images.ts → collectImages) */
+  useEffect(() => {
+    if (!ready || variant !== 'full') return;
+    const gc = (now?: number) =>
+      allLocalBoardsJson()
+        .then((list) => collectImages([...list, JSON.stringify(serializeBoard(store.getState().board, false))], now))
+        .catch(() => 0);
+    (window as unknown as { __labGc?: typeof gc }).__labGc = gc;
+    const t = window.setTimeout(() => void gc(), 20_000);
+    return () => window.clearTimeout(t);
+  }, [ready, variant, store]);
 
   /* «На доску» с сайта: задачи из очереди браузера (components/lab/NaDosku.tsx) */
   useEffect(() => {
