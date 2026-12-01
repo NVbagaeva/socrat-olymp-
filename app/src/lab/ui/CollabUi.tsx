@@ -5,7 +5,8 @@ import { LC } from '../core/colors';
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Collab, markHost, randomRoom, type Peer, type Role } from '../core/collab';
 import { Icon } from './icons';
-import { useStore } from '../core/useLab';
+import { useLab, useStore } from '../core/useLab';
+import { pageId } from '../core/pages';
 import { labHref } from '../paths';
 import { Dialog } from './Dialogs';
 import { StrokeArt } from './StrokeArt';
@@ -86,11 +87,12 @@ function useCollabState(c: Collab | null) {
 export function PeersLayer() {
   const ctx = useContext(CollabContext);
   const c = ctx?.collab ?? null;
+  const page = useLab((s) => pageId(s.board));
   useCollabState(c);
   if (!c) return null;
   return (
     <g data-ui="peers" pointerEvents="none">
-      {[...c.peers.values()].map((p: Peer) => (
+      {[...c.peers.values()].filter((p) => !p.page || p.page === page).map((p: Peer) => (
         <g key={p.id}>
           {p.ink && <StrokeArt pts={p.ink.pts} color={p.ink.color} width={p.ink.width} brush={p.ink.marker ? 'highlighter' : 'gel'} />}
           {p.cursor && (

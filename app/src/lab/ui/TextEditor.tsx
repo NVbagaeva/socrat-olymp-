@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { worldToScreen } from '../core/transform';
 import { useLab, useStore } from '../core/useLab';
 import { looksLikeTex, plainToTex } from '../math/plainTex';
@@ -36,6 +36,15 @@ export function TextEditor() {
   const vp = useLab((s) => s.board.viewport);
   const ref = useRef<HTMLTextAreaElement>(null);
   const started = useRef<string | null>(null);
+  /** Куда поставить курсор после вставки шаблона — сразу, как поле получит новый текст. */
+  const caretAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (caretAt.current === null || !el) return;
+    el.focus();
+    el.setSelectionRange(caretAt.current, caretAt.current);
+    caretAt.current = null;
+  });
 
   useEffect(() => {
     if (!editing) return;
@@ -66,7 +75,6 @@ export function TextEditor() {
     const picked = src.slice(a, b);
     const at = tpl.indexOf('‸');
     const body = tpl.replace('‸', picked);
-    set(src.slice(0, a) + body + src.slice(b));
     // Выделенное встало на место «‸» — курсор идёт в следующее пустое место шаблона (знаменатель, аргумент)
     let slot = at < 0 ? body.length : at + picked.length;
     if (picked && at >= 0) {
@@ -74,11 +82,8 @@ export function TextEditor() {
       const empty = rest.search(/\(\)|, \)/);
       slot = empty < 0 ? body.length : slot + empty + (rest[empty] === '(' ? 1 : 2);
     }
-    const caret = a + slot;
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(caret, caret);
-    });
+    caretAt.current = a + slot;
+    set(src.slice(0, a) + body + src.slice(b));
   };
   return (
     <div className="lab-editor" data-kind={isFormula ? 'formula' : 'text'} style={{ left: p.x, top: p.y + 30 * vp.zoom }} onPointerDown={(e) => e.stopPropagation()}>

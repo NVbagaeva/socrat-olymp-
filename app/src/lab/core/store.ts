@@ -6,6 +6,7 @@ export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoin
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
 import { applyStep, diffBoards, History } from './history';
 import { newId } from './ids';
+import { addPage, pageId, pageList, patchPage, removePage, showPage } from './pages';
 import { getTool } from './registry';
 import { itemBounds, rectsIntersect } from './transform';
 import { track } from './analytics';
@@ -85,6 +86,8 @@ export class LabStore {
   private state: LabState;
   private listeners = new Set<Listener>();
   private history = new History(200);
+  /** История отмены — своя у каждой страницы (id страницы → история). */
+  private histories = new Map<string, History>();
   private clipboard: Item[] = [];
   /** Начало жеста: снимок для одного шага истории. */
   private gesture: Board | null = null;
@@ -196,11 +199,88 @@ export class LabStore {
   /** Заменить доску целиком (открытие файла/ссылки) — история начинается заново. */
   loadBoard(board: Board) {
     this.history.clear();
+    this.histories.clear();
     this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
   }
 
+  /* ── Страницы ── */
+
+  /** Перейти на страницу: у каждой своя история отмены. */
+  goPage(id: string) {
+    const b = this.state.board;
+    if (this.gesture || id === pageId(b) || !pageList(b).some((p) => p.id === id)) return;
+    this.swapHistory(pageId(b), id);
+    this.set({ board: showPage(b, id), selection: [], editing: null, geoPts: [], canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+  }
+  /** Новая страница после текущей — и переход на неё. */
+  newPage(id?: string) {
+    if (this.gesture) return;
+    const b = this.state.board;
+    const next = addPage(b, id);
+    this.swapHistory(pageId(b), pageId(next));
+    this.set({ board: next, selection: [], editing: null, geoPts: [], canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+    this.pageOp?.({ add: pageId(next), after: pageId(b) });
+  }
+  /** Убрать страницу (последнюю не убрать). */
+  dropPage(id: string, remote = false) {
+    if (this.gesture) return;
+    const b = this.state.board;
+    const next = removePage(b, id);
+    if (next === b) return;
+    this.histories.delete(id);
+    if (pageId(next) !== pageId(b)) {
+      if (id !== pageId(b)) this.swapHistory(pageId(b), pageId(next));
+      else this.history = this.histories.get(pageId(next)) ?? new History(200);
+    }
+    this.set({ board: next, selection: pageId(next) === pageId(b) ? this.state.selection : [], editing: null, canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+    if (!remote) this.pageOp?.({ remove: id });
+  }
+  /** Доска от старожила (совместная работа): все страницы целиком; остаюсь на своей, если она есть. */
+  loadRemote(title: string, pages: { id: string; items: Item[] }[]) {
+    const b = this.state.board;
+    const here = pages.find((p) => p.id === pageId(b)) ?? pages[0];
+    if (!here) return;
+    const list = pages.map((p) => ({ id: p.id, items: p.id === here.id ? [] : p.items, viewport: pageList(b).find((q) => q.id === p.id)?.viewport ?? b.viewport }));
+    const board: Board = { ...b, title, page: here.id, items: here.items, pages: list.length > 1 ? list : undefined };
+    if (here.id !== pageId(b)) this.swapHistory(pageId(b), here.id);
+    this.set({ board, selection: this.alive(board), canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+  }
+  /** Чужая новая страница (совместная работа): добавить, не уходя со своей. */
+  remotePage(id: string, after: string) {
+    const b = this.state.board;
+    if (pageList(b).some((p) => p.id === id)) return;
+    const added = addPage(b, id, after);
+    // addPage переходит на новую — возвращаемся на свою
+    this.set({ board: { ...showPage(added, pageId(b)), viewport: b.viewport } });
+  }
+  private swapHistory(from: string, to: string) {
+    this.histories.set(from, this.history);
+    this.history = this.histories.get(to) ?? new History(200);
+  }
+  /** Совместная работа: страницу добавили или убрали — разослать. */
+  pageOp: ((op: { add?: string; after?: string; remove?: string }) => void) | null = null;
+
   /** Изменения от других участников: без шага истории, выделение у удалённых снимается. */
-  applyRemote(upsert: Item[], remove: string[], title?: string) {
+  applyRemote(upsert: Item[], remove: string[], title?: string, page?: string) {
+    const b0 = this.state.board;
+    if (page && page !== pageId(b0)) {
+      // Страница, которая у меня сейчас не открыта: правим её запись; нет такой — заводим
+      const b1 = pageList(b0).some((p) => p.id === page) ? b0 : { ...showPage(addPage(b0, page), pageId(b0)), viewport: b0.viewport };
+      const del = new Set(remove);
+      const byId = new Map(upsert.map((i) => [i.id, i]));
+      this.set({
+        board: {
+          ...patchPage(b1, page, (list) => {
+            const items = list.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
+            const have = new Set(items.map((i) => i.id));
+            for (const i of upsert) if (!have.has(i.id)) items.push(i);
+            return items;
+          }),
+          ...(title !== undefined ? { title } : {}),
+        },
+      });
+      return;
+    }
     const del = new Set(remove);
     const byId = new Map(upsert.map((i) => [i.id, i]));
     const items = this.state.board.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);

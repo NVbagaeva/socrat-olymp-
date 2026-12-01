@@ -24,6 +24,7 @@ import { TextEditor } from './TextEditor';
 import { insertImages, pasteFromClipboard } from './insertImage';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
+import { PageBar } from './PageBar';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -268,6 +269,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           <TextEditor />
           {!lesson && !readOnly && !embed && <Dock />}
           <SideBar onFullscreen={fullscreen} />
+          {!lesson && !embed && <PageBar />}
           {lesson && (
             <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
               Выйти из режима урока

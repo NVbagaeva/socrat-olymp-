@@ -310,6 +310,37 @@ await S.getByRole('button', { name: 'Вернуться к учителю' }).cl
 ok(await until(S, () => !document.querySelector('.lab-collab-follow')), 'нажал «Вернуться» — кнопка ушла');
 ok(await near(), 'и он снова видит то же, что учитель');
 
+console.log('• страницы доски в совместной работе');
+await H.locator('.lab-check input').uncheck();
+const num = (p) => p.locator('.lab-pages__num').textContent().then((t) => t?.trim());
+const onPage = (p) => p.evaluate(() => window.__lab.getState().board.page ?? 'p1');
+const hFirst = await onPage(H);
+await S.evaluate((id) => window.__lab.goPage(id), hFirst);
+await H.evaluate(() => window.__lab.newPage());
+ok(await until(S, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 2'), 'учитель добавил страницу — у ученика тоже две, а сам он остался на первой');
+const sBefore = await count(S);
+await draw(H, '#666666', 0);
+await S.waitForTimeout(500);
+ok((await count(S)) === sBefore, 'линия учителя со второй страницы на первую ученика не попала');
+await S.getByRole('button', { name: 'Следующая страница' }).click();
+ok(await until(S, () => window.__lab.getState().board.items.some((i) => i.props.color === '#666666')), 'ученик перешёл на вторую — линия там');
+await draw(S, '#777777', 60);
+ok(await until(H, () => window.__lab.getState().board.items.some((i) => i.props.color === '#777777')), 'линия ученика на второй странице дошла до учителя');
+const N = await open(ROOM2);
+ok(await until(N, () => document.querySelector('.lab-pages__num')?.textContent.trim().endsWith('/ 2')), 'новичок получил обе страницы');
+const nPages = await N.evaluate(() => window.__lab.getState().board.pages.map((p) => p.id === window.__lab.getState().board.page ? window.__lab.getState().board.items.length : p.items.length));
+ok(nPages.reduce((a, b) => a + b, 0) === (await H.evaluate(() => window.__lab.getState().board.pages.reduce((n, p) => n + (p.id === window.__lab.getState().board.page ? window.__lab.getState().board.items.length : p.items.length), 0))), `и все объекты по страницам (${nPages.join(' + ')})`);
+// Учитель ведёт — ученик переходит за ним и на другую страницу
+await H.locator('.lab-check input').check();
+await H.evaluate((id) => window.__lab.goPage(id), hFirst);
+ok(await until(S, (id) => (window.__lab.getState().board.page ?? 'p1') === id, hFirst), 'учитель ведёт и перешёл на первую — ученик тоже там');
+await H.locator('.lab-check input').uncheck();
+// Учитель удалил вторую страницу — у всех одна
+const second = await H.evaluate(() => window.__lab.getState().board.pages.find((p) => p.id !== window.__lab.getState().board.page).id);
+await H.evaluate((id) => window.__lab.dropPage(id), second);
+ok(await until(S, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 1'), 'учитель удалил страницу — у ученика она тоже пропала');
+ok(await until(N, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 1'), 'и у новичка');
+
 ok(errors.length === 0, 'нет ошибок страницы: ' + errors.slice(0, 2).join(' | '));
 await browser.close();
 close();

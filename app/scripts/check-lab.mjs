@@ -165,6 +165,46 @@ async function section(name, fn) {
     await st(page, () => window.__lab.setDock('bottom'));
   });
 
+  await section('страницы доски', async () => {
+    const n0 = (await items(page)).length;
+    const bar = page.locator('.lab-pages');
+    ok((await bar.locator('.lab-pages__num').textContent())?.trim() === '1 / 1', 'внизу справа — «1 / 1»');
+    await bar.getByRole('button', { name: 'Новая страница' }).click();
+    ok((await bar.locator('.lab-pages__num').textContent())?.trim() === '2 / 2', '«+» — новая страница, на ней и стоим');
+    ok((await items(page)).length === 0, 'новая страница пустая');
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await st(page, () => window.__lab.setMode('pen'));
+    await page.mouse.move(c.x + 300, c.y + 300);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(c.x + 300 + i * 15, c.y + 300 + i * 6);
+    await page.mouse.up();
+    await st(page, () => window.__lab.setMode('select'));
+    ok((await items(page)).length === 1, 'на второй странице нарисовали линию');
+    await bar.getByRole('button', { name: 'Предыдущая страница' }).click();
+    ok((await items(page)).length === n0 && (await bar.locator('.lab-pages__num').textContent())?.trim() === '1 / 2', 'на первой — её прежние объекты, линии со второй нет');
+    // «Отменить» на первой странице не трогает вторую
+    await st(page, () => {
+      const l = window.__lab;
+      l.addItem({ type: 'stroke', x: 50, y: 50, props: { points: [[0, 0, 0.5], [30, 30, 0.5]], color: '#123456', width: 3 } }, { select: false });
+    });
+    await st(page, () => window.__lab.undo());
+    ok((await items(page)).length === n0, 'отмена на первой убрала её последнюю линию');
+    await page.keyboard.press('PageDown');
+    ok((await items(page)).length === 1, 'PageDown — вторая страница, её линия на месте');
+    ok(await page.evaluate(() => window.__lab.getState().canUndo), 'у второй своя история: её линию можно отменить');
+    // Страницы переживают перезагрузку
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__lab);
+    await page.locator('.lab-pages').waitFor();
+    ok((await page.locator('.lab-pages__num').textContent())?.trim() === '2 / 2' && (await items(page)).length === 1, 'после перезагрузки — те же две страницы и открыта вторая');
+    // Удалить вторую
+    page.once('dialog', (d) => void d.accept());
+    await page.locator('.lab-pages__num').click();
+    await page.getByRole('menuitem', { name: 'Удалить эту страницу' }).click();
+    ok((await page.locator('.lab-pages__num').textContent())?.trim() === '1 / 1' && (await items(page)).length === n0, 'страницу удалили — осталась первая с её объектами');
+  });
+
   await section('формула обычной записью и шаблонами', async () => {
     await st(page, () => window.__lab.setMode('formula'));
     const c = await page.locator('.lab-canvas').boundingBox();
@@ -657,9 +697,10 @@ async function section(name, fn) {
     await page.waitForTimeout(80);
     const v0 = await view();
     const before = (await items(page)).find((i) => i.id === id);
-    await t.start([{ x: cx - 330, y: cy - 250, id: 0 }]);
-    await t.start([{ x: cx - 330, y: cy - 250, id: 0 }, { x: cx - 250, y: cy - 250, id: 1 }]);
-    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4, y: cy - 250, id: 0 }, { x: cx - 250 + i * 4, y: cy - 250, id: 1 }]);
+    // Пустое место слева, ниже панели страниц (она в левом верхнем углу)
+    await t.start([{ x: cx - 330, y: cy - 150, id: 0 }]);
+    await t.start([{ x: cx - 330, y: cy - 150, id: 0 }, { x: cx - 250, y: cy - 150, id: 1 }]);
+    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4, y: cy - 150, id: 0 }, { x: cx - 250 + i * 4, y: cy - 150, id: 1 }]);
     await page.waitForTimeout(60);
     await t.end();
     const v1 = await view();
