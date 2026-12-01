@@ -191,6 +191,9 @@ export function startHref(level: Level = 'profile'): string {
 /** Telegram-канал платформы: подвал и разметка для поисковиков (lib/jsonLd.ts). */
 export const TELEGRAM_HREF = 'https://t.me/budet_na_ege_math';
 
+/** Подпись автора в подвале каждой страницы: ведёт на страницу автора. */
+export const AVTOR_PODPIS = { label: 'Автор: Багаева Н. В.', href: '/about/' } as const;
+
 export const site = {
   brand: 'Будет на ЕГЭ',
 
@@ -258,7 +261,8 @@ export const site = {
       { label: legalDocs.politika.linkLabel, href: legalDocs.politika.href },
       { label: legalDocs.soglashenie.linkLabel, href: legalDocs.soglashenie.href },
       { label: 'Тарифы', href: TARIFY_HREF },
-      { label: LINKS.avtor.label, href: LINKS.avtor.href },
+      /* Подпись автора — со всех страниц на /about/ (запрос по фамилии). */
+      { label: AVTOR_PODPIS.label, href: AVTOR_PODPIS.href },
       { label: 'Контакты', href: `${LINKS.avtor.href}#oa-svyaz` },
       { label: 'Telegram', href: TELEGRAM_HREF, external: true },
     ] satisfies (SiteLink | ExternalLink)[],

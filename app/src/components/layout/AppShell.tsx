@@ -13,6 +13,7 @@ import { LevelSwitch } from '@/components/level/LevelSwitch';
 import { levelInfo, type Level } from '@/lib/level';
 
 import { assetUrl } from '@/lib/assetUrl';
+import { AVTOR_PODPIS } from '@/content/site';
 import { NavIcon } from '@/components/ui/NavIcons';
 import { Shapka } from './Shapka';
 import { levelNav, withActive } from './navUrovnya';
@@ -123,6 +124,11 @@ export function AppShell({ active, level = 'profile', children }: AppShellProps)
           }
         />
         {children}
+        {/* Подпись автора внизу каждой внутренней страницы: своего подвала
+            у оболочки нет, а ссылка на автора нужна со всех страниц. */}
+        <p className="app-podpis">
+          <a href={AVTOR_PODPIS.href}>{AVTOR_PODPIS.label}</a>
+        </p>
       </div>
 
       <BottomNavigation className="bnav--shell" items={bottomItems} />

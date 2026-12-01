@@ -20,6 +20,14 @@ export function glavnayaJsonLd(description: string): string {
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icon-512.png`,
         sameAs: [TELEGRAM_HREF],
+        /* Автор сайта. @id — тот же, что у Person на /about/
+           (content/about.ts, PERSON_ID): поисковик склеит их в одно лицо. */
+        founder: {
+          '@type': 'Person',
+          '@id': `${SITE_URL}/about/#person`,
+          name: 'Багаева Наталия Витальевна',
+          url: `${SITE_URL}/about/`,
+        },
       },
       {
         '@type': 'WebSite',
