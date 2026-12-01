@@ -474,6 +474,61 @@
   filter: var(--oa-lenta-filtr);
 }
 
+/* ── 3б. Коротко обо мне и 5б. Вопросы ─────────────────────────
+   Стеклянная плита, как у призыва, только холодная: синий тинт и
+   кромка «Стеклянной сцены». Текст — общий .oa-text, ширина строки
+   ограничена, чтобы длинный абзац читался. */
+
+.oa-korotko__plita {
+  max-width: 860px;
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 28px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-tint-blue);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+.oa-korotko__plita .oa-text {
+  max-width: 68ch;
+}
+.oa-vopros {
+  border-top: 1px solid var(--oa-line);
+}
+.oa-vopros:first-of-type {
+  margin-top: var(--space-5);
+}
+.oa-vopros:last-of-type {
+  border-bottom: 1px solid var(--oa-line);
+}
+.oa-vopros__q {
+  position: relative;
+  padding: var(--space-4) var(--space-8) var(--space-4) 0;
+  font-weight: 600;
+  color: var(--oa-ink);
+  cursor: pointer;
+  list-style: none;
+}
+.oa-vopros__q::-webkit-details-marker {
+  display: none;
+}
+.oa-vopros__q::after {
+  content: '+';
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 1.25em;
+  font-weight: 400;
+  color: var(--color-primary-text);
+}
+.oa-vopros[open] .oa-vopros__q::after {
+  content: '−';
+}
+.oa-vopros__a {
+  margin: 0 0 var(--space-4);
+}
+
 /* ── 2. Как я учу ────────────────────────────────────────────── */
 
 .oa-sec {
