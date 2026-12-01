@@ -12,9 +12,18 @@ import { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { Card } from '@/components/ui';
 import { PROGRESS } from '@/content/progressUchitel';
-import type { KlassView } from '@/lib/zhurnal/api';
-import { progressKlassHref, progressUchenikHref } from '@/lib/zhurnal/links';
-import { PERIODY, dataRu, periodIz, tochnost, vremya, type PeriodId } from '@/lib/zhurnal/vid';
+import type { KlassView, VariantView } from '@/lib/zhurnal/api';
+import { progressUchenikHref, progressVariantHref } from '@/lib/zhurnal/links';
+import {
+  ISTOCHNIKI_VARIANTA,
+  PERIODY,
+  dataRu,
+  istochnikVarianta,
+  periodIz,
+  tochnost,
+  vremya,
+  type PeriodId,
+} from '@/lib/zhurnal/vid';
 import { zhurnalApi } from './common';
 import './progressUchitel.css';
 
@@ -55,6 +64,8 @@ export function StatistikaUchenikov() {
   const [period, setPeriod] = useState<PeriodId>('7');
   const [klassy, setKlassy] = useState<KlassView[] | null>(null);
   const [error, setError] = useState(false);
+  /* Варианты каждого ученика за период: сгенерированные, серии, месяца, выданные. */
+  const [varianty, setVarianty] = useState<Map<string, VariantView[]> | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -67,7 +78,19 @@ export function StatistikaUchenikov() {
         const classes = await loadTutorClasses();
         const p = { ...periodIz(period), taskNo: null };
         const views = await Promise.all(classes.map((c) => api.uchitelKlass(c.id, p)));
-        if (alive) setKlassy(views);
+        if (!alive) return;
+        setKlassy(views);
+        const ids = [...new Set(views.flatMap((v) => v.ucheniki.map((u) => u.id)))];
+        const svodki = await Promise.all(
+          ids.map((id) => api.uchitelUchenik(id, p).catch(() => null)),
+        );
+        if (!alive) return;
+        const m = new Map<string, VariantView[]>();
+        svodki.forEach((u, i) => {
+          const id = ids[i];
+          if (u !== null && id !== undefined) m.set(id, u.svodka.varianty);
+        });
+        setVarianty(m);
       } catch {
         if (alive) setError(true);
       }
@@ -118,40 +141,66 @@ export function StatistikaUchenikov() {
           <p className="auth-form__text" data-field="itogo">
             {t.itogo(itogo.solved, itogoP, vremya(itogo.ms))}
           </p>
-          <div className="pu-obzor">
-            <table className="pu-tablica">
-              <thead>
-                <tr>
-                  <th scope="col">{t.uchenik}</th>
-                  <th scope="col">{t.reshil}</th>
-                  <th scope="col">{t.verno}</th>
-                  <th scope="col">{t.vremya}</th>
-                  <th scope="col">{t.zahodil}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const p = tochnost(r.right, r.solved);
-                  return (
-                    <tr key={`${r.classId}:${r.id}`}>
-                      <th scope="row">
-                        <Link href={progressUchenikHref(r.id, r.classId)}>{r.name}</Link>
-                        <span className="t-caption muted kab-block">
-                          <Link href={progressKlassHref(r.classId)}>{r.className}</Link>
-                        </span>
-                      </th>
-                      <td>{r.solved}</td>
-                      <td>
+          <ul className="pu-obzor" data-testid="obzor-uchenikov">
+            {rows.map((r) => {
+              const p = tochnost(r.right, r.solved);
+              const vv = varianty?.get(r.id) ?? [];
+              return (
+                <li key={`${r.classId}:${r.id}`} className="pu-obzor__u">
+                  <Link className="pu-obzor__imya" href={progressUchenikHref(r.id, r.classId)}>
+                    {r.name}
+                  </Link>
+                  <span className="t-caption muted">
+                    {r.className} ·{' '}
+                    {r.lastDay === undefined ? t.nikogda : `${t.zahodil}: ${dataRu(r.lastDay)}`}
+                  </span>
+                  <dl className="pu-obzor__chisla">
+                    <div>
+                      <dt>{t.reshil}</dt>
+                      <dd>{r.solved}</dd>
+                    </div>
+                    <div>
+                      <dt>{t.verno}</dt>
+                      <dd>
                         {r.solved === 0 ? '—' : p === null ? t.malo(r.right, r.solved) : `${p} %`}
-                      </td>
-                      <td>{r.activeMs === 0 ? '—' : vremya(r.activeMs)}</td>
-                      <td>{r.lastDay === undefined ? t.nikogda : dataRu(r.lastDay)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t.vremya}</dt>
+                      <dd>{r.activeMs === 0 ? '—' : vremya(r.activeMs)}</dd>
+                    </div>
+                  </dl>
+                  {vv.length > 0 ? (
+                    <div className="pu-obzor__varianty">
+                      <span className="t-caption muted">{t.varianty(vv.length)}</span>
+                      <ul>
+                        {[...vv]
+                          .reverse()
+                          .slice(0, 5)
+                          .map((v) => (
+                            <li key={v.id}>
+                              <Link href={progressVariantHref(r.id, v.id)}>
+                                {v.title ?? ISTOCHNIKI_VARIANTA[istochnikVarianta(v)]}
+                              </Link>
+                              <span className="t-caption muted">
+                                {' '}
+                                {v.finished_at === undefined
+                                  ? t.nezakonchen
+                                  : dataRu(v.finished_at)}
+                                {v.primary_score !== undefined && v.max_score !== undefined
+                                  ? ` · ${v.primary_score} из ${v.max_score}`
+                                  : ''}
+                                {v.test_score !== undefined ? ` · ${v.test_score} тест.` : ''}
+                              </span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
     </Card>

@@ -53,6 +53,8 @@ export const PROGRESS = {
     zahodil: 'Последний раз',
     nikogda: 'не заходил',
     malo: (right: number, solved: number) => `${right} из ${solved}`,
+    varianty: (n: number) => `Варианты за период: ${n}`,
+    nezakonchen: 'не закончен',
   },
   klass: {
     zagolovok: (name: string) => `Прогресс класса «${name}»`,

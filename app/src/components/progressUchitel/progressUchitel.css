@@ -683,8 +683,68 @@ thead .pu-zh__itog {
   white-space: nowrap;
 }
 
-/* Обзор учеников на главной кабинета: таблица прокручивается сама. */
+/* Обзор учеников на главной кабинета: карточки, без горизонтальной
+   прокрутки; на широком экране — в две колонки. */
 .pu-obzor {
-  overflow-x: auto;
-  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .pu-obzor {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.pu-obzor__u {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 12px);
+}
+.pu-obzor__imya {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.pu-obzor__chisla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.pu-obzor__chisla dt {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+.pu-obzor__chisla dd {
+  margin: 0;
+  font-weight: 600;
+}
+.pu-obzor__varianty ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pu-obzor__varianty a {
+  color: var(--color-primary);
+}
+
+/* Телефон: чипы периода — одной строкой, поровну, без переноса. */
+@media (max-width: 599px) {
+  .pu-chips {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .pu-chip {
+    padding: 0 var(--space-2);
+    font-size: 0.875rem;
+  }
 }
