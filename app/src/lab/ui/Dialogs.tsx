@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { encodeBoard } from '../core/share';
+import { AUTH_ENABLED, AUTH_HREF } from '@/lib/auth/config';
+import { cloudUser, newCloudId } from '../core/cloud';
 import { boardStore, type BoardMeta } from '../core/storage';
 import { useLab, useStore } from '../core/useLab';
 import { labEmbedHref, labHref } from '../paths';
@@ -94,13 +96,56 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function BoardsDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (id: string) => void }) {
+  const store = useStore();
   const [list, setList] = useState<BoardMeta[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const account = !!cloudUser();
+  const reload = () =>
+    boardStore
+      .list()
+      .then((l) => {
+        setList(l);
+        setError(null);
+      })
+      .catch(async (e: unknown) => {
+        // Аккаунт недоступен — доски этого браузера всё равно показываем
+        setList((await boardStore.listLocal?.().catch(() => [])) ?? []);
+        setError(e instanceof Error ? e.message : 'Не получилось прочитать доски');
+      });
   useEffect(() => {
-    boardStore.list().then(setList);
+    void reload();
   }, []);
+  /** Доску из браузера — в аккаунт: сохранить там и убрать здесь. */
+  const toAccount = async (b: BoardMeta) => {
+    setBusy(b.id);
+    try {
+      const board = await boardStore.load(b.id);
+      if (board) {
+        await boardStore.save(newCloudId(), board);
+        await boardStore.remove(b.id);
+        store.toast('Доска теперь в аккаунте');
+      }
+    } catch (e) {
+      store.toast(e instanceof Error ? e.message : 'Не получилось перенести доску');
+    }
+    setBusy(null);
+    void reload();
+  };
   return (
     <Dialog title="Мои доски" onClose={onClose}>
-      <p className="lab-muted">Доски хранятся в этом браузере.</p>
+      <p className="lab-muted">
+        {account ? (
+          'Доски из аккаунта открываются на любом устройстве. Доски «в этом браузере» можно перенести в аккаунт.'
+        ) : AUTH_ENABLED ? (
+          <>
+            Доски хранятся в этом браузере. <a href={AUTH_HREF.voyti}>Войдите</a> — и они будут открываться на всех ваших устройствах.
+          </>
+        ) : (
+          'Доски хранятся в этом браузере.'
+        )}
+      </p>
+      {error && <p className="lab-error">{error}</p>}
       {!list ? null : list.length === 0 ? (
         <p>Сохранённых досок пока нет — нажмите «Сохранить».</p>
       ) : (
@@ -108,18 +153,28 @@ export function BoardsDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
           {list.map((b) => (
             <li key={b.id}>
               <button type="button" className="lab-boards__open" onClick={() => onOpen(b.id)}>
-                <strong>{b.title}</strong>
+                <strong>{b.title || 'Без названия'}</strong>
                 <span>
                   {new Date(b.updated).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })} · объектов: {b.count}
+                  {account || b.where === 'account' ? ` · ${b.where === 'account' ? 'в аккаунте' : 'в этом браузере'}` : ''}
                 </span>
               </button>
+              {account && b.where === 'browser' && (
+                <button type="button" className="lab-chip" disabled={busy === b.id} onClick={() => void toAccount(b)}>
+                  В аккаунт
+                </button>
+              )}
               <button
                 type="button"
                 className="lab-ibtn"
                 aria-label={`Удалить доску «${b.title}»`}
                 onClick={async () => {
-                  await boardStore.remove(b.id);
-                  setList(await boardStore.list());
+                  try {
+                    await boardStore.remove(b.id);
+                  } catch (e) {
+                    store.toast(e instanceof Error ? e.message : 'Не получилось удалить');
+                  }
+                  void reload();
                 }}
               >
                 <Icon name="trash" />

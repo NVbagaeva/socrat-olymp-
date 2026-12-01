@@ -196,7 +196,7 @@ declare t text;
 begin
   foreach t in array array['profiles', 'tutor_students', 'classes', 'class_members', 'invitations',
     'homework', 'homework_items', 'homework_recipients', 'attempts', 'task_progress', 'trainer_sessions',
-    'kits', 'user_storage', 'consents', 'parent_consents', 'variant_works', 'variant_work_tasks',
+    'kits', 'user_storage', 'lab_boards', 'consents', 'parent_consents', 'variant_works', 'variant_work_tasks',
     'variant_work_keys', 'variant_work_recipients', 'variant_attempts', 'variant_answers']
   loop
     perform pg_temp.fails(format('select 1 from public.%I limit 1', t), 'permission denied');

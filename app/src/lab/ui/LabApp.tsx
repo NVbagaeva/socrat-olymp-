@@ -7,6 +7,8 @@ import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
+import { cloudUser, isCloudId, newCloudId } from '../core/cloud';
+import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
@@ -102,6 +104,7 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     let t: number | null = null;
     let last = store.getState().board;
     let warned = false;
+    let cloudT: number | null = null;
     const save = () => {
       t = null;
       void boardStore
@@ -133,11 +136,26 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       last = b;
       if (t) window.clearTimeout(t);
       t = window.setTimeout(save, viewOnly ? 2000 : 600);
+      // Доска из аккаунта дописывается туда сама — реже, чем в браузер: это запрос на сервер
+      if (!viewOnly) {
+        if (cloudT) window.clearTimeout(cloudT);
+        cloudT = window.setTimeout(() => {
+          cloudT = null;
+          let id: string | null = null;
+          try {
+            id = localStorage.getItem(SAVED_ID_KEY);
+          } catch {
+            /* приватный режим */
+          }
+          if (id && isCloudId(id) && cloudUser()) void boardStore.save(id, store.getState().board).catch(() => {});
+        }, 5000);
+      }
     });
     return () => {
       unsub();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onHide);
+      if (cloudT) window.clearTimeout(cloudT);
       if (t) window.clearTimeout(t);
     };
   }, [store, variant, noAutosave, ready]);
@@ -310,11 +328,14 @@ function Header({
     } catch {
       /* приватный режим */
     }
-    if (!id) id = newId();
+    // Вошли — доска уходит в аккаунт (и доска из браузера при первом сохранении переезжает туда же)
+    const account = !!cloudUser();
+    const wasLocal = !!id && !isCloudId(id);
+    if (!id || (account && wasLocal)) id = account ? newCloudId() : newId();
     try {
       await boardStore.save(id, store.getState().board);
       localStorage.setItem(SAVED_ID_KEY, id);
-      store.toast('Доска сохранена в «Мои доски»');
+      store.toast(account ? 'Доска сохранена в аккаунт — откроется на любом устройстве' : AUTH_ENABLED ? 'Доска сохранена в этом браузере. Войдите — и она будет на всех устройствах' : 'Доска сохранена в «Мои доски»');
     } catch (e) {
       store.toast(e instanceof Error ? e.message : 'Не удалось сохранить');
     }

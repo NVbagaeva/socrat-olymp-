@@ -3287,3 +3287,8 @@
   stroke: var(--color-border);
   stroke-dasharray: 4 4;
 }
+
+.lab-error {
+  color: var(--color-error);
+  font-size: 14px;
+}
