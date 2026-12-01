@@ -42,9 +42,25 @@ export interface Item<P = Record<string, unknown>> {
 export interface Board {
   schemaVersion: number;
   title: string;
+  /** Объекты ТЕКУЩЕЙ страницы. */
   items: Item[];
+  /** Вид ТЕКУЩЕЙ страницы. */
   viewport: Viewport;
   settings: BoardSettings;
+  /** id текущей страницы (у доски в одну страницу — «p1»). */
+  page?: string;
+  /**
+   * Все страницы по порядку (core/pages.ts); нет — страница одна. У текущей
+   * объекты и вид живут в items и viewport самой доски, а её запись здесь
+   * не обновляется (в ней пусто).
+   */
+  pages?: Page[];
+}
+
+export interface Page {
+  id: string;
+  items: Item[];
+  viewport: Viewport;
 }
 
 export type CategoryId =

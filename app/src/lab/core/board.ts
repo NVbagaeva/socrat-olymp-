@@ -1,6 +1,7 @@
 import { ensureImages, imageUnsaved, inlineImage, isImageRef } from './images';
 import { getTool } from './registry';
-import { CM, SCHEMA_VERSION, type Board, type Item } from './types';
+import { allItems } from './pages';
+import { CM, SCHEMA_VERSION, type Board, type Item, type Page, type Viewport } from './types';
 
 export function emptyBoard(): Board {
   return {
@@ -44,13 +45,36 @@ export function migrateBoard(raw: unknown): Board {
   }
   const base = emptyBoard();
   const items = Array.isArray(b.items) ? b.items : [];
-  return {
+  const board: Board = {
     schemaVersion: SCHEMA_VERSION,
     title: typeof b.title === 'string' ? b.title.slice(0, 120) : base.title,
-    viewport: { ...base.viewport, ...(b.viewport as object) },
+    viewport: viewportOf(b.viewport, base.viewport),
     settings: { ...base.settings, ...(b.settings as object) },
     items: items.map(migrateItem).filter((i): i is Item => i !== null),
   };
+  // Страницы: берём только целые записи; текущая должна быть среди них
+  const page = typeof b.page === 'string' && b.page ? b.page.slice(0, 40) : undefined;
+  if (Array.isArray(b.pages) && b.pages.length > 1 && page) {
+    const seen = new Set<string>();
+    const pages: Page[] = [];
+    for (const raw of b.pages.slice(0, 200) as Record<string, unknown>[]) {
+      if (!raw || typeof raw.id !== 'string' || !raw.id || seen.has(raw.id)) continue;
+      seen.add(raw.id);
+      pages.push({
+        id: raw.id.slice(0, 40),
+        items: raw.id === page ? [] : (Array.isArray(raw.items) ? raw.items : []).map(migrateItem).filter((i): i is Item => i !== null),
+        viewport: viewportOf(raw.viewport, base.viewport),
+      });
+    }
+    if (pages.length > 1 && seen.has(page)) return { ...board, page, pages };
+  }
+  if (page) board.page = page;
+  return board;
+}
+
+function viewportOf(raw: unknown, base: Viewport): Viewport {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return { x: num(v.x, base.x), y: num(v.y, base.y), zoom: num(v.zoom, base.zoom) || base.zoom };
 }
 
 function num(x: unknown, d: number): number {
@@ -90,20 +114,19 @@ export function migrateItem(raw: unknown): Item | null {
  * чьи байты ещё не сохранены отдельно.
  */
 export function serializeBoard(b: Board, inline = true): Board {
-  return {
-    ...b,
-    items: b.items.map((i0) => {
+  const out = (items: Item[]) =>
+    items.map((i0) => {
       const tool = getTool(i0.type);
       const i = tool?.serialize ? { ...i0, props: tool.serialize(i0.props) as Record<string, unknown> } : i0;
       const src = i.type === 'image' ? i.props.src : null;
       if (!isImageRef(src) || (!inline && !imageUnsaved(src))) return i;
       return { ...i, props: { ...i.props, src: inlineImage(src) } };
-    }),
-  };
+    });
+  return { ...b, items: out(b.items), ...(b.pages ? { pages: b.pages.map((p) => ({ ...p, items: out(p.items) })) } : {}) };
 }
 
-/** Все картинки доски — в память: после этого serializeBoard вывезет их целиком. */
-export const ensureBoardImages = (b: Board) => ensureImages(b.items.filter((i) => i.type === 'image').map((i) => i.props.src));
+/** Все картинки доски (всех страниц) — в память: после этого serializeBoard вывезет их целиком. */
+export const ensureBoardImages = (b: Board) => ensureImages(allItems(b).filter((i) => i.type === 'image').map((i) => i.props.src));
 
 export const sortByZ = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.z - b.z);
 export const maxZ = (items: readonly Item[]): number => items.reduce((m, i) => Math.max(m, i.z), 0);

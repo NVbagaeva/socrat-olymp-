@@ -2,6 +2,7 @@ import { AUTH_ENABLED } from '@/lib/auth/config';
 import { getClient } from '@/lib/auth/client';
 import { currentUser } from '@/lib/auth/session';
 import { ensureBoardImages, migrateBoard, serializeBoard } from './board';
+import { totalItems } from './pages';
 import type { Board } from './types';
 
 /**
@@ -58,7 +59,7 @@ export async function cloudLoad(id: string): Promise<Board | null> {
 export async function cloudSave(id: string, board: Board): Promise<void> {
   await ensureBoardImages(board);
   const sb = await getClient();
-  const { error } = await sb.from('lab_boards').upsert({ id: id.slice(CLOUD.length), title: board.title.slice(0, 120), items_count: board.items.length, board: serializeBoard(board) }, { onConflict: 'id' });
+  const { error } = await sb.from('lab_boards').upsert({ id: id.slice(CLOUD.length), title: board.title.slice(0, 120), items_count: totalItems(board), board: serializeBoard(board) }, { onConflict: 'id' });
   if (!error) return;
   if (/lab_boards_full/.test(error.message)) throw new Error('В аккаунте уже 200 досок — удалите ненужные');
   if (/lab_boards_board_check|violates check/.test(error.message)) throw new Error('Доска слишком большая для аккаунта (больше 6 МБ) — уберите часть картинок или скачайте файл');

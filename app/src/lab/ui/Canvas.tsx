@@ -26,6 +26,10 @@ import { cacheable, coversIndex, StrokeCache, strokeAt } from './strokeCache';
 import { StrokeArt } from './StrokeArt';
 import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
+import { LaserLayer } from './LaserLayer';
+import { lasers, ME as LASER_ME } from '../core/laser';
+import { LC } from '../core/colors';
+import { shapeVertices, type ShapeKind } from '../tools/shapes/shape';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -78,6 +82,8 @@ type Gesture =
   | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
+  | { kind: 'laser' }
+  | { kind: 'shapeDrag'; a: P2; b: P2; square: boolean }
   | { kind: 'lasso'; pts: P2[] }
   | { kind: 'group'; op: 'scale' | 'rotate'; center: P2; start: P2; items: Map<string, { x: number; y: number; scale: number; rotation: number }> };
 
@@ -327,7 +333,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       // Касание вторым пальцем сразу после первого — это жест, а не стирание
       if (tap.current && performance.now() - tap.current.t < 300) store.cancelGesture();
       else store.endGesture();
-    } else if (g.kind !== 'pan' && g.kind !== 'pinch' && g.kind !== 'marquee' && g.kind !== 'lasso' && g.kind !== 'line') store.cancelGesture();
+    } else if (g.kind !== 'pan' && g.kind !== 'pinch' && g.kind !== 'marquee' && g.kind !== 'lasso' && g.kind !== 'line' && g.kind !== 'laser') store.cancelGesture();
   };
 
   /** Узлы переносимых объектов — или null, если быстрый путь не годится (построения по точкам, совместная работа). */
@@ -499,7 +505,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     if (pointers.current.size > 2) return;
 
-    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso';
+    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso' || s.mode === 'shape';
     const palm = e.pointerType === 'touch' && !s.fingerDraw && drawMode;
     const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
@@ -509,6 +515,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
 
     const handle = target.closest('[data-handle]')?.getAttribute('data-handle') ?? null;
     const sel = target.closest('[data-sel]')?.getAttribute('data-sel') ?? null;
+
+    // Указка доску не меняет — работает и в режиме «только смотреть»
+    if (s.mode === 'laser') {
+      gesture.current = { kind: 'laser' };
+      lasers.add(LASER_ME, world.x, world.y, LASER_COLOR);
+      store.live?.({ cursor: world, laser: world });
+      return;
+    }
 
     if (s.readOnly) {
       if (itemId && handle) startHandle(itemId, handle, world);
@@ -632,6 +646,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       return;
     }
+    if (s.mode === 'shape') {
+      const a = store.snap(world);
+      gesture.current = { kind: 'shapeDrag', a, b: a, square: e.shiftKey };
+      return;
+    }
     if (s.mode === 'line' || s.mode === 'arrow') {
       const a = store.snap(world);
       gesture.current = { kind: 'line', a, b: a, arrow: s.mode === 'arrow' };
@@ -750,7 +769,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (store.live && e.pointerType !== 'touch') store.live({ cursor: toWorld(e) });
+    // Курсор — отдельным событием, только если жест не шлёт его сам: иначе это событие съедало бы
+    // окно рассылки (не чаще раза в 33 мс), и недорисованный штрих и указка до других не доходили
+    const gk = gesture.current?.kind;
+    if (store.live && e.pointerType !== 'touch' && gk !== 'draw' && gk !== 'laser') store.live({ cursor: toWorld(e) });
     if (!pointers.current.has(e.pointerId)) return;
     const scr = toScreen(e);
     pointers.current.set(e.pointerId, scr);
@@ -925,6 +947,23 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         }
         return;
       }
+      case 'shapeDrag': {
+        g.b = store.snap(world);
+        g.square = e.shiftKey;
+        const box = dragBox(g);
+        const kind = store.getState().shapeKind;
+        frame(() => setPreview(<ShapeDragPreview kind={kind} box={box} color={color} />));
+        return;
+      }
+      case 'laser': {
+        const evs = typeof e.nativeEvent.getCoalescedEvents === 'function' ? e.nativeEvent.getCoalescedEvents() : [];
+        for (const ce of evs.length ? evs : [e.nativeEvent]) {
+          const p = toWorld(ce);
+          lasers.add(LASER_ME, p.x, p.y, LASER_COLOR);
+        }
+        store.live?.({ cursor: world, laser: world });
+        return;
+      }
       case 'line': {
         const b = (g.b = store.snap(world));
         frame(() => setPreview(<line x1={g.a.x} y1={g.a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={width} strokeLinecap="round" />));
@@ -1044,6 +1083,27 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         store.live?.({ end: true });
         break;
       }
+      case 'shapeDrag': {
+        setPreview(null);
+        const st = store.getState();
+        const zoom = st.board.viewport.zoom;
+        const box = dragBox(g);
+        // Тап без протяжки — фигура обычного размера там, где коснулись
+        const tiny = box.w * zoom < 8 && box.h * zoom < 8;
+        const tool = getTool(`shape:${st.shapeKind}`);
+        if (tiny && tool?.create) tool.create(g.a, store.api);
+        else {
+          // Тонкая протяжка по одной оси — не «плоская» фигура, а хотя бы видимая
+          const w = Math.max(box.w, 12 / zoom);
+          const h = Math.max(box.h, 12 / zoom);
+          store.addItem({ type: 'shape', x: box.x + box.w / 2, y: box.y + box.h / 2, props: { kind: st.shapeKind, w, h, color: st.color } }, { select: false });
+        }
+        // Нарисовали — сразу можно подвинуть, растянуть, залить
+        const last = store.getState().board.items.at(-1);
+        store.setMode('select');
+        if (last) store.select([last.id]);
+        break;
+      }
       case 'line': {
         setPreview(null);
         if (Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y) > 4) {
@@ -1124,10 +1184,33 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       </svg>
       <canvas ref={cacheEl} className="lab-cache" aria-hidden="true" style={{ left: -M, top: -M, width: `calc(100% + ${2 * M}px)`, height: `calc(100% + ${2 * M}px)` }} />
       <canvas ref={inkEl} className="lab-ink" aria-hidden="true" />
+      <LaserLayer />
       <div ref={ringEl} className="lab-eraser-cursor" aria-hidden="true" />
     </div>
   );
 }
+
+/** Рамка протяжки фигуры; с Shift — квадрат (круг, равносторонний вид). */
+function dragBox(g: { a: P2; b: P2; square: boolean }) {
+  let dx = g.b.x - g.a.x;
+  let dy = g.b.y - g.a.y;
+  if (g.square) {
+    const m = Math.max(Math.abs(dx), Math.abs(dy));
+    dx = Math.sign(dx || 1) * m;
+    dy = Math.sign(dy || 1) * m;
+  }
+  return { x: Math.min(g.a.x, g.a.x + dx), y: Math.min(g.a.y, g.a.y + dy), w: Math.abs(dx), h: Math.abs(dy) };
+}
+
+function ShapeDragPreview({ kind, box, color }: { kind: ShapeKind; box: { x: number; y: number; w: number; h: number }; color: string }) {
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const pts = shapeVertices({ kind, w: box.w, h: box.h, k: kind === 'trapezoid' ? 0.45 : kind === 'kite' ? 0.3 : 0.4 });
+  return <polygon points={pts.map((p) => `${cx + p.x},${cy + p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeDasharray="6 4" />;
+}
+
+/** Своя указка — красная; у участников — цвет их курсора. */
+const LASER_COLOR = LC.red;
 
 function isTyping(t: EventTarget | null) {
   const el = t as HTMLElement | null;

@@ -2,13 +2,13 @@
 
 import '../tools';
 import './lab.css';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
-import { shareLoad } from '../core/cloud';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
-import { cloudUser, isCloudId, newCloudId } from '../core/cloud';
+import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
+import { pageCount, pageId, pageList } from '../core/pages';
 import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
@@ -25,6 +25,7 @@ import { TextEditor } from './TextEditor';
 import { insertImages, pasteFromClipboard } from './insertImage';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
+import { PageBar } from './PageBar';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -269,6 +270,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           <TextEditor />
           {!lesson && !readOnly && !embed && <Dock />}
           <SideBar onFullscreen={fullscreen} />
+          {!lesson && !embed && <PageBar />}
           {lesson && (
             <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
               Выйти из режима урока
@@ -279,14 +281,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
               Открыть в лаборатории
             </a>
           )}
-          {readOnly && !embed && (
-            <div className="lab-readonly">
-              Только просмотр.{' '}
-              <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
-                Редактировать копию
-              </button>
-            </div>
-          )}
+          {readOnly && !embed && <ReadOnlyBar />}
           <Toast />
           {!embed && <CollabBadge onOpen={() => setDialog('collab')} />}
         </main>
@@ -335,6 +330,7 @@ function Header({
   const store = useStore();
   const title = useLab((s) => s.board.title);
   const readOnly = useLab((s) => s.readOnly);
+  const pages = useLab((s) => pageCount(s.board));
   const [exportOpen, setExportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -376,6 +372,27 @@ function Header({
       store.setRenderAll(true);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       let blob: Blob;
+      // PDF доски из нескольких страниц — по листу на каждую непустую страницу
+      if (as === 'pdf' && !onlySelection && pageCount(s.board) > 1) {
+        const start = pageId(s.board);
+        const sheets: Blob[] = [];
+        try {
+          await ensureBoardImages(s.board);
+          for (const p of pageList(store.getState().board)) {
+            if (!p.items.length) continue;
+            store.goPage(p.id);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            sheets.push(await exportPng(svg, store.getState().board.items, null, 3));
+          }
+        } finally {
+          store.goPage(start);
+          store.setRenderAll(false);
+        }
+        if (!sheets.length) throw new Error('пусто');
+        download(await pngToPdf(sheets, name), `${name}.pdf`);
+        store.toast(`PDF: листов — ${sheets.length}`);
+        return;
+      }
       try {
         blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
       } finally {
@@ -441,13 +458,13 @@ function Header({
                 Копировать картинку
               </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false)}>
-                PNG — вся доска
+                {pages > 1 ? 'PNG — эта страница' : 'PNG — вся доска'}
               </button>
               <button type="button" role="menuitem" disabled={!store.getState().selection.length} onClick={() => exportImage(true)}>
                 PNG — выделенное
               </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false, 'pdf')}>
-                PDF — для печати
+                {pages > 1 ? `PDF — все страницы (${pages})` : 'PDF — для печати'}
               </button>
               <button type="button" role="menuitem" onClick={exportJson}>
                 Файл доски (JSON)
@@ -695,5 +712,29 @@ function SavedBadge() {
     <span className="lab-saved" role="status" title="Доска сохраняется в этом браузере автоматически">
       <Icon name="check" size={14} /> Сохранено в {new Date(savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
     </span>
+  );
+}
+
+/** Полоса «только просмотр»: указка и — если это не запрет учителя — «Редактировать копию». */
+function ReadOnlyBar() {
+  const store = useStore();
+  const mode = useLab((s) => s.mode);
+  const collab = useContext(CollabContext)?.collab ?? null;
+  const byTeacher = !!collab && collab.myRole === 'view';
+  return (
+    <div className="lab-readonly">
+      {byTeacher ? 'Учитель включил «только смотреть».' : 'Только просмотр.'}{' '}
+      <button type="button" className="lab-link" aria-pressed={mode === 'laser'} onClick={() => store.setMode(mode === 'laser' ? 'select' : 'laser')}>
+        {mode === 'laser' ? 'Убрать указку' : 'Указка'}
+      </button>
+      {!byTeacher && (
+        <>
+          {' · '}
+          <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
+            Редактировать копию
+          </button>
+        </>
+      )}
+    </div>
   );
 }

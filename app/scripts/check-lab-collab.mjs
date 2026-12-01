@@ -16,7 +16,11 @@
        нарисованные во время своего перетаскивания, остаются;
      — байты картинки рассылаются один раз, дальше — короткая ссылка;
      — большая доска уходит новичку несколькими сообщениями;
-     — после обрыва связи доски сливаются: никто ничего не теряет.
+     — после обрыва связи доски сливаются: никто ничего не теряет;
+     — роли: ведущий разрешает всем или одному только смотреть — изменения
+       «смотрящего» никто не принимает; указка работает и у него;
+     — «все за мной»: ученик видит ту же часть доски, что учитель, сам
+       сдвинул — появляется «Вернуться к учителю».
    Сам сервер (Caddy + Realtime) проверяет infra/lite/test/realtime.mjs,
    разрешение веб-сокета в политике сайта — pnpm test:headers. */
 import path from 'node:path';
@@ -48,9 +52,11 @@ const ok = (cond, what) => {
 const errors = [];
 const ROOM = 'proverka' + Date.now().toString(36);
 
-async function open(room = ROOM) {
-  const context = await browser.newContext({ viewport: { width: 1100, height: 700 } });
+async function open(room = ROOM, { host = false, viewport = { width: 1100, height: 700 } } = {}) {
+  const context = await browser.newContext({ viewport });
   await mock.attach(context);
+  // Ведущий — браузер, который начал совместную работу: он это помнит
+  if (host) await context.addInitScript((r) => localStorage.setItem('lab:host:' + r, '{"all":"write","follow":false}'), room);
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${base}/lab/?room=${room}`, { timeout: 120000 });
@@ -212,6 +218,128 @@ ok(await until(c, () => window.__lab.getState().board.items.length === 706), 'т
 const states = mock.log.sent.slice(marker).filter((m) => m.event === 'state');
 ok(states.length >= 3 && states.every((m) => m.bytes < 800_000), `доска новичку — частями (${states.length} сообщ.)`);
 ok(await until(c, () => !!document.querySelector('[data-item] image')?.getAttribute('href')?.startsWith('data:image/png')), 'и картинка у третьего показана');
+
+console.log('• роли: ведущий решает, кто пишет');
+const ROOM2 = 'roli' + Date.now().toString(36);
+const H = await open(ROOM2, { host: true });
+const S = await open(ROOM2, { viewport: { width: 800, height: 600 } });
+ok(await until(S, () => document.querySelector('.lab-collab-badge')?.textContent.includes('Вместе: 2')), 'ученик подключился к ведущему');
+await S.locator('.lab-collab-badge').click();
+ok(/Ведущий — /.test(await S.locator('.lab-dialog').textContent()), 'ученик видит, кто ведущий');
+await S.locator('.lab-dialog .lab-ibtn[aria-label="Закрыть"]').click();
+await H.locator('.lab-collab-badge').click();
+await H.getByRole('radio', { name: /только смотрят/ }).check();
+ok(await until(S, () => window.__lab.getState().readOnly), 'ведущий включил «только смотрят» — у ученика доска только для просмотра');
+ok(await until(S, () => /Учитель включил/.test(document.querySelector('.lab-readonly')?.textContent ?? '')), 'и ученик видит, почему');
+ok(!(await S.locator('.lab-readonly').getByRole('button', { name: 'Редактировать копию' }).count()), 'кнопки «Редактировать копию» у него нет');
+ok(await until(S, () => /смотрю/.test(document.querySelector('.lab-collab-badge')?.textContent ?? '')), 'на значке — «смотрю»');
+const hCount = await count(H);
+await S.evaluate(() => {
+  // Даже если браузер ученика что-то пришлёт, его изменения не принимают
+  const l = window.__lab;
+  l.addItem({ type: 'stroke', x: 0, y: 0, props: { points: [[0, 0, 0.5], [10, 10, 0.5]], color: '#abcdef', width: 3 } }, { select: false });
+});
+await H.waitForTimeout(700);
+ok((await count(H)) === hCount, 'изменение «смотрящего» до ведущего не дошло');
+await draw(H, '#444444', 0);
+ok(await until(S, () => window.__lab.getState().board.items.some((i) => i.props.color === '#444444')), 'а линии ведущего ученик видит');
+const sid = await H.locator('.lab-roles li').first().textContent();
+await H.locator('.lab-roles li').first().getByRole('button', { name: 'пишет' }).click();
+ok(await until(S, () => !window.__lab.getState().readOnly), `ведущий разрешил одному (${sid?.replace(/пишетсмотрит/, '').trim()}) писать — у него снова можно рисовать`);
+await draw(S, '#555555', 40);
+ok(await until(H, () => window.__lab.getState().board.items.some((i) => i.props.color === '#555555')), 'и его линия дошла до ведущего');
+await H.getByRole('radio', { name: /могут писать/ }).check();
+
+console.log('• указка');
+await S.evaluate(() => window.__lab.setMode('laser'));
+const sBox = await S.locator('.lab-canvas').boundingBox();
+const before2 = await count(H);
+await S.mouse.move(sBox.x + 200, sBox.y + 200);
+await S.mouse.down();
+for (let i = 1; i <= 12; i++) {
+  await S.mouse.move(sBox.x + 200 + i * 15, sBox.y + 200 + i * 5);
+  await S.waitForTimeout(40);
+}
+ok((await S.locator('.lab-laser line').count()) > 0, 'ученик видит свой след указки');
+ok(await until(H, () => document.querySelectorAll('.lab-laser line').length > 0), 'и ведущий его видит');
+await S.mouse.up();
+ok(await until(H, () => !document.querySelector('.lab-laser')), 'след гаснет сам');
+ok((await count(H)) === before2 && (await count(S)) === before2, 'указка ничего не добавила на доску');
+
+// Недорисованный штрих ученика ведущий видит ещё до того, как ученик отпустил перо
+await S.evaluate(() => window.__lab.setMode('pen'));
+await S.mouse.move(sBox.x + 150, sBox.y + 300);
+await S.mouse.down();
+for (let i = 1; i <= 10; i++) {
+  await S.mouse.move(sBox.x + 150 + i * 12, sBox.y + 300 - i * 6);
+  await S.waitForTimeout(40);
+}
+ok(await until(H, () => !!document.querySelector('[data-ui="peers"] path')), 'недорисованный штрих ученика ведущий видит сразу');
+await S.mouse.up();
+await S.evaluate(() => window.__lab.setMode('select'));
+
+console.log('• все смотрят туда же, куда учитель');
+const center = (p) => p.evaluate(() => {
+  const { board, screen } = window.__lab.getState();
+  const v = board.viewport;
+  return { x: (screen.w / 2 - v.x) / v.zoom, y: (screen.h / 2 - v.y) / v.zoom, w: screen.w / v.zoom };
+});
+await H.locator('.lab-check input').check();
+await H.evaluate(() => window.__lab.setViewport({ x: -4000, y: -2500, zoom: 1.5 }));
+const near = async () => {
+  const [h, st] = [await center(H), await center(S)];
+  return Math.hypot(h.x - st.x, h.y - st.y) < 2;
+};
+let same = false;
+for (let i = 0; i < 20 && !same; i++) {
+  same = await near();
+  if (!same) await S.waitForTimeout(200);
+}
+ok(same, 'ученик видит ту же часть доски, что учитель');
+const [hc, sc] = [await center(H), await center(S)];
+ok(sc.w >= hc.w - 1, `видимое учителем целиком влезает в меньший экран ученика (${Math.round(hc.w)} → ${Math.round(sc.w)})`);
+await S.evaluate(() => {
+  const v = window.__lab.getState().board.viewport;
+  window.__lab.setViewport({ ...v, x: v.x + 300 });
+});
+ok(await S.getByRole('button', { name: 'Вернуться к учителю' }).waitFor({ timeout: 4000 }).then(() => true, () => false), 'ученик сдвинул доску сам — появилась «Вернуться к учителю»');
+await H.evaluate(() => window.__lab.setViewport({ x: 1000, y: 600, zoom: 1 }));
+await S.waitForTimeout(600);
+ok(!(await near()), 'пока он смотрит сам, его не уводит');
+await S.getByRole('button', { name: 'Вернуться к учителю' }).click();
+ok(await until(S, () => !document.querySelector('.lab-collab-follow')), 'нажал «Вернуться» — кнопка ушла');
+ok(await near(), 'и он снова видит то же, что учитель');
+
+console.log('• страницы доски в совместной работе');
+await H.locator('.lab-check input').uncheck();
+const num = (p) => p.locator('.lab-pages__num').textContent().then((t) => t?.trim());
+const onPage = (p) => p.evaluate(() => window.__lab.getState().board.page ?? 'p1');
+const hFirst = await onPage(H);
+await S.evaluate((id) => window.__lab.goPage(id), hFirst);
+await H.evaluate(() => window.__lab.newPage());
+ok(await until(S, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 2'), 'учитель добавил страницу — у ученика тоже две, а сам он остался на первой');
+const sBefore = await count(S);
+await draw(H, '#666666', 0);
+await S.waitForTimeout(500);
+ok((await count(S)) === sBefore, 'линия учителя со второй страницы на первую ученика не попала');
+await S.getByRole('button', { name: 'Следующая страница' }).click();
+ok(await until(S, () => window.__lab.getState().board.items.some((i) => i.props.color === '#666666')), 'ученик перешёл на вторую — линия там');
+await draw(S, '#777777', 60);
+ok(await until(H, () => window.__lab.getState().board.items.some((i) => i.props.color === '#777777')), 'линия ученика на второй странице дошла до учителя');
+const N = await open(ROOM2);
+ok(await until(N, () => document.querySelector('.lab-pages__num')?.textContent.trim().endsWith('/ 2')), 'новичок получил обе страницы');
+const nPages = await N.evaluate(() => window.__lab.getState().board.pages.map((p) => p.id === window.__lab.getState().board.page ? window.__lab.getState().board.items.length : p.items.length));
+ok(nPages.reduce((a, b) => a + b, 0) === (await H.evaluate(() => window.__lab.getState().board.pages.reduce((n, p) => n + (p.id === window.__lab.getState().board.page ? window.__lab.getState().board.items.length : p.items.length), 0))), `и все объекты по страницам (${nPages.join(' + ')})`);
+// Учитель ведёт — ученик переходит за ним и на другую страницу
+await H.locator('.lab-check input').check();
+await H.evaluate((id) => window.__lab.goPage(id), hFirst);
+ok(await until(S, (id) => (window.__lab.getState().board.page ?? 'p1') === id, hFirst), 'учитель ведёт и перешёл на первую — ученик тоже там');
+await H.locator('.lab-check input').uncheck();
+// Учитель удалил вторую страницу — у всех одна
+const second = await H.evaluate(() => window.__lab.getState().board.pages.find((p) => p.id !== window.__lab.getState().board.page).id);
+await H.evaluate((id) => window.__lab.dropPage(id), second);
+ok(await until(S, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 1'), 'учитель удалил страницу — у ученика она тоже пропала');
+ok(await until(N, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 1'), 'и у новичка');
 
 ok(errors.length === 0, 'нет ошибок страницы: ' + errors.slice(0, 2).join(' | '));
 await browser.close();

@@ -67,15 +67,19 @@ export function download(blob: Blob, name: string) {
 }
 
 /** PDF A4 (альбом) с картинкой доски по центру; pdf-lib грузится только здесь. */
-export async function pngToPdf(png: Blob, title: string): Promise<Blob> {
+/** PDF: каждая картинка — свой лист A4 (альбомный или книжный — как картинка). */
+export async function pngToPdf(pngs: Blob | Blob[], title: string): Promise<Blob> {
   const { PDFDocument } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   doc.setTitle(title);
-  const img = await doc.embedPng(new Uint8Array(await png.arrayBuffer()));
-  const page = doc.addPage([842, 595]);
-  const m = 28;
-  const k = Math.min((842 - 2 * m) / img.width, (595 - 2 * m) / img.height);
-  page.drawImage(img, { x: (842 - img.width * k) / 2, y: (595 - img.height * k) / 2, width: img.width * k, height: img.height * k });
+  for (const png of Array.isArray(pngs) ? pngs : [pngs]) {
+    const img = await doc.embedPng(new Uint8Array(await png.arrayBuffer()));
+    const [W, H] = img.height > img.width * 1.15 ? [595, 842] : [842, 595];
+    const page = doc.addPage([W, H]);
+    const m = 28;
+    const k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height);
+    page.drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
+  }
   return new Blob([(await doc.save()) as BlobPart], { type: 'application/pdf' });
 }
 
