@@ -3554,3 +3554,30 @@
 .lab-canvas[data-mode='shape'] {
   cursor: crosshair;
 }
+
+/* ── Надпись правится на месте ─────────────────────────────────────── */
+.lab-editor--inplace {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform-origin: center;
+}
+.lab-editor--inplace textarea {
+  max-width: none;
+  padding: 4px 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--color-primary) 60%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  font-family: inherit;
+  text-align: center;
+  overflow: hidden;
+  resize: none;
+}
+.lab-editor--inplace .lab-editor__hint {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}

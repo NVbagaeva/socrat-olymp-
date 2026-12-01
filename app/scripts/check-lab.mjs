@@ -205,6 +205,39 @@ async function section(name, fn) {
     ok((await page.locator('.lab-pages__num').textContent())?.trim() === '1 / 1' && (await items(page)).length === n0, 'страницу удалили — осталась первая с её объектами');
   });
 
+  await section('надпись правится на месте', async () => {
+    await st(page, () => window.__lab.setMode('text'));
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
+    const ed = page.locator('.lab-editor--inplace textarea');
+    ok(await ed.waitFor({ timeout: 3000 }).then(() => true, () => false), 'поле правки — прямо на надписи');
+    await ed.pressSequentially('Привет');
+    const r = await ed.boundingBox();
+    ok(Math.abs(r.x + r.width / 2 - (c.x + c.width / 2)) < 6 && Math.abs(r.y + r.height / 2 - (c.y + c.height / 2)) < 6, 'поле стоит там, где надпись (по центру)');
+    const fs = await ed.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const want = await page.evaluate(() => { const s = window.__lab.getState(); const it = s.board.items.find((i) => i.id === s.editing); return it.props.size * s.board.viewport.zoom * it.scale; });
+    ok(Math.abs(fs - want) < 0.5, `размер букв в поле — как на холсте (${fs} px)`);
+    ok(await page.evaluate(() => { const s = window.__lab.getState(); const t = document.querySelector(`[data-item="${s.editing}"] text`); return t && getComputedStyle(t).visibility === 'hidden'; }), 'сама надпись на холсте на время правки спрятана — двойного текста нет');
+    await page.keyboard.press('Escape');
+    ok(await page.evaluate(() => { const it = window.__lab.getState().board.items.at(-1); return it.type === 'text' && it.props.text === 'Привет'; }), 'текст записан');
+    ok(await page.evaluate(() => { const t = document.querySelector(`[data-item="${window.__lab.getState().board.items.at(-1).id}"] text`); return getComputedStyle(t).visibility !== 'hidden'; }), 'после правки надпись снова видна');
+    // Надпись у самого нижнего края: доска сдвигается, чтобы поле было видно целиком
+    await st(page, () => window.__lab.setMode('text'));
+    await page.mouse.click(c.x + c.width / 2 - 200, c.y + c.height - 4);
+    await page.locator('.lab-editor--inplace textarea').waitFor();
+    await page.waitForTimeout(300);
+    const r2 = await page.locator('.lab-editor--inplace textarea').boundingBox();
+    ok(r2.y + r2.height <= c.y + c.height, `поле у нижнего края не уходит за холст (низ ${Math.round(r2.y + r2.height)} ≤ ${Math.round(c.y + c.height)})`);
+    await page.keyboard.press('Escape');
+    await st(page, () => {
+      const l = window.__lab;
+      l.removeItems(l.getState().board.items.filter((i) => i.type === 'text').map((i) => i.id));
+      const s = l.getState().screen;
+      l.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+      l.setMode('select');
+    });
+  });
+
   await section('фигура протяжкой', async () => {
     const n0 = (await items(page)).length;
     await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
