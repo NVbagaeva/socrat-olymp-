@@ -863,6 +863,11 @@
   color: var(--color-warning);
   font-size: 13px;
 }
+.lab-hint {
+  color: var(--color-text-secondary, inherit);
+  font-size: 13px;
+  opacity: 0.85;
+}
 .lab-boards {
   display: flex;
   flex-direction: column;
@@ -3286,4 +3291,9 @@
   fill: color-mix(in srgb, var(--color-text) 7%, transparent);
   stroke: var(--color-border);
   stroke-dasharray: 4 4;
+}
+
+.lab-error {
+  color: var(--color-error);
+  font-size: 14px;
 }

@@ -12,6 +12,8 @@
      — оба видят друг друга («Вместе: 2»);
      — новичок получает доску старожила, вместе с картинкой;
      — штрих, перенос, стирание и отмена доходят в обе стороны;
+     — «Отменить» откатывает только своё действие: чужие линии, в том числе
+       нарисованные во время своего перетаскивания, остаются;
      — байты картинки рассылаются один раз, дальше — короткая ссылка;
      — большая доска уходит новичку несколькими сообщениями;
      — после обрыва связи доски сливаются: никто ничего не теряет.
@@ -131,6 +133,54 @@ await b.evaluate(() => {
 ok(await until(a, () => window.__lab.getState().board.items.length === 3), 'стирание у второго дошло до первого');
 await b.evaluate(() => window.__lab.undo());
 ok(await until(a, () => window.__lab.getState().board.items.length === 4), 'отмена стирания тоже дошла');
+
+console.log('• «Отменить» откатывает только своё');
+const colors = (p) => p.evaluate(() => window.__lab.getState().board.items.map((i) => i.props.color).filter(Boolean).sort().join());
+const draw = (p, color, y) =>
+  p.evaluate(
+    ([color, y]) => {
+      const l = window.__lab;
+      const c = l.viewCenter();
+      l.addItem({ type: 'stroke', x: c.x - 300, y: c.y + y, props: { points: [[0, 0, 0.5], [20, 10, 0.5]], color, width: 3 } }, { select: false });
+    },
+    [color, y],
+  );
+await draw(a, '#111111', 200);
+ok(await until(b, () => window.__lab.getState().board.items.some((i) => i.props.color === '#111111')), 'первый нарисовал линию — второй её видит');
+await draw(b, '#222222', 230);
+ok(await until(a, () => window.__lab.getState().board.items.some((i) => i.props.color === '#222222')), 'второй нарисовал свою — первый её видит');
+await a.evaluate(() => window.__lab.undo());
+ok(await until(a, () => !window.__lab.getState().board.items.some((i) => i.props.color === '#111111')), 'первый отменил: его линия исчезла');
+ok(await a.evaluate(() => window.__lab.getState().board.items.some((i) => i.props.color === '#222222')), 'а линия второго у первого осталась');
+ok(await until(b, () => !window.__lab.getState().board.items.some((i) => i.props.color === '#111111')), 'у второго линия первого тоже исчезла');
+await b.waitForTimeout(300);
+ok(await b.evaluate(() => window.__lab.getState().board.items.some((i) => i.props.color === '#222222')), 'а своя линия у второго на месте — отмена первого её не стёрла');
+await a.evaluate(() => window.__lab.redo());
+ok(await until(b, () => window.__lab.getState().board.items.some((i) => i.props.color === '#111111')), '«Повторить» у первого вернула его линию обоим');
+// Первый тащит объект, второй в это время рисует: чужая линия не попадает в шаг истории первого
+await a.evaluate(() => {
+  const l = window.__lab;
+  const it = l.getState().board.items.find((i) => i.props.color === '#111111');
+  window.__drag = { id: it.id, x: it.x };
+  l.beginGesture();
+  l.updateItem(it.id, { x: it.x + 40 }, false);
+});
+await draw(b, '#333333', 260);
+ok(await until(a, () => window.__lab.getState().board.items.some((i) => i.props.color === '#333333')), 'пока первый тащит объект, линия второго до него дошла');
+await a.evaluate(() => {
+  const l = window.__lab;
+  l.updateItem(window.__drag.id, { x: window.__drag.x + 90 }, false);
+  l.endGesture();
+  l.undo();
+});
+ok(await a.evaluate(() => Math.abs(window.__lab.itemById(window.__drag.id).x - window.__drag.x) < 0.01), 'первый отменил перенос — объект вернулся');
+ok(await a.evaluate(() => window.__lab.getState().board.items.some((i) => i.props.color === '#333333')), 'линия второго, нарисованная во время переноса, не стёрлась');
+await b.waitForTimeout(300);
+ok(await b.evaluate(() => window.__lab.getState().board.items.some((i) => i.props.color === '#333333')), 'и у второго она на месте');
+// Убираем проверочные линии: дальше считаем объекты
+for (const p of [a, b]) await p.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => ['#111111', '#222222', '#333333'].includes(i.props.color)).map((i) => i.id)));
+ok((await until(a, () => window.__lab.getState().board.items.length === 4)) && (await until(b, () => window.__lab.getState().board.items.length === 4)), 'доски снова одинаковые');
+void colors;
 
 console.log('• обрыв связи: оба рисуют без сети, потом доски сливаются');
 mock.dropAll();

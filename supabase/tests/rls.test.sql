@@ -168,7 +168,10 @@ begin
   select string_agg(p.oid::regprocedure::text, ', ') into bad
   from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
-    and has_function_privilege('anon', p.oid, 'execute');
+    and has_function_privilege('anon', p.oid, 'execute')
+    -- Единственное исключение: снимок доски по коду короткой ссылки
+    -- (миграция …_lab_ssylki.sql, проверки — lab-ssylki.test.sql).
+    and p.oid <> 'public.lab_share_get(text)'::regprocedure;
   perform pg_temp.ok(bad is null, 'аноним может вызвать функции: ' || coalesce(bad, ''));
 
   -- Служебные функции закрыты и вошедшему.
@@ -185,7 +188,7 @@ begin
     and not has_schema_privilege('authenticated', 'auth_hooks', 'usage')
     and not has_schema_privilege('authenticated', 'vault', 'usage'),
     'схемы auth_hooks и vault открыты ролям запросов');
-  raise notice 'ok 2: RLS на всех таблицах; анониму — только чтение справочников и ни одной функции';
+  raise notice 'ok 2: RLS на всех таблицах; анониму — только чтение справочников и одна функция (снимок доски по коду)';
 end $$;
 
 /* ── 3. Аноним ─────────────────────────────────────────────────── */
@@ -196,7 +199,7 @@ declare t text;
 begin
   foreach t in array array['profiles', 'tutor_students', 'classes', 'class_members', 'invitations',
     'homework', 'homework_items', 'homework_recipients', 'attempts', 'task_progress', 'trainer_sessions',
-    'kits', 'user_storage', 'consents', 'parent_consents', 'variant_works', 'variant_work_tasks',
+    'kits', 'user_storage', 'lab_boards', 'lab_shares', 'consents', 'parent_consents', 'variant_works', 'variant_work_tasks',
     'variant_work_keys', 'variant_work_recipients', 'variant_attempts', 'variant_answers']
   loop
     perform pg_temp.fails(format('select 1 from public.%I limit 1', t), 'permission denied');

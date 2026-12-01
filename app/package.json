@@ -230,6 +230,7 @@
     "test:lab": "node --test \"src/lab/**/*.test.ts\"",
     "test:lab-site": "node scripts/check-lab.mjs",
     "test:lab-collab": "node scripts/check-lab-collab.mjs",
+    "test:lab-cloud": "node scripts/check-lab-cloud.mjs",
     "test:lab-perf": "node scripts/lab/perf.mjs",
     "test:kak-polzovatsya": "node scripts/check-kak-polzovatsya.mjs",
     "test:zhivye": "node scripts/check-zhivye.mjs",

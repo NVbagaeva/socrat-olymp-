@@ -4,7 +4,7 @@ import type { Brush } from '../ui/strokes';
 
 export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
-import { History } from './history';
+import { applyStep, diffBoards, History } from './history';
 import { newId } from './ids';
 import { getTool } from './registry';
 import { itemBounds, rectsIntersect } from './transform';
@@ -84,7 +84,7 @@ type Listener = () => void;
 export class LabStore {
   private state: LabState;
   private listeners = new Set<Listener>();
-  private history = new History<Board>(200);
+  private history = new History(200);
   private clipboard: Item[] = [];
   /** Начало жеста: снимок для одного шага истории. */
   private gesture: Board | null = null;
@@ -135,8 +135,11 @@ export class LabStore {
   private setBoard(board0: Board, record: boolean) {
     const items = deriveItems(board0.items);
     const board = items === board0.items ? board0 : { ...board0, items };
-    if (record && !this.gesture) this.history.push(this.state.board);
-    this.set({ board, canUndo: this.history.canUndo || record, canRedo: record ? false : this.history.canRedo });
+    if (record && !this.gesture) {
+      const step = diffBoards(this.state.board, board);
+      if (step) this.history.push(step);
+    }
+    this.set({ board, canUndo: this.history.canUndo, canRedo: this.history.canRedo });
   }
 
   private savePrefs() {
@@ -155,8 +158,9 @@ export class LabStore {
   endGesture() {
     const g = this.gesture;
     this.gesture = null;
-    if (g && g !== this.state.board) {
-      this.history.push(g);
+    const step = g && g !== this.state.board ? diffBoards(g, this.state.board) : null;
+    if (step) {
+      this.history.push(step);
       this.set({ canUndo: true, canRedo: false });
     }
   }
@@ -168,16 +172,22 @@ export class LabStore {
     if (g && g !== this.state.board) this.set({ board: { ...g, viewport: this.state.board.viewport } });
   }
 
+  /** Отменить своё последнее действие. Чужие изменения (совместная работа) остаются на месте. */
   undo = () => {
     if (this.gesture) return;
-    const b = this.history.undo(this.state.board);
-    if (b) this.set({ board: b, canUndo: this.history.canUndo, canRedo: true, selection: this.alive(b) });
+    const step = this.history.undo();
+    if (step) this.timeTravel(applyStep(this.state.board, step, true));
   };
   redo = () => {
     if (this.gesture) return;
-    const b = this.history.redo(this.state.board);
-    if (b) this.set({ board: b, canUndo: true, canRedo: this.history.canRedo, selection: this.alive(b) });
+    const step = this.history.redo();
+    if (step) this.timeTravel(applyStep(this.state.board, step, false));
   };
+  private timeTravel(b0: Board) {
+    const items = deriveItems(b0.items);
+    const b = items === b0.items ? b0 : { ...b0, items };
+    this.set({ board: b, canUndo: this.history.canUndo, canRedo: this.history.canRedo, selection: this.alive(b) });
+  }
   private alive(b: Board) {
     const ids = new Set(b.items.map((i) => i.id));
     return this.state.selection.filter((id) => ids.has(id));
@@ -196,6 +206,14 @@ export class LabStore {
     const items = this.state.board.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
     const have = new Set(items.map((i) => i.id));
     for (const i of upsert) if (!have.has(i.id)) items.push(i);
+    // Идёт свой жест (тащим объект, стираем): чужое изменение кладём и в его начало — иначе оно
+    // попало бы в шаг истории как своё, и «Отменить» стёрла бы чужую линию
+    if (this.gesture) {
+      const base = this.gesture.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
+      const there = new Set(base.map((i) => i.id));
+      for (const i of upsert) if (!there.has(i.id)) base.push(i);
+      this.gesture = { ...this.gesture, items: base };
+    }
     this.set({
       board: { ...this.state.board, items, ...(title !== undefined ? { title } : {}) },
       selection: this.state.selection.filter((id) => !del.has(id)),
