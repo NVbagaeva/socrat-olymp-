@@ -3,6 +3,30 @@
 import { useEffect, useRef } from 'react';
 import { worldToScreen } from '../core/transform';
 import { useLab, useStore } from '../core/useLab';
+import { looksLikeTex, plainToTex } from '../math/plainTex';
+
+/**
+ * Шаблоны формулы: вставка в место курсора. «‸» в шаблоне — где встанет
+ * курсор; выделенный текст попадает на место «‸» (обернуть в корень,
+ * сделать числителем).
+ */
+const TEMPLATES: { label: string; tip: string; ins: string }[] = [
+  { label: 'a/b', tip: 'Дробь', ins: '(‸)/()' },
+  { label: '√', tip: 'Корень', ins: 'sqrt(‸)' },
+  { label: 'ⁿ√', tip: 'Корень n-й степени', ins: 'root(‸, )' },
+  { label: 'xⁿ', tip: 'Степень', ins: '^(‸)' },
+  { label: 'x²', tip: 'Квадрат', ins: '^2‸' },
+  { label: 'xₙ', tip: 'Индекс', ins: '_(‸)' },
+  { label: '|x|', tip: 'Модуль', ins: '|‸|' },
+  { label: 'log', tip: 'Логарифм', ins: 'log_(‸)()' },
+  { label: 'sin', tip: 'Синус', ins: 'sin(‸)' },
+  { label: 'cos', tip: 'Косинус', ins: 'cos(‸)' },
+  { label: 'tg', tip: 'Тангенс', ins: 'tg(‸)' },
+];
+const SIGNS = ['≤', '≥', '≠', '±', '·', 'π', '°', '∞', '∠', 'α', 'β', 'γ', '→', '⇒'];
+
+/** Текст формулы → LaTeX: обычная запись переводится, LaTeX остаётся как есть. */
+const toTex = (src: string) => (looksLikeTex(src) ? src : plainToTex(src.replace(/​/g, '')));
 
 /** Редактор текста/формулы поверх объекта. Формула видна на холсте сразу. */
 export function TextEditor() {
@@ -32,22 +56,62 @@ export function TextEditor() {
   if (!item) return null;
   const isFormula = item.type === 'formula';
   const p = worldToScreen(vp, { x: item.x, y: item.y });
-  const value = String(isFormula ? item.props.tex : item.props.text);
+  // У формулы правим то, что человек набрал; у старых формул (без src) — сам LaTeX
+  const src = isFormula ? String(item.props.src ?? item.props.tex ?? '') : String(item.props.text);
+  const set = (v: string) => store.updateProps(item.id, isFormula ? { src: v, tex: toTex(v) } : { text: v }, false);
+  const insert = (tpl: string) => {
+    const el = ref.current;
+    if (!el) return;
+    const [a, b] = [el.selectionStart, el.selectionEnd];
+    const picked = src.slice(a, b);
+    const at = tpl.indexOf('‸');
+    const body = tpl.replace('‸', picked);
+    set(src.slice(0, a) + body + src.slice(b));
+    // Выделенное встало на место «‸» — курсор идёт в следующее пустое место шаблона (знаменатель, аргумент)
+    let slot = at < 0 ? body.length : at + picked.length;
+    if (picked && at >= 0) {
+      const rest = body.slice(slot);
+      const empty = rest.search(/\(\)|, \)/);
+      slot = empty < 0 ? body.length : slot + empty + (rest[empty] === '(' ? 1 : 2);
+    }
+    const caret = a + slot;
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
   return (
-    <div className="lab-editor" style={{ left: p.x, top: p.y + 30 * vp.zoom }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="lab-editor" data-kind={isFormula ? 'formula' : 'text'} style={{ left: p.x, top: p.y + 30 * vp.zoom }} onPointerDown={(e) => e.stopPropagation()}>
+      {isFormula && (
+        <div className="lab-tpl" role="toolbar" aria-label="Шаблоны формулы">
+          {TEMPLATES.map((t) => (
+            <button key={t.tip} type="button" className="lab-tpl__btn" title={t.tip} aria-label={t.tip} onPointerDown={(e) => e.preventDefault()} onClick={() => insert(t.ins)}>
+              {t.label}
+            </button>
+          ))}
+          {SIGNS.map((c) => (
+            <button key={c} type="button" className="lab-tpl__btn" aria-label={`Знак ${c}`} onPointerDown={(e) => e.preventDefault()} onClick={() => insert(c + '‸')}>
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
       <label className="lab-sr" htmlFor="lab-editor">
-        {isFormula ? 'Формула в LaTeX' : 'Текст'}
+        {isFormula ? 'Формула' : 'Текст'}
       </label>
       <textarea
         id="lab-editor"
         ref={ref}
-        value={value}
+        value={src}
         rows={isFormula ? 2 : 3}
-        placeholder={isFormula ? '\\frac{a}{b} + \\sqrt{x}' : 'Текст'}
+        placeholder={isFormula ? '1/2 + sqrt(x), x^2 >= 0' : 'Текст'}
         spellCheck={!isFormula}
-        onChange={(e) => store.updateProps(item.id, isFormula ? { tex: e.target.value } : { text: e.target.value }, false)}
+        autoCapitalize={isFormula ? 'off' : undefined}
+        autoCorrect={isFormula ? 'off' : undefined}
+        onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || isFormula))) {
+          // Формула: Enter — готово, Shift+Enter — новая строка
+          if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (isFormula && !e.shiftKey)))) {
             e.preventDefault();
             store.setEditing(null);
           }
@@ -55,7 +119,7 @@ export function TextEditor() {
         }}
       />
       <div className="lab-editor__hint">
-        {isFormula ? 'LaTeX: \\frac{1}{2}, x^2, \\sqrt{3}, \\pi. Enter — готово' : 'Ctrl+Enter или Esc — готово'}
+        {isFormula ? 'Как в калькуляторе: 1/2, x^2, sqrt(x), >=, pi. LaTeX тоже понимает. Enter — готово' : 'Ctrl+Enter или Esc — готово'}
       </div>
     </div>
   );

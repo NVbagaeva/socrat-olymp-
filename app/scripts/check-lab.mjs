@@ -165,6 +165,46 @@ async function section(name, fn) {
     await st(page, () => window.__lab.setDock('bottom'));
   });
 
+  await section('формула обычной записью и шаблонами', async () => {
+    await st(page, () => window.__lab.setMode('formula'));
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await page.mouse.click(c.x + c.width * 0.3, c.y + c.height * 0.25);
+    const ed = page.locator('#lab-editor');
+    ok(await ed.waitFor({ timeout: 3000 }).then(() => true, () => false), 'щелчок с «Формулой» открывает редактор');
+    ok((await page.locator('.lab-tpl__btn').count()) >= 20, 'над полем — шаблоны и знаки');
+    await ed.pressSequentially('1/2 + sqrt(x) >= pi');
+    const f = () => page.evaluate(() => window.__lab.getState().board.items.find((i) => i.type === 'formula')?.props);
+    ok((await f())?.tex === '\\frac{1}{2}+\\sqrt{x}\\geq \\pi', `обычная запись стала формулой (${(await f())?.tex})`);
+    ok(await page.waitForFunction(() => !!document.querySelector('[data-item] .katex .mfrac') && !!document.querySelector('[data-item] .katex .sqrt'), null, { timeout: 5000 }).then(() => true, () => false), 'на холсте — настоящая дробь и корень');
+    ok(!(await page.locator('[data-item] .lab-formula__err').count()), 'и никакой «ошибки в формуле»');
+    // Шаблон: выделили «x» — «Корень» обернул его; курсор внутри скобок
+    await ed.fill('x + 1');
+    await ed.evaluate((el) => el.setSelectionRange(0, 1));
+    await page.getByRole('button', { name: 'Дробь', exact: true }).click();
+    ok((await ed.inputValue()) === '(x)/() + 1', `«Дробь» сделала выделенное числителем (${await ed.inputValue()})`);
+    await page.keyboard.type('2');
+    ok((await ed.inputValue()) === '(x)/(2) + 1', 'курсор встал в знаменатель');
+    ok((await f())?.tex === '\\frac{x}{2}+1', 'формула — x/2 + 1');
+    await page.getByRole('button', { name: 'Знак ≤' }).click();
+    ok((await ed.inputValue()).includes('≤'), 'знак ≤ вставлен одной кнопкой');
+    // LaTeX по-прежнему понимается
+    await ed.fill('\\frac{a}{b}');
+    ok((await f())?.tex === '\\frac{a}{b}', 'LaTeX остаётся как есть');
+    await page.keyboard.press('Enter');
+    ok(!(await page.locator('#lab-editor').count()), 'Enter — формула готова');
+    // Повторная правка показывает то, что набрали, а не LaTeX
+    await ed.waitFor({ state: 'detached' });
+    const id = await page.evaluate(() => window.__lab.getState().board.items.find((i) => i.type === 'formula').id);
+    await page.evaluate((id) => { window.__lab.updateProps(id, { src: '1/3', tex: '\\frac{1}{3}' }); window.__lab.setEditing(id); }, id);
+    ok((await page.locator('#lab-editor').inputValue()) === '1/3', 'при повторной правке — обычная запись');
+    await page.keyboard.press('Escape');
+    await st(page, () => {
+      const l = window.__lab;
+      l.removeItems(l.getState().board.items.filter((i) => i.type === 'formula').map((i) => i.id));
+      l.setMode('select');
+    });
+  });
+
   await section('лазерная указка', async () => {
     const n0 = (await items(page)).length;
     await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
