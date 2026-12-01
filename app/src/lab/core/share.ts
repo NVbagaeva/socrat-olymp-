@@ -1,4 +1,4 @@
-import { migrateBoard, serializeBoard } from './board';
+import { ensureBoardImages, migrateBoard, serializeBoard } from './board';
 import type { Board } from './types';
 
 /**
@@ -24,6 +24,7 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 }
 
 export async function encodeBoard(b: Board): Promise<string> {
+  await ensureBoardImages(b);
   const json = new TextEncoder().encode(JSON.stringify(serializeBoard(b)));
   if (typeof CompressionStream !== 'undefined') {
     return 'd1.' + toB64url(await pipe(json, new CompressionStream('deflate-raw')));

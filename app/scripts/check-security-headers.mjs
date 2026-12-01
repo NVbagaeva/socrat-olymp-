@@ -27,7 +27,9 @@ const NADO = {
     /base-uri\s+'self'/.test(v) &&
     /script-src\s+'self'/.test(v) &&
     !/unsafe-eval/.test(v) &&
-    /connect-src\s+'self'/.test(v),
+    /connect-src\s+'self'/.test(v) &&
+    /* Совместная доска: сервер входа разрешён и по веб-сокету — https:// сокет не открывает. */
+    (!/connect-src[^;]*https:\/\/api\.budetege\.ru/.test(v) || /connect-src[^;]*wss:\/\/api\.budetege\.ru/.test(v)),
   'x-content-type-options': (v) => v === 'nosniff',
   'referrer-policy': (v) => /strict-origin|no-referrer|same-origin/.test(v),
   'permissions-policy': (v) => /camera=\(\)/.test(v) && /microphone=\(\)/.test(v),

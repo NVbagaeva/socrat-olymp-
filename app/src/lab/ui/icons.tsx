@@ -42,6 +42,14 @@ const P: Record<string, ReactNode> = {
   rotate90: <path d="M4 20h10V10H4zM9 5a8 8 0 0 1 9 8M15.5 11l2.5 2.5 2.5-2.5" />,
   finger: <path d="M10 13V5a1.6 1.6 0 0 1 3.2 0v6l4 .8a2 2 0 0 1 1.6 2.3l-.7 4A3.5 3.5 0 0 1 14.6 21H12a4 4 0 0 1-3.3-1.7L5.5 15a1.5 1.5 0 0 1 2.3-1.9z" />,
   minimize: <path d="M5 12h14M8 17l4 4 4-4M8 7l4-4 4 4" />,
+  width: (
+    <>
+      <path d="M4 6h16" strokeWidth="1.2" />
+      <path d="M4 11.500h16" strokeWidth="2.6" />
+      <path d="M4 18h16" strokeWidth="4.4" />
+    </>
+  ),
+  view: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5" />,
   front: <path d="M8 8h12v12H8zM4 4h10v3M4 4v10h3" />,
   back: <path d="M4 4h12v12H4zM20 8v12H8v-4" />,
   lock: <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />,

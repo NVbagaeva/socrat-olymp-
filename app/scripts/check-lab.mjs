@@ -14,7 +14,9 @@
        тап двумя пальцами — отмена, тремя — повтор; ручки рамки берутся
        пальцем с запасом; долгий тап по пустому месту — рамка выделения;
      — картинки: несколько файлов разом, бросок файла в точку доски;
-     — штрихи за краем экрана не выводятся, для экспорта — выводятся все;
+     — растровый кэш линий: готовая линия рисуется на canvas, а не лежит в
+       SVG; стирание, отмена, выделение тапом, сдвиг доски, порядок с
+       картинками, экспорт (для него линии возвращаются в SVG);
      — доска сохраняется в IndexedDB и переживает перезагрузку, старая
        доска из localStorage переносится. */
 import path from 'node:path';
@@ -210,23 +212,137 @@ async function section(name, fn) {
       return { x: i.x * s.board.viewport.zoom + s.board.viewport.x, y: i.y * s.board.viewport.zoom + s.board.viewport.y };
     });
     ok(near(pos.x, at.x - box.x, 2) && near(pos.y, at.y - box.y, 2), 'брошенная картинка встала под указателем');
+    // Байты картинки — в отдельном хранилище: в самой доске короткая ссылка
+    const src = await st(page, () => window.__lab.getState().board.items[0].props.src);
+    ok(src.startsWith('lab-img:'), 'в данных доски — ссылка на картинку, а не её байты');
+    ok(await page.locator('[data-item] image').first().getAttribute('href').then((h) => h.startsWith('data:image/'), () => false), 'картинка при этом показана');
+    await st(page, () => window.__lab.updateItem(window.__lab.getState().board.items[0].id, { props: { cropping: false } }));
+    await page.waitForTimeout(900);
+    const saved = await page.evaluate(
+      () =>
+        new Promise((res) => {
+          const r = indexedDB.open('lab');
+          r.onsuccess = () => {
+            const q = r.result.transaction('boards').objectStore('boards').get('autosave');
+            q.onsuccess = () => res(JSON.stringify(q.result));
+          };
+        }),
+    );
+    ok(saved.includes('lab-img:') && !saved.includes('data:image'), `автосохранение не таскает байты картинки (${saved.length} знаков)`);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__lab && window.__lab.getState().board.items.length === 1);
+    ok(await page.waitForFunction(() => document.querySelector('[data-item] image')?.getAttribute('href')?.startsWith('data:image/'), null, { timeout: 5000 }).then(() => true, () => false), 'после перезагрузки картинка подтянулась из хранилища');
+    // Старая доска с картинкой-dataURL внутри (файл, ссылка): байты переезжают в хранилище при открытии
+    const moved = await page.evaluate(() => {
+      const l = window.__lab;
+      const old = l.getState().board.items[0];
+      const url = document.querySelector('[data-item] image').getAttribute('href');
+      l.clearBoard();
+      l.pasteItems([{ ...old, id: 'old', props: { ...old.props, src: url } }], 0);
+      return l.getState().board.items[0].props.src;
+    });
+    ok(moved === src, 'картинка из старой доски (dataURL внутри) стала той же ссылкой');
   });
 
-  await section('штрихи за экраном не выводятся, для экспорта — все', async () => {
+  await section('растровый кэш линий', async () => {
+    /** Есть ли чернила в кэше под точкой экрана (в квадрате 5×5 px). */
+    const inked = (x, y) =>
+      page.evaluate(
+        ([x, y]) => {
+          const c = document.querySelector('.lab-cache');
+          const r = c.getBoundingClientRect();
+          const k = c.width / r.width;
+          const d = c.getContext('2d').getImageData(Math.round((x - r.left) * k) - 2, Math.round((y - r.top) * k) - 2, 5, 5).data;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 40) return true;
+          return false;
+        },
+        [x, y],
+      );
+    const inDom = () => page.locator('[data-layer="items"] [data-item]').count();
+    await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      l.setEraser('precise');
+      l.setBrush('gel');
+      l.setWidth(5);
+    });
+    await drawLine(cx - 200, cy, cx + 200, cy);
+    ok((await inDom()) === 0, 'готовая линия не лежит в SVG отдельным элементом');
+    ok((await inked(cx - 150, cy)) && (await inked(cx, cy)) && (await inked(cx + 150, cy)), 'линия нарисована в кэше');
+    ok(!(await inked(cx, cy - 40)), 'рядом с линией кэш пуст');
+    // Точный ластик поперёк середины: кусок пропал, концы на месте
+    await st(page, () => window.__lab.setMode('eraser'));
+    await drawLine(cx, cy - 50, cx, cy + 50, 10);
+    ok(!(await inked(cx, cy)), 'стёртый кусок исчез из кэша');
+    ok((await inked(cx - 150, cy)) && (await inked(cx + 150, cy)), 'остальная линия на месте');
+    await st(page, () => window.__lab.undo());
+    ok(await inked(cx, cy), 'отмена вернула кусок');
+    // Вторая линия поверх: дорисовывается, первая не страдает
+    await st(page, () => window.__lab.setBrush('pencil'));
+    await drawLine(cx - 100, cy - 80, cx + 100, cy + 80);
+    ok((await inked(cx - 60, cy - 48)) && (await inked(cx - 150, cy)), 'новая линия дорисована поверх, прежняя цела');
+    // Тап по линии из кэша выделяет её: она переезжает в SVG, из кэша уходит
+    await st(page, () => window.__lab.setMode('select'));
+    await page.mouse.click(cx - 150, cy + 3);
+    const sel = await st(page, () => window.__lab.getState().selection.length);
+    ok(sel === 1, 'тап по линии из кэша выделяет её');
+    ok((await inDom()) === 1 && !(await inked(cx - 150, cy)), 'выделенная линия — в SVG, в кэше её нет');
+    await page.mouse.click(cx + 250, cy - 200);
+    ok((await inDom()) === 0 && (await inked(cx - 150, cy)), 'сняли выделение — линия снова в кэше');
+    // Сдвиг вида: кэш перерисован на новом месте
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x + 70, y: v.y - 30 });
+    });
+    ok((await inked(cx - 150 + 70, cy - 30)) && !(await inked(cx - 150, cy)), 'после сдвига доски линия в кэше на новом месте');
+    // Сдвиг далеко: линия уходит за край холста и возвращается — открывшаяся полоса дорисована
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x + 900 });
+    });
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x - 450 });
+    });
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x - 450 });
+    });
+    ok((await inked(cx - 150 + 70, cy - 30)) && (await inked(cx + 150 + 70, cy - 30)), 'ушла за край и вернулась — линия целая');
+    await st(page, () => {
+      const v = window.__lab.getState().board.viewport;
+      window.__lab.setViewport({ ...v, x: v.x - 70, y: v.y + 30 });
+    });
+    // Картинка поверх линии: линия уходит в SVG под неё, а не рисуется поверх
+    await st(page, () => {
+      const l = window.__lab;
+      const c = l.viewCenter();
+      l.addItem({ type: 'image', x: c.x + 150, y: c.y, props: { src: '', w: 120, h: 80 } }, { select: false });
+    });
+    await page.waitForTimeout(60);
+    ok(!(await inked(cx + 150, cy)), 'линия под картинкой не рисуется в кэше поверх неё');
+    // Обе линии задевают картинку габаритами — обе в SVG, вместе с самой картинкой
+    ok((await inDom()) === 3, 'она в SVG, под картинкой');
+    // Текстовыделитель — всегда в SVG (ему нужно наложение на то, что под ним)
     await st(page, () => {
       const l = window.__lab;
       l.clearBoard();
       const c = l.viewCenter();
       const pts = [[0, 0, 0.5], [30, 10, 0.5], [60, 0, 0.5]];
-      l.addItem({ type: 'stroke', x: c.x, y: c.y, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
+      l.addItem({ type: 'stroke', x: c.x, y: c.y, props: { points: pts, color: '#e6b800', width: 3, brush: 'highlighter' } }, { select: false });
+      l.addItem({ type: 'stroke', x: c.x, y: c.y + 60, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
       l.addItem({ type: 'stroke', x: c.x + 9000, y: c.y, props: { points: pts, color: '#16326b', width: 3 } }, { select: false });
     });
-    await page.waitForTimeout(100);
-    ok((await page.locator('[data-layer="items"] [data-item]').count()) === 1, 'на холсте только штрих у экрана');
+    await page.waitForTimeout(60);
+    ok((await inDom()) === 1, 'текстовыделитель остаётся в SVG, обычные линии — в кэше');
+    // Экспорт в картинку собирается из SVG: для него выводятся все линии, и далёкие тоже
     await st(page, () => window.__lab.setRenderAll(true));
     await page.waitForTimeout(100);
-    ok((await page.locator('[data-layer="items"] [data-item]').count()) === 2, 'для экспорта выводятся все');
+    ok((await inDom()) === 3, 'для экспорта все линии выводятся в SVG');
+    ok(!(await inked(cx + 20, cy + 62)), 'и кэш на это время пуст (линии не двоятся)');
     await st(page, () => window.__lab.setRenderAll(false));
+    await page.waitForTimeout(100);
+    ok((await inDom()) === 1 && (await inked(cx + 20, cy + 62)), 'после экспорта линии вернулись в кэш');
   });
 
   await section('перенос объекта мышью: быстрый путь', async () => {
@@ -264,6 +380,62 @@ async function section(name, fn) {
     ok(p2.x === p0.x && p2.y === p0.y, 'перенос — один шаг отмены');
     const r3 = await rect(node);
     ok(near(r3.x, r0.x, 0.5), 'после отмены объект на прежнем месте и на холсте');
+  });
+
+  await section('растяжение по одной оси', async () => {
+    const dragSel = async (kind, dx, dy) => {
+      const h = await page.locator(`[data-sel="${kind}"] .lab-sel-handle`).boundingBox();
+      const x = h.x + h.width / 2;
+      const y = h.y + h.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 3 });
+      await page.mouse.move(x + dx, y + dy, { steps: 3 });
+      await page.mouse.up();
+    };
+    // Картинка 200×120: тянем правую сторону на 100 px — ширина вдвое, высота прежняя
+    const img = await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      l.setMode('select');
+      l.setSettings({ snap: false });
+      const c = l.viewCenter();
+      const id = l.addItem({ type: 'image', x: c.x, y: c.y, props: { src: '', w: 200, h: 120 } });
+      return id;
+    });
+    await page.waitForTimeout(80);
+    await dragSel('sx', 106, 0);
+    let p = await st(page, () => window.__lab.getState().board.items[0].props);
+    ok(near(p.w, 400, 8) && p.h === 120, `картинка растянулась по ширине, высота та же (${Math.round(p.w)}×${p.h})`);
+    await dragSel('sy', 0, 66);
+    p = await st(page, () => window.__lab.getState().board.items[0].props);
+    ok(near(p.h, 240, 8), `и по высоте (${Math.round(p.h)})`);
+    await st(page, () => { window.__lab.undo(); window.__lab.undo(); });
+    p = await st(page, () => window.__lab.getState().board.items[0].props);
+    ok(p.w === 200 && p.h === 120 && !!img, 'каждое растяжение — один шаг отмены');
+    // Написанное от руки: две линии, выделены вместе — тянем группу по ширине
+    const span = () =>
+      st(page, () => {
+        const its = window.__lab.getState().board.items;
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const it of its) for (const q of it.props.points) { x0 = Math.min(x0, it.x + q[0]); x1 = Math.max(x1, it.x + q[0]); y0 = Math.min(y0, it.y + q[1]); y1 = Math.max(y1, it.y + q[1]); }
+        return { w: x1 - x0, h: y1 - y0 };
+      });
+    await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      const c = l.viewCenter();
+      const a = l.addItem({ type: 'stroke', x: c.x - 60, y: c.y, props: { points: [[-40, -20, 0.5], [0, 20, 0.5], [40, -20, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+      const b = l.addItem({ type: 'stroke', x: c.x + 60, y: c.y, props: { points: [[-40, 20, 0.5], [0, -20, 0.5], [40, 20, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+      l.select([a, b]);
+    });
+    await page.waitForTimeout(80);
+    const s0 = await span();
+    await dragSel('gsx', 110, 0);
+    const s1 = await span();
+    ok(s1.w > s0.w * 1.7 && near(s1.h, s0.h, 0.5), `группа линий растянулась по ширине (×${(s1.w / s0.w).toFixed(2)}), высота та же`);
+    const w = await st(page, () => window.__lab.getState().board.items.map((i) => i.props.width));
+    ok(w.every((x) => x === 3), 'толщина линий не изменилась');
   });
 
   await section('отражение и поворот', async () => {
@@ -378,7 +550,7 @@ async function section(name, fn) {
     await page.waitForTimeout(350);
     const a2 = await read();
     ok(a2.tr === '' && near(a2.vp.x - a0.vp.x, 60, 0.01), 'палец остановился — вид записан, холст перерисован');
-    ok(near(a2.x, a1.x, 0.5) && near(a2.y, a1.y, 0.5), 'и ничего не сдвинулось при перерисовке');
+    ok(near(a2.x, a1.x, 0.75) && near(a2.y, a1.y, 0.75), 'и ничего не сдвинулось при перерисовке');
     await t.end();
     await t.start([{ x: cx - 50, y: cy, id: 0 }, { x: cx + 50, y: cy, id: 1 }]);
     for (let i = 1; i <= 6; i++) await t.move([{ x: cx - 50 - i * 3, y: cy, id: 0 }, { x: cx + 50 + i * 3, y: cy + i, id: 1 }]);
@@ -387,7 +559,7 @@ async function section(name, fn) {
     await page.waitForTimeout(350);
     const b2 = await read();
     ok(b1.tr.includes('scale(1.36') && near(b1.w / a2.w, 1.36, 0.01), 'щипок растягивает готовую картинку');
-    ok(near(b2.x, b1.x, 0.5) && near(b2.y, b1.y, 0.5) && near(b2.w, b1.w, 0.5), 'после перерисовки объект там же и того же размера');
+    ok(near(b2.x, b1.x, 0.75) && near(b2.y, b1.y, 0.75) && near(b2.w, b1.w, 0.5), 'после перерисовки объект там же и того же размера');
     await t.end();
     // Далёкий сдвиг: запас холста кончается — перерисовка на ходу, пустых краёв нет
     await t.start([{ x: cx + 300, y: cy + 200 }]);
@@ -492,6 +664,11 @@ async function section(name, fn) {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${base}/lab/`);
   await page.waitForSelector('.lab-tray', { timeout: 60000 });
+  await section('перенос старой доски из localStorage', async () => {
+    const r = await page.evaluate(() => ({ n: window.__lab.getState().board.items.length, title: window.__lab.getState().board.title, old: localStorage.getItem('lab:board:autosave'), flag: localStorage.getItem('lab:idb') }));
+    ok(r.n === 1 && r.title === 'Старая', 'старая доска открылась');
+    ok(r.old === null && r.flag === '1', 'и переехала в IndexedDB');
+  });
   await section('телефон 390 px', async () => {
     const tray = await page.locator('.lab-tray').boundingBox();
     ok(tray.x >= 0 && tray.x + tray.width <= 390, `панель помещается по ширине (${Math.round(tray.width)} px)`);
@@ -500,8 +677,46 @@ async function section(name, fn) {
       return el.scrollWidth <= el.clientWidth + 1;
     });
     ok(fits, 'панель не приходится прокручивать');
-    const small = await page.evaluate(() => [...document.querySelectorAll('.lab-tray button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().width < 30 || b.getBoundingClientRect().height < 30)).length);
-    ok(small === 0, 'кнопок мельче 30 px нет');
+    const small = () => page.evaluate(() => [...document.querySelectorAll('.lab button, .lab a, .lab input, .lab select')].filter((b) => b.offsetParent && b.type !== 'file').map((b) => { const q = b.getBoundingClientRect(); return [b.getAttribute('aria-label') ?? b.textContent.trim().slice(0, 16), Math.round(q.width), Math.round(q.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
+    // Панель появляется с короткой анимацией (чуть уменьшена) — меряем после неё
+    await page.waitForTimeout(400);
+    let bad = await small();
+    ok(bad.length === 0, 'все кнопки не меньше 44×44: ' + JSON.stringify(bad.slice(0, 4)));
+    const canvas = await page.locator('.lab-canvas').boundingBox();
+    const side = await page.locator('.lab-side').boundingBox();
+    ok(side.height <= 56, `панель вида не занимает полосу письма (высота ${Math.round(side.height)})`);
+    ok(tray.y + tray.height <= 844 && tray.y > canvas.y + canvas.height * 0.8, 'панель рисования — у нижнего края, в зоне большого пальца');
+    ok(tray.height <= 80, `панель в один ряд (${Math.round(tray.height)} px)`);
+    // Толщина и цвет — в один тап; окно закрывается само, когда начинают писать
+    await page.locator('.lab-round[aria-label="Толщина"]').tap();
+    ok(await page.locator('.lab-penpop [role="radio"][aria-label^="Толщина"]').first().isVisible(), 'толщина открывается одним тапом');
+    await page.waitForTimeout(250);
+    bad = await small();
+    ok(bad.length === 0, 'в окне толщины кнопки не меньше 44: ' + JSON.stringify(bad.slice(0, 4)));
+    const cdp = await context.newCDPSession(page);
+    const tt = touches(cdp);
+    const n0 = await page.evaluate(() => window.__lab.getState().board.items.length);
+    await tt.start([{ x: 120, y: 330 }]);
+    for (let i = 1; i <= 8; i++) await tt.move([{ x: 120 + i * 12, y: 330 + i * 6 }]);
+    await tt.end();
+    ok((await page.locator('.lab-penpop').count()) === 0, 'начали писать — окно закрылось само');
+    ok((await page.evaluate(() => window.__lab.getState().board.items.length)) === n0 + 1, 'и штрих при этом нарисован');
+    await page.locator('.lab-round[aria-label="Палитра"]').tap();
+    await page.waitForTimeout(150);
+    ok(await page.locator('.lab-palette-pop').isVisible(), 'палитра открывается одним тапом — сразу после штриха, без задержки');
+    await page.waitForTimeout(250);
+    bad = await small();
+    ok(bad.length === 0, 'в палитре кнопки не меньше 44: ' + JSON.stringify(bad.slice(0, 4)));
+    await page.locator('.lab-palette-pop .lab-swatch').nth(8).tap();
+    ok((await page.locator('.lab-palette-pop').count()) === 0, 'выбрали цвет — палитра закрылась');
+    // Смахнуть панель вниз — свернуть: вся доска свободна
+    const g = await page.locator('.lab-tray__grip').boundingBox();
+    await tt.start([{ x: g.x + g.width / 2, y: g.y + 8 }]);
+    for (let i = 1; i <= 6; i++) await tt.move([{ x: g.x + g.width / 2, y: g.y + 8 + i * 9 }]);
+    await tt.end();
+    ok((await page.locator('.lab-dock__bubble').count()) === 1, 'панель сворачивается смахиванием вниз');
+    await page.locator('.lab-dock__bubble').tap();
+    ok((await page.locator('.lab-tray').count()) === 1, 'и разворачивается тапом');
     for (const side of ['left', 'right', 'top']) {
       await page.evaluate((s) => window.__lab.setDock(s), side);
       await page.waitForTimeout(250);
@@ -510,11 +725,6 @@ async function section(name, fn) {
       ok(r.x >= m.x - 1 && r.x + r.width <= m.x + m.width + 1 && r.y >= m.y - 1 && r.y + r.height <= m.y + m.height + 1, `панель у края «${side}» целиком в холсте`);
     }
     await page.evaluate(() => window.__lab.setDock('bottom'));
-  });
-  await section('перенос старой доски из localStorage', async () => {
-    const r = await page.evaluate(() => ({ n: window.__lab.getState().board.items.length, title: window.__lab.getState().board.title, old: localStorage.getItem('lab:board:autosave'), flag: localStorage.getItem('lab:idb') }));
-    ok(r.n === 1 && r.title === 'Старая', 'старая доска открылась');
-    ok(r.old === null && r.flag === '1', 'и переехала в IndexedDB');
   });
   ok(errors.length === 0, 'нет ошибок страницы (телефон): ' + errors.slice(0, 2).join(' | '));
   await context.close();

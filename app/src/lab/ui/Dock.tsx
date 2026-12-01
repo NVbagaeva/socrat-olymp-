@@ -8,6 +8,7 @@ import { SWATCHES } from './Bars';
 import { Icon } from './icons';
 import { insertImages, pasteFromClipboard } from './insertImage';
 import type { Brush } from './strokes';
+import { usePhone } from './usePhone';
 
 /**
  * Панель рисования — плавающая «таблетка», как набор инструментов в
@@ -106,6 +107,7 @@ export function Dock() {
   const side = useLab((s) => s.dock);
   const min = useLab((s) => s.dockMin);
   const count = useLab((s) => s.board.items.length);
+  const phone = usePhone();
   const [pop, setPop] = useState<Pop>(null);
   /** Какая кисть стоит в ячейке «Ручка» и «Карандаш» (последняя выбранная). */
   const [held, setHeld] = useState<{ pen: Brush; pencil: Brush }>({ pen: 'gel', pencil: 'pencil' });
@@ -182,6 +184,14 @@ export function Dock() {
     delete el.dataset.drag;
     if (!d.moved || e.type === 'pointercancel') return d.moved;
     const host = el.parentElement!.getBoundingClientRect();
+    // Смахнули панель к её же краю — свернуть в кружок: вся доска свободна
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    const out = side === 'bottom' ? dy : side === 'top' ? -dy : side === 'left' ? -dx : dx;
+    if (!min && out > 28 && Math.abs(out) >= Math.max(Math.abs(dx), Math.abs(dy))) {
+      store.setDockMin(true);
+      return true;
+    }
     const fx = (e.clientX - host.left) / host.width;
     const fy = (e.clientY - host.top) / host.height;
     const to: [number, DockSide][] = [
@@ -377,6 +387,26 @@ export function Dock() {
       )}
       {pop === 'more' && (
         <div className="lab-brushes lab-more" role="group" aria-label="Ещё инструменты">
+          {phone && (
+            <>
+              <button type="button" className="lab-brush" aria-pressed={mode === 'select'} onClick={() => setMode('select')}>
+                <span className="lab-brush__ico"><Icon name="select" size={22} /></span>
+                <span>Выделение</span>
+              </button>
+              <button type="button" className="lab-brush" aria-pressed={mode === 'pan'} onClick={() => setMode('pan')}>
+                <span className="lab-brush__ico"><Icon name="hand" size={22} /></span>
+                <span>Рука</span>
+              </button>
+              <button type="button" className="lab-brush" aria-pressed={mode === 'lasso'} onClick={() => setMode('lasso')}>
+                <span className="lab-brush__ico"><Icon name="lasso" size={22} /></span>
+                <span>Лассо</span>
+              </button>
+              <button type="button" className="lab-brush" onClick={() => setPop('image')}>
+                <span className="lab-brush__ico"><Icon name="image" size={22} /></span>
+                <span>Картинка</span>
+              </button>
+            </>
+          )}
           <button type="button" className="lab-brush" aria-pressed={mode === 'geo'} onClick={() => { store.setGeo(geo); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="geo" size={22} /></span>
             <span>Построения</span>
@@ -401,30 +431,32 @@ export function Dock() {
           </button>
         </div>
       )}
-      <div className="lab-tray" role="toolbar" aria-label="Рисование" aria-orientation={side === 'left' || side === 'right' ? 'vertical' : 'horizontal'}>
+      <div className={phone ? 'lab-tray lab-tray--phone' : 'lab-tray'} role="toolbar" aria-label="Рисование" aria-orientation={side === 'left' || side === 'right' ? 'vertical' : 'horizontal'}>
         <div className="lab-tray__grip" role="separator" aria-label="Перетащите панель к другому краю" title="Перетащите панель к другому краю" {...grip}>
           <span />
         </div>
-        <div className="lab-tray__nav">
-          <button type="button" className="lab-round" aria-label="Отменить" data-tip="Отменить (или тап двумя пальцами)" disabled={!canUndo} onClick={store.undo}>
-            <Icon name="undo" size={18} />
-          </button>
-          <button type="button" className="lab-round" aria-label="Повторить" data-tip="Повторить (или тап тремя пальцами)" disabled={!canRedo} onClick={store.redo}>
-            <Icon name="redo" size={18} />
-          </button>
-          <button type="button" className="lab-round" aria-pressed={mode === 'select'} aria-label="Выделение (V)" data-tip="Выделение (V)" onClick={() => setMode('select')}>
-            <Icon name="select" size={18} />
-          </button>
-          <button type="button" className="lab-round" aria-pressed={mode === 'pan'} aria-label="Рука (пробел)" data-tip="Рука (пробел)" onClick={() => setMode('pan')}>
-            <Icon name="hand" size={18} />
-          </button>
-          <button type="button" className="lab-round" aria-pressed={mode === 'lasso'} aria-label="Лассо: обвести и выделить написанное" data-tip="Лассо: обвести и выделить написанное" onClick={() => setMode('lasso')}>
-            <Icon name="lasso" size={18} />
-          </button>
-          <button type="button" className="lab-round" aria-expanded={pop === 'image'} aria-label="Картинка" data-tip="Картинка: из файлов, с камеры, из буфера" onClick={() => toggle('image')}>
-            <Icon name="image" size={18} />
-          </button>
-        </div>
+        {!phone && (
+          <div className="lab-tray__nav">
+            <button type="button" className="lab-round" aria-label="Отменить" data-tip="Отменить (или тап двумя пальцами)" disabled={!canUndo} onClick={store.undo}>
+              <Icon name="undo" size={18} />
+            </button>
+            <button type="button" className="lab-round" aria-label="Повторить" data-tip="Повторить (или тап тремя пальцами)" disabled={!canRedo} onClick={store.redo}>
+              <Icon name="redo" size={18} />
+            </button>
+            <button type="button" className="lab-round" aria-pressed={mode === 'select'} aria-label="Выделение (V)" data-tip="Выделение (V)" onClick={() => setMode('select')}>
+              <Icon name="select" size={18} />
+            </button>
+            <button type="button" className="lab-round" aria-pressed={mode === 'pan'} aria-label="Рука (пробел)" data-tip="Рука (пробел)" onClick={() => setMode('pan')}>
+              <Icon name="hand" size={18} />
+            </button>
+            <button type="button" className="lab-round" aria-pressed={mode === 'lasso'} aria-label="Лассо: обвести и выделить написанное" data-tip="Лассо: обвести и выделить написанное" onClick={() => setMode('lasso')}>
+              <Icon name="lasso" size={18} />
+            </button>
+            <button type="button" className="lab-round" aria-expanded={pop === 'image'} aria-label="Картинка" data-tip="Картинка: из файлов, с камеры, из буфера" onClick={() => toggle('image')}>
+              <Icon name="image" size={18} />
+            </button>
+          </div>
+        )}
         <div className="lab-pens" role="radiogroup" aria-label="Инструменты">
           {SLOTS.map((p) => {
             const b = brushOf(p.id);
@@ -438,13 +470,30 @@ export function Dock() {
             );
           })}
         </div>
-        <div className="lab-tray__colors" role="radiogroup" aria-label="Цвет">
-          {SWATCHES.slice(0, 6).map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Цвет ${c}`} className="lab-swatch" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
-          ))}
-        </div>
+        {!phone && (
+          <div className="lab-tray__colors" role="radiogroup" aria-label="Цвет">
+            {SWATCHES.slice(0, 6).map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Цвет ${c}`} className="lab-swatch" style={{ ['--sw' as string]: c }} onClick={() => pick(c)} />
+            ))}
+          </div>
+        )}
         <div className="lab-tray__tail">
           <button type="button" className="lab-round lab-round--wheel" aria-expanded={pop === 'palette'} aria-label="Палитра" data-tip="Палитра" style={{ ['--sw' as string]: color }} onClick={() => toggle('palette')} />
+          {phone && (
+            <button
+              type="button"
+              className="lab-round"
+              aria-expanded={pop === 'tool'}
+              aria-label="Толщина"
+              onClick={() => {
+                // Толщина — у пишущего инструмента: если выбран не он, берём ручку
+                if (!active) store.setBrush(held.pen);
+                toggle('tool');
+              }}
+            >
+              <Icon name="width" size={20} />
+            </button>
+          )}
           <button type="button" className="lab-round" aria-expanded={pop === 'more'} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка" onClick={() => toggle('more')}>
             <Icon name="more" size={18} />
           </button>

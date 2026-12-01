@@ -1,9 +1,10 @@
-import { migrateBoard, serializeBoard } from '../core/board';
+import { ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import type { Board } from '../core/types';
 import type { Task } from './types';
 
 /** Задание учителя в ссылке: тот же формат сжатия, что у досок (D4). */
 export async function encodeTask(task: Task): Promise<string> {
+  await ensureBoardImages(task.board as Board);
   const json = new TextEncoder().encode(JSON.stringify({ ...task, board: serializeBoard(task.board as Board) }));
   if (typeof CompressionStream !== 'undefined') {
     const r = new Blob([json as BlobPart]).stream().pipeThrough(new CompressionStream('deflate-raw'));

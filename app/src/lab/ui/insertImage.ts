@@ -1,3 +1,4 @@
+import { putImage } from '../core/images';
 import type { LabStore } from '../core/store';
 import type { P2 } from '../math/vec';
 
@@ -63,7 +64,7 @@ export async function insertImages(store: LabStore, blobs: readonly Blob[], at?:
     const k = Math.min(1, fit / g.w, fit / g.h);
     const off = (i - (good.length - 1) / 2) * step;
     // Одна картинка — сразу в режиме обрезки: рамку тянут за углы
-    ids.push(store.addItem({ type: 'image', x: c.x + off, y: c.y + off, props: { src: g.src, w: g.w * k, h: g.h * k, cropping: one } }, { select: false }));
+    ids.push(store.addItem({ type: 'image', x: c.x + off, y: c.y + off, props: { src: putImage(g.src), w: g.w * k, h: g.h * k, cropping: one } }, { select: false }));
   });
   store.endGesture();
   store.setMode('select');

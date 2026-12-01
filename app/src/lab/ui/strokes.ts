@@ -22,6 +22,37 @@ export function smooth(pts: SP[], k = 2): SP[] {
   });
 }
 
+/**
+ * Сглаживание готового штриха с оглядкой на плотность точек. Медленное
+ * письмо даёт точки через 1–3 px, и в них сидит дрожь пальца — её
+ * усредняем. Быстрое письмо даёт редкие точки (10–30 px): каждая из них
+ * — настоящее место пера, и усреднение срезало бы дуги и углы букв,
+ * поэтому такие точки остаются на месте. unit — мировых единиц в 1 px экрана.
+ */
+export function settle(pts: SP[], unit: number): SP[] {
+  if (pts.length < 3) return pts;
+  const CALM = 6 * unit;
+  return pts.map((p, i) => {
+    if (i === 0 || i === pts.length - 1) return p;
+    const a = pts[i - 1]!;
+    const b = pts[i + 1]!;
+    const gap = (Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(b[0] - p[0], b[1] - p[1])) / 2;
+    if (gap >= CALM) return p;
+    let sx = 0;
+    let sy = 0;
+    let sp = 0;
+    let n = 0;
+    for (let j = Math.max(0, i - 2); j <= Math.min(pts.length - 1, i + 2); j++) {
+      sx += pts[j]![0];
+      sy += pts[j]![1];
+      sp += pts[j]![2];
+      n++;
+    }
+    const w = 1 - gap / CALM;
+    return [p[0] + (sx / n - p[0]) * w, p[1] + (sy / n - p[1]) * w, p[2] + (sp / n - p[2]) * w];
+  });
+}
+
 /** Прореживание: точки ближе minDist выбрасываются. */
 export function thin(pts: SP[], minDist: number): SP[] {
   const out: SP[] = [];
@@ -120,3 +151,7 @@ export function calligraphyOutline(pts: readonly SP[], width: number): string {
 export function ballpointOutline(pts: readonly SP[], width: number): string {
   return outlineBy(pts, (i) => width * 0.75 * (0.85 + 0.3 * pts[i]![2]));
 }
+
+/** Неровный ритм зерна карандаша и пастели, px холста: штрих, просвет, штрих… — мелко и без заметного периода. */
+export const GRAIN_PENCIL = [2.1, 0.6, 1.0, 0.4, 3.4, 0.7, 1.5, 0.5, 0.8, 0.4, 2.7, 0.8];
+export const GRAIN_PASTEL = GRAIN_PENCIL.map((k) => k * 2.2);

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+import { imagesVersion, imageUrl, isImageRef, loadImage, putImage, subscribeImages } from '../../core/images';
 import { registerTool } from '../../core/registry';
 import { localToWorld } from '../../core/transform';
 import type { Item, ToolApi } from '../../core/types';
@@ -17,6 +19,13 @@ interface Props {
   cw?: number;
   ch?: number;
   cropping?: boolean;
+}
+
+/** Картинка по ссылке на хранилище: пока байты подтягиваются из IndexedDB — серая подложка. */
+function Picture({ src, x, y, w, h }: { src: string; x?: number; y?: number; w: number; h: number }) {
+  useSyncExternalStore(subscribeImages, imagesVersion, imagesVersion);
+  const url = imageUrl(src);
+  return url ? <image href={url} x={x} y={y} width={w} height={h} preserveAspectRatio="none" /> : <rect x={x} y={y} width={w} height={h} className="lab-image-wait" />;
 }
 
 const crop = (p: Props) => ({ x: p.cx ?? 0, y: p.cy ?? 0, w: p.cw ?? 1, h: p.ch ?? 1 });
@@ -56,11 +65,21 @@ export default registerTool<Props>({
   erasable: true,
   version: 1,
   defaultProps: () => ({ src: '', w: 200, h: 150, cx: 0, cy: 0, cw: 1, ch: 1, cropping: false }),
+  // Любая доска на входе (автосохранение, файл, ссылка, изменение от другого участника): байты картинки — в хранилище, в объекте остаётся ссылка
+  deserialize: (raw) => {
+    const p = { src: '', w: 200, h: 150, cx: 0, cy: 0, cw: 1, ch: 1, cropping: false, ...((raw as object) ?? {}) } as Props;
+    if (typeof p.src !== 'string') p.src = '';
+    else if (p.src.startsWith('data:')) p.src = putImage(p.src);
+    else if (isImageRef(p.src)) void loadImage(p.src);
+    return p;
+  },
   bounds: (p) => {
     if (p.cropping) return { x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h };
     const c = crop(p);
     return { x: (-p.w * c.w) / 2, y: (-p.h * c.h) / 2, w: p.w * c.w, h: p.h * c.h };
   },
+  // Растяжение по оси меняет пропорции всей картинки; рамка обрезки задана долями и едет вместе с ней
+  stretch: (p, axis, k) => (axis === 'x' ? { w: p.w * k } : { h: p.h * k }),
   render: ({ props: p, zoom, item, selected }) => {
     const c = crop(p);
     if (!p.cropping) {
@@ -68,7 +87,7 @@ export default registerTool<Props>({
       const H = p.h * c.h;
       return (
         <svg x={-W / 2} y={-H / 2} width={W} height={H} viewBox={`${c.x * p.w} ${c.y * p.h} ${W} ${H}`} preserveAspectRatio="none" overflow="hidden">
-          <image href={p.src} width={p.w} height={p.h} preserveAspectRatio="none" />
+          <Picture src={p.src} w={p.w} h={p.h} />
         </svg>
       );
     }
@@ -88,7 +107,7 @@ export default registerTool<Props>({
     ];
     return (
       <>
-        <image href={p.src} x={x0} y={y0} width={p.w} height={p.h} preserveAspectRatio="none" />
+        <Picture src={p.src} x={x0} y={y0} w={p.w} h={p.h} />
         {/* Затемнение вне рамки */}
         <path d={`M${x0} ${y0}h${p.w}v${p.h}h${-p.w}ZM${r.x} ${r.y}v${r.h}h${r.w}v${-r.h}Z`} fillRule="evenodd" className="lab-crop-shade" pointerEvents="none" />
         <g data-handle="move">
