@@ -3709,3 +3709,33 @@
 .lab-lesson-bar .lab-link[aria-pressed='true'] {
   font-weight: 600;
 }
+
+/* ── Миниатюры в «Моих досках» ─────────────────────────────────────── */
+.lab-boards__open {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.lab-boards__open > strong,
+.lab-boards__open > span:not(.lab-boards__thumb) {
+  grid-column: 2;
+  min-width: 0;
+}
+.lab-boards__thumb {
+  grid-row: 1 / span 2;
+  width: 96px;
+  height: 60px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  object-fit: contain;
+}
+.lab-boards__thumb--empty {
+  background:
+    linear-gradient(var(--color-border) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px) 0 0 / 12px 12px,
+    var(--color-surface);
+  opacity: 0.6;
+}

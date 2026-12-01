@@ -473,6 +473,17 @@ async function section(name, fn) {
         }),
     );
     ok(inIdb, 'автосохранение лежит в IndexedDB');
+    // «Сохранить в Мои доски» — с миниатюрой
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Сохранить в «Мои доски»' }).click();
+    await page.waitForFunction(() => !!window.__lab.getState().board.thumb, null, { timeout: 5000 }).catch(() => {});
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Мои доски', exact: true }).click();
+    const thumb = page.locator('.lab-boards__open img.lab-boards__thumb').first();
+    ok(/^data:image\/jpeg/.test((await thumb.getAttribute('src', { timeout: 5000 }).catch(() => '')) ?? ''), 'в «Моих досках» у доски — миниатюра');
+    const tb = await thumb.boundingBox().catch(() => null);
+    ok(!!tb && tb.width > 60 && tb.height > 30, 'миниатюра видна');
+    await page.locator('.lab-dialog .lab-ibtn[aria-label="Закрыть"]').click();
   });
 
   await section('PDF подложкой', async () => {
@@ -552,7 +563,8 @@ async function section(name, fn) {
           const r = indexedDB.open('lab');
           r.onsuccess = () => {
             const q = r.result.transaction('boards').objectStore('boards').get('autosave');
-            q.onsuccess = () => res(JSON.stringify(q.result));
+            // Только объекты: миниатюра доски (thumb) — законная маленькая data-ссылка
+            q.onsuccess = () => res(JSON.stringify(q.result.items));
           };
         }),
     );

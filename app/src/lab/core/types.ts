@@ -57,6 +57,8 @@ export interface Board {
    * не обновляется (в ней пусто).
    */
   pages?: Page[];
+  /** Миниатюра для «Моих досок» (JPEG, data-URL, несколько КБ): делается при сохранении. */
+  thumb?: string;
 }
 
 export interface Page {

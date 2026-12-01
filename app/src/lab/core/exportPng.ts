@@ -46,6 +46,20 @@ export async function exportPng(svg: SVGSVGElement, items: readonly Item[], ids:
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Не удалось собрать PNG'))), 'image/png'));
 }
 
+/** Миниатюра доски для «Моих досок»: JPEG не шире 320 px. */
+export async function exportThumb(svg: SVGSVGElement, items: readonly Item[]): Promise<string | undefined> {
+  if (!items.length) return undefined;
+  const png = await exportPng(svg, items, null, 1);
+  const bmp = await createImageBitmap(png);
+  const k = Math.min(1, 320 / bmp.width, 200 / bmp.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bmp.width * k));
+  canvas.height = Math.max(1, Math.round(bmp.height * k));
+  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return canvas.toDataURL('image/jpeg', 0.72);
+}
+
 const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'font-size', 'font-family', 'font-weight', 'color'];
 
 /** Цвета у нас из CSS-переменных — в отдельном SVG их нет, переносим вычисленные. */

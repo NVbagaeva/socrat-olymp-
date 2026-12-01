@@ -318,6 +318,10 @@ export class LabStore {
     this.set({ selection: [], editing: null });
   }
 
+  /** Миниатюра для «Моих досок»: не шаг истории. */
+  setThumb(thumb: string | undefined) {
+    this.set({ board: { ...this.state.board, thumb } });
+  }
   setTitle(title: string) {
     this.setBoard({ ...this.state.board, title }, true);
   }

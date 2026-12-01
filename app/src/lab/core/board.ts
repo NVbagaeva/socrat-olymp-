@@ -66,8 +66,9 @@ export function migrateBoard(raw: unknown): Board {
         viewport: viewportOf(raw.viewport, base.viewport),
       });
     }
-    if (pages.length > 1 && seen.has(page)) return { ...board, page, pages };
+    if (pages.length > 1 && seen.has(page)) return { ...board, page, pages, ...(typeof b.thumb === 'string' && b.thumb.startsWith('data:image/jpeg;base64,') && b.thumb.length < 80_000 ? { thumb: b.thumb } : {}) };
   }
+  if (typeof b.thumb === 'string' && b.thumb.startsWith('data:image/jpeg;base64,') && b.thumb.length < 80_000) board.thumb = b.thumb;
   if (page) board.page = page;
   return board;
 }

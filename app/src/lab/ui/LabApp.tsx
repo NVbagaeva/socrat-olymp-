@@ -13,7 +13,7 @@ import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
-import { copyPng, download, exportPng, pngToPdf } from '../core/exportPng';
+import { copyPng, download, exportPng, exportThumb, pngToPdf } from '../core/exportPng';
 import { labHref, labTasksHref } from '../paths';
 import { SideBar } from './Bars';
 import { Dock } from './Dock';
@@ -365,6 +365,19 @@ function Header({
     const account = !!cloudUser();
     const wasLocal = !!id && !isCloudId(id);
     if (!id || (account && wasLocal)) id = account ? newCloudId() : newId();
+    // Миниатюра для списка «Мои доски» — с открытой страницы
+    const svg = svgRef.current;
+    if (svg) {
+      try {
+        store.setRenderAll(true);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        store.setThumb(await exportThumb(svg, store.getState().board.items));
+      } catch {
+        /* без миниатюры */
+      } finally {
+        store.setRenderAll(false);
+      }
+    }
     try {
       await boardStore.save(id, store.getState().board);
       localStorage.setItem(SAVED_ID_KEY, id);
