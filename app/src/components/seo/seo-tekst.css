@@ -1,0 +1,226 @@
+/* Текстовый блок посадочных (SeoTekst.tsx) и страницы /varianty/.
+   Стекло — те же токены, что у карточек «Стеклянной сцены»
+   (--glass-*), цвета и шрифты — общие токены: тёмная тема меняет их
+   сама. Ширина строки ограничена — длинный текст читается легче. */
+
+.seo-tekst {
+  margin-top: var(--flow-section);
+  padding: var(--space-6) var(--space-6) var(--space-2);
+  border-radius: 20px;
+  background: var(--glass-tint-blue);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+
+.seo-tekst--kratko {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.seo-tekst__razdel,
+.seo-faq {
+  max-width: 72ch;
+  margin-bottom: var(--space-6);
+}
+
+.seo-tekst__h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.seo-tekst--kratko .seo-tekst__h2 {
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+
+.seo-tekst__p,
+.seo-tekst__list {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text-lead);
+}
+
+.seo-tekst__list {
+  padding-left: 1.25em;
+}
+
+.seo-tekst__list li + li {
+  margin-top: var(--space-1);
+}
+
+.seo-tekst__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.seo-tekst__link {
+  font-weight: 600;
+  color: var(--color-primary-text);
+  text-decoration: none;
+}
+
+.seo-tekst__link:hover {
+  text-decoration: underline;
+}
+
+/* ── Вопросы-ответы: нативный <details>, без JS ─────────────────── */
+
+.seo-faq__item {
+  border-top: 1px solid var(--color-border);
+}
+
+.seo-faq__item:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.seo-faq__q {
+  position: relative;
+  padding: var(--space-4) var(--space-8) var(--space-4) 0;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.seo-faq__q::-webkit-details-marker {
+  display: none;
+}
+
+.seo-faq__q::after {
+  content: '+';
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 1.25em;
+  font-weight: 400;
+  color: var(--color-primary-text);
+}
+
+.seo-faq__item[open] .seo-faq__q::after {
+  content: '−';
+}
+
+.seo-faq__a {
+  padding: 0 0 var(--space-4);
+  color: var(--color-text-lead);
+  line-height: var(--lh-body);
+}
+
+.seo-faq__a p {
+  margin: 0 0 var(--space-2);
+}
+
+/* ── Страница /varianty/ ────────────────────────────────────────── */
+
+.vrt-geroy__lead {
+  max-width: 64ch;
+  margin: var(--space-3) 0 var(--space-5);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  color: var(--color-text-lead);
+}
+
+.vrt-knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.vrt-h2 {
+  margin: var(--flow-section) 0 var(--space-4);
+}
+
+.vrt-kartochki {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vrt-kartochka {
+  display: block;
+  height: 100%;
+  padding: var(--space-5);
+  border-radius: 20px;
+  background: var(--glass-tint-blue);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.vrt-kartochka:hover {
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow-hover);
+}
+
+.vrt-kartochka__title {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: 640;
+  color: var(--color-primary-text);
+}
+
+.vrt-kartochka__text {
+  margin: 0;
+  color: var(--color-text-lead);
+  line-height: var(--lh-body);
+}
+
+.vrt-listy__lead {
+  max-width: 64ch;
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-lead);
+}
+
+.vrt-listy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vrt-list {
+  margin: 0;
+}
+
+.vrt-list img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+}
+
+.vrt-list figcaption {
+  margin-top: var(--space-2);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 759.98px) {
+  .seo-tekst {
+    padding: var(--space-5) var(--space-4) var(--space-1);
+  }
+}

@@ -1,7 +1,10 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { LevelTabs } from '@/components/level/LevelTabs';
+import { SeoTekstBlok } from '@/components/seo/SeoTekst';
+import '@/components/seo/seo-tekst.css';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { VARIANT_BAZY as B } from '@/content/baza/variant';
+import { POD_GENERATOROM } from '@/content/seo/varianty';
 import { VARIANT_SCREEN as T } from '@/content/variant';
 import { assetUrl } from '@/lib/assetUrl';
 import { levelInfo, type Level } from '@/lib/level';
@@ -78,6 +81,8 @@ export function VariantStranitsa({ level }: { level: Level }) {
           <LevelTabs level={level} to="variant" zadaniya label={T.uroven.title} />
         </section>
         {baza ? <VariantBazy /> : <VariantScreen znaki={znakiPodtipov()} />}
+        {/* Короткий текст для поиска и ссылка на хаб «Варианты ЕГЭ» — только у профиля. */}
+        {baza ? null : <SeoTekstBlok tekst={POD_GENERATOROM} kratko id="var-seo" />}
       </main>
     </AppShell>
   );
