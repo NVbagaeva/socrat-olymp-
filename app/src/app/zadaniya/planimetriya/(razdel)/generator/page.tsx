@@ -8,12 +8,11 @@ import '../../../komplekt.css';
 import '../../trenazher1.css';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { zadanie1Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE1.tabs.find((tab) => tab.id === 'generator')?.label ?? 'Генератор';
 
-export const metadata: Metadata = {
-  title: zadanie1Zagolovok(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie1Zagolovok(VKLADKA));
 
 /**
  * Вкладка «Генератор» задания №1 — как у №11: лист ученика и лист

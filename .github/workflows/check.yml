@@ -67,6 +67,12 @@ jobs:
 
       # Цвета — только из палитры (tokens.css), иначе тёмная тема их не
       # достанет. Неизбежные исключения — scripts/tsveta-isklyucheniya.json.
+      # Математическая лаборатория: расчёты без браузера — распознавание
+      # фигур, тела, вероятности, формулы обычной записью, страницы доски.
+      - name: Лаборатория — расчёты (pnpm test:lab)
+        working-directory: app
+        run: pnpm test:lab
+
       - name: Проверить, что новых вписанных цветов нет
         working-directory: app
         run: pnpm test:tsveta
@@ -1055,6 +1061,13 @@ jobs:
         working-directory: app
         run: pnpm test:ves12-site
 
+      # Онлайн-доска (/lab/) в Chromium: панель, перо и ластик, растровый
+      # кэш, жесты пальцами, страницы, формулы, фигуры, указка, PDF
+      # подложкой, таймер и шторка, телефон (scripts/check-lab.mjs).
+      - name: Лаборатория — доска в браузере
+        working-directory: app
+        run: pnpm test:lab-site
+
       # Эта сборка — без флага NEXT_PUBLIC_AUTH_ENABLED, значит входа на
       # сайте нет: ни кнопки «Войти», ни SDK, ни адреса сервиса, и сайт
       # работает ровно как до появления кабинетов. Сам вход проверяется
@@ -1523,6 +1536,17 @@ jobs:
       - name: Скрытый раздел не виден посетителю и доступен администратору
         working-directory: app
         run: pnpm test:skrytye --apache --webkit --kabinet --shots skrytye-snimki
+
+      # Сборка со входом — заодно совместная доска и доски в аккаунте.
+      # Сеть подменяется в самих проверках (Realtime и PostgREST — моки),
+      # --strict: если на сборке их не оказалось, это ошибка, а не пропуск.
+      - name: Лаборатория — совместная работа (роли, страницы, указка)
+        working-directory: app
+        run: pnpm test:lab-collab --strict 1
+
+      - name: Лаборатория — доски в аккаунте и короткие ссылки
+        working-directory: app
+        run: pnpm test:lab-cloud --strict 1
 
       - name: Сохранить снимки скрытого раздела
         if: always()

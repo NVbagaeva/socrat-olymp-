@@ -14,6 +14,7 @@ import { razdelBase } from '@/lib/paths';
 import '../../../../grafiki-funkciy/[type]/prep.css';
 import '@/components/tasks/zadanie3/zadanie3.css';
 import '@/components/tasks/steklo/steklo.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: страницы только у написанных блоков. */
 export function generateStaticParams() {
@@ -26,12 +27,12 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const found = blokBySlug(blok);
-  return {
-    title: stereoTitle(
+  return metaRazdela(
+    stereoTitle(
       '3',
       found === undefined ? 'Опорные задачи' : (BLOKI3_NAZVANIYA[found.slug] ?? found.nazvanie),
     ),
-  };
+  );
 }
 
 /**

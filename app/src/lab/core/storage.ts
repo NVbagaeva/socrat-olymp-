@@ -1,5 +1,6 @@
 import { migrateBoard, serializeBoard } from './board';
 import { cloudList, cloudLoad, cloudRemove, cloudSave, cloudUser, isCloudId } from './cloud';
+import { totalItems } from './pages';
 import type { Board } from './types';
 
 /**
@@ -17,6 +18,8 @@ export interface BoardMeta {
   count: number;
   /** Где лежит доска: в аккаунте (открывается с любого устройства) или в этом браузере. */
   where?: 'account' | 'browser';
+  /** Миниатюра (data-URL). */
+  thumb?: string;
 }
 
 export interface BoardStore {
@@ -66,7 +69,7 @@ export class LocalBoardStore implements BoardStore {
       localStorage.setItem(KEY(id), JSON.stringify(serializeBoard(board, false)));
       if (id === AUTOSAVE_ID) return;
       const list = (read<BoardMeta[]>(INDEX) ?? []).filter((m) => m.id !== id);
-      list.push({ id, title: board.title, updated: Date.now(), count: board.items.length });
+      list.push({ id, title: board.title, updated: Date.now(), count: totalItems(board), thumb: board.thumb });
       localStorage.setItem(INDEX, JSON.stringify(list));
     } catch {
       throw new Error('Не хватило места в браузере — удалите старые доски');
@@ -159,7 +162,7 @@ export class IdbBoardStore implements BoardStore {
       const db = await this.open();
       const t = db.transaction([BOARDS, META], 'readwrite');
       t.objectStore(BOARDS).put(serializeBoard(board, false), id);
-      if (id !== AUTOSAVE_ID) t.objectStore(META).put({ id, title: board.title, updated: Date.now(), count: board.items.length } satisfies BoardMeta);
+      if (id !== AUTOSAVE_ID) t.objectStore(META).put({ id, title: board.title, updated: Date.now(), count: totalItems(board), thumb: board.thumb } satisfies BoardMeta);
       await finished(t);
     } catch {
       throw new Error('Не хватило места в браузере — удалите старые доски');

@@ -5,12 +5,11 @@ import { kolodaNomera } from '@/content/kartochki';
 import { ZADANIE13 } from '@/content/zadanie13';
 import { razdelBase } from '@/lib/paths';
 import { zadanie13Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE13.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
-export const metadata: Metadata = {
-  title: zadanie13Zagolovok(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie13Zagolovok(VKLADKA));
 
 /**
  * Вкладка «Теория» задания №13: девять глав подряд, содержание рядом.

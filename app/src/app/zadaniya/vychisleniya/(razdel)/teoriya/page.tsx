@@ -3,12 +3,11 @@ import { Teoriya8 } from '@/components/tasks/vychisleniya/Teoriya8';
 import { VYCHISLENIYA, vychisleniyaTitle } from '@/content/vychisleniya';
 import '../../../veroyatnost.css';
 import './teoriya8.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = VYCHISLENIYA.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
-export const metadata: Metadata = {
-  title: vychisleniyaTitle(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(vychisleniyaTitle(VKLADKA));
 
 /**
  * Вкладка «Теория» задания №8: откуда берутся тригонометрические

@@ -11,10 +11,11 @@ import { Okruzhnost14 } from '@/components/zadanie14/Okruzhnost14';
 import { ZADANIE14, zadanie14Title } from '@/content/zadanie14';
 import { razdelBase } from '@/lib/paths';
 import { scopeOfPath } from '@/lib/trainerSession/scope';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie14Title('Тренажёр: тригонометрическая окружность'),
-};
+export const metadata: Metadata = metaRazdela(
+  zadanie14Title('Тренажёр: тригонометрическая окружность'),
+);
 
 const BASE = `${razdelBase(ZADANIE14.slug)}`;
 const ADRES = `${BASE}/okruzhnost/trenazher/`;

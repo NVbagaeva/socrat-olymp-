@@ -17,6 +17,8 @@ import '../topic.css';
 import '../prep.css';
 import '../trainer.css';
 import '../configurator.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
+import { NOMER_GRAFIKOV, zagolovokRazdela } from '@/lib/seo';
 
 /* Тренажёр есть только у подтем с наборами прототипов в данных движка. */
 export function generateStaticParams() {
@@ -30,7 +32,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { type } = await params;
   const task = SEKCIYA_GRAFIKOV;
   const subtopic = findSubtopic(task, type);
-  return subtopic ? { title: `${trainerPage.title} · ${subtopic.title} — Будет на ЕГЭ` } : {};
+  return subtopic
+    ? metaRazdela(zagolovokRazdela(NOMER_GRAFIKOV, subtopic.title, trainerPage.title))
+    : {};
 }
 
 /**

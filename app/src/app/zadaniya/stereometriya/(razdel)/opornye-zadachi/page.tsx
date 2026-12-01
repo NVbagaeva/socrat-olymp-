@@ -11,12 +11,11 @@ import { OPORNYE3_HREF } from '@/lib/zadanie3/links';
 import '../../../grafiki-funkciy/[type]/prep.css';
 import '@/components/tasks/steklo/steklo.css';
 import '@/components/tasks/zadanie3/zadanie3.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = vkladkaStereo('opornye');
 
-export const metadata: Metadata = {
-  title: stereoTitle('3', VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(stereoTitle('3', VKLADKA));
 
 /**
  * Вкладка «Опорные задачи» №3: семь навыков, двенадцать блоков по

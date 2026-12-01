@@ -6,6 +6,7 @@ import { Opornye14 } from '@/components/zadanie14/Opornye14';
 import { ZADANIE14, zadanie14Title } from '@/content/zadanie14';
 import { BLOKI_14 } from '@/lib/zadanie14/opornye';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 export const dynamicParams = false;
 
@@ -20,7 +21,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { blok } = await params;
   const b = BLOKI_14.find((x) => x.slug === blok);
-  return { title: zadanie14Title(b ? b.nazvanie.replace(/\$/g, '') : 'Опорные задачи') };
+  return metaRazdela(zadanie14Title(b ? b.nazvanie.replace(/\$/g, '') : 'Опорные задачи'));
 }
 
 /** Блок опорных задач №14: «Запомни», разбор первой задачи и девять задач с подсказками. */

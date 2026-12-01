@@ -7,8 +7,22 @@ import { useLab, useStore } from '../core/useLab';
 import { SWATCHES } from './Bars';
 import { Icon } from './icons';
 import { insertImages, pasteFromClipboard } from './insertImage';
+import { insertPdf, isPdf } from './insertPdf';
 import type { Brush } from './strokes';
 import { usePhone } from './usePhone';
+import { getTool } from '../core/registry';
+import type { ShapeKind } from '../tools/shapes/shape';
+
+/** Фигуры, которые рисуют протяжкой (из «Ещё»). Остальные — в панели инструментов. */
+const DRAG_SHAPES: { kind: ShapeKind; label: string }[] = [
+  { kind: 'rect', label: 'Прямоугольник' },
+  { kind: 'ellipse', label: 'Эллипс, круг' },
+  { kind: 'triangle', label: 'Треугольник' },
+  { kind: 'rightTriangle', label: 'Прямоугольный треугольник' },
+  { kind: 'rhombus', label: 'Ромб' },
+  { kind: 'trapezoid', label: 'Трапеция' },
+  { kind: 'parallelogram', label: 'Параллелограмм' },
+];
 
 /**
  * Панель рисования — плавающая «таблетка», как набор инструментов в
@@ -54,6 +68,7 @@ const MORE: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'arrow', icon: 'arrow', label: 'Стрелка' },
   { mode: 'text', icon: 'text', label: 'Текст' },
   { mode: 'formula', icon: 'formula', label: 'Формула' },
+  { mode: 'laser', icon: 'laser', label: 'Указка' },
 ];
 
 /**
@@ -93,6 +108,7 @@ type Pop = null | 'tool' | 'palette' | 'more' | 'image';
 export function Dock() {
   const store = useStore();
   const mode = useLab((s) => s.mode);
+  const shapeKind = useLab((s) => s.shapeKind);
   const color = useLab((s) => s.color);
   const brush = useLab((s) => s.brush);
   const width = useLab((s) => s.width);
@@ -210,11 +226,15 @@ export function Dock() {
       <input
         ref={file}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf,.pdf"
         multiple
         hidden
         onChange={(e) => {
-          void insertImages(store, [...(e.target.files ?? [])]);
+          const list = [...(e.target.files ?? [])];
+          const pdf = list.find(isPdf);
+          // PDF — подложкой на страницы доски; картинки — как раньше
+          if (pdf) void insertPdf(store, pdf);
+          else void insertImages(store, list);
           e.target.value = '';
         }}
       />
@@ -373,7 +393,7 @@ export function Dock() {
         <div className="lab-brushes lab-more" role="group" aria-label="Картинка на доску">
           <button type="button" className="lab-brush" onClick={() => { file.current?.click(); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="image" size={22} /></span>
-            <span>Из файлов</span>
+            <span>Из файлов, PDF</span>
           </button>
           <button type="button" className="lab-brush" onClick={() => { camera.current?.click(); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="camera" size={22} /></span>
@@ -417,6 +437,18 @@ export function Dock() {
               <span>{m.label}</span>
             </button>
           ))}
+          <div className="lab-more__group" role="group" aria-label="Фигура протяжкой">
+            <span className="lab-more__title">Фигура протяжкой (Shift — ровная)</span>
+            <div className="lab-more__shapes">
+              {DRAG_SHAPES.map((sh) => (
+                <button key={sh.kind} type="button" className="lab-shape-btn" aria-label={sh.label} title={sh.label} aria-pressed={mode === 'shape' && shapeKind === sh.kind} onClick={() => { store.setShapeKind(sh.kind); setPop(null); }}>
+                  <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" aria-hidden="true">
+                    {getTool(`shape:${sh.kind}`)?.icon}
+                  </svg>
+                </button>
+              ))}
+            </div>
+          </div>
           <button type="button" className="lab-brush" onClick={() => { store.addTool('ruler'); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="ruler" size={22} /></span>
             <span>Линейка</span>
