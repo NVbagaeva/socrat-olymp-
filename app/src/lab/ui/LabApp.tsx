@@ -8,6 +8,7 @@ import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
 import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
+import { pageCount, pageId, pageList } from '../core/pages';
 import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
@@ -329,6 +330,7 @@ function Header({
   const store = useStore();
   const title = useLab((s) => s.board.title);
   const readOnly = useLab((s) => s.readOnly);
+  const pages = useLab((s) => pageCount(s.board));
   const [exportOpen, setExportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -370,6 +372,27 @@ function Header({
       store.setRenderAll(true);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       let blob: Blob;
+      // PDF доски из нескольких страниц — по листу на каждую непустую страницу
+      if (as === 'pdf' && !onlySelection && pageCount(s.board) > 1) {
+        const start = pageId(s.board);
+        const sheets: Blob[] = [];
+        try {
+          await ensureBoardImages(s.board);
+          for (const p of pageList(store.getState().board)) {
+            if (!p.items.length) continue;
+            store.goPage(p.id);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            sheets.push(await exportPng(svg, store.getState().board.items, null, 3));
+          }
+        } finally {
+          store.goPage(start);
+          store.setRenderAll(false);
+        }
+        if (!sheets.length) throw new Error('пусто');
+        download(await pngToPdf(sheets, name), `${name}.pdf`);
+        store.toast(`PDF: листов — ${sheets.length}`);
+        return;
+      }
       try {
         blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
       } finally {
@@ -435,13 +458,13 @@ function Header({
                 Копировать картинку
               </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false)}>
-                PNG — вся доска
+                {pages > 1 ? 'PNG — эта страница' : 'PNG — вся доска'}
               </button>
               <button type="button" role="menuitem" disabled={!store.getState().selection.length} onClick={() => exportImage(true)}>
                 PNG — выделенное
               </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false, 'pdf')}>
-                PDF — для печати
+                {pages > 1 ? `PDF — все страницы (${pages})` : 'PDF — для печати'}
               </button>
               <button type="button" role="menuitem" onClick={exportJson}>
                 Файл доски (JSON)

@@ -20,6 +20,7 @@
      — доска сохраняется в IndexedDB и переживает перезагрузку, старая
        доска из localStorage переносится. */
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { APP } from './lib/load-ts.mjs';
 import { bezBanneraCookie } from './lib/cookie-notice.mjs';
@@ -198,6 +199,13 @@ async function section(name, fn) {
     await page.waitForFunction(() => !!window.__lab);
     await page.locator('.lab-pages').waitFor();
     ok((await page.locator('.lab-pages__num').textContent())?.trim() === '2 / 2' && (await items(page)).length === 1, 'после перезагрузки — те же две страницы и открыта вторая');
+    // PDF — по листу на каждую непустую страницу
+    await page.locator('.lab-hbtn', { hasText: 'Экспорт' }).click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /PDF — все страницы/ }).click()]);
+    const { PDFDocument } = await import('pdf-lib');
+    const pdf = await PDFDocument.load(await readFile(await dl.path()));
+    ok(pdf.getPageCount() === (n0 > 0 ? 2 : 1), `PDF доски из двух страниц — ${pdf.getPageCount()} листа`);
+    ok((await page.locator('.lab-pages__num').textContent())?.trim() === '2 / 2' && (await items(page)).length === 1, 'после выгрузки открыта та же страница');
     // Удалить вторую
     page.once('dialog', (d) => void d.accept());
     await page.locator('.lab-pages__num').click();

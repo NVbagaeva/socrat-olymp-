@@ -200,7 +200,8 @@ export class Collab {
   private viewTimer: number | null = null;
   /** Ведущий рассылает видимую часть доски (мировые координаты). */
   private sendView(now = false) {
-    if (!this.host || !this.policy.follow) return;
+    // Идёт выгрузка PDF по страницам — листание не для учеников
+    if (!this.host || !this.policy.follow || this.store.getState().renderAll) return;
     const wait = 80 - (performance.now() - this.lastView);
     if (!now && wait > 0) {
       if (this.viewTimer === null) this.viewTimer = window.setTimeout(() => {
@@ -336,7 +337,7 @@ export class Collab {
         lastScreen = st.screen;
         lastPage = page;
         if (this.host) this.sendView();
-        else if (this.policy.follow && this.following && this.appliedVp) {
+        else if (this.policy.follow && this.following && this.appliedVp && !st.renderAll) {
           // Повернули телефон — заново вписать вид учителя; сам сдвинул или приблизил доску — дальше смотрю сам
           if (resized) {
             if (this.hostView) this.applyView(this.hostView);
