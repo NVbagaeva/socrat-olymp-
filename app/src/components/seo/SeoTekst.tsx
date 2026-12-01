@@ -26,6 +26,19 @@ export interface SeoTekst {
   faq?: { title: string; items: readonly SeoVopros[] };
 }
 
+/** Вопросы-ответы для поиска (schema.org FAQPage): те же, что на странице. */
+function faqJsonLd(items: readonly SeoVopros[]): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((v) => ({
+      '@type': 'Question',
+      name: v.q,
+      acceptedAnswer: { '@type': 'Answer', text: v.a },
+    })),
+  }).replace(/</g, '\\u003c');
+}
+
 /**
  * Текстовый блок посадочной: разделы с H2 и вопросы-ответы.
  *
@@ -75,6 +88,12 @@ export function SeoTekstBlok({
           ) : null}
         </section>
       ))}
+      {tekst.faq ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: faqJsonLd(tekst.faq.items) }}
+        />
+      ) : null}
       {tekst.faq ? (
         <section className="seo-faq" aria-labelledby={`${id ?? 'seo'}-faq`}>
           <h2 id={`${id ?? 'seo'}-faq`} className="seo-tekst__h2">

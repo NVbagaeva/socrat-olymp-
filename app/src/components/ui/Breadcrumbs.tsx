@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import Link from 'next/link';
+import { SITE_URL } from '@/lib/og';
 
 export interface Crumb {
   label: string;
@@ -26,9 +27,36 @@ export interface BreadcrumbsProps {
  * Разделитель рисуется через ::before у пункта, а не текстом: символ
  * в разметке скринридер прочитал бы вслух.
  */
+/**
+ * Те же крошки для поиска (schema.org BreadcrumbList): у пунктов со
+ * ссылкой — полный адрес, у последнего (текущая страница) адреса нет —
+ * так рекомендует Google, Яндекс берёт так же. «<» экранируется: строка
+ * не закроет <script> раньше времени.
+ */
+function krohkiJsonLd(items: Crumb[]): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.label,
+      ...(item.href !== undefined && i < items.length - 1
+        ? { item: item.href.startsWith('http') ? item.href : `${SITE_URL}${item.href}` }
+        : {}),
+    })),
+  }).replace(/</g, '\\u003c');
+}
+
 export function Breadcrumbs({ items, label = 'Вы здесь', className }: BreadcrumbsProps) {
   return (
     <nav className={clsx('crumbs', className)} aria-label={label}>
+      {items.length > 1 ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: krohkiJsonLd(items) }}
+        />
+      ) : null}
       <ol className="crumbs__list">
         {items.map((item, index) => {
           const last = index === items.length - 1;
