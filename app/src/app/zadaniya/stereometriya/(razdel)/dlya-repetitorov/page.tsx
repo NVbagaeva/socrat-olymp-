@@ -5,12 +5,11 @@ import { stereoTitle, vkladkaStereo } from '@/content/stereo/zadaniya';
 import { href, razdelBase } from '@/lib/paths';
 import { RAZDELY } from '@/lib/zadanie3';
 import { estScenariy } from '@/lib/zadanie3/chertezhi';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = vkladkaStereo('repetitory');
 
-export const metadata: Metadata = {
-  title: stereoTitle('3', VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(stereoTitle('3', VKLADKA));
 
 /**
  * Листы по урокам №3 — этап 5 плана; пока честная заглушка. Ниже —

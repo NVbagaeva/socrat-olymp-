@@ -2,6 +2,7 @@ import { AUTH_ENABLED } from '@/lib/auth/config';
 import { getClient } from '@/lib/auth/client';
 import { currentUser } from '@/lib/auth/session';
 import { ensureBoardImages, migrateBoard, serializeBoard } from './board';
+import { totalItems } from './pages';
 import type { Board } from './types';
 
 /**
@@ -25,6 +26,7 @@ export interface CloudMeta {
   title: string;
   updated: number;
   count: number;
+  thumb?: string;
 }
 
 interface Row {
@@ -32,15 +34,16 @@ interface Row {
   title: string;
   items_count: number;
   updated_at: string;
+  thumb: string | null;
 }
 
 const fail = (what: string) => new Error(`${what}. Проверьте интернет и попробуйте ещё раз`);
 
 export async function cloudList(): Promise<CloudMeta[]> {
   const sb = await getClient();
-  const { data, error } = await sb.from('lab_boards').select('id, title, items_count, updated_at').order('updated_at', { ascending: false }).limit(200).returns<Row[]>();
+  const { data, error } = await sb.from('lab_boards').select('id, title, items_count, updated_at, thumb:board->>thumb').order('updated_at', { ascending: false }).limit(200).returns<Row[]>();
   if (error || !data) throw fail('Не получилось прочитать доски из аккаунта');
-  return data.map((r) => ({ id: CLOUD + r.id, title: r.title, updated: Date.parse(r.updated_at), count: r.items_count }));
+  return data.map((r) => ({ id: CLOUD + r.id, title: r.title, updated: Date.parse(r.updated_at), count: r.items_count, ...(r.thumb ? { thumb: r.thumb } : {}) }));
 }
 
 export async function cloudLoad(id: string): Promise<Board | null> {
@@ -58,7 +61,7 @@ export async function cloudLoad(id: string): Promise<Board | null> {
 export async function cloudSave(id: string, board: Board): Promise<void> {
   await ensureBoardImages(board);
   const sb = await getClient();
-  const { error } = await sb.from('lab_boards').upsert({ id: id.slice(CLOUD.length), title: board.title.slice(0, 120), items_count: board.items.length, board: serializeBoard(board) }, { onConflict: 'id' });
+  const { error } = await sb.from('lab_boards').upsert({ id: id.slice(CLOUD.length), title: board.title.slice(0, 120), items_count: totalItems(board), board: serializeBoard(board) }, { onConflict: 'id' });
   if (!error) return;
   if (/lab_boards_full/.test(error.message)) throw new Error('В аккаунте уже 200 досок — удалите ненужные');
   if (/lab_boards_board_check|violates check/.test(error.message)) throw new Error('Доска слишком большая для аккаунта (больше 6 МБ) — уберите часть картинок или скачайте файл');

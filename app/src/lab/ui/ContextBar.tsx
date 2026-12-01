@@ -145,6 +145,8 @@ export function ContextBar() {
           </button>
         )}
         <Btn icon="copy" label="Дублировать (Ctrl+D)" onClick={store.duplicate} />
+        {sel.length > 1 && !sel.every((i) => i.group && i.group === sel[0]!.group) && <Btn icon="group" label="Сгруппировать (Ctrl+G)" onClick={() => store.groupSelection()} />}
+        {sel.some((i) => i.group) && <Btn icon="ungroup" label="Разгруппировать (Ctrl+Shift+G)" onClick={() => store.ungroupSelection()} />}
         <Btn icon="rotate" label="Повернуть на 15°" onClick={() => store.rotateSelection(15)} />
         <Btn icon="rotate90" label="Повернуть на 90°" onClick={() => store.rotateSelection(90)} />
         <Btn icon="flip" label="Отразить слева направо" onClick={() => store.flipSelection()} />

@@ -6,10 +6,9 @@ import { RAZDELY_4 } from '@/content/veroyatnost-teoriya';
 import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
 import { razdelBase } from '@/lib/paths';
 import '@/components/tasks/teoriya/teoriya-steklo.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: veroyatnostTitle('4', vkladka('4', 'teoriya')),
-};
+export const metadata: Metadata = metaRazdela(veroyatnostTitle('4', vkladka('4', 'teoriya')));
 
 /**
  * Вкладка «Теория» задания №4.

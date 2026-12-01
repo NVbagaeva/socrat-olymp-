@@ -4,12 +4,11 @@ import { ZADANIE11, zadanie11Title } from '@/content/zadanie11';
 import { BLOKI } from '@/lib/zadanie11/prep/bloki';
 import { dannyeTrenazhera } from '@/lib/zadanie11/trenazher/dannye';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE11.tabs.find((tab) => tab.id === 'repetitory')?.label ?? '';
 
-export const metadata: Metadata = {
-  title: zadanie11Title(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie11Title(VKLADKA));
 
 /**
  * Вкладка «Для репетиторов» задания №11 (макет dlya-repetitorov.png):

@@ -66,7 +66,11 @@ async function device({ loggedIn }) {
     if (req.method() === 'GET') {
       const rows = [...table.values()].filter((r) => !id || r.id === id).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       const cols = (url.searchParams.get('select') ?? '*').split(',').map((c) => c.trim());
-      const pick = (r) => (cols.includes('*') ? r : Object.fromEntries(cols.map((c) => [c, r[c]])));
+      // «thumb:board->>thumb» — поле из JSON доски под своим именем, как в PostgREST
+      const pick = (r) => (cols.includes('*') ? r : Object.fromEntries(cols.map((c) => {
+        const m = /^(\w+):(\w+)->>(\w+)$/.exec(c);
+        return m ? [m[1], r[m[2]]?.[m[3]] ?? null] : [c, r[c]];
+      })));
       if ((req.headers().accept ?? '').includes('vnd.pgrst.object')) return rows.length === 1 ? json(200, pick(rows[0])) : json(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' });
       return json(200, rows.map(pick));
     }
@@ -146,6 +150,7 @@ ok((await B.page.evaluate(() => window.__lab.getState().board.items.length)) ===
 await menu(B.page, 'Мои доски');
 ok(await B.page.locator('.lab-boards__open', { hasText: 'Урок про дроби' }).first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'доска из аккаунта есть в списке');
 ok(/в аккаунте/.test(await B.page.locator('.lab-boards__open').first().textContent()), 'и помечена «в аккаунте»');
+ok(/^data:image\/jpeg/.test((await B.page.locator('.lab-boards__open', { hasText: 'Урок про дроби' }).first().locator('img.lab-boards__thumb').getAttribute('src').catch(() => '')) ?? ''), 'с миниатюрой доски');
 await B.page.locator('.lab-boards__open', { hasText: 'Урок про дроби' }).first().click();
 ok(await B.page.waitForFunction(() => window.__lab.getState().board.items.length === 3, null, { timeout: 5000 }).then(() => true, () => false), 'доска открылась на втором устройстве целиком');
 

@@ -14,6 +14,7 @@ import { typesetText } from '@/lib/tex';
 import { bank5Pool, prep5Pool } from '@/lib/veroyatnost/pool';
 import { opornyeHref45, tipHref45 } from '@/lib/veroyatnost/trening/links';
 import '@/components/tasks/veroyatnost/opornye/opornye45.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: адреса блоков известны до сборки. */
 export function generateStaticParams() {
@@ -26,9 +27,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const found = prep5Pool().find((item) => item.id === blok);
-  return {
-    title: veroyatnostTitle('5', found === undefined ? OPORNYE.title : found.nazvanie),
-  };
+  return metaRazdela(veroyatnostTitle('5', found === undefined ? OPORNYE.title : found.nazvanie));
 }
 
 const T = tekstyOpornyh45(OPORNYE5_LEAD);

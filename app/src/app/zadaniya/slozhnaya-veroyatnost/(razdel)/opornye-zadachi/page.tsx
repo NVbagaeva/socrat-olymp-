@@ -10,10 +10,9 @@ import { tekstyOpornyh45 } from '@/content/veroyatnost45';
 import { prep5Pool } from '@/lib/veroyatnost/pool';
 import { blokHref45, trenazherHref45 } from '@/lib/veroyatnost/trening/links';
 import '@/components/tasks/veroyatnost/opornye/opornye45.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: veroyatnostTitle('5', OPORNYE.title),
-};
+export const metadata: Metadata = metaRazdela(veroyatnostTitle('5', OPORNYE.title));
 
 const T = tekstyOpornyh45(OPORNYE5_LEAD);
 

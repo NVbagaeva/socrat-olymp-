@@ -8,7 +8,7 @@
  * раздела: её название в заголовок не пишется.
  */
 
-import { nomerRazdela } from '@/content/struktura';
+import { nomerRazdela, razdel } from '@/content/struktura';
 
 const GLAVNAYA_VKLADKA = 'О задании';
 
@@ -18,3 +18,14 @@ export function zagolovokRazdela(nomerHraneniya: number, nazvanie: string, vklad
   const chast = vkladka === '' || vkladka === GLAVNAYA_VKLADKA ? '' : `. ${vkladka}`;
   return `${nachalo}${chast} — Будет на ЕГЭ`;
 }
+
+/**
+ * Страница-заглушка, у которой пока нет содержимого: в выдачу её не
+ * пускаем, ссылки с неё робот проходит. Из sitemap.xml такие страницы
+ * убирает scripts/build-sitemap.mjs (он пропускает всё с noindex).
+ * Раздел наполнился — убрать этот флаг со страницы.
+ */
+export const ZAGLUSHKA_ROBOTS = { index: false, follow: true } as const;
+
+/** Номер хранения раздела «Графики функций»: страницы видов функций строят заголовок по нему. */
+export const NOMER_GRAFIKOV = razdel('grafiki-funkciy').hranenie;

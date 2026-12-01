@@ -7,13 +7,12 @@ import '../../../tekstovye-zadachi/zadanie11.css';
 import '../../../komplekt.css';
 import '../../trenazher1.css';
 import { zadanie1Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const DANNYE = dannyeTrenazhera1();
 const VKLADKA = ZADANIE1.tabs.find((tab) => tab.id === 'repetitory')?.label ?? '';
 
-export const metadata: Metadata = {
-  title: zadanie1Zagolovok(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie1Zagolovok(VKLADKA));
 
 /**
  * Вкладка «Для репетиторов» задания №1: серия из 16 уроков по коду

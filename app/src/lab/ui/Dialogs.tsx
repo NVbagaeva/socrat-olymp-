@@ -183,6 +183,7 @@ export function BoardsDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
           {list.map((b) => (
             <li key={b.id}>
               <button type="button" className="lab-boards__open" onClick={() => onOpen(b.id)}>
+                {b.thumb ? <img className="lab-boards__thumb" src={b.thumb} alt="" /> : <span className="lab-boards__thumb lab-boards__thumb--empty" aria-hidden="true" />}
                 <strong>{b.title || 'Без названия'}</strong>
                 <span>
                   {new Date(b.updated).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })} · объектов: {b.count}

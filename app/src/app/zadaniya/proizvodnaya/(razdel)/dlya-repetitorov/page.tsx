@@ -5,10 +5,9 @@ import { PROTOTYPES } from '@/lib/proizvodnaya/prototypes';
 import { typeset } from '@/lib/tex';
 import { razdelBase } from '@/lib/paths';
 import { proizvodnayaZagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: proizvodnayaZagolovok(REPETITORY_9.title),
-};
+export const metadata: Metadata = metaRazdela(proizvodnayaZagolovok(REPETITORY_9.title));
 
 /**
  * Число аналогов на прототип. Банк зафиксированных вариантов

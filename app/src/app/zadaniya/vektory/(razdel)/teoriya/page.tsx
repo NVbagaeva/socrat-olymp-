@@ -4,12 +4,11 @@ import { Teoriya2 } from '@/components/tasks/vektory/Teoriya2';
 import { kolodaNomera } from '@/content/kartochki';
 import { VEKTORY, vektoryTitle } from '@/content/vektory';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = VEKTORY.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
-export const metadata: Metadata = {
-  title: vektoryTitle(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(vektoryTitle(VKLADKA));
 
 /**
  * Вкладка «Теория» задания №2: восемь разделов подряд, содержание

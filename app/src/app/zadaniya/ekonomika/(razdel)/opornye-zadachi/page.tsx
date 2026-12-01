@@ -6,10 +6,9 @@ import { OPORNYE_13 } from '@/content/zadanie13';
 import { blokHref13 } from '@/lib/zadanie13/links';
 import { BLOKI_13, zadachiBloka } from '@/lib/zadanie13/opornye/bloki';
 import { zadanie13Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie13Zagolovok(OPORNYE13.title),
-};
+export const metadata: Metadata = metaRazdela(zadanie13Zagolovok(OPORNYE13.title));
 
 function esc(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

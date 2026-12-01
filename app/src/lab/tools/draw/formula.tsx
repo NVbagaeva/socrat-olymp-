@@ -7,6 +7,8 @@ import { registerTool } from '../../core/registry';
 
 interface Props {
   tex: string;
+  /** Как формулу набрали (обычная запись, ui/TextEditor.tsx); у старых формул нет — правится сам LaTeX. */
+  src?: string;
   size: number;
   color: string;
   w: number;
@@ -71,7 +73,7 @@ export default registerTool<Props>({
   hidden: true,
   erasable: true,
   version: 1,
-  defaultProps: () => ({ tex: '', size: 24, color: LC.navy, w: 120, h: 40 }),
+  defaultProps: () => ({ tex: '', src: '', size: 24, color: LC.navy, w: 120, h: 40 }),
   bounds: (p) => ({ x: -p.w / 2, y: -p.h / 2, w: p.w, h: p.h }),
   render: ({ props: p, update }) => (
     <>

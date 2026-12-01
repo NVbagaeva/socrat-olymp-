@@ -5,12 +5,11 @@ import { kolodaNomera } from '@/content/kartochki';
 import { razdelBase } from '@/lib/paths';
 import '@/components/stereo/teoriya3-steklo.css';
 import { stereoTitle, vkladkaStereo } from '@/content/stereo/zadaniya';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = vkladkaStereo('teoriya');
 
-export const metadata: Metadata = {
-  title: stereoTitle('3', VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(stereoTitle('3', VKLADKA));
 
 /** Вкладка «Теория» №3: главы подряд, «Содержание» рядом. Формулы набираются KaTeX на сборке. */
 export default function Page() {

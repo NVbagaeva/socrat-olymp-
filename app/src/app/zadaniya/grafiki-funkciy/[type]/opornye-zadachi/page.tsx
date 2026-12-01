@@ -15,6 +15,8 @@ import '../topic.css';
 import '../prep.css';
 import '../trainer.css';
 import '../configurator.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
+import { NOMER_GRAFIKOV, zagolovokRazdela } from '@/lib/seo';
 
 /* Адрес есть только у подтем со списком навыков. */
 export function generateStaticParams() {
@@ -28,7 +30,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { type } = await params;
   const task = SEKCIYA_GRAFIKOV;
   const subtopic = findSubtopic(task, type);
-  return subtopic ? { title: `${prepPage.title} · ${subtopic.title} — Будет на ЕГЭ` } : {};
+  return subtopic
+    ? metaRazdela(zagolovokRazdela(NOMER_GRAFIKOV, subtopic.title, prepPage.title))
+    : {};
 }
 
 /**

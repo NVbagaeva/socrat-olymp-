@@ -67,6 +67,14 @@ function subscribe(listener: () => void): () => void {
   window.addEventListener(SYNC_APPLIED_EVENT, fromSync);
   window.addEventListener(LOCAL_CHANGE_EVENT, fromLocal);
   window.addEventListener('focus', fromLocal);
+  /* Снимок читается при отрисовке, а подписка — позже, при монтировании.
+     Синхронизация, закончившаяся между ними (вход на втором устройстве),
+     шлёт SYNC_APPLIED_EVENT раньше, чем его слушают, а журналы в
+     createLogStore закэшированы — карта осталась бы со старым прогрессом
+     до перезагрузки. Перечитываем журналы сразу после подписки: React
+     сверит снимок и перерисует, если что-то пришло. */
+  for (const store of vse().values()) store.reload();
+  listener();
   return () => {
     window.removeEventListener('storage', fromTab);
     window.removeEventListener(SYNC_APPLIED_EVENT, fromSync);

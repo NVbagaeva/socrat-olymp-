@@ -5,6 +5,7 @@ import { TaskStub, stubTitle } from '@/components/tasks/TaskStub';
 import { chastiStarykh, novyyAdres } from '@/content/pereezd';
 import { taskHasPage, tasks, vseRazdely, type ExamTask } from '@/content/tasks';
 import { kodAdresa } from '@/lib/paths';
+import { ZAGLUSHKA_ROBOTS } from '@/lib/seo';
 import '../zadaniya.css';
 import './section.css';
 
@@ -38,7 +39,8 @@ type Params = Promise<{ task: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { task: param } = await params;
   const task = stubTask(param);
-  if (task !== undefined) return { title: `${stubTitle(task)} — Будет на ЕГЭ` };
+  if (task !== undefined)
+    return { title: `${stubTitle(task)} — Будет на ЕГЭ`, robots: ZAGLUSHKA_ROBOTS };
   return REDIRECT_METADATA;
 }
 
