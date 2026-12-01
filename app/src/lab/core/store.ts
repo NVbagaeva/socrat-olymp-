@@ -226,6 +226,11 @@ export class LabStore {
     this.setBoard({ ...this.state.board, settings: { ...this.state.board.settings, ...patch } }, true);
   }
   setMode(mode: Mode) {
+    const was = this.state.mode;
+    // «Текст» и «Формула» — разовые: запоминаем, чем рисовали до них
+    if (mode === 'text' || mode === 'formula') this.drawBefore = was === 'pen' || was === 'marker' || was === 'eraser' || was === 'line' || was === 'arrow' ? { mode: was, brush: this.state.brush } : null;
+    else this.drawBefore = null;
+    this.backTo = null;
     this.set({ mode, editing: null, selection: mode === 'select' ? this.state.selection : [] });
   }
   setColor(color: string) {
@@ -289,8 +294,28 @@ export class LabStore {
   setScreen(w: number, h: number) {
     if (w !== this.state.screen.w || h !== this.state.screen.h) this.set({ screen: { w, h } });
   }
+  /** Чем рисовали до «Текста» или «Формулы»: к этому инструменту доска вернётся, когда надпись дописана. */
+  private drawBefore: { mode: Mode; brush: Brush } | null = null;
+  private backTo: { mode: Mode; brush: Brush } | null = null;
+
   setEditing(id: string | null) {
+    const back = id === null ? this.backTo : null;
+    if (id === null) this.backTo = null;
+    if (back) {
+      // Надпись готова: снова тот же инструмент, что был до неё, и выделение снято — следующее
+      // касание пишет поверх, а не двигает только что поставленную надпись
+      this.set({ editing: null, selection: [] });
+      if (back.mode === 'pen' || back.mode === 'marker') this.setBrush(back.mode === 'marker' ? 'highlighter' : back.brush);
+      else this.setMode(back.mode);
+      return;
+    }
     this.set({ editing: id });
+  }
+  /** Новая надпись или формула: открыть её редактор. */
+  editNew(id: string) {
+    this.backTo = this.drawBefore;
+    this.drawBefore = null;
+    this.set({ mode: 'select', selection: [id], editing: id });
   }
   markSaved() {
     this.set({ savedAt: Date.now() });
