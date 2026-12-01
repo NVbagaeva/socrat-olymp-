@@ -28,6 +28,7 @@ import { insertPdf, isPdf } from './insertPdf';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
+import { HeaderMenu } from './HeaderMenu';
 import { Curtain, LessonTimer } from './LessonTools';
 import { HintsDialog, hintsFirstTime } from './Hints';
 import { BankSvyaz } from './BankSvyaz';
@@ -402,6 +403,8 @@ function Header({
   const pages = useLab((s) => pageCount(s.board));
   const [exportOpen, setExportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const exportBtn = useRef<HTMLButtonElement>(null);
+  const moreBtn = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
   const save = async () => {
@@ -530,12 +533,12 @@ function Header({
           <span>Поделиться</span>
         </button>
         <div className="lab-menu">
-          <button type="button" className="lab-hbtn" aria-expanded={exportOpen} aria-haspopup="menu" onClick={() => { setExportOpen(!exportOpen); setMoreOpen(false); }}>
+          <button ref={exportBtn} type="button" className="lab-hbtn" aria-expanded={exportOpen} aria-haspopup="menu" onClick={() => { setExportOpen(!exportOpen); setMoreOpen(false); }}>
             <Icon name="download" size={18} />
             <span>Экспорт</span>
           </button>
           {exportOpen && (
-            <div className="lab-menu__list" role="menu">
+            <HeaderMenu anchor={exportBtn} onClose={() => setExportOpen(false)}>
               <button type="button" role="menuitem" onClick={() => exportImage(false, 'copy')}>
                 Копировать картинку
               </button>
@@ -551,7 +554,7 @@ function Header({
               <button type="button" role="menuitem" onClick={exportJson}>
                 Файл доски (JSON)
               </button>
-            </div>
+            </HeaderMenu>
           )}
         </div>
         <button type="button" className="lab-hbtn" onClick={onLesson}>
@@ -559,12 +562,12 @@ function Header({
           <span>Режим урока</span>
         </button>
         <div className="lab-menu">
-          <button type="button" className="lab-hbtn" aria-expanded={moreOpen} aria-haspopup="menu" aria-label="Ещё" onClick={() => { setMoreOpen(!moreOpen); setExportOpen(false); }}>
+          <button ref={moreBtn} type="button" className="lab-hbtn" aria-expanded={moreOpen} aria-haspopup="menu" aria-label="Ещё" onClick={() => { setMoreOpen(!moreOpen); setExportOpen(false); }}>
             <Icon name="more" size={18} />
             <span>Ещё</span>
           </button>
           {moreOpen && (
-            <div className="lab-menu__list lab-menu__list--right" role="menu" onClick={() => setMoreOpen(false)}>
+            <HeaderMenu anchor={moreBtn} align="right" onClose={() => setMoreOpen(false)} onClickInside={() => setMoreOpen(false)}>
               {!readOnly && (
                 <button type="button" role="menuitem" onClick={save}>
                   <Icon name="save" size={16} /> Сохранить в «Мои доски»
@@ -611,7 +614,7 @@ function Header({
               >
                 <Icon name="close" size={16} /> Новая доска
               </button>
-            </div>
+            </HeaderMenu>
           )}
         </div>
         <input

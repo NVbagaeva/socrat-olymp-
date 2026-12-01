@@ -1176,6 +1176,16 @@ async function section(name, fn) {
     }
     await page.evaluate(() => window.__lab.setDock('bottom'));
   });
+  // Меню шапки на телефоне: панель снизу поверх холста, пункты доступны (раньше их обрезала стеклянная шапка)
+  for (const [btn, item] of [['.lab-hbtn[aria-label="Ещё"]', 'Мои доски'], ['.lab-hbtn:has-text("Экспорт"), .lab-hbtn[aria-label="Экспорт"]', 'Файл доски (JSON)']]) {
+    await page.locator(btn).first().tap();
+    const it = page.getByRole('menuitem', { name: item, exact: true });
+    await it.waitFor({ timeout: 3000 }).catch(() => {});
+    const top = await it.evaluate((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[role="menuitem"]') === el; }).catch(() => false);
+    ok(top, `меню шапки на телефоне: «${item}» видно и нажимается`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+  }
   ok(errors.length === 0, 'нет ошибок страницы (телефон): ' + errors.slice(0, 2).join(' | '));
   await context.close();
 }
