@@ -13,8 +13,6 @@ import './prep.css';
 import './trainer.css';
 import './configurator.css';
 import '../../komplekt.css';
-import { metaRazdela } from '@/lib/seoOpisanie';
-import { NOMER_GRAFIKOV, zagolovokRazdela } from '@/lib/seo';
 
 /* Собираются все подтемы, включая закрытые: прямой заход на закрытую
    должен показывать «Скоро», а не 404. */
@@ -32,12 +30,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!subtopic) {
     return {};
   }
-  /* Заголовок — общего вида разделов (lib/seo.ts), описание — из лида
-     раздела и названия вида функции (lib/seoOpisanie.ts). */
-  const meta = metaRazdela(zagolovokRazdela(NOMER_GRAFIKOV, subtopic.title, ''));
-  const title = String(meta.title);
-  const description = meta.description ?? undefined;
-  return { ...meta, openGraph: ogStranicy(title, description) };
+  /* Название и название графика — из общего списка разделов
+     (data/functionTypes.ts), одни и те же в заголовке, описании и
+     карточке при отправке ссылки. */
+  const title = `${subtopic.title} — Будет на ЕГЭ`;
+  /* task — часть адреса; номер задания ЕГЭ — у раздела. */
+  const description = `Задание №${findSection(task)?.no ?? task}. ${subtopic.title}. ${subtopic.graphName}.`;
+  return { title, description, openGraph: ogStranicy(title, description) };
 }
 
 export default async function SubtopicPage({ params }: { params: Params }) {
