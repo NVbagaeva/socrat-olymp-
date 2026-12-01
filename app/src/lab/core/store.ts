@@ -38,7 +38,7 @@ function readPrefs(): Prefs {
   }
 }
 
-export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser' | 'shape';
+export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser' | 'shape' | 'compass';
 
 export interface LabState {
   board: Board;
@@ -514,6 +514,30 @@ export class LabStore {
     this.setBoard({ ...this.state.board, items: [...this.state.board.items, item] }, true);
     if (opts.select !== false) this.set({ selection: [item.id] });
     return item.id;
+  }
+
+  /** Циркуль-переключатель: включить режим циркуля; ещё раз — выключить и убрать циркуль со страницы. */
+  toggleCompass() {
+    if (this.state.mode === 'compass') {
+      const have = this.state.board.items.filter((i) => i.type === 'compass').map((i) => i.id);
+      if (have.length) this.removeItems(have);
+      this.setMode('select');
+      return;
+    }
+    this.setMode('compass');
+  }
+
+  /** Инструмент-переключатель (линейка): есть на странице — убрать, нет — поставить. Режим рисования не меняется. */
+  toggleTool(type: string) {
+    const have = this.state.board.items.filter((i) => i.type === type).map((i) => i.id);
+    if (have.length) {
+      this.removeItems(have);
+      return;
+    }
+    const mode = this.state.mode;
+    this.addTool(type);
+    // Поставили линейку — перо остаётся в руке: сразу чертим вдоль неё
+    if (mode !== 'select') this.set({ mode, selection: [] });
   }
 
   /** Добавить инструмент из панели (тап или перетаскивание). */
