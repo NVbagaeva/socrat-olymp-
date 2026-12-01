@@ -682,3 +682,9 @@ thead .pu-zh__itog {
 .pu-vkladki .tabs__text {
   white-space: nowrap;
 }
+
+/* Обзор учеников на главной кабинета: таблица прокручивается сама. */
+.pu-obzor {
+  overflow-x: auto;
+  margin-top: var(--space-3);
+}
