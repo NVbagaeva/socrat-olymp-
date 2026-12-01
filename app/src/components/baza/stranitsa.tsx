@@ -16,6 +16,7 @@ import { razdelBazy } from '@/lib/baza/razdely';
 import { sealText, zapechatat } from '@/lib/baza/secret';
 import type { BlokOpornyh, RazdelBazy, VkladkaBazy } from '@/lib/baza/types';
 import { podgotovit } from '@/lib/kartochki/podgotovka';
+import { ZAGLUSHKA_ROBOTS } from '@/lib/seo';
 import { texPlain, typeset } from '@/lib/tex';
 import type { KatalogBanka } from '@/lib/trening/bank';
 import { GeneratorBazy } from './GeneratorBazy';
@@ -84,6 +85,8 @@ export async function bazaMetadata(
       blok === undefined
         ? OPISANIE_BAZY[tab](n, tema)
         : `Задание ${n} ЕГЭ база, ${tema}: ${blok.charAt(0).toLowerCase() + blok.slice(1)}. Приём на простых задачах с подсказкой на каждом шаге — решать онлайн.`,
+    /* Неоткрытое задание базы — каркас с «Материал готовится». */
+    ...(task.stub === true ? { robots: ZAGLUSHKA_ROBOTS } : {}),
   };
 }
 
