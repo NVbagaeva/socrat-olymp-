@@ -120,6 +120,29 @@ Options -Indexes
 # редиректом вместо кода 404.
 ErrorDocument 404 /ne-naydeno/index.html
 
+# ── Один хост: budetege.ru без www ──────────────────────────────────
+#
+# www.budetege.ru отдавал тот же сайт с кодом 200 — для поисковика это
+# второй сайт-дубль. Теперь он отвечает 301 на тот же адрес без www и
+# сразу по https; ?… переносится сам.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# ── PDF не в выдачу сами по себе ────────────────────────────────────
+#
+# Листы и справочники (public/materials, бланки) в выдаче показывались
+# бы голым файлом без сайта вокруг. noindex убирает из выдачи сам
+# файл; ищут и находят страницу раздела, где этот лист лежит и
+# объяснено, что в нём. Ссылки внутри PDF робот по-прежнему проходит.
+<IfModule mod_headers.c>
+  <FilesMatch "\.pdf$">
+    Header set X-Robots-Tag "noindex, follow"
+  </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^ - [E=SITE_SCHEME:https]

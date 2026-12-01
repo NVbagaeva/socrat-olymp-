@@ -16,6 +16,7 @@ import { razdelBazy } from '@/lib/baza/razdely';
 import { sealText, zapechatat } from '@/lib/baza/secret';
 import type { BlokOpornyh, RazdelBazy, VkladkaBazy } from '@/lib/baza/types';
 import { podgotovit } from '@/lib/kartochki/podgotovka';
+import { ZAGLUSHKA_ROBOTS } from '@/lib/seo';
 import { texPlain, typeset } from '@/lib/tex';
 import type { KatalogBanka } from '@/lib/trening/bank';
 import { GeneratorBazy } from './GeneratorBazy';
@@ -51,6 +52,8 @@ export async function bazaMetadata(params: BazaParams, tab: VkladkaBazy): Promis
   const task = bazaTask((await params).task);
   return {
     title: `${vkladkaBazy(tab).label} · №${Number(task.no)}. ${task.name} (база) — Будет на ЕГЭ`,
+    /* Неоткрытое задание базы — каркас с «Материал готовится». */
+    ...(task.stub === true ? { robots: ZAGLUSHKA_ROBOTS } : {}),
   };
 }
 
