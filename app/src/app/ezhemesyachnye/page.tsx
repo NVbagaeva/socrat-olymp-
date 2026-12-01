@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { SeoTekstBlok } from '@/components/seo/SeoTekst';
 import { AppShell } from '@/components/layout/AppShell';
 import { PovScreen } from '@/components/povyshennye/PovScreen';
+import { POD_EZHEMESYACHNYMI } from '@/content/seo/gotovye';
 import '@/components/variant/sectionStyles';
 import '@/components/variant/variant.css';
 import '@/components/variant/online/online.css';
@@ -21,6 +23,7 @@ export default function EzhemesyachnyePage() {
     <AppShell active="ezhemesyachnye">
       <main className="app-main app-main--pov">
         <PovScreen razdel="ezh" />
+        <SeoTekstBlok tekst={POD_EZHEMESYACHNYMI} id="ezh-seo" />
       </main>
     </AppShell>
   );
