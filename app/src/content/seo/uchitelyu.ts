@@ -12,6 +12,7 @@ import type { SeoTekst } from '@/components/seo/SeoTekst';
 import { VKLADKA_KARTOCHKI } from '@/content/kartochkiUi';
 import { TUTORS_TAIL } from '@/content/vkladki';
 import { howtoHref } from '@/content/howto';
+import { nomeraChasti } from '@/content/struktura';
 import { tasksPage } from '@/content/tasks';
 import { EZH_HREF, POV_HREF, razdelBase, VARIANTY_HREF } from '@/lib/paths';
 import { TARIFY_HREF } from '@/lib/tarify/href';
@@ -37,7 +38,7 @@ export const UCHITELYU = {
     items: [
       {
         title: 'Вариант или работа',
-        text: 'Генератор: задания 1–12, до 10 вариантов, три листа — ученику, учителю, разбор.',
+        text: `Генератор: задания ${nomeraChasti(1)}, до 10 вариантов, три листа — ученику, учителю, разбор.`,
         href: SOBRAT,
       },
       {
