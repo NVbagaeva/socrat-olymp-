@@ -21,6 +21,7 @@ const P: Record<string, ReactNode> = {
   eraser: <path d="M4 16l9-9 6 6-7 7H8zM9 20h11M10 10l6 6" />,
   line: <path d="M5 19L19 5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  compass: <path d="M12 3a1.6 1.6 0 1 0 .01 0M12 5L6 21M12 5l6 16M8.4 15h7.2" />,
   timer: <path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6" />,
   curtain: <path d="M3 4h18M5 4v10c3 1 11 1 14 0V4M12 14v3M10 19h4" />,
   group: <path d="M3 3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M3 7V3M6 7h7v6H6zM11 11h7v6h-7z" />,
