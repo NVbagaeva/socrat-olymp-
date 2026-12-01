@@ -17,7 +17,8 @@
         тарифах, тренажёре и по ссылке с кодом комплекта (?kit=) её нет и
         «уже видел» не записан; после этого на главной — заставка есть;
      6. в консоли нет ошибок;
-     7. на 390 px нет горизонтальной прокрутки; нижний лист во всю ширину;
+     7. на 390 px заставки и окна нет, заголовок виден сразу, нет
+        горизонтальной прокрутки;
      8. CLS за время заставки = 0;
      9. память: куча JS после закрытия возвращается к значению до показа
         (с запасом на код заставки, который остаётся загруженным). */
@@ -241,21 +242,15 @@ try {
       deviceScaleFactor: 2,
     });
     const { page, errors } = await open(context, PAGE);
-    await page.waitForSelector(INTRO, { timeout: 15000 });
-    await page.keyboard.press('Escape');
-    await page.waitForSelector(CARD, { timeout: 10000 });
-    await page.waitForTimeout(1500);
+    /* На телефоне заставки первого визита нет: она закрывала весь первый
+       экран (audit/AUDIT-UI.md, п. 1). Заголовок виден сразу. */
+    await page.waitForTimeout(2500);
+    check((await page.locator(INTRO).count()) === 0, 'заставки нет');
+    check((await page.locator(CARD).count()) === 0, 'окна «Добро пожаловать» нет');
+    check(await page.locator('h1').first().isVisible(), 'заголовок виден на первом экране');
     check(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'нет горизонтальной прокрутки',
-    );
-    const box = await page.locator('.intro-card').boundingBox();
-    check(
-      box !== null &&
-        box.x === 0 &&
-        Math.round(box.width) === 390 &&
-        Math.round(box.y + box.height) === 844,
-      `нижний лист во всю ширину (${box && [box.x, box.width, box.y + box.height].map(Math.round).join(', ')})`,
     );
     check(errors.length === 0, 'в консоли нет ошибок');
     await context.close();

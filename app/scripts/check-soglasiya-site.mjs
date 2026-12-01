@@ -165,7 +165,7 @@ async function sitePart(browser, base) {
     'баннер cookie: текст',
   );
   check(
-    (await banner.textContent())?.includes('Ещё мы хотим считать посещения'),
+    (await banner.textContent())?.includes('Ещё я хотела бы считать посещения'),
     'баннер cookie: нет вопроса об аналитике',
   );
   check((await banner.locator('button').count()) === 2, 'баннер cookie: кнопок не две');

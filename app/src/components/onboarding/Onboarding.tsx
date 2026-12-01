@@ -48,7 +48,10 @@ const STRANITSY_ZASTAVKI = /^\/(baza\/?)?$/;
 /**
  * Где заставку первого визита не показывать, хотя человек здесь впервые:
  * любая страница, кроме главных; ссылка с кодом комплекта; поисковый
- * робот — ему нужна страница. Считается один раз при загрузке: адрес на
+ * робот — ему нужна страница; телефон (уже 760 px) — там заставка и окно
+ * «Добро пожаловать» закрывали весь первый экран, и до заголовка
+ * приходилось добираться в 2–3 тапа (audit/AUDIT-UI.md, п. 1). Тур на
+ * телефоне по-прежнему запускается кнопкой «?». Считается один раз при загрузке: адрес на
  * тот момент и есть «как пришёл».
  */
 function useIntroBlocked(): boolean {
@@ -57,6 +60,7 @@ function useIntroBlocked(): boolean {
     () => {
       const { pathname, search } = window.location;
       if (!STRANITSY_ZASTAVKI.test(pathname)) return true;
+      if (window.matchMedia('(max-width: 759.98px)').matches) return true;
       const params = new URLSearchParams(search);
       if (params.has('kit') || params.has('seed')) return true;
       return /bot|crawl|spider|slurp|yandex|google|bing|baidu|duckduck|lighthouse/i.test(
