@@ -200,6 +200,46 @@ export function ProgressKlass() {
       ) : (
         <Card title={t.karta}>
           <p className="t-caption pu-lead">{t.kartaLead}</p>
+          <ul className="pu-mkarty">
+            {data.ucheniki.map((u) => {
+              const est = razdely
+                .map((n) => ({ n, c: yacheyka.get(`${u.id}|${n}`) }))
+                .filter((x) => (x.c?.solved ?? 0) > 0);
+              return (
+                <li key={u.id} className="pu-obzor__u">
+                  <Link className="pu-obzor__imya" href={progressUchenikHref(u.id, classId)}>
+                    {u.name}
+                  </Link>
+                  <span className="t-caption muted">
+                    {t.nedelya}: {zadach(u.nedelya.solved)} · {vremya(u.nedelya.active_ms)}
+                  </span>
+                  {est.length === 0 ? (
+                    <span className="t-caption muted">{t.legenda.net}</span>
+                  ) : (
+                    <div className="pu-mkarty__dni">
+                      {est.map(({ n, c }) => {
+                        const solved = c?.solved ?? 0;
+                        const right = c?.right ?? 0;
+                        return (
+                          <span
+                            key={n}
+                            title={podpisRazdela(n)}
+                            className={clsx(
+                              'pu-mkarty__den',
+                              `pu-cell--${stupen(right, solved)}`,
+                              solved < 3 && 'pu-cell--malo',
+                            )}
+                          >
+                            №{nomerEgeRazdela(n)}: {Math.round((100 * right) / solved)}% из {solved}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
           <div className="pu-karta-wrap">
             <table className="pu-karta">
               <thead>
