@@ -188,6 +188,14 @@ jobs:
       # если файл не доехал до хостинга или закэширована старая страница.
       # Заголовки защиты из .htaccess дошли до живых страниц, служебные
       # файлы (.htaccess, файл состояния выкладки) посетителю не отдаются.
+      # Изменившиеся страницы (out/seo-izmeneniya.json) — в IndexNow:
+      # Яндекс узнает о них сразу, а не при следующем обходе карты сайта.
+      # Сбой отправки выкладку не валит.
+      - name: Сообщить Яндексу об изменившихся страницах (IndexNow)
+        working-directory: app
+        continue-on-error: true
+        run: pnpm seo:indexnow
+
       - name: Проверить заголовки защиты на budetege.ru
         working-directory: app
         run: pnpm test:headers --url https://budetege.ru

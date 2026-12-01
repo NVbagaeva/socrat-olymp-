@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
 import { appNavMore, appNavMorePage } from '@/content/appNav';
+import { ZAGLUSHKA_ROBOTS } from '@/lib/seo';
 import './eshche.css';
 
 export const metadata: Metadata = {
   title: `${appNavMorePage.label} — Будет на ЕГЭ`,
+  /* Служебное меню мобильной панели — не для выдачи. */
+  robots: ZAGLUSHKA_ROBOTS,
 };
 
 /**

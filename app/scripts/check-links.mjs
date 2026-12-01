@@ -77,7 +77,14 @@ function exists(p) {
 function htaccessRules() {
   const text = fs.readFileSync(path.join(app, 'public', '.htaccess'), 'utf8');
   const rules = [];
+  /* Правило под RewriteCond (например, www → без www) срабатывает не на
+     каждый адрес, а только при условии: это не перенос страницы. */
+  let poUsloviyu = false;
   for (const line of text.split('\n')) {
+    const uslovie = poUsloviyu;
+    if (/^\s*RewriteCond\s/.test(line)) poUsloviyu = true;
+    else if (/^\s*RewriteRule\s/.test(line)) poUsloviyu = false;
+    if (uslovie && /^\s*RewriteRule\s/.test(line)) continue;
     const m = line.match(/^\s*RewriteRule\s+(\S+)\s+(\S+)\s+\[([^\]]*R=301[^\]]*)\]/);
     // ^(.*)$ — косая черта на конце, не перенос страницы.
     if (m === null || m[1] === '^(.*)$') continue;

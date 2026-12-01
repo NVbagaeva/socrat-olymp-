@@ -6,10 +6,12 @@ import { StatistikaUstnyy } from '@/components/ustnyySchet/StatistikaUstnyy';
 import '@/components/ustnyySchet/ustnyy.css';
 import { tasksPage } from '@/content/tasks';
 import { USTNYY } from '@/content/ustnyySchet';
+import { ZAGLUSHKA_ROBOTS } from '@/lib/seo';
 
 const TITLE = 'Статистика';
 
-export const metadata: Metadata = { title: `${TITLE} — Будет на ЕГЭ` };
+/* Личная статистика: у робота она пустая. */
+export const metadata: Metadata = { title: `${TITLE} — Будет на ЕГЭ`, robots: ZAGLUSHKA_ROBOTS };
 
 /**
  * Статистика ученика. Пока здесь устный счёт (данные браузера и
