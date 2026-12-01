@@ -2,10 +2,9 @@ import type { Metadata } from 'next';
 import { Trenazher7Tab } from '@/components/tasks/zadanie7/Trenazher7Tab';
 import { zadanie7Title } from '@/content/zadanie7';
 import { TRENAZHER7_HREF } from '@/lib/zadanie7/links';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie7Title('Тренажёр'),
-};
+export const metadata: Metadata = metaRazdela(zadanie7Title('Тренажёр'));
 
 /**
  * Вкладка «Тренажёр» №7. Сервер отдаёт названия типов и каталог ключей

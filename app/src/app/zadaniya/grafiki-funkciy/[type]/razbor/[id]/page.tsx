@@ -14,6 +14,8 @@ import 'katex/dist/katex.min.css';
 import '../../../../zadaniya.css';
 import '../../../../[task]/section.css';
 import '../../topic.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
+import { NOMER_GRAFIKOV, zagolovokRazdela } from '@/lib/seo';
 
 /* Разбор типа задачи со вкладки «О задании». Вкладка подгружает эту
    страницу по клику на плашку и вставляет из неё блок разбора; без
@@ -31,7 +33,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const subtopic = findSubtopic(task, type);
   const form = findAnalysis(task, type, id);
   return subtopic && form
-    ? { title: `${form.title.replace(/\$/g, '')} · ${subtopic.title} — Будет на ЕГЭ` }
+    ? metaRazdela(
+        zagolovokRazdela(
+          NOMER_GRAFIKOV,
+          subtopic.title,
+          `Разбор: ${form.title.replace(/\$/g, '')}`,
+        ),
+      )
     : {};
 }
 

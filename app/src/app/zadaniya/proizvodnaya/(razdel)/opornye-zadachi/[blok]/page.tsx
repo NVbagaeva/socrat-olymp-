@@ -12,6 +12,7 @@ import { prepPool9 } from '@/lib/proizvodnaya/prep/pool';
 import { prototypeById } from '@/lib/proizvodnaya/prototypes';
 import { typeset } from '@/lib/tex';
 import { proizvodnayaZagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: адреса блоков известны до сборки. */
 export function generateStaticParams() {
@@ -24,7 +25,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const block = PREP_BLOCKS.find((item) => item.slug === blok);
-  return { title: proizvodnayaZagolovok(block === undefined ? OPORNYE.title : block.nazvanie) };
+  return metaRazdela(proizvodnayaZagolovok(block === undefined ? OPORNYE.title : block.nazvanie));
 }
 
 /**

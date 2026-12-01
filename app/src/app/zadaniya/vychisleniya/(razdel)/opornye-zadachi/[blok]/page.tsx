@@ -11,6 +11,7 @@ import { vychisleniyaTitle } from '@/content/vychisleniya';
 import { PREP_BLOCKS } from '@/lib/vychisleniya/prep/blocks';
 import { prepPool } from '@/lib/vychisleniya/prep/pool';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: адреса блоков известны до сборки. */
 export function generateStaticParams() {
@@ -23,7 +24,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const block = PREP_BLOCKS.find((item) => item.slug === blok);
-  return { title: vychisleniyaTitle(block === undefined ? OPORNYE.title : block.nazvanie) };
+  return metaRazdela(vychisleniyaTitle(block === undefined ? OPORNYE.title : block.nazvanie));
 }
 
 /**

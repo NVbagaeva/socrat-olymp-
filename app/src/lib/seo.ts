@@ -8,7 +8,7 @@
  * раздела: её название в заголовок не пишется.
  */
 
-import { nomerRazdela } from '@/content/struktura';
+import { nomerRazdela, razdel } from '@/content/struktura';
 
 const GLAVNAYA_VKLADKA = 'О задании';
 
@@ -26,3 +26,6 @@ export function zagolovokRazdela(nomerHraneniya: number, nazvanie: string, vklad
  * Раздел наполнился — убрать этот флаг со страницы.
  */
 export const ZAGLUSHKA_ROBOTS = { index: false, follow: true } as const;
+
+/** Номер хранения раздела «Графики функций»: страницы видов функций строят заголовок по нему. */
+export const NOMER_GRAFIKOV = razdel('grafiki-funkciy').hranenie;

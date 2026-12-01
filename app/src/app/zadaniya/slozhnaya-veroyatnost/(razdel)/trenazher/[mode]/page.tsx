@@ -4,6 +4,7 @@ import { Trenazher45Tab } from '@/components/tasks/veroyatnost/trening/Trenazher
 import { yarlyki } from '@/components/tasks/veroyatnost/navyki';
 import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
 import { bank5Pool } from '@/lib/veroyatnost/pool';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Адреса перечислимы на сборке: методы с задачами и два режима. */
 export function generateStaticParams() {
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const found = yarlyki(bank5Pool(), 5).find((item) => item.id === mode);
   return found === undefined
     ? {}
-    : { title: veroyatnostTitle('5', `${found.title} · ${vkladka('5', 'trenazher')}`) };
+    : metaRazdela(veroyatnostTitle('5', `${found.title} · ${vkladka('5', 'trenazher')}`));
 }
 
 /**

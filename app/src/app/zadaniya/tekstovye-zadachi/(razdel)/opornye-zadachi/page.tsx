@@ -6,10 +6,9 @@ import { zadanie11Title } from '@/content/zadanie11';
 import { blokHref11 } from '@/lib/zadanie11/links';
 import { BLOKI } from '@/lib/zadanie11/prep/bloki';
 import { typeset } from '@/lib/tex';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie11Title(OPORNYE11.title),
-};
+export const metadata: Metadata = metaRazdela(zadanie11Title(OPORNYE11.title));
 
 /**
  * Опорные задачи №11: пять навыков, двенадцать блоков по десять задач —

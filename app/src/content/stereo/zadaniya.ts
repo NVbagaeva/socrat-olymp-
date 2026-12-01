@@ -93,7 +93,8 @@ export const STEREO: Readonly<Record<StereoNo, StereoZadanie>> = {
 
 /** Заголовок окна браузера: «Теория · Задание №3. Стереометрия — Будет на ЕГЭ». */
 export function stereoTitle(no: StereoNo, tab: string): string {
-  return zagolovokRazdela(Number(no), STEREO[no].title, tab);
+  /* В названии раздела уже стоит «Задание №3.» — в заголовке номер один раз. */
+  return zagolovokRazdela(Number(no), STEREO[no].title.replace(/^Задание №\d+\.\s*/, ''), tab);
 }
 
 /** Подпись вкладки по id: заголовок панели и окна. */

@@ -4,12 +4,11 @@ import { Teoriya7 } from '@/components/tasks/zadanie7/Teoriya7';
 import { kolodaNomera } from '@/content/kartochki';
 import { ZADANIE7, zadanie7Title } from '@/content/zadanie7';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE7.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
-export const metadata: Metadata = {
-  title: zadanie7Title(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie7Title(VKLADKA));
 
 /**
  * Вкладка «Теория» задания №7: девять разделов в рамках и карточках,

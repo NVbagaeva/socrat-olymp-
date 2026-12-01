@@ -5,10 +5,9 @@ import { typeset } from '@/lib/tex';
 import { BANK } from '@/lib/vektory/bank';
 import { PROTOTYPES } from '@/lib/vektory/prototypes';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: vektoryTitle(REPETITORY_2.title),
-};
+export const metadata: Metadata = metaRazdela(vektoryTitle(REPETITORY_2.title));
 
 /**
  * Вкладка «Для репетиторов» задания №2: банк зафиксированных
