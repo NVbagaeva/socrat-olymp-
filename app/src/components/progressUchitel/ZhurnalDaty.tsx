@@ -201,6 +201,59 @@ export function ZhurnalDaty({
   return (
     <>
       {poDnyam ? null : <p className="t-caption pu-lead">{t.nedeli}</p>}
+      {/* Телефон: карточка на ученика — итоги и дни с решениями, без прокрутки. */}
+      <ul className="pu-mkarty">
+        {ucheniki.map((u) => {
+          const ryad = kletki.get(u.id) ?? st.map(() => PUSTO);
+          const itog = ryad.reduce(summa, PUSTO);
+          const p = protsent(itog);
+          const aktivnye = st
+            .map((s, i) => ({ s, k: ryad[i] ?? PUSTO }))
+            .filter((x) => x.k.solved > 0)
+            .reverse();
+          return (
+            <li key={u.id} className="pu-obzor__u">
+              <Link className="pu-obzor__imya" href={progressUchenikHref(u.id, classId)}>
+                {u.name}
+              </Link>
+              <dl className="pu-obzor__chisla">
+                <div>
+                  <dt>Решено</dt>
+                  <dd>{itog.solved}</dd>
+                </div>
+                <div>
+                  <dt>Верно</dt>
+                  <dd>{p === null ? '—' : `${p} %`}</dd>
+                </div>
+                <div>
+                  <dt>Время</dt>
+                  <dd>{itog.solved === 0 ? '—' : vremya(itog.active_ms)}</dd>
+                </div>
+              </dl>
+              {aktivnye.length === 0 ? (
+                <span className="t-caption muted">За период ничего не решал.</span>
+              ) : (
+                <div className="pu-mkarty__dni">
+                  {aktivnye.map(({ s, k }) => (
+                    <button
+                      key={s.from}
+                      type="button"
+                      className={clsx(
+                        'pu-mkarty__den',
+                        `pu-cell--${stupen(k.right, k.solved)}`,
+                        k.solved < 3 && 'pu-cell--malo',
+                      )}
+                      onClick={() => setOtkryto({ uchenik: u, st: s, k })}
+                    >
+                      {s.nazvanie}: {k.solved}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <div className="pu-karta-wrap pu-zh-wrap" ref={wrap}>
         <table className="pu-zh">
           <thead>
