@@ -5,6 +5,7 @@ import { LC } from './colors';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getClient } from '@/lib/auth/client';
 import { migrateItem, serializeBoard } from './board';
+import { getTool } from './registry';
 import { isImageRef } from './images';
 import { newId } from './ids';
 import type { LabStore } from './store';
@@ -424,7 +425,12 @@ export class Collab {
 
   private applyOps(ops: Ops) {
     if (this.roleOf(ops.from) === 'view') return;
-    const items = ops.upsert.map(migrateItem).filter((i): i is Item => i !== null);
+    let items = ops.upsert.map(migrateItem).filter((i): i is Item => i !== null);
+    // Не от ведущего — объекты сами решают, что из изменения принять (ToolDef.fromGuest)
+    if (this.peers.get(ops.from)?.host !== true) {
+      const mine = new Map(this.store.getState().board.items.map((i) => [i.id, i]));
+      items = items.map((i) => getTool(i.type)?.fromGuest?.(i, mine.get(i.id)) ?? i);
+    }
     const page = ops.page ?? pageId(this.store.getState().board);
     this.markSynced(items, page);
     ops.remove.forEach((id) => {

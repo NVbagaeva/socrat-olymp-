@@ -105,6 +105,8 @@ export const USTNYY_TAIL = {
 export const LAB = '/lab';
 export const LAB_TASKS = 'tasks';
 export const LAB_EMBED = 'embed';
+/** Данные банка для доски: /lab/bank/<файл>.json (src/app/lab/bank/). */
+export const LAB_BANK = 'bank';
 
 /** Варианты месяца и повышенной сложности. Здесь, а не в content/: шапке
     нужен только адрес, а модули с текстами тянули бы в неё все тексты. */

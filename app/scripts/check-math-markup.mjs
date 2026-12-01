@@ -45,7 +45,7 @@ const OUT = path.join(app, 'out');
 /* Файлы, которые не проверяются целиком (путь от src/). */
 const SKIP_FILES = [
   {
-    re: /^lab\/(?:math|core|ui|tools)\//,
+    re: /^lab\/(?:math|core|ui|tools|bank)\//,
     why: 'математическая лаборатория: подписи холста рисуются SVG-текстом (KaTeX туда не встаёт), остальное — код и тесты; тексты заданий (lab/tasks/list.ts) проверяются',
   },
   { re: /^lab\/tasks\/(?:check\.ts|tasks\.test\.ts)$/, why: 'код проверки и тесты заданий лаборатории' },

@@ -4337,46 +4337,40 @@ async function runProgress() {
     };
 
     await page.goto(`${SITE}/kabinet/progress/klass/?id=${klass}`, { waitUntil: 'networkidle' });
-    /* Телефон (уже 600): вместо таблиц — карточки учеников (#586): итоги и
-       дни с решениями, нажатие на день открывает окно дня. */
-    if (width < 600) {
-      await page.waitForSelector('.pu-mkarty .pu-obzor__imya');
-      const imenaK = await page.locator('.pu-mkarty .pu-obzor__imya').allTextContents();
-      check(imenaK.join('|') === 'Аня Смирнова|Борис Ким', `журнал ${width}: карточки своих учеников (${imenaK.join('|')})`);
-      check(!(await page.locator('.pu-zh').first().isVisible()), `журнал ${width}: таблицы на телефоне нет`);
-      const den = page.locator('.pu-mkarty__den').first();
-      check((await den.count()) === 1, `журнал ${width}: у ученика есть день с решёнными задачами`);
-      if ((await den.count()) === 1) {
-        await den.click();
-        await page.locator('.modal .pu-lenta').waitFor();
-        check((await page.locator('.modal .pu-lenta a').count()) > 0, `журнал ${width}: окно дня — задачи со ссылками`);
-        await page.keyboard.press('Escape');
-      }
-      check(await noHorizontalScroll(page), `журнал ${width}: без горизонтальной прокрутки страницы`);
-      await snap('zhurnal');
-      await page.locator('.pu-chip:has-text("По заданиям")').click();
-      await page.waitForSelector('.pu-mkarty .pu-obzor__imya');
-      const imenaZ = await page.locator('.pu-mkarty .pu-obzor__imya').allTextContents();
-      check(imenaZ.join('|') === 'Аня Смирнова|Борис Ким', `класс ${width}: карточки своих учеников (${imenaZ.join('|')})`);
-      check(!(await page.content()).includes('Чужой ученик'), `класс ${width}: чужого ученика нет`);
-      await snap('klass');
+    /* Журнал по датам — вид по умолчанию: ученики × дни, отметка открывает день.
+       Уже 600 px таблицы нет — карточка на ученика (#586): те же ученики,
+       дни с решениями, тап по дню открывает тот же день. */
+    const uzkiy = width < 600;
+    if (uzkiy) {
+      await page.waitForSelector('.pu-mkarty');
+      const imenaM = await page.locator('.pu-mkarty .pu-obzor__imya:visible').allTextContents();
+      check(
+        imenaM.join('|') === 'Аня Смирнова|Борис Ким',
+        `журнал ${width}: свои ученики в карточках (${imenaM.join('|')})`,
+      );
+      check(
+        !(await page.locator('.pu-zh').isVisible()),
+        `журнал ${width}: на телефоне вместо таблицы — карточки`,
+      );
     } else {
-    /* Журнал по датам — вид по умолчанию: ученики × дни, отметка открывает день. */
-    await page.waitForSelector('.pu-zh');
-    const imenaZh = await page.locator('.pu-zh tbody th').allTextContents();
-    check(
-      imenaZh.join('|') === 'Аня Смирнова|Борис Ким',
-      `журнал ${width}: свои ученики (${imenaZh.join('|')})`,
-    );
-    check(
-      (await page.locator('.pu-zh thead .pu-zh__den').count()) === 30,
-      `журнал ${width}: 30 дней в шапке`,
-    );
-    check(
-      (await page.locator('.pu-zh .is-segodnya').count()) >= 3,
-      `журнал ${width}: сегодня отмечено`,
-    );
-    const otmetka = page.locator('.pu-zh__otmetka').first();
+      await page.waitForSelector('.pu-zh');
+      const imenaZh = await page.locator('.pu-zh tbody th').allTextContents();
+      check(
+        imenaZh.join('|') === 'Аня Смирнова|Борис Ким',
+        `журнал ${width}: свои ученики (${imenaZh.join('|')})`,
+      );
+      check(
+        (await page.locator('.pu-zh thead .pu-zh__den').count()) === 30,
+        `журнал ${width}: 30 дней в шапке`,
+      );
+      check(
+        (await page.locator('.pu-zh .is-segodnya').count()) >= 3,
+        `журнал ${width}: сегодня отмечено`,
+      );
+    }
+    const otmetka = page
+      .locator(uzkiy ? 'button.pu-mkarty__den:visible' : '.pu-zh__otmetka')
+      .first();
     check((await otmetka.count()) === 1, `журнал ${width}: есть отметка с решёнными задачами`);
     if ((await otmetka.count()) === 1) {
       await otmetka.click();
@@ -4396,19 +4390,33 @@ async function runProgress() {
     }
     await snap('zhurnal');
     await page.locator('.pu-chip:has-text("По заданиям")').click();
-    await page.waitForSelector('.pu-karta');
-    const imena = await page.locator('.pu-karta tbody th').allTextContents();
-    check(
-      imena.join('|') === 'Аня Смирнова|Борис Ким',
-      `класс ${width}: свои ученики (${imena.join('|')})`,
-    );
-    check(
-      (await page.locator('.pu-karta thead th').allTextContents()).includes('№7'),
-      `класс ${width}: №8 показан как задание 7 ЕГЭ-2027`,
-    );
+    if (uzkiy) {
+      await page.waitForSelector('.pu-mkarty .pu-obzor__imya:visible');
+      const imena = await page.locator('.pu-mkarty .pu-obzor__imya:visible').allTextContents();
+      check(
+        imena.join('|') === 'Аня Смирнова|Борис Ким',
+        `класс ${width}: свои ученики (${imena.join('|')})`,
+      );
+      check(
+        (await page.locator('.pu-mkarty__den:visible').allTextContents()).some((t) =>
+          t.startsWith('№7:'),
+        ),
+        `класс ${width}: №8 показан как задание 7 ЕГЭ-2027`,
+      );
+    } else {
+      await page.waitForSelector('.pu-karta');
+      const imena = await page.locator('.pu-karta tbody th').allTextContents();
+      check(
+        imena.join('|') === 'Аня Смирнова|Борис Ким',
+        `класс ${width}: свои ученики (${imena.join('|')})`,
+      );
+      check(
+        (await page.locator('.pu-karta thead th').allTextContents()).includes('№7'),
+        `класс ${width}: №8 показан как задание 7 ЕГЭ-2027`,
+      );
+    }
     check(!(await page.content()).includes('Чужой ученик'), `класс ${width}: чужого ученика нет`);
     await snap('klass');
-    }
 
     await page.goto(`${SITE}/kabinet/progress/uchenik/?id=${a}&klass=${klass}`, {
       waitUntil: 'networkidle',

@@ -4,3 +4,4 @@ import './text';
 import './formula';
 import './image';
 import './problem';
+import './bankTask';

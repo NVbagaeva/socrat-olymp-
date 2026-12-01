@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { Generator3 } from '@/components/tasks/solid3/Generator3';
 import { stereoTitle, vkladkaStereo } from '@/content/stereo/zadaniya';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
-import { info3 } from '@/lib/zadanie3/gen/info';
-import { razdelBase } from '@/lib/paths';
 import { metaRazdela } from '@/lib/seoOpisanie';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 const VKLADKA = vkladkaStereo('generator');
 
@@ -19,7 +18,7 @@ export default function Page() {
   return (
     <>
       <VariantFromSection />
-      <Generator3 razdely={info3()} base={`${razdelBase(3)}`} />
+      <Generator3 {...dannyeGeneratorov.p3()} />
     </>
   );
 }
