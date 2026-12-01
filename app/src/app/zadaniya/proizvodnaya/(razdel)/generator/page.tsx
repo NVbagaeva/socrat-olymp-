@@ -3,7 +3,7 @@ import { Generator9 } from '@/components/tasks/proizvodnaya/Generator9';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { proizvodnayaZagolovok } from '@/lib/seo-razdely';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(proizvodnayaZagolovok('Генератор'));
 

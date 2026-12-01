@@ -3,7 +3,7 @@ import { Generator3 } from '@/components/tasks/solid3/Generator3';
 import { stereoTitle, vkladkaStereo } from '@/content/stereo/zadaniya';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 const VKLADKA = vkladkaStereo('generator');
 

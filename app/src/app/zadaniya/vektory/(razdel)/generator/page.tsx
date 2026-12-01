@@ -3,7 +3,7 @@ import { Generator2 } from '@/components/tasks/vektory/Generator2';
 import { vektoryTitle } from '@/content/vektory';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(vektoryTitle('Генератор'));
 

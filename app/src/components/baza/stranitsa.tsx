@@ -11,7 +11,7 @@ import { Tex } from '@/components/ui/Tex';
 import { vkladkaBazy } from '@/content/baza/razdely';
 import { taskBase, tasksOf, type ExamTask } from '@/content/tasks';
 import { bankRazdela } from '@/lib/baza/bank';
-import { dannyeGeneratoraBazy, znakiBazy } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratoraBazy, znakiBazy } from '@/lib/dannyeGeneratorov';
 import { razdelBazy } from '@/lib/baza/razdely';
 import { sealText, zapechatat } from '@/lib/baza/secret';
 import type { BlokOpornyh, RazdelBazy, VkladkaBazy } from '@/lib/baza/types';

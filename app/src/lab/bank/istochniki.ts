@@ -8,7 +8,7 @@ import type { NomerBanka } from './types';
  * Источник задач доски — генератор листов. Для каждого номера здесь
  * собираются те же конфиг и движок, что у вкладки «Генератор»
  * (components/tasks/…/Generator*.tsx), из тех же данных сборки
- * (/lab/bank/<id>.json ← lib/generator/dannyeGeneratorov.ts). Код
+ * (/lab/bank/<id>.json ← lib/dannyeGeneratorov.ts). Код
  * номера грузится отдельным куском, только когда номер открыли.
  */
 

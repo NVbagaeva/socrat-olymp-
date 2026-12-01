@@ -7,7 +7,7 @@ import '../../trenazher1.css';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { zadanie1Zagolovok } from '@/lib/seo-razdely';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 const VKLADKA = ZADANIE1.tabs.find((tab) => tab.id === 'generator')?.label ?? 'Генератор';
 

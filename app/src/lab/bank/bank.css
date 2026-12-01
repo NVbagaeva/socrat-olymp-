@@ -186,7 +186,7 @@
 }
 .lab-bk-oshibka {
   margin: 0;
-  color: var(--color-danger, #b42318);
+  color: var(--color-error);
 }
 .lab-bk-blok {
   display: flex;

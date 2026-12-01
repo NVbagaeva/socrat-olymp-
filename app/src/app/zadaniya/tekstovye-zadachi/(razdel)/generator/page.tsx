@@ -3,7 +3,7 @@ import { Generator11 } from '@/components/tasks/zadanie11/Generator11';
 import { ZADANIE11, zadanie11Title } from '@/content/zadanie11';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 const VKLADKA = ZADANIE11.tabs.find((tab) => tab.id === 'generator')?.label ?? 'Генератор';
 

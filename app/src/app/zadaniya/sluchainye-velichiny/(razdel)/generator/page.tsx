@@ -3,7 +3,7 @@ import { Generator6 } from '@/components/tasks/zadanie6/Generator6';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { zadanie6Title } from '@/content/zadanie6';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(zadanie6Title('Генератор'));
 

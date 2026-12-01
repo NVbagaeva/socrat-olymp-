@@ -5,7 +5,7 @@ import {
   dannyeGeneratorov,
   slugiBazySGeneratorom,
   type IdProfilya,
-} from '@/lib/generator/dannyeGeneratorov';
+} from '@/lib/dannyeGeneratorov';
 import type { NomerBanka } from '@/lab/bank/types';
 
 export const dynamic = 'force-static';
@@ -13,7 +13,7 @@ export const dynamicParams = false;
 
 /**
  * Банк задач для онлайн-доски — те же данные, что у вкладок
- * «Генератор» (lib/generator/dannyeGeneratorov.ts):
+ * «Генератор» (lib/dannyeGeneratorov.ts):
  *   /lab/bank/katalog.json — номера профиля и базы с генератором;
  *   /lab/bank/<id>.json    — данные одного номера; доска качает файл,
  *                            только когда номер открыли в окне выбора.

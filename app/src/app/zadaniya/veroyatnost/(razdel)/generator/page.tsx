@@ -3,7 +3,7 @@ import { Generator45 } from '@/components/tasks/veroyatnost/Generator45';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(veroyatnostTitle('4', vkladka('4', 'generator')));
 

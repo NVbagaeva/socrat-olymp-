@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Generator18 } from '@/components/zadanie18/Generator18';
 import { vkladka18, zadanie18Title } from '@/content/zadanie18';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 const VKLADKA = vkladka18('generator');
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Generator14 } from '@/components/zadanie14/Generator14';
 import { zadanie14Title } from '@/content/zadanie14';
 import { metaRazdela } from '@/lib/seoOpisanie';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(zadanie14Title('Генератор'));
 

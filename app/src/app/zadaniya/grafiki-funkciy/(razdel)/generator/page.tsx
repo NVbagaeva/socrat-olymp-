@@ -8,7 +8,7 @@ import '../../../grafiki-funkciy/[type]/configurator.css';
 import '../../../komplekt.css';
 import '@/components/tasks/ves12/ves12.css';
 import '@/components/tasks/ves12/zachyot-setup.css';
-import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
+import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
 
 export const metadata: Metadata = {
   title: `${generatorAllText.pageTitle} — Будет на ЕГЭ`,
