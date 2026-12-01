@@ -618,6 +618,13 @@ function useKeyboard() {
       }
       // Ctrl+V — через событие paste ниже: там видно, картинка в буфере или объекты доски
       if (mod && (k === 'v' || k === 'м')) return;
+      // Ctrl+G — сгруппировать, Ctrl+Shift+G — разгруппировать
+      if (mod && (k === 'g' || k === 'п')) {
+        e.preventDefault();
+        if (e.shiftKey) store.ungroupSelection();
+        else store.groupSelection();
+        return;
+      }
       if (mod && (k === 'a' || k === 'ф')) {
         e.preventDefault();
         store.select(s.board.items.map((i) => i.id));

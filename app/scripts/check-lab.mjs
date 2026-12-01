@@ -45,7 +45,7 @@ const ok = (cond, what) => {
   }
 };
 const near = (a, b, eps) => Math.abs(a - b) <= eps;
-const st = (page, fn) => page.evaluate(fn);
+const st = (page, fn, arg) => page.evaluate(fn, arg);
 const items = (page) => st(page, () => window.__lab.getState().board.items.map((i) => ({ id: i.id, type: i.type, x: i.x, y: i.y, scale: i.scale, rotation: i.rotation, flip: !!i.flip, n: i.props.points?.length ?? 0 })));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVQYV2P8z8Dwn4EIwDiqkL4KAZKnCAGmGQ2DAAAAAElFTkSuQmCC', 'base64');
 
@@ -244,6 +244,65 @@ async function section(name, fn) {
       l.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
       l.setMode('select');
     });
+  });
+
+  await section('группировка и направляющие', async () => {
+    const ids = await st(page, () => {
+      const l = window.__lab;
+      const c = l.viewCenter();
+      const add = (dx, dy) => l.addItem({ type: 'shape', x: c.x + dx, y: c.y + dy, props: { kind: 'rect', w: 80, h: 60 } }, { select: false });
+      return [add(-200, -120), add(-60, -120), add(200, 100)];
+    });
+    await st(page, (ids) => window.__lab.select(ids.slice(0, 2)), ids);
+    await page.getByRole('button', { name: /Сгруппировать/ }).click();
+    const groups = await st(page, (ids) => ids.map((id) => window.__lab.itemById(id).group ?? ''), ids);
+    ok(groups[0] && groups[0] === groups[1] && !groups[2], 'две фигуры сгруппированы, третья — нет');
+    await st(page, (ids) => window.__lab.select([ids[0]]), ids);
+    ok((await st(page, () => window.__lab.getState().selection.length)) === 2, 'тап по одной из группы выделяет всю группу');
+    // Перенос группы мышью: двигаются обе
+    const pos = (id) => st(page, (id) => { const i = window.__lab.itemById(id); return { x: i.x, y: i.y }; }, id);
+    const scr = (p) => st(page, (p) => { const v = window.__lab.getState().board.viewport; return { x: p.x * v.zoom + v.x, y: p.y * v.zoom + v.y }; }, p);
+    const c = await page.locator('.lab-canvas').boundingBox();
+    const a0 = await pos(ids[0]);
+    const b0 = await pos(ids[1]);
+    const sa = await scr(a0);
+    await st(page, () => window.__lab.select([]));
+    await page.mouse.move(c.x + sa.x, c.y + sa.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(c.x + sa.x + i * 7, c.y + sa.y + i * 3);
+    await page.mouse.up();
+    const a1 = await pos(ids[0]);
+    const b1 = await pos(ids[1]);
+    ok(a1.x - a0.x > 10 && Math.abs(a1.x - a0.x - (b1.x - b0.x)) < 0.01 && Math.abs(a1.y - a0.y - (b1.y - b0.y)) < 0.01, 'взяли одну — группа поехала целиком');
+    // Копия группы — своя группа
+    await st(page, () => window.__lab.duplicate());
+    const copyGroup = await st(page, () => window.__lab.itemById(window.__lab.getState().selection[0]).group);
+    ok(copyGroup && copyGroup !== groups[0], 'у копии группы — своя группа');
+    await st(page, () => window.__lab.undo());
+    // Направляющие: третью фигуру подносим так, что её левый край почти на краю первой
+    await st(page, (ids) => window.__lab.select([]), ids);
+    const g = await st(page, (ids) => { const a = window.__lab.itemById(ids[0]); const t = window.__lab.itemById(ids[2]); return { a: { x: a.x, y: a.y }, t: { x: t.x, y: t.y } }; }, ids);
+    const zoom = await st(page, () => window.__lab.getState().board.viewport.zoom);
+    const st0 = await scr(g.t);
+    // Цель: центр третьей по x = центр первой + 3 px (в пределах прилипания)
+    const want = (g.a.x - g.t.x) * zoom + 3 / 1;
+    await page.mouse.move(c.x + st0.x, c.y + st0.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(c.x + st0.x + (want * i) / 10, c.y + st0.y + (i * 2));
+    ok((await page.locator('[data-ui="guides"] line').count()) > 0, 'у соседнего края показалась направляющая');
+    await page.mouse.up();
+    const t1 = await pos(ids[2]);
+    ok(Math.abs(t1.x - g.a.x) < 0.01, `фигура прилипла: середины на одной вертикали (${(t1.x - g.a.x).toFixed(2)})`);
+    ok(!(await page.locator('[data-ui="guides"]').count()), 'отпустили — направляющие пропали');
+    // Разгруппировать
+    await st(page, (ids) => window.__lab.select([ids[0]]), ids);
+    await page.getByRole('button', { name: /Разгруппировать/ }).click();
+    await st(page, (ids) => window.__lab.select([ids[0]]), ids);
+    ok((await st(page, () => window.__lab.getState().selection.length)) === 1, 'разгруппировали — выделяется по одной');
+    await st(page, (ids) => {
+      window.__lab.removeItems(ids);
+      window.__lab.select([]);
+    }, ids);
   });
 
   await section('фигура протяжкой', async () => {

@@ -34,6 +34,8 @@ export interface Item<P = Record<string, unknown>> {
   flip?: boolean;
   z: number;
   locked: boolean;
+  /** Группа: объекты с одним id группы выделяются и двигаются вместе. */
+  group?: string;
   /** Версия props инструмента. */
   v: number;
   props: P;

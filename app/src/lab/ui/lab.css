@@ -3581,3 +3581,9 @@
   transform: translateX(-50%);
   white-space: nowrap;
 }
+
+/* ── Направляющие при переносе ─────────────────────────────────────── */
+.lab-guides line {
+  stroke: var(--color-primary);
+  pointer-events: none;
+}

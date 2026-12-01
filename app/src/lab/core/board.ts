@@ -102,6 +102,7 @@ export function migrateItem(raw: unknown): Item | null {
     flip: r.flip === true,
     z: num(r.z, 0),
     locked: r.locked === true,
+    ...(typeof r.group === 'string' && r.group ? { group: r.group.slice(0, 40) } : {}),
     v: tool.version,
     props,
   };

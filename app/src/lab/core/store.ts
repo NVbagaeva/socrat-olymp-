@@ -430,8 +430,34 @@ export class LabStore {
     this.set({ toast: msg });
   }
 
+  /** Выделить объекты; объект из группы тянет за собой всю группу. */
   select(ids: string[]) {
-    this.set({ selection: ids });
+    this.set({ selection: this.withGroups(ids) });
+  }
+  private withGroups(ids: string[]): string[] {
+    const groups = new Set<string>();
+    for (const id of ids) {
+      const g = this.itemById(id)?.group;
+      if (g) groups.add(g);
+    }
+    if (!groups.size) return ids;
+    const out = new Set(ids);
+    for (const i of this.state.board.items) if (i.group && groups.has(i.group)) out.add(i.id);
+    return [...out];
+  }
+  /** Сгруппировать выделенное (одним шагом отмены). */
+  groupSelection() {
+    const sel = this.selected();
+    if (sel.length < 2) return;
+    const group = 'g' + newId();
+    this.updateItems(new Map(sel.map((i) => [i.id, { group }])));
+    this.toast('Сгруппировано: двигается и выделяется вместе');
+  }
+  /** Разгруппировать выделенное. */
+  ungroupSelection() {
+    const sel = this.selected().filter((i) => i.group);
+    if (!sel.length) return;
+    this.updateItems(new Map(sel.map((i) => [i.id, { group: undefined }])));
   }
 
   /* ── Объекты ── */
@@ -545,6 +571,9 @@ export class LabStore {
       .map((i) => migrateItem(structuredClone(i)))
       .filter((i): i is Item => i !== null)
       .map((i) => ({ ...i, id: newId(), x: i.x + offset, y: i.y + offset, z: ++z, locked: false }));
+    // У копии — свои группы: иначе копия и оригинал выделялись бы вместе
+    const regroup = new Map<string, string>();
+    for (const c of copies) if (c.group) c.group = regroup.get(c.group) ?? (regroup.set(c.group, 'g' + newId()), regroup.get(c.group)!);
     this.setBoard({ ...this.state.board, items: [...this.state.board.items, ...copies] }, true);
     this.set({ selection: copies.map((c) => c.id) });
     this.clipboard = copies.map((c) => structuredClone(c));

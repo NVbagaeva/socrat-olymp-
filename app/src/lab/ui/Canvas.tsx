@@ -72,7 +72,7 @@ type Gesture =
   | { kind: 'pan'; vp: Viewport; start: P2; world?: P2 }
   | { kind: 'pinch'; vp: Viewport; dist: number; mid: P2 }
   | { kind: 'twist'; id: string; a0: number; r0: number; mid: P2; pos: P2 }
-  | { kind: 'move'; start: P2; starts: Map<string, Start>; moved: boolean; fast?: FastMove | null; pending?: Map<string, Partial<Item>> }
+  | { kind: 'move'; start: P2; starts: Map<string, Start>; moved: boolean; fast?: FastMove | null; pending?: Map<string, Partial<Item>>; guides?: Guides | null }
   | { kind: 'marquee'; start: P2; cur: P2 }
   | { kind: 'handle'; id: string; handle: string; startItem: Item; startLocal: P2; moved: boolean }
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
@@ -351,9 +351,22 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     if (main) main.dataset.drag = '1';
     return { nodes, sel: root.querySelector('[data-ui="selection"]') };
   };
-  const moveFrame = (g: Extract<Gesture, { kind: 'move' }>, dx: number, dy: number) => {
+  const moveFrame = (g: Extract<Gesture, { kind: 'move' }>, dx0: number, dy0: number) => {
     const patches = new Map<string, Partial<Item>>();
     const single = g.starts.size === 1;
+    // Направляющие: края и середины рамки прилипают к краям и серединам соседних объектов
+    let dx = dx0;
+    let dy = dy0;
+    const st = store.getState();
+    if (!st.board.settings.snap) {
+      if (g.guides === undefined) g.guides = collectGuides(st.board.items, g.starts, st.board.viewport, st.screen);
+      if (g.guides) {
+        const hit = snapToGuides(g.guides, dx0, dy0, 6 / st.board.viewport.zoom);
+        dx = hit.dx;
+        dy = hit.dy;
+        setPreview(hit.lines.length ? <GuideLines lines={hit.lines} zoom={st.board.viewport.zoom} /> : null);
+      }
+    }
     for (const [id, p] of g.starts) {
       let np = { x: p.x + dx, y: p.y + dy };
       if (single) np = store.snap(np);
@@ -680,11 +693,13 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       let selection = s.selection;
       if (e.shiftKey) {
-        selection = selection.includes(itemId) ? selection.filter((x) => x !== itemId) : [...selection, itemId];
+        // Снять выделение с объекта из группы — значит снять со всей группы
+        const grp = store.itemById(itemId)?.group;
+        selection = selection.includes(itemId) ? selection.filter((x) => x !== itemId && (!grp || store.itemById(x)?.group !== grp)) : [...selection, itemId];
       } else if (!selection.includes(itemId)) selection = [itemId];
       store.select(selection);
       store.beginGesture();
-      gesture.current = { kind: 'move', start: world, starts: collect(store, selection), moved: false };
+      gesture.current = { kind: 'move', start: world, starts: collect(store, store.getState().selection), moved: false };
       return;
     }
     // Пустое место: мышь — рамка выделения; палец — сдвиг доски, а если задержать — рамка.
@@ -1697,3 +1712,74 @@ const RightAngles = memo(function RightAngles() {
     }
   return <g pointerEvents="none">{marks}</g>;
 });
+
+/* ── Направляющие при переносе ─────────────────────────────────────── */
+
+interface Guides {
+  /** Рамка переносимого в начале жеста. */
+  box: { x: number; y: number; w: number; h: number };
+  /** Края и середины соседних объектов (видимых на экране). */
+  xs: number[];
+  ys: number[];
+  /** Видимая часть доски — по ней тянутся линии. */
+  view: { x: number; y: number; w: number; h: number };
+}
+
+function collectGuides(items: readonly Item[], moving: Map<string, unknown>, vp: { x: number; y: number; zoom: number }, screen: { w: number; h: number }): Guides | null {
+  const box = unionRect([...moving.keys()].map((id) => items.find((i) => i.id === id)).filter((i): i is Item => !!i).map(itemBounds));
+  if (!box) return null;
+  const view = { x: -vp.x / vp.zoom, y: -vp.y / vp.zoom, w: screen.w / vp.zoom, h: screen.h / vp.zoom };
+  const xs: number[] = [];
+  const ys: number[] = [];
+  let n = 0;
+  for (const it of items) {
+    // Линии пера — не опора для выравнивания: их слишком много и края у них случайные
+    if (moving.has(it.id) || it.type === 'stroke') continue;
+    const r = itemBounds(it);
+    if (!rectsIntersect(r, view)) continue;
+    xs.push(r.x, r.x + r.w / 2, r.x + r.w);
+    ys.push(r.y, r.y + r.h / 2, r.y + r.h);
+    if (++n > 400) break;
+  }
+  return xs.length ? { box, xs, ys, view } : null;
+}
+
+type GuideLine = { axis: 'x' | 'y'; at: number; from: number; to: number };
+
+/** Сдвиг с прилипанием: по каждой оси — ближайшая опора в пределах tol. */
+function snapToGuides(g: Guides, dx: number, dy: number, tol: number): { dx: number; dy: number; lines: GuideLine[] } {
+  const b = { x: g.box.x + dx, y: g.box.y + dy, w: g.box.w, h: g.box.h };
+  const best = (mine: number[], all: number[]) => {
+    let d = Infinity;
+    let at = 0;
+    for (const m of mine)
+      for (const a of all) {
+        const k = a - m;
+        if (Math.abs(k) < Math.abs(d) && Math.abs(k) <= tol) {
+          d = k;
+          at = a;
+        }
+      }
+    return Number.isFinite(d) ? { d, at } : null;
+  };
+  const sx = best([b.x, b.x + b.w / 2, b.x + b.w], g.xs);
+  const sy = best([b.y, b.y + b.h / 2, b.y + b.h], g.ys);
+  const lines: GuideLine[] = [];
+  if (sx) lines.push({ axis: 'x', at: sx.at, from: g.view.y, to: g.view.y + g.view.h });
+  if (sy) lines.push({ axis: 'y', at: sy.at, from: g.view.x, to: g.view.x + g.view.w });
+  return { dx: dx + (sx?.d ?? 0), dy: dy + (sy?.d ?? 0), lines };
+}
+
+function GuideLines({ lines, zoom }: { lines: GuideLine[]; zoom: number }) {
+  return (
+    <g data-ui="guides" className="lab-guides">
+      {lines.map((l, k) =>
+        l.axis === 'x' ? (
+          <line key={k} x1={l.at} x2={l.at} y1={l.from} y2={l.to} strokeWidth={1 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} />
+        ) : (
+          <line key={k} y1={l.at} y2={l.at} x1={l.from} x2={l.to} strokeWidth={1 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} />
+        ),
+      )}
+    </g>
+  );
+}
