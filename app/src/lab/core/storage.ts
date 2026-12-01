@@ -1,4 +1,5 @@
 import { migrateBoard, serializeBoard } from './board';
+import { imageRefsIn, imageRefsOf } from './images';
 import { cloudList, cloudLoad, cloudRemove, cloudSave, cloudUser, isCloudId } from './cloud';
 import { totalItems } from './pages';
 import type { Board } from './types';
@@ -242,3 +243,35 @@ class FallbackStore implements BoardStore {
 }
 
 export const boardStore: BoardStore = new FallbackStore();
+
+/** Картинки всех досок этого браузера и истории отмены — для уборки (images.ts → collectImages). */
+export async function localImageRefs(): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      // Доски и история отмены: картинку, которую вернёт «Отменить», убирать нельзя
+      if (k?.startsWith('lab:board:') || k === 'lab:history') for (const r of imageRefsIn(localStorage.getItem(k) ?? '')) out.add(r);
+    }
+  } catch {
+    /* нет хранилища */
+  }
+  if (typeof indexedDB === 'undefined') return out;
+  const db = await new Promise<IDBDatabase>((res, rej) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore(BOARDS);
+      req.result.createObjectStore(META, { keyPath: 'id' });
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+  const all = await new Promise<unknown[]>((res, rej) => {
+    const q = db.transaction(BOARDS).objectStore(BOARDS).getAll();
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+  db.close();
+  for (const b of all) imageRefsOf(b, out);
+  return out;
+}

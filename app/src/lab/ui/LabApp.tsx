@@ -6,7 +6,8 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
-import { AUTOSAVE_ID, boardStore } from '../core/storage';
+import { AUTOSAVE_ID, boardStore, localImageRefs } from '../core/storage';
+import { collectImages, imageRefsOf } from '../core/images';
 import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
 import { pageCount, pageId, pageList } from '../core/pages';
 import { AUTH_ENABLED } from '@/lib/auth/config';
@@ -28,6 +29,7 @@ import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './C
 import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
 import { Curtain, LessonTimer } from './LessonTools';
+import { HintsDialog, hintsFirstTime } from './Hints';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -41,6 +43,9 @@ export interface LabAppProps {
 }
 
 const SAVED_ID_KEY = 'lab:current';
+
+/** История отмены своей доски — между перезагрузками (store.exportHistory). */
+const HISTORY_KEY = 'lab:history';
 
 export default function LabApp({ variant = 'full', initialBoard, aside, noAutosave, onStore }: LabAppProps) {
   const store = useMemo(() => new LabStore(initialBoard ?? emptyBoard(), variant === 'embed'), [initialBoard, variant]);
@@ -90,7 +95,15 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       }
       if (variant === 'full' && !noAutosave) {
         const saved = await boardStore.load(AUTOSAVE_ID);
-        if (saved && alive) store.loadBoard(saved);
+        if (saved && alive) {
+          store.loadBoard(saved);
+          // «Отменить» работает и после перезагрузки: история своей доски из браузера
+          try {
+            store.importHistory(JSON.parse(localStorage.getItem(HISTORY_KEY) ?? 'null'));
+          } catch {
+            /* нет истории — не беда */
+          }
+        }
       }
       if (alive) setReady(true);
     })();
@@ -98,6 +111,20 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       alive = false;
     };
   }, [store, initialBoard, variant, noAutosave]);
+
+  /* Уборка картинок, на которые не ссылается ни одна доска браузера (images.ts → collectImages) */
+  useEffect(() => {
+    if (!ready || variant !== 'full') return;
+    const gc = (now?: number) =>
+      localImageRefs()
+        .then((used) => collectImages(imageRefsOf(store.getState().board, used), now))
+        .catch(() => 0);
+    (window as unknown as { __labGc?: typeof gc }).__labGc = gc;
+    // Через 20 с — и когда браузер свободен, чтобы не мешать рисовать
+    const idle = (fn: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(fn, { timeout: 10_000 }) : setTimeout(fn, 0));
+    const t = window.setTimeout(() => idle(() => void gc()), 20_000);
+    return () => window.clearTimeout(t);
+  }, [ready, variant, store]);
 
   /* «На доску» с сайта: задачи из очереди браузера (components/lab/NaDosku.tsx) */
   useEffect(() => {
@@ -126,8 +153,16 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     let last = store.getState().board;
     let warned = false;
     let cloudT: number | null = null;
+    const keepHistory = () => {
+      try {
+        localStorage.setItem(HISTORY_KEY, store.exportHistory());
+      } catch {
+        /* нет места — после перезагрузки истории не будет */
+      }
+    };
     const save = () => {
       t = null;
+      keepHistory();
       void boardStore
         .save(AUTOSAVE_ID, store.getState().board)
         .then(() => store.markSaved())
@@ -142,8 +177,10 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       if (t === null || (!leaving && document.visibilityState !== 'hidden')) return;
       window.clearTimeout(t);
       t = null;
-      if (boardStore.saveNow) boardStore.saveNow(AUTOSAVE_ID, store.getState().board);
-      else save();
+      if (boardStore.saveNow) {
+        keepHistory();
+        boardStore.saveNow(AUTOSAVE_ID, store.getState().board);
+      } else save();
     };
     const onVisibility = () => hurry(false);
     const onHide = () => hurry(true);
@@ -196,7 +233,8 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const root = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState(true);
   const [sheet, setSheet] = useState(false);
-  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab'>(null);
+  // Подсказки по жестам — сами в первый раз (кроме встраивания и ссылки «только посмотреть»)
+  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab' | 'hints'>(() => (variant === 'full' && !aside && !new URLSearchParams(location.search).has('view') && hintsFirstTime() ? 'hints' : null));
 
   useKeyboard();
   useFastTap(root);
@@ -241,7 +279,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   return (
     <CollabContext.Provider value={collab}>
     <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
-      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} onTimer={() => setTimer(true)} onCurtain={() => setCurtain(true)} svgRef={svgRef} />}
+      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} onTimer={() => setTimer(true)} onHints={() => setDialog('hints')} onCurtain={() => setCurtain(true)} svgRef={svgRef} />}
       <div className="lab-body">
         {showChrome && !readOnly && (
           <>
@@ -322,6 +360,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
         />
       )}
       {dialog === 'collab' && <CollabDialog onClose={() => setDialog(null)} />}
+      {dialog === 'hints' && <HintsDialog onClose={() => setDialog(null)} />}
     </div>
     </CollabContext.Provider>
   );
@@ -335,6 +374,7 @@ function Header({
   onLesson,
   onTimer,
   onCurtain,
+  onHints,
   svgRef,
 }: {
   onCollab: () => void;
@@ -344,6 +384,7 @@ function Header({
   onLesson: () => void;
   onTimer: () => void;
   onCurtain: () => void;
+  onHints: () => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const store = useStore();
@@ -533,6 +574,9 @@ function Header({
               </button>
               <button type="button" role="menuitem" onClick={onCurtain}>
                 <Icon name="curtain" size={16} /> Шторка
+              </button>
+              <button type="button" role="menuitem" onClick={onHints}>
+                <Icon name="finger" size={16} /> Жесты и клавиши
               </button>
               <button type="button" role="menuitem" onClick={() => file.current?.click()}>
                 <Icon name="upload" size={16} /> Открыть файл

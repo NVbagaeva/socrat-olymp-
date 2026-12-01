@@ -281,7 +281,7 @@ async function section(name, fn) {
     ok(copyGroup && copyGroup !== groups[0], 'у копии группы — своя группа');
     await st(page, () => window.__lab.undo());
     // Направляющие: третью фигуру подносим так, что её левый край почти на краю первой
-    await st(page, (ids) => window.__lab.select([]), ids);
+    await st(page, () => window.__lab.select([]));
     const g = await st(page, (ids) => { const a = window.__lab.itemById(ids[0]); const t = window.__lab.itemById(ids[2]); return { a: { x: a.x, y: a.y }, t: { x: t.x, y: t.y } }; }, ids);
     const zoom = await st(page, () => window.__lab.getState().board.viewport.zoom);
     const st0 = await scr(g.t);
@@ -473,6 +473,17 @@ async function section(name, fn) {
         }),
     );
     ok(inIdb, 'автосохранение лежит в IndexedDB');
+    // «Отменить» работает и после перезагрузки
+    const before = (await items(page)).length;
+    await st(page, () => window.__lab.addItem({ type: 'stroke', x: 10, y: 10, props: { points: [[0, 0, 0.5], [30, 10, 0.5]], color: '#0a9a6e', width: 3 } }, { select: false }));
+    await page.waitForTimeout(1200);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__lab && window.__lab.getState().board.items.length > 0);
+    ok((await items(page)).length === before + 1 && (await st(page, () => window.__lab.getState().canUndo)), 'после перезагрузки «Отменить» доступна');
+    await st(page, () => window.__lab.undo());
+    ok((await items(page)).length === before, 'и отменяет последнюю линию, нарисованную до перезагрузки');
+    await st(page, () => window.__lab.redo());
+    ok((await items(page)).length === before + 1, '«Повторить» возвращает её');
     // «Сохранить в Мои доски» — с миниатюрой
     await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
     await page.getByRole('menuitem', { name: 'Сохранить в «Мои доски»' }).click();
@@ -582,6 +593,44 @@ async function section(name, fn) {
       return l.getState().board.items[0].props.src;
     });
     ok(moved === src, 'картинка из старой доски (dataURL внутри) стала той же ссылкой');
+  });
+
+  await section('уборка ненужных картинок', async () => {
+    const mk = (color) => page.evaluate((color) => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 40;
+      const g = cv.getContext('2d');
+      g.fillStyle = color;
+      g.fillRect(0, 0, 40, 40);
+      const l = window.__lab;
+      l.pasteItems([{ id: 'x', type: 'image', x: 0, y: 0, rotation: 0, scale: 1, z: 1, locked: false, v: 1, props: { src: cv.toDataURL('image/png'), w: 40, h: 40 } }], 0);
+      return l.getState().board.items.at(-1).props.src;
+    }, color);
+    const keep = await mk('#2563eb');
+    const gone = await mk('#dc2626');
+    await st(page, (ref) => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.props.src === ref).map((i) => i.id)), gone);
+    await page.waitForTimeout(1200);
+    const hist = () => page.evaluate(() => localStorage.getItem('lab:history') ?? '');
+    ok((await hist()).includes(gone), 'удалённую картинку помнит история отмены — её уборка не тронет');
+    // Новая доска с тем же содержимым — история начинается заново, картинка становится ничьей
+    await st(page, () => window.__lab.loadBoard({ ...window.__lab.getState().board, items: [...window.__lab.getState().board.items] }));
+    await st(page, () => window.__lab.addItem({ type: 'stroke', x: 0, y: 0, props: { points: [[0, 0, 0.5], [5, 5, 0.5]], color: '#123456', width: 3 } }, { select: false }));
+    await page.waitForTimeout(1200);
+    ok(!(await hist()).includes(gone), 'история новой доски о ней не знает');
+    const has = (ref) => page.evaluate((ref) => new Promise((res) => {
+      const r = indexedDB.open('lab-images');
+      r.onsuccess = () => { const q = r.result.transaction('images').objectStore('images').getKey(ref); q.onsuccess = () => res(q.result === ref); };
+    }), ref);
+    ok((await has(keep)) && (await has(gone)), 'обе картинки сначала лежат в хранилище браузера');
+    // Новая вкладка (в памяти картинок нет): ничья картинка помечается, удаляется через неделю
+    await page.reload();
+    await page.waitForFunction(() => !!window.__labGc);
+    ok((await page.evaluate(() => window.__labGc())) === 0 && (await has(gone)), 'первая уборка ничего не удаляет — только запоминает ничью картинку');
+    // Удаляются и ничьи картинки прошлых проверок (PDF, вставка) — поэтому «не меньше одной»
+    const removed = await page.evaluate(() => window.__labGc(Date.now() + 8 * 86_400_000));
+    ok(removed >= 1, `через неделю ничьи картинки удаляются (${removed})`);
+    ok(!(await has(gone)) && (await has(keep)), 'удалена только ничья; картинка с доски на месте');
+    await st(page, () => window.__lab.clearBoard());
   });
 
   await section('растровый кэш линий', async () => {
@@ -1128,6 +1177,32 @@ async function section(name, fn) {
     await page.evaluate(() => window.__lab.setDock('bottom'));
   });
   ok(errors.length === 0, 'нет ошибок страницы (телефон): ' + errors.slice(0, 2).join(' | '));
+  await context.close();
+}
+
+// Подсказки по жестам: при первом открытии — сами, «Понятно» — больше не показываются
+{
+  console.log('• подсказки по жестам при первом открытии');
+  const context = await browser.newContext({ viewport: { width: 1100, height: 760 } });
+  await context.addInitScript(() => {
+    if (!sessionStorage.getItem('hints-test')) {
+      localStorage.removeItem('lab:hints:v1');
+      sessionStorage.setItem('hints-test', '1');
+    }
+  });
+  const p = await context.newPage();
+  await p.goto(`${base}/lab/`);
+  const dlg = p.locator('.lab-dialog', { hasText: 'Жесты и клавиши' });
+  ok(await dlg.waitFor({ timeout: 30000 }).then(() => true, () => false), 'в первый раз доска показывает «Жесты и клавиши»');
+  ok((await dlg.locator('dt').count()) >= 8, 'там жесты пальцами и сочетания клавиш');
+  await dlg.getByRole('button', { name: 'Понятно' }).click();
+  await p.reload();
+  await p.waitForFunction(() => !!window.__lab);
+  await p.waitForTimeout(500);
+  ok(!(await p.locator('.lab-dialog', { hasText: 'Жесты и клавиши' }).count()), 'после «Понятно» — больше не показываются');
+  await p.locator('.lab-hbtn[aria-label="Ещё"]').click();
+  await p.getByRole('menuitem', { name: 'Жесты и клавиши' }).click();
+  ok(await p.locator('.lab-dialog', { hasText: 'Жесты и клавиши' }).isVisible(), 'их можно открыть снова: «Ещё → Жесты и клавиши»');
   await context.close();
 }
 

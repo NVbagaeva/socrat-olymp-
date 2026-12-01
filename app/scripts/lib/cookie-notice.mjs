@@ -19,6 +19,8 @@
 export const COOKIE_NOTICE_KEY = 'budetege:cookie-notice:v1';
 export const ONBOARDING_KEY = 'budetege:onboarding:v1';
 export const DOSTUP_PROVERKA_KEY = 'budetege:dostup:proverka';
+/** Подсказки по жестам онлайн-доски (src/lab/ui/Hints.tsx) — их проверяет check-lab.mjs отдельно. */
+export const LAB_HINTS_KEY = 'lab:hints:v1';
 
 /** Каждая новая вкладка браузера — с прочитанным баннером. Возвращает тот же браузер. */
 export function bezBanneraCookie(browser) {
@@ -26,18 +28,19 @@ export function bezBanneraCookie(browser) {
   browser.newContext = async (options) => {
     const context = await newContext(options);
     await context.addInitScript(
-      ([cookieKey, onboardingKey, dostupKey]) => {
+      ([cookieKey, onboardingKey, dostupKey, labHintsKey]) => {
         try {
           window.localStorage.setItem(cookieKey, JSON.stringify({ seen: true, analytics: false }));
           if (window.localStorage.getItem(onboardingKey) === null) {
             window.localStorage.setItem(onboardingKey, JSON.stringify({ welcomeSeen: true }));
           }
           window.localStorage.setItem(dostupKey, 'true');
+          if (window.localStorage.getItem(labHintsKey) === null) window.localStorage.setItem(labHintsKey, '1');
         } catch {
           /* about:blank и страницы без хранилища — баннера там нет. */
         }
       },
-      [COOKIE_NOTICE_KEY, ONBOARDING_KEY, DOSTUP_PROVERKA_KEY],
+      [COOKIE_NOTICE_KEY, ONBOARDING_KEY, DOSTUP_PROVERKA_KEY, LAB_HINTS_KEY],
     );
     return context;
   };
