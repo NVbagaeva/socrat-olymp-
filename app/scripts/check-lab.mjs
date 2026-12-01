@@ -281,7 +281,7 @@ async function section(name, fn) {
     ok(copyGroup && copyGroup !== groups[0], 'у копии группы — своя группа');
     await st(page, () => window.__lab.undo());
     // Направляющие: третью фигуру подносим так, что её левый край почти на краю первой
-    await st(page, (ids) => window.__lab.select([]), ids);
+    await st(page, () => window.__lab.select([]));
     const g = await st(page, (ids) => { const a = window.__lab.itemById(ids[0]); const t = window.__lab.itemById(ids[2]); return { a: { x: a.x, y: a.y }, t: { x: t.x, y: t.y } }; }, ids);
     const zoom = await st(page, () => window.__lab.getState().board.viewport.zoom);
     const st0 = await scr(g.t);
