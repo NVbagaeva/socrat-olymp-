@@ -473,6 +473,17 @@ async function section(name, fn) {
         }),
     );
     ok(inIdb, 'автосохранение лежит в IndexedDB');
+    // «Отменить» работает и после перезагрузки
+    const before = (await items(page)).length;
+    await st(page, () => window.__lab.addItem({ type: 'stroke', x: 10, y: 10, props: { points: [[0, 0, 0.5], [30, 10, 0.5]], color: '#0a9a6e', width: 3 } }, { select: false }));
+    await page.waitForTimeout(1200);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__lab && window.__lab.getState().board.items.length > 0);
+    ok((await items(page)).length === before + 1 && (await st(page, () => window.__lab.getState().canUndo)), 'после перезагрузки «Отменить» доступна');
+    await st(page, () => window.__lab.undo());
+    ok((await items(page)).length === before, 'и отменяет последнюю линию, нарисованную до перезагрузки');
+    await st(page, () => window.__lab.redo());
+    ok((await items(page)).length === before + 1, '«Повторить» возвращает её');
     // «Сохранить в Мои доски» — с миниатюрой
     await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
     await page.getByRole('menuitem', { name: 'Сохранить в «Мои доски»' }).click();
@@ -599,6 +610,13 @@ async function section(name, fn) {
     const gone = await mk('#dc2626');
     await st(page, (ref) => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.props.src === ref).map((i) => i.id)), gone);
     await page.waitForTimeout(1200);
+    const hist = () => page.evaluate(() => localStorage.getItem('lab:history') ?? '');
+    ok((await hist()).includes(gone), 'удалённую картинку помнит история отмены — её уборка не тронет');
+    // Новая доска с тем же содержимым — история начинается заново, картинка становится ничьей
+    await st(page, () => window.__lab.loadBoard({ ...window.__lab.getState().board, items: [...window.__lab.getState().board.items] }));
+    await st(page, () => window.__lab.addItem({ type: 'stroke', x: 0, y: 0, props: { points: [[0, 0, 0.5], [5, 5, 0.5]], color: '#123456', width: 3 } }, { select: false }));
+    await page.waitForTimeout(1200);
+    ok(!(await hist()).includes(gone), 'история новой доски о ней не знает');
     const has = (ref) => page.evaluate((ref) => new Promise((res) => {
       const r = indexedDB.open('lab-images');
       r.onsuccess = () => { const q = r.result.transaction('images').objectStore('images').getKey(ref); q.onsuccess = () => res(q.result === ref); };

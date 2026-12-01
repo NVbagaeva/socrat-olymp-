@@ -5,7 +5,7 @@ import type { ShapeKind } from '../tools/shapes/shape';
 
 export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
-import { applyStep, diffBoards, History } from './history';
+import { applyStep, diffBoards, History, type SavedHistory } from './history';
 import { newId } from './ids';
 import { addPage, pageId, pageList, patchPage, removePage, showPage } from './pages';
 import { getTool } from './registry';
@@ -205,6 +205,20 @@ export class LabStore {
     this.history.clear();
     this.histories.clear();
     this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
+  }
+
+  /* ── История между перезагрузками (только своя доска в браузере) ── */
+  exportHistory(): { page: string; title: string; data: SavedHistory } {
+    return { page: pageId(this.state.board), title: this.state.board.title, data: this.history.toJSON() };
+  }
+  importHistory(raw: unknown) {
+    const r = raw as { page?: string; title?: string; data?: unknown } | null;
+    // Другая страница или другая доска (сменили название, открыли файл) — не наша история
+    if (!r || r.page !== pageId(this.state.board) || r.title !== this.state.board.title) return;
+    const h = History.fromJSON(r.data);
+    if (!h) return;
+    this.history = h;
+    this.set({ canUndo: h.canUndo, canRedo: h.canRedo });
   }
 
   /* ── Страницы ── */

@@ -249,7 +249,8 @@ export async function allLocalBoardsJson(): Promise<string[]> {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith('lab:board:')) out.push(localStorage.getItem(k) ?? '');
+      // Доски и история отмены: картинку, которую вернёт «Отменить», убирать нельзя
+      if (k?.startsWith('lab:board:') || k === 'lab:history') out.push(localStorage.getItem(k) ?? '');
     }
   } catch {
     /* нет хранилища */

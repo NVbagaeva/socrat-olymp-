@@ -65,7 +65,11 @@ export function applyStep(board: Board, step: Step, back: boolean): Board {
 export class History {
   private past: Step[] = [];
   private future: Step[] = [];
-  constructor(private limit = 200) {}
+  private limit: number;
+  // Без «private limit» в параметрах: так файл читает и сам Node (node --test, без сборки)
+  constructor(limit = 200) {
+    this.limit = limit;
+  }
 
   push(step: Step) {
     this.past.push(step);
@@ -94,4 +98,37 @@ export class History {
   get canRedo() {
     return this.future.length > 0;
   }
+
+  /** Для сохранения между перезагрузками: последние шаги, не больше maxChars знаков JSON. */
+  toJSON(maxChars = 400_000): SavedHistory {
+    const pack = (s: Step): SavedStep => ({ items: [...s.items.entries()], ...(s.title ? { title: s.title } : {}), ...(s.settings ? { settings: s.settings } : {}) });
+    const future = this.future.slice(-20).map(pack);
+    const past = this.past.slice(-60).map(pack);
+    let size = JSON.stringify(future).length;
+    const kept: SavedStep[] = [];
+    // Новые шаги важнее старых: копим с конца, пока влезает
+    for (let k = past.length - 1; k >= 0; k--) {
+      const n = JSON.stringify(past[k]).length;
+      if (size + n > maxChars) break;
+      size += n;
+      kept.unshift(past[k]!);
+    }
+    return { v: 1, past: kept, future };
+  }
+  static fromJSON(raw: unknown, limit = 200): History | null {
+    const r = raw as Partial<SavedHistory> | null;
+    if (!r || r.v !== 1 || !Array.isArray(r.past) || !Array.isArray(r.future)) return null;
+    const unpack = (s: SavedStep): Step | null => (Array.isArray(s?.items) ? { items: new Map(s.items), ...(s.title ? { title: s.title } : {}), ...(s.settings ? { settings: s.settings } : {}) } : null);
+    const h = new History(limit);
+    h.past = r.past.map(unpack).filter((s): s is Step => !!s);
+    h.future = r.future.map(unpack).filter((s): s is Step => !!s);
+    return h;
+  }
+}
+
+type SavedStep = { items: [string, { before: Item | undefined; after: Item | undefined }][]; title?: Step['title']; settings?: Step['settings'] };
+export interface SavedHistory {
+  v: 1;
+  past: SavedStep[];
+  future: SavedStep[];
 }

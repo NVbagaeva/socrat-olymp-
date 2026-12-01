@@ -44,6 +44,9 @@ export interface LabAppProps {
 
 const SAVED_ID_KEY = 'lab:current';
 
+/** История отмены своей доски — между перезагрузками (store.exportHistory). */
+const HISTORY_KEY = 'lab:history';
+
 export default function LabApp({ variant = 'full', initialBoard, aside, noAutosave, onStore }: LabAppProps) {
   const store = useMemo(() => new LabStore(initialBoard ?? emptyBoard(), variant === 'embed'), [initialBoard, variant]);
   const [ready, setReady] = useState(!!initialBoard);
@@ -92,7 +95,15 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       }
       if (variant === 'full' && !noAutosave) {
         const saved = await boardStore.load(AUTOSAVE_ID);
-        if (saved && alive) store.loadBoard(saved);
+        if (saved && alive) {
+          store.loadBoard(saved);
+          // «Отменить» работает и после перезагрузки: история своей доски из браузера
+          try {
+            store.importHistory(JSON.parse(localStorage.getItem(HISTORY_KEY) ?? 'null'));
+          } catch {
+            /* нет истории — не беда */
+          }
+        }
       }
       if (alive) setReady(true);
     })();
@@ -140,8 +151,16 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     let last = store.getState().board;
     let warned = false;
     let cloudT: number | null = null;
+    const keepHistory = () => {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(store.exportHistory()));
+      } catch {
+        /* нет места — после перезагрузки истории не будет */
+      }
+    };
     const save = () => {
       t = null;
+      keepHistory();
       void boardStore
         .save(AUTOSAVE_ID, store.getState().board)
         .then(() => store.markSaved())
@@ -156,8 +175,10 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       if (t === null || (!leaving && document.visibilityState !== 'hidden')) return;
       window.clearTimeout(t);
       t = null;
-      if (boardStore.saveNow) boardStore.saveNow(AUTOSAVE_ID, store.getState().board);
-      else save();
+      if (boardStore.saveNow) {
+        keepHistory();
+        boardStore.saveNow(AUTOSAVE_ID, store.getState().board);
+      } else save();
     };
     const onVisibility = () => hurry(false);
     const onHide = () => hurry(true);
