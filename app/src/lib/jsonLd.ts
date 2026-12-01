@@ -28,6 +28,15 @@ export function glavnayaJsonLd(description: string): string {
         inLanguage: 'ru',
         description,
         publisher: { '@id': org },
+        /* Поиск по банку заданий: /zadaniya/?q=… (TaskBank читает q из адреса). */
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${SITE_URL}/zadaniya/?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
       },
     ],
   };
