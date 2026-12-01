@@ -70,3 +70,32 @@ export async function cloudRemove(id: string): Promise<void> {
   const { error } = await sb.from('lab_boards').delete().eq('id', id.slice(CLOUD.length));
   if (error) throw fail('Не получилось удалить доску из аккаунта');
 }
+
+/* ── Короткие ссылки (таблица lab_shares, …_lab_ssylki.sql) ──────────── */
+
+/** Код короткой ссылки: 16 знаков, выдаёт база. */
+export const isShareCode = (s: string) => /^[0-9a-f]{16}$/.test(s);
+
+/** Снимок доски на сервер; возвращает код для ссылки /lab/?s=код. Только вошедшему. */
+export async function shareCreate(board: Board): Promise<string> {
+  await ensureBoardImages(board);
+  const sb = await getClient();
+  const { data, error } = await sb.from('lab_shares').insert({ title: board.title.slice(0, 120), board: serializeBoard(board) }).select('code').single<{ code: string }>();
+  if (!error && data) return data.code;
+  if (error && /violates check/.test(error.message)) throw new Error('Доска слишком большая для короткой ссылки (больше 6 МБ) — уберите часть картинок или отправьте файл');
+  throw fail('Не получилось сделать короткую ссылку');
+}
+
+/** Доска по коду короткой ссылки — и гостю тоже. null — такой ссылки нет. */
+export async function shareLoad(code: string): Promise<Board | null> {
+  if (!AUTH_ENABLED || !isShareCode(code)) return null;
+  const sb = await getClient();
+  const { data, error } = await sb.rpc('lab_share_get', { p_code: code });
+  if (error) throw fail('Не получилось открыть доску по ссылке');
+  if (!data) return null;
+  try {
+    return migrateBoard(data);
+  } catch {
+    return null;
+  }
+}

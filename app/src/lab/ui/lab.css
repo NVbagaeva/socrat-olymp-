@@ -863,6 +863,11 @@
   color: var(--color-warning);
   font-size: 13px;
 }
+.lab-hint {
+  color: var(--color-text-secondary, inherit);
+  font-size: 13px;
+  opacity: 0.85;
+}
 .lab-boards {
   display: flex;
   flex-direction: column;

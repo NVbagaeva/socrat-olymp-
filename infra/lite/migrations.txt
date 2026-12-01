@@ -41,3 +41,4 @@ supabase/migrations/20261129140000_uchenik_dz.sql
 supabase/migrations/20261129150000_realtime.sql
 supabase/migrations/20261130120000_tarify.sql
 supabase/migrations/20261201120000_lab_doski.sql
+supabase/migrations/20261201130000_lab_ssylki.sql

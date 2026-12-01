@@ -14,7 +14,9 @@
      — доска из аккаунта дописывается туда сама, пока с ней работают;
      — гость сохраняет в браузер и видит подсказку войти; после входа доску
        из браузера можно перенести в аккаунт;
-     — удаление доски из аккаунта; сервер недоступен — понятное сообщение. */
+     — удаление доски из аккаунта; сервер недоступен — понятное сообщение;
+     — короткая ссылка: вошедший делает снимок, гость открывает его по коду
+       (права настоящей таблицы — supabase/tests/lab-ssylki.test.sql). */
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { APP } from './lib/load-ts.mjs';
@@ -43,6 +45,8 @@ const ok = (cond, what) => {
 /* ── Таблица lab_boards «на сервере» ── */
 const table = new Map(); // id → { id, user_id, title, items_count, board, updated_at }
 let down = false;
+const shares = new Map(); // код → доска
+const shareCalls = [];
 const USER = { id: 'e1000000-0000-0000-0000-000000000000', email: 't1@x.ru', user_metadata: { name: 'Репетитор', role: 'tutor' } };
 const SESSION = JSON.stringify({ access_token: 'mock-access', refresh_token: 'mock-refresh', token_type: 'bearer', expires_in: 360000, expires_at: Math.floor(Date.now() / 1000) + 360000, user: USER });
 
@@ -79,6 +83,24 @@ async function device({ loggedIn }) {
       return route.fulfill({ status: 204, headers: cors });
     }
     return json(405, {});
+  });
+  /* Короткие ссылки: таблица lab_shares и функция lab_share_get. */
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  await context.route(/\/rest\/v1\/lab_shares/, async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (req.headers().authorization !== 'Bearer mock-access') return route.fulfill({ status: 401, headers: cors, contentType: 'application/json', body: JSON.stringify({ message: 'permission denied for table lab_shares' }) });
+    if (req.method() !== 'POST') return route.fulfill({ status: 405, headers: cors });
+    const row = req.postDataJSON();
+    const code = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    shares.set(code, row.board);
+    return route.fulfill({ status: 201, headers: cors, contentType: 'application/json', body: JSON.stringify({ code }) });
+  });
+  await context.route(/\/rest\/v1\/rpc\/lab_share_get/, async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    shareCalls.push(req.headers().authorization ?? '');
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(shares.get(req.postDataJSON()?.p_code) ?? null) });
   });
   const page = await context.newPage();
   const errors = [];
@@ -153,6 +175,46 @@ await local.getByRole('button', { name: 'В аккаунт' }).click();
 ok(await G.page.waitForFunction(() => [...document.querySelectorAll('.lab-boards li')].some((li) => li.textContent.includes('Черновик гостя') && li.textContent.includes('в аккаунте')), null, { timeout: 5000 }).then(() => true, () => false), 'нажали «В аккаунт» — доска переехала');
 ok(table.size === 2 && [...table.values()].some((r) => r.title === 'Черновик гостя'), 'на сервере теперь две доски');
 ok((await G.page.locator('.lab-boards li', { hasText: 'Черновик гостя' }).count()) === 1, 'копии в браузере не осталось');
+
+console.log('• короткая ссылка');
+await A.page.locator('.lab-hbtn', { hasText: 'Поделиться' }).first().click();
+await A.page.locator('.lab-copy input').first().waitFor();
+const longUrl = await A.page.locator('.lab-copy input').first().inputValue();
+ok(/\?board=/.test(longUrl), 'сначала в окне — обычная ссылка с доской в адресе');
+await A.page.getByRole('button', { name: 'Сделать короткую ссылку' }).click();
+ok(await A.page.waitForFunction(() => /[?&]s=[0-9a-f]{16}$/.test(document.querySelector('.lab-copy input')?.value ?? ''), null, { timeout: 5000 }).then(() => true, () => false), 'после нажатия ссылка — /lab/?s=<16 знаков>');
+const shortUrl = await A.page.locator('.lab-copy input').first().inputValue();
+ok(shortUrl.length < 80 && shortUrl.length < longUrl.length, `короткая и правда короткая (${shortUrl.length} зн. против ${longUrl.length})`);
+ok(shares.size === 1 && [...shares.values()][0].items.length === 5, 'на сервере — снимок доски со всеми объектами');
+ok(/[?&]s=[0-9a-f]{16}/.test(await A.page.locator('.lab-copy textarea').inputValue()), 'код для встраивания — тоже с короткой ссылкой');
+await A.page.getByRole('radio', { name: /только посмотрит/ }).check();
+const viewUrl = await A.page.locator('.lab-copy input').first().inputValue();
+ok(/[?&]s=[0-9a-f]{16}&view=1$/.test(viewUrl), '«только посмотрит» дописывает view=1');
+const guestOpens = async (url) => {
+  const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await context.route(/\/auth\/v1\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await context.route(/\/rest\/v1\/rpc\/lab_share_get/, async (route) => {
+    const req = route.request();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    shareCalls.push(req.headers().authorization ?? '');
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(shares.get(req.postDataJSON()?.p_code) ?? null) });
+  });
+  const page = await context.newPage();
+  await page.goto(url.replace(/^https?:\/\/[^/]+/, base), { timeout: 120000 });
+  await page.waitForSelector('.lab-canvas', { timeout: 120000 });
+  await page.waitForFunction(() => !!window.__lab);
+  return page;
+};
+const g1 = await guestOpens(shortUrl);
+ok(await g1.waitForFunction(() => window.__lab.getState().board.items.length === 5, null, { timeout: 8000 }).then(() => true, () => false), 'гость без входа открывает доску по короткой ссылке');
+ok((await g1.evaluate(() => window.__lab.getState().board.title)) === 'Урок про дроби' && !(await g1.evaluate(() => window.__lab.getState().readOnly)), 'с названием; это его копия — менять можно');
+ok(shareCalls.at(-1) === 'Bearer mock-anon-key', 'запрос гостя идёт с ключом сайта, без чужой сессии');
+const g2 = await guestOpens(viewUrl);
+ok(await g2.waitForFunction(() => window.__lab.getState().board.items.length === 5 && window.__lab.getState().readOnly, null, { timeout: 8000 }).then(() => true, () => false), 'ссылка «только посмотрит» открывает доску без правки');
+const g3 = await guestOpens(shortUrl.replace(/s=[0-9a-f]{16}/, 's=0000000000000000'));
+ok(await g3.waitForFunction(() => /не найдена/.test(document.querySelector('.lab-toast')?.textContent ?? ''), null, { timeout: 8000 }).then(() => true, () => false), 'неизвестный код — понятное сообщение и пустая доска');
+await A.page.locator('.lab-dialog .lab-ibtn[aria-label="Закрыть"]').click();
 
 console.log('• удаление и недоступный сервер');
 await G.page.locator('.lab-boards li', { hasText: 'Черновик гостя' }).getByRole('button', { name: /Удалить/ }).click();

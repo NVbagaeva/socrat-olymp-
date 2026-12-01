@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
+import { shareLoad } from '../core/cloud';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
 import { cloudUser, isCloudId, newCloudId } from '../core/cloud';
 import { AUTH_ENABLED } from '@/lib/auth/config';
@@ -65,6 +66,23 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
           return;
         } catch {
           store.toast('Ссылка на доску повреждена — открыта пустая доска');
+        }
+      }
+      const short = q.get('s');
+      if (short) {
+        try {
+          const b = await shareLoad(short);
+          if (!alive) return;
+          if (b) {
+            store.loadBoard(b);
+            if (q.get('view') === '1' || variant === 'embed') store.setReadOnly(true);
+            setReady(true);
+            return;
+          }
+          store.toast('Доска по этой ссылке не найдена: её удалили или ссылка неполная');
+        } catch (e) {
+          if (!alive) return;
+          store.toast(e instanceof Error ? e.message : 'Не получилось открыть доску по ссылке');
         }
       }
       if (variant === 'full' && !noAutosave) {
