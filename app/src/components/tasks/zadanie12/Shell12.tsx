@@ -5,6 +5,7 @@ import { findSection } from '@/content/sections';
 import { VKLADKI_12 } from '@/content/vkladki';
 import { href, razdelBase, ZADANIYA } from '@/lib/paths';
 import { RazdelTabs } from '../RazdelTabs';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка хаба «Графики функций»: общая шапка раздела (SectionHeader)
@@ -45,6 +46,8 @@ export function Shell12({ children }: { children: React.ReactNode }) {
         />
         <RazdelTabs base={base} tabs={VKLADKI_12} className="topic-tabs-row--stsena" bezPary />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

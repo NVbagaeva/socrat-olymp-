@@ -3,6 +3,7 @@ import { SectionHeader } from '@/components/tasks/shapka/SectionHeader';
 import { type VeroyatnostSection } from '@/content/veroyatnost';
 import { RazdelTabs } from '../RazdelTabs';
 import { razdelBase } from '@/lib/paths';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 export interface VeroyatnostShellProps {
   section: VeroyatnostSection;
@@ -31,6 +32,8 @@ export function VeroyatnostShell({ section, children }: VeroyatnostShellProps) {
         <RazdelTabs base={base} tabs={section.tabs} className="topic-tabs-row--stsena" bezPary />
 
         <div className="section-panel veroyatnost-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

@@ -4,6 +4,7 @@ import { VYCHISLENIYA } from '@/content/vychisleniya';
 import { RazdelTabs } from '../RazdelTabs';
 import { razdelBase } from '@/lib/paths';
 import { HomeworkBanner8 } from '@/components/dz/Razdel8Dz';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Вычисления и преобразования»: общая шапка раздела (SectionHeader) и
@@ -33,6 +34,8 @@ export function VychisleniyaShell({ children }: { children: React.ReactNode }) {
           <HomeworkBanner8 />
           {children}
         </div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

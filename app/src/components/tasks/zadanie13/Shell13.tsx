@@ -3,6 +3,7 @@ import { SectionHeader } from '@/components/tasks/shapka/SectionHeader';
 import { ZADANIE13 } from '@/content/zadanie13';
 import { razdelBase } from '@/lib/paths';
 import { RazdelTabs } from '../RazdelTabs';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Финансовая грамотность»: общая шапка раздела (SectionHeader) и
@@ -18,6 +19,8 @@ export function Shell13({ children }: { children: React.ReactNode }) {
         <SectionHeader kod="ekonomika" />
         <RazdelTabs base={base} tabs={ZADANIE13.tabs} className="topic-tabs-row--stsena" bezPary />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );
