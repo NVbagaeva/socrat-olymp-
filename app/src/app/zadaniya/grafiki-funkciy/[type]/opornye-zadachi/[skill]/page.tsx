@@ -22,6 +22,8 @@ import '../../trainer.css';
 import '../../configurator.css';
 import { texPlain, typeset } from '@/lib/tex';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
+import { NOMER_GRAFIKOV, zagolovokRazdela } from '@/lib/seo';
 
 /* Адреса перечислимы на сборке: подтемы с навыками × их навыки.
    Руками их никто не пишет — список навыков подтемы один и тот же
@@ -41,7 +43,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const subtopic = findSubtopic(task, type);
   const found = findPrepSkill(type, skill);
   return subtopic && found
-    ? { title: `${texPlain(found.title)} · ${prepPage.title} · ${subtopic.title} — Будет на ЕГЭ` }
+    ? metaRazdela(
+        zagolovokRazdela(
+          NOMER_GRAFIKOV,
+          subtopic.title,
+          `${texPlain(found.title)}. ${prepPage.title}`,
+        ),
+      )
     : {};
 }
 

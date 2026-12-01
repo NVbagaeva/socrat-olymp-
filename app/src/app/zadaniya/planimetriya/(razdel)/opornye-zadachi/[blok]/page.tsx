@@ -12,6 +12,7 @@ import { OPORNYE1_HREF, tipHref1 } from '@/lib/planimetriya/trening/links';
 import { opornyyDlya } from '@/lib/planimetriya/trenazher/dannye';
 import { klyuchProto } from '@/lib/planimetriya/trenazher/sessiya';
 import { zadanie1Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 export function generateStaticParams() {
   return BLOKI.map((b) => ({ blok: b.slug }));
@@ -23,7 +24,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const found = blokBySlug(blok);
-  return { title: zadanie1Zagolovok(found === undefined ? OPORNYE1.title : found.nazvanie) };
+  return metaRazdela(zadanie1Zagolovok(found === undefined ? OPORNYE1.title : found.nazvanie));
 }
 
 /** Блок опорных задач №1: десять задач на общем экране блока, собраны на сборке. */

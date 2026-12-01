@@ -12,7 +12,7 @@
     "dev": "node scripts/next-cli.mjs dev",
     "prebuild": "node scripts/build-kartochki.mjs && node scripts/audit-planimetry-hints.mjs --check",
     "build": "NODE_OPTIONS=--max-old-space-size=6144 node scripts/next-cli.mjs build",
-    "postbuild": "node scripts/build-skrytye.mjs && node scripts/build-canonical.mjs && node scripts/build-sitemap.mjs",
+    "postbuild": "node scripts/build-skrytye.mjs && node scripts/build-canonical.mjs && node scripts/build-learning-resource.mjs && node scripts/build-sitemap.mjs && node scripts/build-llms.mjs",
     "seo:indexnow": "node scripts/indexnow.mjs",
     "start": "node scripts/next-cli.mjs start",
     "lint": "eslint .",

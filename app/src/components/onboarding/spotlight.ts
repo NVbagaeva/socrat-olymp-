@@ -308,6 +308,26 @@ export function useSpotlight({
     const stops: (() => void)[] = [];
     const tour = root.current;
 
+    /* Пустое место внизу страницы, чтобы цель у её конца можно было
+       поднять под карточку. Одно на шаг, убирается при смене шага. */
+    let zapasEl: HTMLDivElement | null = null;
+    const zapas = {
+      dobavit(px: number) {
+        if (zapasEl === null) {
+          zapasEl = document.createElement('div');
+          zapasEl.setAttribute('aria-hidden', 'true');
+          zapasEl.dataset.tourZapas = '';
+          document.body.appendChild(zapasEl);
+        }
+        zapasEl.style.height = `${(zapasEl.offsetHeight || 0) + px}px`;
+      },
+      ubrat() {
+        zapasEl?.remove();
+        zapasEl = null;
+      },
+    };
+    stops.push(() => zapas.ubrat());
+
     const setSpot = (on: boolean) => {
       tour?.setAttribute('data-spot', on ? 'on' : 'off');
     };
@@ -334,7 +354,7 @@ export function useSpotlight({
          лист сверху — между листом и низом экрана. */
       const below = { from: occ.top, to: vh - Math.max(occ.bottom, sheetH) };
       const above = { from: Math.max(occ.top, sheetH), to: vh - occ.bottom };
-      const max = document.documentElement.scrollHeight - vh;
+      let max = document.documentElement.scrollHeight - vh;
       const y0 = window.scrollY;
       /* Карточка у цели (компьютер): цель «на месте», только если рядом
          есть место и для карточки — сбоку, снизу или сверху. Иначе
@@ -356,6 +376,14 @@ export function useSpotlight({
           box.top + box.height + PAD + gap <= free.to &&
           roomFor(box.top);
         const wanted = inView ? y0 : y0 + box.top - (free.from + PAD + gap);
+        /* Цель у конца страницы не поднять выше: прокрутке некуда. Тогда
+           карточке не хватает места ни под целью, ни над ней, и она легла
+           бы на цель. Добавляем внизу пустое место — ровно сколько не
+           хватает; после шага оно убирается (zapas.ubrat). */
+        if (!sheet && !inView && wanted > max) {
+          zapas.dobavit(Math.ceil(wanted - max));
+          max = document.documentElement.scrollHeight - vh;
+        }
         const y = Math.min(Math.max(0, Math.round(wanted)), Math.max(0, max));
         const top = box.top - (y - y0);
         const fits = need <= free.to - free.from;

@@ -3,6 +3,7 @@ import { SectionHeader } from '@/components/tasks/shapka/SectionHeader';
 import { PROIZVODNAYA } from '@/content/proizvodnaya';
 import { razdelBase } from '@/lib/paths';
 import { RazdelTabs } from '../RazdelTabs';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Производная и первообразная»: общая шапка раздела (SectionHeader) и
@@ -27,6 +28,8 @@ export function ProizvodnayaShell({ children }: { children: React.ReactNode }) {
         />
 
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

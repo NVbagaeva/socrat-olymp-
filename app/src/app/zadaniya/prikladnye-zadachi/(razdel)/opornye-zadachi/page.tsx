@@ -6,10 +6,9 @@ import { zadanie10Title } from '@/content/zadanie10';
 import { blokHref10 } from '@/lib/zadanie10/links';
 import { BLOKI_OPORNYH } from '@/lib/zadanie10/opornye';
 import { typeset } from '@/lib/tex';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie10Title('Опорные задачи'),
-};
+export const metadata: Metadata = metaRazdela(zadanie10Title('Опорные задачи'));
 
 /**
  * Опорные задачи №10: четыре навыка, семь блоков по десять задач — на

@@ -7,10 +7,9 @@ import { blokHref9 } from '@/lib/proizvodnaya/links';
 import { PREP_BLOCKS } from '@/lib/proizvodnaya/prep/blocks';
 import { typeset } from '@/lib/tex';
 import { proizvodnayaZagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: proizvodnayaZagolovok(OPORNYE.title),
-};
+export const metadata: Metadata = metaRazdela(proizvodnayaZagolovok(OPORNYE.title));
 
 /**
  * Опорные задачи №9: три навыка, шесть блоков по десять задач — на

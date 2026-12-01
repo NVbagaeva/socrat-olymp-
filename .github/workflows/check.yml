@@ -77,6 +77,12 @@ jobs:
         working-directory: app
         run: pnpm test:tsveta
 
+      # Каталог карты собирается из реестров прототипов; новый прототип
+      # без пересборки каталога на карте не засчитывается.
+      - name: Проверить, что каталог карты свежий
+        working-directory: app
+        run: node scripts/build-karta-katalog.mjs --check
+
       # Сторонние действия GitHub Actions — только полным SHA коммита.
       - name: Проверить закрепление действий
         working-directory: app

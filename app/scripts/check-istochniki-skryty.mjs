@@ -28,7 +28,8 @@ const KORNI = ['zadaniya/veroyatnost', 'zadaniya/slozhnaya-veroyatnost'].map((p)
 const ZAPRET = [
   { re: /задачник/i, chto: 'слово «задачник»' },
   { re: /ширяев/i, chto: 'фамилия автора сборника' },
-  { re: /егэ\s*-?\s*проф/i, chto: 'название «ЕГЭпроф»' },
+  /* «ЕГЭ профиль» в заголовках разделов — не источник: «проф» без «иль». */
+  { re: /егэ\s*-?\s*проф(?!иль|ил[яею])/i, chto: 'название «ЕГЭпроф»' },
   { re: /конспект/i, chto: 'слово «конспект»' },
   { re: /zadachnik|shiryaev|egeprof|konspekt/i, chto: 'источник латиницей' },
   { re: /задачи\s+\d+\s*[–-]\s*\d+/i, chto: 'номера задач сборника' },

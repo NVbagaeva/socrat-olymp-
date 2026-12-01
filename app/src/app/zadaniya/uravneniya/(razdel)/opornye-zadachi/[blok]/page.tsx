@@ -11,6 +11,7 @@ import { sOtvetomDz } from '@/lib/opornye/otvetDz';
 import { BLOKI_OPORNYH, blokPoSlugu, opornyeDlyaBrauzera } from '@/lib/zadanie7/opornye';
 import { sealText } from '@/lib/zadanie7/secret';
 import { prototype } from '@/lib/zadanie7/prototypes';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 export function generateStaticParams() {
   return BLOKI_OPORNYH.map((b) => ({ blok: b.slug }));
@@ -18,9 +19,15 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-export const metadata: Metadata = {
-  title: zadanie7Title('Опорные задачи'),
-};
+/* У каждого блока свой заголовок и описание — по его названию. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ blok: string }>;
+}): Promise<Metadata> {
+  const b = blokPoSlugu((await params).blok);
+  return metaRazdela(zadanie7Title(b === undefined ? 'Опорные задачи' : b.nazvanie));
+}
 
 /** Блок опорных задач №7: задача за задачей на общем экране блока. */
 export default async function Opornye7Blok({ params }: { params: Promise<{ blok: string }> }) {

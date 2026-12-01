@@ -3,6 +3,7 @@ import { SectionHeader } from '@/components/tasks/shapka/SectionHeader';
 import { ZADANIE1 } from '@/content/zadanie1';
 import { razdelBase } from '@/lib/paths';
 import { RazdelTabs } from '../RazdelTabs';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Планиметрия» (часть 1): общая шапка раздела (SectionHeader) и
@@ -18,6 +19,8 @@ export function Shell1({ children }: { children: React.ReactNode }) {
         <SectionHeader kod="planimetriya" />
         <RazdelTabs base={base} tabs={ZADANIE1.tabs} className="topic-tabs-row--stsena" bezPary />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

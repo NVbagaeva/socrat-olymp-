@@ -13,13 +13,7 @@ import {
   SuccessState,
   Tabs,
 } from '@/components/ui';
-import {
-  AUTH_UI,
-  FORGOT_FORM,
-  LOGIN_FORM,
-  REGISTER_FORM,
-  emailLooksValid,
-} from '@/content/auth';
+import { AUTH_UI, FORGOT_FORM, LOGIN_FORM, REGISTER_FORM, emailLooksValid } from '@/content/auth';
 import { ConsentChecks } from '@/components/account/ConsentChecks';
 import { legalDocs } from '@/content/legal/documents';
 import { birthYearValid, parentConsentNeeded } from '@/lib/account/consents';
@@ -31,6 +25,7 @@ import { passwordProblem } from '@/lib/auth/password';
 import { documentsVersion, operator, operatorFilled } from '@/lib/legal/operator';
 import { PasswordField } from './PasswordField';
 import { RoleCards } from './RoleCards';
+import { CELI, dostignuta } from '@/lib/metrika/celi';
 
 type Tab = 'login' | 'register';
 
@@ -493,6 +488,7 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
         setError(describeAuthError(failure, cleanEmail));
         return;
       }
+      dostignuta(CELI.registraciya);
       if (data.session !== null) {
         /* Подтверждение почты выключено в настройках — сразу в кабинет. */
         router.push(posleVhoda());

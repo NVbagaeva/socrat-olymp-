@@ -110,3 +110,8 @@ export const LAB_EMBED = 'embed';
     нужен только адрес, а модули с текстами тянули бы в неё все тексты. */
 export const EZH_HREF = '/ezhemesyachnye/';
 export const POV_HREF = '/povyshennye/';
+/** Хаб «Варианты ЕГЭ» и посадочная «решать онлайн» (content/seo/varianty.ts). */
+export const VARIANTY_HREF = '/varianty/';
+export const VARIANTY_ONLAYN_HREF = '/varianty/onlayn/';
+/** Посадочная для учителей (content/seo/uchitelyu.ts). */
+export const UCHITELYU_HREF = '/dlya-uchitelya/';

@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
 import { Kristall } from '@/components/landing/kristall/Kristall';
+import { SeoTekstBlok } from '@/components/seo/SeoTekst';
+import '@/components/seo/seo-tekst.css';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { OnlaynStart } from '@/components/variant/online/OnlaynStart';
 import { Ikonka, type IkonkaId } from '@/components/variant/online/onlayn/Ikonka';
 import '@/components/variant/online/onlayn/onlayn.css';
+import { POD_STARTOM } from '@/content/seo/varianty';
 import { VARIANT_HREF, VARIANT_SCREEN } from '@/content/variant';
 import { ONLINE_TEXT } from '@/content/variantOnline/text';
 
@@ -86,6 +89,9 @@ export default function Page() {
             <Ikonka id="strelka" />
           </Link>
         </aside>
+
+        {/* Коротко для поиска; подробности — посадочная /varianty/onlayn/. */}
+        <SeoTekstBlok tekst={POD_STARTOM} kratko id="onl-seo" />
       </main>
     </AppShell>
   );

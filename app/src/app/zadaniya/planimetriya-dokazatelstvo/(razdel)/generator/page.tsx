@@ -7,12 +7,11 @@ import { TIPY_18 } from '@/content/zadanie18/trenazher';
 import { razdelBase } from '@/lib/paths';
 import { typeset } from '@/lib/tex';
 import { bank18 } from '@/lib/zadanie18/trenazher/bank';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = vkladka18('generator');
 
-export const metadata: Metadata = {
-  title: zadanie18Title(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie18Title(VKLADKA));
 
 /**
  * Вкладка «Генератор» задания №18: листы ученика и учителя из одного

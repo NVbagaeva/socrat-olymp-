@@ -987,6 +987,36 @@ a.task-card--soon:hover {
   max-width: var(--w-container);
   margin-inline: auto;
 }
+/* Подпись автора под содержимым внутренних страниц (AppShell): тихая
+   строка, ссылка на /about/. Цвет — вторичный текст: контраст на фоне
+   страницы держится и в тёмной теме. */
+.app-podpis {
+  max-width: var(--w-container);
+  margin: calc(-1 * var(--space-10)) auto 0;
+  padding: 0 var(--space-8) var(--space-8);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-secondary);
+}
+.app-podpis a {
+  color: inherit;
+  text-decoration: none;
+}
+.app-podpis a:hover {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+}
+/* Пока внизу нижняя панель (до 1024 px), строка встаёт над ней. */
+@media (max-width: 1023.98px) {
+  .app-podpis {
+    padding-bottom: calc(var(--h-bnav) + env(safe-area-inset-bottom) + var(--space-4));
+  }
+}
+@media (max-width: 759.98px) {
+  .app-podpis {
+    padding-inline: var(--space-4);
+  }
+}
 .sidebar {
   /* Сайдбар остаётся тёмно-синим (решение владельца 15.11) и связан со
      стеклом приёмом «свет за стеклом»: лёгкий спуск --navy-800 → 900

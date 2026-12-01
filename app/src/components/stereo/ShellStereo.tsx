@@ -6,6 +6,7 @@ import { razdelBase } from '@/lib/paths';
 import { StereoDrugie, StereoNav } from './StereoNav';
 import './stereo.css';
 import './metodika.css';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка стереометрии — одна на обе части: общая шапка раздела
@@ -33,6 +34,8 @@ export function ShellStereo({ no, children }: { no: StereoNo; children: React.Re
           {children}
           <StereoDrugie no={no} />
         </div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

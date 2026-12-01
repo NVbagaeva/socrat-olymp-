@@ -65,7 +65,6 @@ const vseRazdely: NavItem[] = [
 const NE_GOTOVY = new Set([
   'stats',
   'materials',
-  'teacher',
   'notifications',
   'my-tasks',
   'favourites',

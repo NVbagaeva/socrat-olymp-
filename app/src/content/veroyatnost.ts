@@ -232,9 +232,13 @@ export function veroyatnostTitle(slug: string, tab: string): string {
   if (section === undefined) {
     throw new Error(`Нет раздела вероятности ${slug}`);
   }
-  const zadanie = `задание №${Number(section.no)}`;
-  const hvost = section.title.toLowerCase().includes(zadanie) ? '' : ` — ${zadanie}`;
-  return `${section.title}. ${tab}${hvost} — Будет на ЕГЭ`;
+  /* Вид заголовка — тот же, что у zagolovokRazdela (lib/seo.ts): номер
+     ЕГЭ и «ЕГЭ профиль» в начале, по нему строится описание страницы.
+     lib/seo сюда не импортируем: этот файл собирает и проверка
+     check-veroyatnost, у неё свой узкий набор модулей. */
+  const kratko = slug === '4' ? KOROTKO_4 : KOROTKO_5;
+  const chast = tab === '' || tab === 'О задании' ? '' : `. ${tab}`;
+  return `Задание ${nomerRazdela(Number(slug))} ЕГЭ профиль: ${kratko}${chast} — Будет на ЕГЭ`;
 }
 
 /* ── Слова тренажёра (раздел 07 референса) ───────────────────────── */

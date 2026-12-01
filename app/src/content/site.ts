@@ -14,7 +14,7 @@ import { AUTH_HREF, AUTH_IN_HEADER, REGISTRATION_OPEN } from '@/lib/auth/config'
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import type { NavIconName } from '@/components/ui/NavIcons';
 import { nomeraChasti } from '@/content/struktura';
-import { EZH_HREF, href, LAB, POV_HREF, USTNYY } from '@/lib/paths';
+import { EZH_HREF, href, LAB, POV_HREF, USTNYY, VARIANTY_HREF } from '@/lib/paths';
 
 export interface SiteLink {
   /**
@@ -134,6 +134,14 @@ export const LINKS = {
     href: POV_HREF,
     icon: 'povyshennye',
   },
+  /* Хаб «Варианты ЕГЭ»: что есть, как выглядят листы, вопросы. */
+  varianty: {
+    id: 'varianty-hab',
+    label: 'Все варианты ЕГЭ',
+    hint: 'Что есть и чем отличаются',
+    href: VARIANTY_HREF,
+    icon: 'variant',
+  },
   howto: {
     id: 'help',
     label: 'Как пользоваться',
@@ -141,13 +149,13 @@ export const LINKS = {
     href: HOWTO_HREF,
     icon: 'help',
   },
-  /* «Учителям» ведёт на блок «Мы взяли на себя то, что обычно забирает
-     ваш вечер» — он про самостоятельные, домашние и проверку. */
+  /* «Учителям» ведёт на посадочную /dlya-uchitelya/: варианты с листом
+     ответов, домашние, самостоятельные, контрольные. */
   uchitelyam: {
     id: 'uchitelyam',
     label: 'Учителям',
     hint: 'Самостоятельные и домашние',
-    href: '/#how',
+    href: '/dlya-uchitelya/',
     icon: 'homework',
   },
   avtor: {
@@ -183,6 +191,9 @@ export function startHref(level: Level = 'profile'): string {
 /** Telegram-канал платформы: подвал и разметка для поисковиков (lib/jsonLd.ts). */
 export const TELEGRAM_HREF = 'https://t.me/budet_na_ege_math';
 
+/** Подпись автора в подвале каждой страницы: ведёт на страницу автора. */
+export const AVTOR_PODPIS = { label: 'Автор: Багаева Н. В.', href: '/about/' } as const;
+
 export const site = {
   brand: 'Будет на ЕГЭ',
 
@@ -204,7 +215,14 @@ export const site = {
     {
       id: 'varianty',
       label: 'Варианты',
-      items: [LINKS.onlayn, LINKS.sobrat, LINKS.baza, LINKS.mesyaca, LINKS.slozhnye],
+      items: [
+        LINKS.onlayn,
+        LINKS.sobrat,
+        LINKS.baza,
+        LINKS.mesyaca,
+        LINKS.slozhnye,
+        LINKS.varianty,
+      ],
     },
     LINKS.uchitelyam,
     LINKS.howto,
@@ -219,7 +237,7 @@ export const site = {
     glavnoe: LINKS.onlayn as MenuLink,
     groups: [
       { label: 'Практика', items: [LINKS.bank, LINKS.ustnyy, LINKS.lab, LINKS.sobrat, LINKS.baza] },
-      { label: 'Готовые варианты', items: [LINKS.mesyaca, LINKS.slozhnye] },
+      { label: 'Готовые варианты', items: [LINKS.mesyaca, LINKS.slozhnye, LINKS.varianty] },
       { label: 'О проекте', items: [LINKS.howto, LINKS.uchitelyam, LINKS.avtor] },
     ] as MenuGroup[],
     tarify: LINKS.tarify as MenuLink,
@@ -243,7 +261,8 @@ export const site = {
       { label: legalDocs.politika.linkLabel, href: legalDocs.politika.href },
       { label: legalDocs.soglashenie.linkLabel, href: legalDocs.soglashenie.href },
       { label: 'Тарифы', href: TARIFY_HREF },
-      { label: LINKS.avtor.label, href: LINKS.avtor.href },
+      /* Подпись автора — со всех страниц на /about/ (запрос по фамилии). */
+      { label: AVTOR_PODPIS.label, href: AVTOR_PODPIS.href },
       { label: 'Контакты', href: `${LINKS.avtor.href}#oa-svyaz` },
       { label: 'Telegram', href: TELEGRAM_HREF, external: true },
     ] satisfies (SiteLink | ExternalLink)[],

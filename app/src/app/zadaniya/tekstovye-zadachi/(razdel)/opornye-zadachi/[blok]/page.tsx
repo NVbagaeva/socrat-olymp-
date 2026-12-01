@@ -9,6 +9,7 @@ import { OPORNYE11_HREF, gruppaHref11 } from '@/lib/zadanie11/links';
 import { BLOKI, blokBySlug } from '@/lib/zadanie11/prep/bloki';
 import { prepPool11 } from '@/lib/zadanie11/prep/pool';
 import { SECTIONS } from '@/lib/zadanie11/taxonomy';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: адреса блоков известны до сборки. */
 export function generateStaticParams() {
@@ -21,7 +22,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const found = blokBySlug(blok);
-  return { title: zadanie11Title(found === undefined ? OPORNYE11.title : found.nazvanie) };
+  return metaRazdela(zadanie11Title(found === undefined ? OPORNYE11.title : found.nazvanie));
 }
 
 /**

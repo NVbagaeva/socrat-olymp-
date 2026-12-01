@@ -6,12 +6,11 @@ import { indeksBanka } from '@/lib/generator/obshchiy/bankServer';
 import { config6 } from '@/lib/zadanie6/generator6';
 import { gruppy6, protoInfo6 } from '@/lib/zadanie6/protoInfo';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const BASE = `${razdelBase(ZADANIE6.slug)}`;
 
-export const metadata: Metadata = {
-  title: zadanie6Title('Генератор'),
-};
+export const metadata: Metadata = metaRazdela(zadanie6Title('Генератор'));
 
 /** Вкладка «Генератор» №6: листы ученика и учителя из одного набора, код комплекта в адресе. */
 export default function Generator6Tab() {

@@ -4,12 +4,11 @@ import { Teoriya11 } from '@/components/tasks/zadanie11/Teoriya11';
 import { kolodaNomera } from '@/content/kartochki';
 import { ZADANIE11, zadanie11Title } from '@/content/zadanie11';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE11.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
-export const metadata: Metadata = {
-  title: zadanie11Title(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie11Title(VKLADKA));
 
 /**
  * Вкладка «Теория» задания №11: разделы подряд, содержание рядом.
