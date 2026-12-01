@@ -1162,6 +1162,32 @@ async function section(name, fn) {
   await context.close();
 }
 
+// Подсказки по жестам: при первом открытии — сами, «Понятно» — больше не показываются
+{
+  console.log('• подсказки по жестам при первом открытии');
+  const context = await browser.newContext({ viewport: { width: 1100, height: 760 } });
+  await context.addInitScript(() => {
+    if (!sessionStorage.getItem('hints-test')) {
+      localStorage.removeItem('lab:hints:v1');
+      sessionStorage.setItem('hints-test', '1');
+    }
+  });
+  const p = await context.newPage();
+  await p.goto(`${base}/lab/`);
+  const dlg = p.locator('.lab-dialog', { hasText: 'Жесты и клавиши' });
+  ok(await dlg.waitFor({ timeout: 30000 }).then(() => true, () => false), 'в первый раз доска показывает «Жесты и клавиши»');
+  ok((await dlg.locator('dt').count()) >= 8, 'там жесты пальцами и сочетания клавиш');
+  await dlg.getByRole('button', { name: 'Понятно' }).click();
+  await p.reload();
+  await p.waitForFunction(() => !!window.__lab);
+  await p.waitForTimeout(500);
+  ok(!(await p.locator('.lab-dialog', { hasText: 'Жесты и клавиши' }).count()), 'после «Понятно» — больше не показываются');
+  await p.locator('.lab-hbtn[aria-label="Ещё"]').click();
+  await p.getByRole('menuitem', { name: 'Жесты и клавиши' }).click();
+  ok(await p.locator('.lab-dialog', { hasText: 'Жесты и клавиши' }).isVisible(), 'их можно открыть снова: «Ещё → Жесты и клавиши»');
+  await context.close();
+}
+
 await browser.close();
 close();
 console.log(fails.length ? `\nПроблем: ${fails.length}\n` + fails.map((f) => ' — ' + f).join('\n') : `\nДоска: все проверки пройдены (${passed}).`);

@@ -29,6 +29,7 @@ import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './C
 import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
 import { Curtain, LessonTimer } from './LessonTools';
+import { HintsDialog, hintsFirstTime } from './Hints';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -209,7 +210,8 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const root = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState(true);
   const [sheet, setSheet] = useState(false);
-  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab'>(null);
+  // Подсказки по жестам — сами в первый раз (кроме встраивания и ссылки «только посмотреть»)
+  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab' | 'hints'>(() => (variant === 'full' && !aside && !new URLSearchParams(location.search).has('view') && hintsFirstTime() ? 'hints' : null));
 
   useKeyboard();
   useFastTap(root);
@@ -254,7 +256,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   return (
     <CollabContext.Provider value={collab}>
     <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
-      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} onTimer={() => setTimer(true)} onCurtain={() => setCurtain(true)} svgRef={svgRef} />}
+      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} onTimer={() => setTimer(true)} onHints={() => setDialog('hints')} onCurtain={() => setCurtain(true)} svgRef={svgRef} />}
       <div className="lab-body">
         {showChrome && !readOnly && (
           <>
@@ -335,6 +337,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
         />
       )}
       {dialog === 'collab' && <CollabDialog onClose={() => setDialog(null)} />}
+      {dialog === 'hints' && <HintsDialog onClose={() => setDialog(null)} />}
     </div>
     </CollabContext.Provider>
   );
@@ -348,6 +351,7 @@ function Header({
   onLesson,
   onTimer,
   onCurtain,
+  onHints,
   svgRef,
 }: {
   onCollab: () => void;
@@ -357,6 +361,7 @@ function Header({
   onLesson: () => void;
   onTimer: () => void;
   onCurtain: () => void;
+  onHints: () => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const store = useStore();
@@ -546,6 +551,9 @@ function Header({
               </button>
               <button type="button" role="menuitem" onClick={onCurtain}>
                 <Icon name="curtain" size={16} /> Шторка
+              </button>
+              <button type="button" role="menuitem" onClick={onHints}>
+                <Icon name="finger" size={16} /> Жесты и клавиши
               </button>
               <button type="button" role="menuitem" onClick={() => file.current?.click()}>
                 <Icon name="upload" size={16} /> Открыть файл
