@@ -19,7 +19,15 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-export const metadata: Metadata = metaRazdela(zadanie7Title('Опорные задачи'));
+/* У каждого блока свой заголовок и описание — по его названию. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ blok: string }>;
+}): Promise<Metadata> {
+  const b = blokPoSlugu((await params).blok);
+  return metaRazdela(zadanie7Title(b === undefined ? 'Опорные задачи' : b.nazvanie));
+}
 
 /** Блок опорных задач №7: задача за задачей на общем экране блока. */
 export default async function Opornye7Blok({ params }: { params: Promise<{ blok: string }> }) {
