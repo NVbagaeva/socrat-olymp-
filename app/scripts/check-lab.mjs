@@ -20,6 +20,7 @@
      — доска сохраняется в IndexedDB и переживает перезагрузку, старая
        доска из localStorage переносится. */
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { APP } from './lib/load-ts.mjs';
 import { bezBanneraCookie } from './lib/cookie-notice.mjs';
@@ -44,7 +45,7 @@ const ok = (cond, what) => {
   }
 };
 const near = (a, b, eps) => Math.abs(a - b) <= eps;
-const st = (page, fn) => page.evaluate(fn);
+const st = (page, fn, arg) => page.evaluate(fn, arg);
 const items = (page) => st(page, () => window.__lab.getState().board.items.map((i) => ({ id: i.id, type: i.type, x: i.x, y: i.y, scale: i.scale, rotation: i.rotation, flip: !!i.flip, n: i.props.points?.length ?? 0 })));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVQYV2P8z8Dwn4EIwDiqkL4KAZKnCAGmGQ2DAAAAAElFTkSuQmCC', 'base64');
 
@@ -55,6 +56,7 @@ async function section(name, fn) {
   } catch (e) {
     fails.push(`${name}: ${String(e).split('\n')[0]}`);
     console.log('  ✗ упало: ' + String(e).split('\n')[0]);
+    if (process.env.LAB_DEBUG) console.log(String(e).split('\n').slice(0, 14).join('\n'));
   }
 }
 
@@ -121,7 +123,13 @@ async function section(name, fn) {
     await drawLine(cx, cy - 60, cx, cy + 60, 12);
     its = await items(page);
     ok(its.length === 2 && its.every((i) => i.type === 'stroke'), `точный ластик делит штрих на два куска (вышло ${its.length})`);
+    // Перед отменой сдвинули доску: отмена возвращает штрих, а доску оставляет, где была
+    const v0 = await st(page, () => window.__lab.getState().board.viewport);
+    await st(page, () => window.__lab.setViewport({ ...window.__lab.getState().board.viewport, x: window.__lab.getState().board.viewport.x + 33 }));
     await st(page, () => window.__lab.undo());
+    const v1 = await st(page, () => window.__lab.getState().board.viewport);
+    ok(v1.x === v0.x + 33, 'отмена не двигает доску — вид остаётся, где был');
+    await st(page, () => window.__lab.setViewport({ ...window.__lab.getState().board.viewport, x: window.__lab.getState().board.viewport.x - 33 }));
     ok((await items(page)).length === 1, 'отмена возвращает целый штрих одним шагом');
     // Ластик «объектом» — целиком
     await st(page, () => window.__lab.setEraser('object'));
@@ -159,6 +167,296 @@ async function section(name, fn) {
     await st(page, () => window.__lab.setDock('bottom'));
   });
 
+  await section('страницы доски', async () => {
+    const n0 = (await items(page)).length;
+    const bar = page.locator('.lab-pages');
+    ok((await bar.locator('.lab-pages__num').textContent())?.trim() === '1 / 1', 'внизу справа — «1 / 1»');
+    await bar.getByRole('button', { name: 'Новая страница' }).click();
+    ok((await bar.locator('.lab-pages__num').textContent())?.trim() === '2 / 2', '«+» — новая страница, на ней и стоим');
+    ok((await items(page)).length === 0, 'новая страница пустая');
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await st(page, () => window.__lab.setMode('pen'));
+    await page.mouse.move(c.x + 300, c.y + 300);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(c.x + 300 + i * 15, c.y + 300 + i * 6);
+    await page.mouse.up();
+    await st(page, () => window.__lab.setMode('select'));
+    ok((await items(page)).length === 1, 'на второй странице нарисовали линию');
+    await bar.getByRole('button', { name: 'Предыдущая страница' }).click();
+    ok((await items(page)).length === n0 && (await bar.locator('.lab-pages__num').textContent())?.trim() === '1 / 2', 'на первой — её прежние объекты, линии со второй нет');
+    // «Отменить» на первой странице не трогает вторую
+    await st(page, () => {
+      const l = window.__lab;
+      l.addItem({ type: 'stroke', x: 50, y: 50, props: { points: [[0, 0, 0.5], [30, 30, 0.5]], color: '#123456', width: 3 } }, { select: false });
+    });
+    await st(page, () => window.__lab.undo());
+    ok((await items(page)).length === n0, 'отмена на первой убрала её последнюю линию');
+    await page.keyboard.press('PageDown');
+    ok((await items(page)).length === 1, 'PageDown — вторая страница, её линия на месте');
+    ok(await page.evaluate(() => window.__lab.getState().canUndo), 'у второй своя история: её линию можно отменить');
+    // Страницы переживают перезагрузку
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__lab);
+    await page.locator('.lab-pages').waitFor();
+    ok((await page.locator('.lab-pages__num').textContent())?.trim() === '2 / 2' && (await items(page)).length === 1, 'после перезагрузки — те же две страницы и открыта вторая');
+    // PDF — по листу на каждую непустую страницу
+    await page.locator('.lab-hbtn', { hasText: 'Экспорт' }).click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /PDF — все страницы/ }).click()]);
+    const { PDFDocument } = await import('pdf-lib');
+    const pdf = await PDFDocument.load(await readFile(await dl.path()));
+    ok(pdf.getPageCount() === (n0 > 0 ? 2 : 1), `PDF доски из двух страниц — ${pdf.getPageCount()} листа`);
+    ok((await page.locator('.lab-pages__num').textContent())?.trim() === '2 / 2' && (await items(page)).length === 1, 'после выгрузки открыта та же страница');
+    // Удалить вторую
+    page.once('dialog', (d) => void d.accept());
+    await page.locator('.lab-pages__num').click();
+    await page.getByRole('menuitem', { name: 'Удалить эту страницу' }).click();
+    ok((await page.locator('.lab-pages__num').textContent())?.trim() === '1 / 1' && (await items(page)).length === n0, 'страницу удалили — осталась первая с её объектами');
+  });
+
+  await section('надпись правится на месте', async () => {
+    await st(page, () => window.__lab.setMode('text'));
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
+    const ed = page.locator('.lab-editor--inplace textarea');
+    ok(await ed.waitFor({ timeout: 3000 }).then(() => true, () => false), 'поле правки — прямо на надписи');
+    await ed.pressSequentially('Привет');
+    const r = await ed.boundingBox();
+    ok(Math.abs(r.x + r.width / 2 - (c.x + c.width / 2)) < 6 && Math.abs(r.y + r.height / 2 - (c.y + c.height / 2)) < 6, 'поле стоит там, где надпись (по центру)');
+    const fs = await ed.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const want = await page.evaluate(() => { const s = window.__lab.getState(); const it = s.board.items.find((i) => i.id === s.editing); return it.props.size * s.board.viewport.zoom * it.scale; });
+    ok(Math.abs(fs - want) < 0.5, `размер букв в поле — как на холсте (${fs} px)`);
+    ok(await page.evaluate(() => { const s = window.__lab.getState(); const t = document.querySelector(`[data-item="${s.editing}"] text`); return t && getComputedStyle(t).visibility === 'hidden'; }), 'сама надпись на холсте на время правки спрятана — двойного текста нет');
+    await page.keyboard.press('Escape');
+    ok(await page.evaluate(() => { const it = window.__lab.getState().board.items.at(-1); return it.type === 'text' && it.props.text === 'Привет'; }), 'текст записан');
+    ok(await page.evaluate(() => { const t = document.querySelector(`[data-item="${window.__lab.getState().board.items.at(-1).id}"] text`); return getComputedStyle(t).visibility !== 'hidden'; }), 'после правки надпись снова видна');
+    // Надпись у самого нижнего края: доска сдвигается, чтобы поле было видно целиком
+    await st(page, () => window.__lab.setMode('text'));
+    await page.mouse.click(c.x + c.width / 2 - 200, c.y + c.height - 4);
+    await page.locator('.lab-editor--inplace textarea').waitFor();
+    await page.waitForTimeout(300);
+    const r2 = await page.locator('.lab-editor--inplace textarea').boundingBox();
+    ok(r2.y + r2.height <= c.y + c.height, `поле у нижнего края не уходит за холст (низ ${Math.round(r2.y + r2.height)} ≤ ${Math.round(c.y + c.height)})`);
+    await page.keyboard.press('Escape');
+    await st(page, () => {
+      const l = window.__lab;
+      l.removeItems(l.getState().board.items.filter((i) => i.type === 'text').map((i) => i.id));
+      const s = l.getState().screen;
+      l.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+      l.setMode('select');
+    });
+  });
+
+  await section('группировка и направляющие', async () => {
+    const ids = await st(page, () => {
+      const l = window.__lab;
+      const c = l.viewCenter();
+      const add = (dx, dy) => l.addItem({ type: 'shape', x: c.x + dx, y: c.y + dy, props: { kind: 'rect', w: 80, h: 60 } }, { select: false });
+      return [add(-200, -120), add(-60, -120), add(200, 100)];
+    });
+    await st(page, (ids) => window.__lab.select(ids.slice(0, 2)), ids);
+    await page.getByRole('button', { name: /Сгруппировать/ }).click();
+    const groups = await st(page, (ids) => ids.map((id) => window.__lab.itemById(id).group ?? ''), ids);
+    ok(groups[0] && groups[0] === groups[1] && !groups[2], 'две фигуры сгруппированы, третья — нет');
+    await st(page, (ids) => window.__lab.select([ids[0]]), ids);
+    ok((await st(page, () => window.__lab.getState().selection.length)) === 2, 'тап по одной из группы выделяет всю группу');
+    // Перенос группы мышью: двигаются обе
+    const pos = (id) => st(page, (id) => { const i = window.__lab.itemById(id); return { x: i.x, y: i.y }; }, id);
+    const scr = (p) => st(page, (p) => { const v = window.__lab.getState().board.viewport; return { x: p.x * v.zoom + v.x, y: p.y * v.zoom + v.y }; }, p);
+    const c = await page.locator('.lab-canvas').boundingBox();
+    const a0 = await pos(ids[0]);
+    const b0 = await pos(ids[1]);
+    const sa = await scr(a0);
+    await st(page, () => window.__lab.select([]));
+    await page.mouse.move(c.x + sa.x, c.y + sa.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(c.x + sa.x + i * 7, c.y + sa.y + i * 3);
+    await page.mouse.up();
+    const a1 = await pos(ids[0]);
+    const b1 = await pos(ids[1]);
+    ok(a1.x - a0.x > 10 && Math.abs(a1.x - a0.x - (b1.x - b0.x)) < 0.01 && Math.abs(a1.y - a0.y - (b1.y - b0.y)) < 0.01, 'взяли одну — группа поехала целиком');
+    // Копия группы — своя группа
+    await st(page, () => window.__lab.duplicate());
+    const copyGroup = await st(page, () => window.__lab.itemById(window.__lab.getState().selection[0]).group);
+    ok(copyGroup && copyGroup !== groups[0], 'у копии группы — своя группа');
+    await st(page, () => window.__lab.undo());
+    // Направляющие: третью фигуру подносим так, что её левый край почти на краю первой
+    await st(page, (ids) => window.__lab.select([]), ids);
+    const g = await st(page, (ids) => { const a = window.__lab.itemById(ids[0]); const t = window.__lab.itemById(ids[2]); return { a: { x: a.x, y: a.y }, t: { x: t.x, y: t.y } }; }, ids);
+    const zoom = await st(page, () => window.__lab.getState().board.viewport.zoom);
+    const st0 = await scr(g.t);
+    // Цель: центр третьей по x = центр первой + 3 px (в пределах прилипания)
+    const want = (g.a.x - g.t.x) * zoom + 3 / 1;
+    await page.mouse.move(c.x + st0.x, c.y + st0.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(c.x + st0.x + (want * i) / 10, c.y + st0.y + (i * 2));
+    ok((await page.locator('[data-ui="guides"] line').count()) > 0, 'у соседнего края показалась направляющая');
+    await page.mouse.up();
+    const t1 = await pos(ids[2]);
+    ok(Math.abs(t1.x - g.a.x) < 0.01, `фигура прилипла: середины на одной вертикали (${(t1.x - g.a.x).toFixed(2)})`);
+    ok(!(await page.locator('[data-ui="guides"]').count()), 'отпустили — направляющие пропали');
+    // Разгруппировать
+    await st(page, (ids) => window.__lab.select([ids[0]]), ids);
+    await page.getByRole('button', { name: /Разгруппировать/ }).click();
+    await st(page, (ids) => window.__lab.select([ids[0]]), ids);
+    ok((await st(page, () => window.__lab.getState().selection.length)) === 1, 'разгруппировали — выделяется по одной');
+    await st(page, (ids) => {
+      window.__lab.removeItems(ids);
+      window.__lab.select([]);
+    }, ids);
+  });
+
+  await section('урок: таймер и шторка', async () => {
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Таймер урока' }).click();
+    const t = page.locator('.lab-timer');
+    ok(await t.isVisible(), '«Ещё → Таймер урока» — таймер на доске');
+    await t.getByRole('button', { name: '1', exact: true }).click();
+    ok((await t.locator('.lab-timer__time').textContent()) === '01:00', 'одна минута — 01:00');
+    await t.getByRole('button', { name: 'Старт' }).click();
+    await page.waitForTimeout(1600);
+    const run = await t.locator('.lab-timer__time').textContent();
+    ok(run === '00:59' || run === '00:58', `идёт обратный отсчёт (${run})`);
+    await t.getByRole('button', { name: 'Пауза' }).click();
+    const paused = await t.locator('.lab-timer__time').textContent();
+    await page.waitForTimeout(1200);
+    ok((await t.locator('.lab-timer__time').textContent()) === paused, 'пауза останавливает');
+    await t.getByRole('button', { name: 'Добавить минуту' }).click();
+    ok((await t.locator('.lab-timer__time').textContent())?.startsWith('01:5'), '+1 добавляет минуту');
+    await t.getByRole('button', { name: 'Закрыть таймер' }).click();
+    ok(!(await t.count()), 'таймер закрывается');
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Шторка' }).click();
+    const cur = page.locator('.lab-curtain');
+    const main = await page.locator('.lab-main').boundingBox();
+    const h0 = (await cur.boundingBox()).height;
+    ok(Math.abs(h0 / main.height - 0.6) < 0.05 && Math.abs((await cur.boundingBox()).y + h0 - (main.y + main.height)) < 2, 'шторка закрывает низ доски');
+    const grip = await page.locator('.lab-curtain__grip').boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 120, { steps: 6 });
+    await page.mouse.up();
+    const h1 = (await cur.boundingBox()).height;
+    ok(Math.abs(h0 - h1 - 120) < 8, `тянем край вниз — открывается следующий шаг (${Math.round(h0)} → ${Math.round(h1)})`);
+    await page.getByRole('button', { name: 'Убрать шторку' }).click();
+    ok(!(await cur.count()), 'шторку можно убрать');
+  });
+
+  await section('фигура протяжкой', async () => {
+    const n0 = (await items(page)).length;
+    await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    await page.getByRole('button', { name: 'Эллипс, круг' }).click();
+    ok((await page.evaluate(() => [window.__lab.getState().mode, window.__lab.getState().shapeKind].join())) === 'shape,ellipse', 'в «Ещё» выбрали эллипс');
+    const c = await page.locator('.lab-canvas').boundingBox();
+    const zoom = await page.evaluate(() => window.__lab.getState().board.viewport.zoom);
+    const [x0, y0] = [c.x + c.width / 2 - 100, c.y + c.height / 2 - 60];
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + i * 16, y0 + i * 8);
+    ok((await page.locator('svg.lab-svg polygon[stroke-dasharray]').count()) === 1, 'пока тянем — пунктирный контур будущей фигуры');
+    await page.mouse.up();
+    const last = () => page.evaluate(() => window.__lab.getState().board.items.at(-1));
+    let it = await last();
+    ok((await items(page)).length === n0 + 1 && it.type === 'shape' && it.props.kind === 'ellipse', 'появился эллипс');
+    ok(Math.abs(it.props.w - 160 / zoom) < 25 && Math.abs(it.props.h - 80 / zoom) < 25, `его размер — как протянули (${Math.round(it.props.w)}×${Math.round(it.props.h)})`);
+    ok((await page.evaluate(() => [window.__lab.getState().mode, window.__lab.getState().selection.length].join())) === 'select,1', 'нарисовали — фигура выделена, можно двигать');
+    // Shift — ровная: круг
+    await st(page, () => window.__lab.setShapeKind('rect'));
+    await page.keyboard.down('Shift');
+    await page.mouse.move(x0, y0 + 150);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + i * 20, y0 + 150 + i * 6);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    it = await last();
+    ok(it.props.kind === 'rect' && Math.abs(it.props.w - it.props.h) < 1, `с Shift — квадрат (${Math.round(it.props.w)}×${Math.round(it.props.h)})`);
+    // Тап без протяжки — фигура обычного размера
+    await st(page, () => window.__lab.setShapeKind('triangle'));
+    await page.mouse.click(x0 + 250, y0 + 200);
+    it = await last();
+    ok(it.props.kind === 'triangle' && it.props.w > 100, 'тап — треугольник обычного размера');
+    await st(page, () => {
+      const l = window.__lab;
+      l.undo();
+      l.undo();
+      l.undo();
+      l.setMode('select');
+    });
+    ok((await items(page)).length === n0, 'каждая фигура — один шаг отмены');
+  });
+
+  await section('формула обычной записью и шаблонами', async () => {
+    await st(page, () => window.__lab.setMode('formula'));
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await page.mouse.click(c.x + c.width * 0.3, c.y + c.height * 0.25);
+    const ed = page.locator('#lab-editor');
+    ok(await ed.waitFor({ timeout: 3000 }).then(() => true, () => false), 'щелчок с «Формулой» открывает редактор');
+    ok((await page.locator('.lab-tpl__btn').count()) >= 20, 'над полем — шаблоны и знаки');
+    await ed.pressSequentially('1/2 + sqrt(x) >= pi');
+    const f = () => page.evaluate(() => window.__lab.getState().board.items.find((i) => i.type === 'formula')?.props);
+    ok((await f())?.tex === '\\frac{1}{2}+\\sqrt{x}\\geq \\pi', `обычная запись стала формулой (${(await f())?.tex})`);
+    ok(await page.waitForFunction(() => !!document.querySelector('[data-item] .katex .mfrac') && !!document.querySelector('[data-item] .katex .sqrt'), null, { timeout: 5000 }).then(() => true, () => false), 'на холсте — настоящая дробь и корень');
+    ok(!(await page.locator('[data-item] .lab-formula__err').count()), 'и никакой «ошибки в формуле»');
+    // Шаблон: выделили «x» — «Корень» обернул его; курсор внутри скобок
+    await ed.fill('x + 1');
+    await ed.evaluate((el) => el.setSelectionRange(0, 1));
+    await page.getByRole('button', { name: 'Дробь', exact: true }).click();
+    ok((await ed.inputValue()) === '(x)/() + 1', `«Дробь» сделала выделенное числителем (${await ed.inputValue()})`);
+    await page.keyboard.type('2');
+    ok((await ed.inputValue()) === '(x)/(2) + 1', 'курсор встал в знаменатель');
+    ok((await f())?.tex === '\\frac{x}{2}+1', 'формула — x/2 + 1');
+    await page.getByRole('button', { name: 'Знак ≤' }).click();
+    ok((await ed.inputValue()).includes('≤'), 'знак ≤ вставлен одной кнопкой');
+    // LaTeX по-прежнему понимается
+    await ed.fill('\\frac{a}{b}');
+    ok((await f())?.tex === '\\frac{a}{b}', 'LaTeX остаётся как есть');
+    await page.keyboard.press('Enter');
+    ok(!(await page.locator('#lab-editor').count()), 'Enter — формула готова');
+    // Повторная правка показывает то, что набрали, а не LaTeX
+    await ed.waitFor({ state: 'detached' });
+    const id = await page.evaluate(() => window.__lab.getState().board.items.find((i) => i.type === 'formula').id);
+    await page.evaluate((id) => { window.__lab.updateProps(id, { src: '1/3', tex: '\\frac{1}{3}' }); window.__lab.setEditing(id); }, id);
+    ok((await page.locator('#lab-editor').inputValue()) === '1/3', 'при повторной правке — обычная запись');
+    await page.keyboard.press('Escape');
+    await st(page, () => {
+      const l = window.__lab;
+      l.removeItems(l.getState().board.items.filter((i) => i.type === 'formula').map((i) => i.id));
+      l.setMode('select');
+    });
+  });
+
+  await section('лазерная указка', async () => {
+    const n0 = (await items(page)).length;
+    await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    await page.getByRole('button', { name: 'Указка', exact: true }).click();
+    ok((await page.evaluate(() => window.__lab.getState().mode)) === 'laser', 'в «Ещё» есть «Указка»');
+    // Закрыть «Ещё» (Esc здесь не годится: он возвращает к выделению)
+    if (await page.locator('.lab-more').count()) await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(c.x + c.width / 2 + i * 12, c.y + c.height / 2 + i * 4);
+    ok((await page.locator('.lab-laser line').count()) > 3, 'указка оставляет след');
+    await page.mouse.up();
+    ok(await page.waitForFunction(() => !document.querySelector('.lab-laser'), null, { timeout: 3000 }).then(() => true, () => false), 'след гаснет за секунду');
+    ok((await items(page)).length === n0, 'на доску указка ничего не добавила');
+    // В режиме «только просмотр» указка тоже есть
+    await st(page, () => window.__lab.setReadOnly(true));
+    try {
+      await page.locator('.lab-readonly').getByRole('button', { name: 'Убрать указку' }).waitFor({ timeout: 2000 });
+      await page.mouse.move(c.x + 100, c.y + 100);
+      await page.mouse.down();
+      await page.mouse.move(c.x + 160, c.y + 120);
+      ok((await page.locator('.lab-laser line').count()) > 0, 'в режиме «только просмотр» указка работает');
+      await page.mouse.up();
+    } finally {
+      await st(page, () => {
+        window.__lab.setReadOnly(false);
+        window.__lab.setMode('select');
+      });
+    }
+  });
+
   await section('сохранение в браузере', async () => {
     await page.waitForFunction(() => !!window.__lab);
     ok((await items(page)).length === 1, 'доска пережила перезагрузку (автосохранение)');
@@ -175,6 +473,47 @@ async function section(name, fn) {
         }),
     );
     ok(inIdb, 'автосохранение лежит в IndexedDB');
+    // «Сохранить в Мои доски» — с миниатюрой
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Сохранить в «Мои доски»' }).click();
+    await page.waitForFunction(() => !!window.__lab.getState().board.thumb, null, { timeout: 5000 }).catch(() => {});
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Мои доски', exact: true }).click();
+    const thumb = page.locator('.lab-boards__open img.lab-boards__thumb').first();
+    ok(/^data:image\/jpeg/.test((await thumb.getAttribute('src', { timeout: 5000 }).catch(() => '')) ?? ''), 'в «Моих досках» у доски — миниатюра');
+    const tb = await thumb.boundingBox().catch(() => null);
+    ok(!!tb && tb.width > 60 && tb.height > 30, 'миниатюра видна');
+    await page.locator('.lab-dialog .lab-ibtn[aria-label="Закрыть"]').click();
+  });
+
+  await section('PDF подложкой', async () => {
+    await st(page, () => window.__lab.clearBoard());
+    const { PDFDocument, StandardFonts } = await import('pdf-lib');
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    for (const t of ['Page one', 'Page two']) pdf.addPage([595, 842]).drawText(t, { x: 60, y: 760, size: 32, font });
+    const bytes = Buffer.from(await pdf.save());
+    const pages0 = await st(page, () => window.__lab.getState().board.pages?.length || 1);
+    await page.locator('.lab-round[aria-label="Картинка"]').click();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Из файлов/ }).click()]);
+    await chooser.setFiles([{ name: 'listok.pdf', mimeType: 'application/pdf', buffer: bytes }]);
+    ok(await page.waitForFunction((p0) => (window.__lab.getState().board.pages?.length || 1) === p0 + 1, pages0, { timeout: 20000 }).then(() => true, () => false), 'PDF из двух листов: первый — на пустую страницу, второй — на новую');
+    const it = await st(page, () => window.__lab.getState().board.items[0]);
+    ok(it?.type === 'image' && it.locked && it.props.h > it.props.w, 'на странице — закреплённая картинка листа (книжного)');
+    ok((await st(page, () => window.__lab.getState().mode)) === 'pen', 'сразу можно писать поверх');
+    await st(page, () => {
+      const l = window.__lab;
+      l.addItem({ type: 'stroke', x: 0, y: 0, props: { points: [[0, 0, 0.5], [40, 20, 0.5]], color: '#16326b', width: 3 } }, { select: false });
+    });
+    const order = await st(page, () => window.__lab.getState().board.items.map((i) => i.type).join());
+    ok(order === 'image,stroke' && (await st(page, () => window.__lab.getState().board.items[0].z < window.__lab.getState().board.items[1].z)), 'линия — поверх листа');
+    // Убрать: страницы PDF и сам лист
+    await st(page, () => {
+      const l = window.__lab;
+      for (const p of [...(l.getState().board.pages ?? [])].reverse()) if ((l.getState().board.pages?.length || 1) > 1 && p.id !== l.getState().board.pages[0].id) l.dropPage(p.id);
+      l.clearBoard();
+      l.setMode('select');
+    });
   });
 
   await section('картинки: несколько файлов и бросок в точку', async () => {
@@ -224,7 +563,8 @@ async function section(name, fn) {
           const r = indexedDB.open('lab');
           r.onsuccess = () => {
             const q = r.result.transaction('boards').objectStore('boards').get('autosave');
-            q.onsuccess = () => res(JSON.stringify(q.result));
+            // Только объекты: миниатюра доски (thumb) — законная маленькая data-ссылка
+            q.onsuccess = () => res(JSON.stringify(q.result.items));
           };
         }),
     );
@@ -579,9 +919,10 @@ async function section(name, fn) {
     await page.waitForTimeout(80);
     const v0 = await view();
     const before = (await items(page)).find((i) => i.id === id);
-    await t.start([{ x: cx - 330, y: cy - 250, id: 0 }]);
-    await t.start([{ x: cx - 330, y: cy - 250, id: 0 }, { x: cx - 250, y: cy - 250, id: 1 }]);
-    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4, y: cy - 250, id: 0 }, { x: cx - 250 + i * 4, y: cy - 250, id: 1 }]);
+    // Пустое место слева, ниже панели страниц (она в левом верхнем углу)
+    await t.start([{ x: cx - 330, y: cy - 150, id: 0 }]);
+    await t.start([{ x: cx - 330, y: cy - 150, id: 0 }, { x: cx - 250, y: cy - 150, id: 1 }]);
+    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4, y: cy - 150, id: 0 }, { x: cx - 250 + i * 4, y: cy - 150, id: 1 }]);
     await page.waitForTimeout(60);
     await t.end();
     const v1 = await view();

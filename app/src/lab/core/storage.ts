@@ -1,4 +1,6 @@
 import { migrateBoard, serializeBoard } from './board';
+import { cloudList, cloudLoad, cloudRemove, cloudSave, cloudUser, isCloudId } from './cloud';
+import { totalItems } from './pages';
 import type { Board } from './types';
 
 /**
@@ -14,6 +16,10 @@ export interface BoardMeta {
   title: string;
   updated: number;
   count: number;
+  /** Где лежит доска: в аккаунте (открывается с любого устройства) или в этом браузере. */
+  where?: 'account' | 'browser';
+  /** Миниатюра (data-URL). */
+  thumb?: string;
 }
 
 export interface BoardStore {
@@ -27,6 +33,8 @@ export interface BoardStore {
    * («хвост») и при следующем открытии читается оттуда.
    */
   saveNow?(id: string, board: Board): void;
+  /** Доски этого браузера, без похода в аккаунт. */
+  listLocal?(): Promise<BoardMeta[]>;
 }
 
 const INDEX = 'lab:boards';
@@ -61,7 +69,7 @@ export class LocalBoardStore implements BoardStore {
       localStorage.setItem(KEY(id), JSON.stringify(serializeBoard(board, false)));
       if (id === AUTOSAVE_ID) return;
       const list = (read<BoardMeta[]>(INDEX) ?? []).filter((m) => m.id !== id);
-      list.push({ id, title: board.title, updated: Date.now(), count: board.items.length });
+      list.push({ id, title: board.title, updated: Date.now(), count: totalItems(board), thumb: board.thumb });
       localStorage.setItem(INDEX, JSON.stringify(list));
     } catch {
       throw new Error('Не хватило места в браузере — удалите старые доски');
@@ -154,7 +162,7 @@ export class IdbBoardStore implements BoardStore {
       const db = await this.open();
       const t = db.transaction([BOARDS, META], 'readwrite');
       t.objectStore(BOARDS).put(serializeBoard(board, false), id);
-      if (id !== AUTOSAVE_ID) t.objectStore(META).put({ id, title: board.title, updated: Date.now(), count: board.items.length } satisfies BoardMeta);
+      if (id !== AUTOSAVE_ID) t.objectStore(META).put({ id, title: board.title, updated: Date.now(), count: totalItems(board), thumb: board.thumb } satisfies BoardMeta);
       await finished(t);
     } catch {
       throw new Error('Не хватило места в браузере — удалите старые доски');
@@ -193,8 +201,17 @@ class FallbackStore implements BoardStore {
       return fn(this.local);
     }
   }
-  list = () => this.run((s) => s.list());
+  /** Доски из аккаунта (если вошли) и из этого браузера — одним списком, свежие сверху. */
+  /** Только доски этого браузера — когда аккаунт недоступен. */
+  listLocal = async () => (await this.run((s) => s.list())).map((m) => ({ ...m, where: 'browser' as const }));
+  list = async () => {
+    const local = await this.listLocal();
+    if (!cloudUser()) return local;
+    const cloud = (await cloudList()).map((m) => ({ ...m, where: 'account' as const }));
+    return [...cloud, ...local].sort((a, b) => b.updated - a.updated);
+  };
   load = async (id: string) => {
+    if (isCloudId(id)) return cloudLoad(id);
     // «Хвост» — то, что успели записать при закрытии вкладки: он свежее основной записи
     const tail = read<unknown>(TAIL(id));
     if (tail) {
@@ -209,10 +226,11 @@ class FallbackStore implements BoardStore {
     return this.run((s) => s.load(id));
   };
   save = async (id: string, board: Board) => {
+    if (isCloudId(id)) return cloudSave(id, board);
     await this.run((s) => s.save(id, board), true);
     dropTail(id);
   };
-  remove = (id: string) => this.run((s) => s.remove(id));
+  remove = (id: string) => (isCloudId(id) ? cloudRemove(id) : this.run((s) => s.remove(id)));
   saveNow = (id: string, board: Board) => {
     try {
       localStorage.setItem(TAIL(id), JSON.stringify(serializeBoard(board, false)));

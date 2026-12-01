@@ -2,15 +2,18 @@
 
 import '../tools';
 import './lab.css';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
+import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
+import { pageCount, pageId, pageList } from '../core/pages';
+import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
-import { copyPng, download, exportPng, pngToPdf } from '../core/exportPng';
+import { copyPng, download, exportPng, exportThumb, pngToPdf } from '../core/exportPng';
 import { labHref, labTasksHref } from '../paths';
 import { SideBar } from './Bars';
 import { Dock } from './Dock';
@@ -20,8 +23,11 @@ import { BoardsDialog, SaveTaskDialog, ShareDialog, Toast } from './Dialogs';
 import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
 import { insertImages, pasteFromClipboard } from './insertImage';
+import { insertPdf, isPdf } from './insertPdf';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
+import { PageBar } from './PageBar';
+import { Curtain, LessonTimer } from './LessonTools';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -65,6 +71,23 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
           store.toast('Ссылка на доску повреждена — открыта пустая доска');
         }
       }
+      const short = q.get('s');
+      if (short) {
+        try {
+          const b = await shareLoad(short);
+          if (!alive) return;
+          if (b) {
+            store.loadBoard(b);
+            if (q.get('view') === '1' || variant === 'embed') store.setReadOnly(true);
+            setReady(true);
+            return;
+          }
+          store.toast('Доска по этой ссылке не найдена: её удалили или ссылка неполная');
+        } catch (e) {
+          if (!alive) return;
+          store.toast(e instanceof Error ? e.message : 'Не получилось открыть доску по ссылке');
+        }
+      }
       if (variant === 'full' && !noAutosave) {
         const saved = await boardStore.load(AUTOSAVE_ID);
         if (saved && alive) store.loadBoard(saved);
@@ -102,6 +125,7 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     let t: number | null = null;
     let last = store.getState().board;
     let warned = false;
+    let cloudT: number | null = null;
     const save = () => {
       t = null;
       void boardStore
@@ -133,11 +157,26 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
       last = b;
       if (t) window.clearTimeout(t);
       t = window.setTimeout(save, viewOnly ? 2000 : 600);
+      // Доска из аккаунта дописывается туда сама — реже, чем в браузер: это запрос на сервер
+      if (!viewOnly) {
+        if (cloudT) window.clearTimeout(cloudT);
+        cloudT = window.setTimeout(() => {
+          cloudT = null;
+          let id: string | null = null;
+          try {
+            id = localStorage.getItem(SAVED_ID_KEY);
+          } catch {
+            /* приватный режим */
+          }
+          if (id && isCloudId(id) && cloudUser()) void boardStore.save(id, store.getState().board).catch(() => {});
+        }, 5000);
+      }
     });
     return () => {
       unsub();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onHide);
+      if (cloudT) window.clearTimeout(cloudT);
       if (t) window.clearTimeout(t);
     };
   }, [store, variant, noAutosave, ready]);
@@ -188,6 +227,9 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, [store]);
 
+  // Урок: таймер и шторка
+  const [timer, setTimer] = useState(false);
+  const [curtain, setCurtain] = useState(false);
   const startLesson = () => {
     store.setLesson(true);
     store.select([]);
@@ -199,7 +241,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   return (
     <CollabContext.Provider value={collab}>
     <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
-      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
+      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} onTimer={() => setTimer(true)} onCurtain={() => setCurtain(true)} svgRef={svgRef} />}
       <div className="lab-body">
         {showChrome && !readOnly && (
           <>
@@ -233,24 +275,28 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           <TextEditor />
           {!lesson && !readOnly && !embed && <Dock />}
           <SideBar onFullscreen={fullscreen} />
+          {!lesson && !embed && <PageBar />}
           {lesson && (
-            <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
-              Выйти из режима урока
-            </button>
+            <div className="lab-lesson-exit lab-lesson-bar">
+              <button type="button" className="lab-link" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
+                Выйти из режима урока
+              </button>
+              <button type="button" className="lab-link" aria-pressed={timer} onClick={() => setTimer(!timer)}>
+                Таймер
+              </button>
+              <button type="button" className="lab-link" aria-pressed={curtain} onClick={() => setCurtain(!curtain)}>
+                Шторка
+              </button>
+            </div>
           )}
+          {timer && <LessonTimer onClose={() => setTimer(false)} />}
+          {curtain && <Curtain onClose={() => setCurtain(false)} />}
           {embed && (
             <a className="lab-embed-open" href={`${labHref()}${typeof location !== 'undefined' ? location.search : ''}`} target="_blank" rel="noopener">
               Открыть в лаборатории
             </a>
           )}
-          {readOnly && !embed && (
-            <div className="lab-readonly">
-              Только просмотр.{' '}
-              <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
-                Редактировать копию
-              </button>
-            </div>
-          )}
+          {readOnly && !embed && <ReadOnlyBar />}
           <Toast />
           {!embed && <CollabBadge onOpen={() => setDialog('collab')} />}
         </main>
@@ -287,6 +333,8 @@ function Header({
   onShare,
   onBoards,
   onLesson,
+  onTimer,
+  onCurtain,
   svgRef,
 }: {
   onCollab: () => void;
@@ -294,11 +342,14 @@ function Header({
   onShare: () => void;
   onBoards: () => void;
   onLesson: () => void;
+  onTimer: () => void;
+  onCurtain: () => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const store = useStore();
   const title = useLab((s) => s.board.title);
   const readOnly = useLab((s) => s.readOnly);
+  const pages = useLab((s) => pageCount(s.board));
   const [exportOpen, setExportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -310,11 +361,27 @@ function Header({
     } catch {
       /* приватный режим */
     }
-    if (!id) id = newId();
+    // Вошли — доска уходит в аккаунт (и доска из браузера при первом сохранении переезжает туда же)
+    const account = !!cloudUser();
+    const wasLocal = !!id && !isCloudId(id);
+    if (!id || (account && wasLocal)) id = account ? newCloudId() : newId();
+    // Миниатюра для списка «Мои доски» — с открытой страницы
+    const svg = svgRef.current;
+    if (svg) {
+      try {
+        store.setRenderAll(true);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        store.setThumb(await exportThumb(svg, store.getState().board.items));
+      } catch {
+        /* без миниатюры */
+      } finally {
+        store.setRenderAll(false);
+      }
+    }
     try {
       await boardStore.save(id, store.getState().board);
       localStorage.setItem(SAVED_ID_KEY, id);
-      store.toast('Доска сохранена в «Мои доски»');
+      store.toast(account ? 'Доска сохранена в аккаунт — откроется на любом устройстве' : AUTH_ENABLED ? 'Доска сохранена в этом браузере. Войдите — и она будет на всех устройствах' : 'Доска сохранена в «Мои доски»');
     } catch (e) {
       store.toast(e instanceof Error ? e.message : 'Не удалось сохранить');
     }
@@ -337,6 +404,27 @@ function Header({
       store.setRenderAll(true);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       let blob: Blob;
+      // PDF доски из нескольких страниц — по листу на каждую непустую страницу
+      if (as === 'pdf' && !onlySelection && pageCount(s.board) > 1) {
+        const start = pageId(s.board);
+        const sheets: Blob[] = [];
+        try {
+          await ensureBoardImages(s.board);
+          for (const p of pageList(store.getState().board)) {
+            if (!p.items.length) continue;
+            store.goPage(p.id);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            sheets.push(await exportPng(svg, store.getState().board.items, null, 3));
+          }
+        } finally {
+          store.goPage(start);
+          store.setRenderAll(false);
+        }
+        if (!sheets.length) throw new Error('пусто');
+        download(await pngToPdf(sheets, name), `${name}.pdf`);
+        store.toast(`PDF: листов — ${sheets.length}`);
+        return;
+      }
       try {
         blob = await exportPng(svg, s.board.items, onlySelection ? s.selection : null, as === 'pdf' ? 3 : 2);
       } finally {
@@ -402,13 +490,13 @@ function Header({
                 Копировать картинку
               </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false)}>
-                PNG — вся доска
+                {pages > 1 ? 'PNG — эта страница' : 'PNG — вся доска'}
               </button>
               <button type="button" role="menuitem" disabled={!store.getState().selection.length} onClick={() => exportImage(true)}>
                 PNG — выделенное
               </button>
               <button type="button" role="menuitem" onClick={() => exportImage(false, 'pdf')}>
-                PDF — для печати
+                {pages > 1 ? `PDF — все страницы (${pages})` : 'PDF — для печати'}
               </button>
               <button type="button" role="menuitem" onClick={exportJson}>
                 Файл доски (JSON)
@@ -439,6 +527,12 @@ function Header({
               )}
               <button type="button" role="menuitem" onClick={onBoards}>
                 <Icon name="boards" size={16} /> Мои доски
+              </button>
+              <button type="button" role="menuitem" onClick={onTimer}>
+                <Icon name="timer" size={16} /> Таймер урока
+              </button>
+              <button type="button" role="menuitem" onClick={onCurtain}>
+                <Icon name="curtain" size={16} /> Шторка
               </button>
               <button type="button" role="menuitem" onClick={() => file.current?.click()}>
                 <Icon name="upload" size={16} /> Открыть файл
@@ -562,6 +656,13 @@ function useKeyboard() {
       }
       // Ctrl+V — через событие paste ниже: там видно, картинка в буфере или объекты доски
       if (mod && (k === 'v' || k === 'м')) return;
+      // Ctrl+G — сгруппировать, Ctrl+Shift+G — разгруппировать
+      if (mod && (k === 'g' || k === 'п')) {
+        e.preventDefault();
+        if (e.shiftKey) store.ungroupSelection();
+        else store.groupSelection();
+        return;
+      }
       if (mod && (k === 'a' || k === 'ф')) {
         e.preventDefault();
         store.select(s.board.items.map((i) => i.id));
@@ -606,7 +707,14 @@ function useKeyboard() {
     const onDrop = (e: DragEvent) => {
       over = 0;
       lit(false);
-      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+      const all = [...(e.dataTransfer?.files ?? [])];
+      const pdf = all.find(isPdf);
+      if (pdf && !store.getState().readOnly) {
+        e.preventDefault();
+        void insertPdf(store, pdf);
+        return;
+      }
+      const files = all.filter((f) => f.type.startsWith('image/'));
       if (!files.length || store.getState().readOnly) return;
       e.preventDefault();
       const el = document.querySelector('.lab-canvas');
@@ -656,5 +764,29 @@ function SavedBadge() {
     <span className="lab-saved" role="status" title="Доска сохраняется в этом браузере автоматически">
       <Icon name="check" size={14} /> Сохранено в {new Date(savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
     </span>
+  );
+}
+
+/** Полоса «только просмотр»: указка и — если это не запрет учителя — «Редактировать копию». */
+function ReadOnlyBar() {
+  const store = useStore();
+  const mode = useLab((s) => s.mode);
+  const collab = useContext(CollabContext)?.collab ?? null;
+  const byTeacher = !!collab && collab.myRole === 'view';
+  return (
+    <div className="lab-readonly">
+      {byTeacher ? 'Учитель включил «только смотреть».' : 'Только просмотр.'}{' '}
+      <button type="button" className="lab-link" aria-pressed={mode === 'laser'} onClick={() => store.setMode(mode === 'laser' ? 'select' : 'laser')}>
+        {mode === 'laser' ? 'Убрать указку' : 'Указка'}
+      </button>
+      {!byTeacher && (
+        <>
+          {' · '}
+          <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
+            Редактировать копию
+          </button>
+        </>
+      )}
+    </div>
   );
 }

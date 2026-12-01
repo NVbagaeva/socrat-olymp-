@@ -6,12 +6,11 @@ import { PROIZVODNAYA } from '@/content/proizvodnaya';
 import { razdelBase } from '@/lib/paths';
 import '@/components/tasks/teoriya/teoriya-steklo.css';
 import { proizvodnayaZagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = PROIZVODNAYA.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 
-export const metadata: Metadata = {
-  title: proizvodnayaZagolovok(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(proizvodnayaZagolovok(VKLADKA));
 
 /**
  * Вкладка «Теория» задания №9: семь разделов подряд (первый — «Понятие производной»), содержание

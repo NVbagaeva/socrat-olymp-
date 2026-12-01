@@ -6,10 +6,9 @@ import { zadanie21Title } from '@/content/zadanie21';
 import { blokHref21 } from '@/lib/zadanie21/links';
 import { BLOKI_OPORNYH21 } from '@/lib/zadanie21/opornye';
 import { typeset } from '@/lib/tex';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie21Title(OPORNYE21.title),
-};
+export const metadata: Metadata = metaRazdela(zadanie21Title(OPORNYE21.title));
 
 /** Опорные задачи: три навыка, семь блоков по десять задач — на общих карточках. */
 export default function Opornye21Tab() {

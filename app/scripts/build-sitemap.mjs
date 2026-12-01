@@ -15,8 +15,19 @@
        робота там пусто — данные ученика живут в его браузере.
    robots.txt (public/robots.txt) указывает на эту карту.
 
+   lastmod — день, когда у страницы последний раз менялось содержимое:
+   заголовок, описание или текст в <main>. Отпечатки прошлой выкладки
+   скрипт берёт с самого сайта (seo-manifest.json в корне), сравнивает
+   с новыми и дату ставит только изменившимся страницам; остальным
+   оставляет прежнюю. Список изменившихся — out/seo-izmeneniya.json:
+   после заливки на хостинг его отправляет в IndexNow
+   scripts/indexnow.mjs. Сайт недоступен (сборка без сети,
+   SEO_BEZ_SETI=1) — все даты сегодняшние, а список изменений пуст:
+   без прошлой выкладки неизвестно, что поменялось.
+
    Адрес сайта — SITE_URL из src/lib/og.ts: один на весь проект. */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,17 +73,25 @@ function walk(dir, out = []) {
 }
 
 /**
+ * Все страницы сборки: адрес от корня с «/» на конце и путь к index.html.
+ * @param {string} out Папка сборки.
+ * @returns {{ url: string, file: string }[]}
+ */
+export function stranicySborki(out) {
+  return walk(out).map((file) => {
+    const rel = path.relative(out, path.dirname(file)).split(path.sep).join('/');
+    return { url: rel === '' ? '/' : `/${rel}/`, file };
+  });
+}
+
+/**
  * Адреса для карты, по алфавиту; главная — первой.
  * @param {string} out Папка сборки.
  * @returns {string[]} Пути от корня с «/» на конце.
  */
 export function adresaKarty(out) {
   const skrytye = skrytyeVSborke(out).flatMap((r) => r.adresa.map((a) => `/zadaniya/${a}/`));
-  return walk(out)
-    .map((file) => {
-      const rel = path.relative(out, path.dirname(file)).split(path.sep).join('/');
-      return { url: rel === '' ? '/' : `/${rel}/`, file };
-    })
+  return stranicySborki(out)
     .filter(({ url }) => !BEZ_KARTY.some((p) => url.startsWith(p)))
     .filter(({ url }) => !skrytye.some((p) => url.startsWith(p)))
     .filter(({ file }) => {
@@ -88,9 +107,82 @@ export function adresaKarty(out) {
 const xml = (s) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Текст sitemap.xml. */
-export function kartaXml(adresa, site) {
-  const stroki = adresa.map((a) => `  <url><loc>${xml(site + encodeURI(a))}</loc></url>`);
+/** Файл с отпечатками страниц в корне сайта: по нему следующая сборка узнаёт, что поменялось. */
+export const MANIFEST = 'seo-manifest.json';
+/** Адреса, изменившиеся с прошлой выкладки: их отправит scripts/indexnow.mjs. */
+export const IZMENENIYA = 'seo-izmeneniya.json';
+
+const bezTegov = (s) =>
+  s
+    .replace(/<(script|style|template)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Отпечаток содержимого страницы: заголовок, описание и текст <main>.
+ * Разметку, скрипты и адреса файлов сборки не учитывает — они меняются
+ * на каждой сборке, а для поисковика страница от этого не новая.
+ */
+export function otpechatok(html) {
+  const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '';
+  const opisanie = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
+  const nachalo = html.indexOf('<main');
+  const konec = html.lastIndexOf('</main>');
+  const main = nachalo !== -1 && konec > nachalo ? html.slice(nachalo, konec) : html;
+  return crypto
+    .createHash('sha1')
+    .update(`${title}\n${opisanie}\n${bezTegov(main)}`)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+/**
+ * Прошлые отпечатки с сайта.
+ * @returns {Promise<Record<string, { h: string, d: string }> | null>} null — прошлых данных нет.
+ */
+export async function proshlyyManifest(site) {
+  if (process.env.SEO_BEZ_SETI === '1') return null;
+  try {
+    const res = await fetch(`${site}/${MANIFEST}`, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Даты lastmod и список изменившихся адресов.
+ * @param {{ url: string, html: string }[]} stranicy
+ * @param {Record<string, { h: string, d: string }> | null} proshlyy
+ * @param {string} segodnya ГГГГ-ММ-ДД.
+ */
+export function datyIzmeneniy(stranicy, proshlyy, segodnya) {
+  /** @type {Record<string, { h: string, d: string }>} */
+  const manifest = {};
+  const izmenilis = [];
+  for (const { url, html } of stranicy) {
+    const h = otpechatok(html);
+    const byl = proshlyy?.[url];
+    if (byl !== undefined && byl.h === h && /^\d{4}-\d{2}-\d{2}$/.test(byl.d)) {
+      manifest[url] = byl;
+    } else {
+      manifest[url] = { h, d: segodnya };
+      if (proshlyy !== null) izmenilis.push(url);
+    }
+  }
+  return { manifest, izmenilis };
+}
+
+/** Текст sitemap.xml; lastmod — дата из манифеста, если она есть. */
+export function kartaXml(adresa, site, manifest = {}) {
+  const stroki = adresa.map((a) => {
+    const loc = `<loc>${xml(site + encodeURI(a))}</loc>`;
+    const d = manifest[a]?.d;
+    return `  <url>${loc}${d ? `<lastmod>${d}</lastmod>` : ''}</url>`;
+  });
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -114,6 +206,21 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(`Карта сайта подозрительно мала (${adresa.length} адресов) — не записана.`);
     process.exit(1);
   }
-  fs.writeFileSync(path.join(out, 'sitemap.xml'), kartaXml(adresa, siteUrl()));
+  const site = siteUrl();
+  const segodnya = new Date().toISOString().slice(0, 10);
+  const proshlyy = await proshlyyManifest(site);
+  const stranicy = adresa.map((url) => ({
+    url,
+    html: fs.readFileSync(path.join(out, url, 'index.html'), 'utf8'),
+  }));
+  const { manifest, izmenilis } = datyIzmeneniy(stranicy, proshlyy, segodnya);
+  fs.writeFileSync(path.join(out, 'sitemap.xml'), kartaXml(adresa, site, manifest));
+  fs.writeFileSync(path.join(out, MANIFEST), JSON.stringify(manifest));
+  fs.writeFileSync(path.join(out, IZMENENIYA), JSON.stringify(izmenilis));
   console.log(`Карта сайта: ${adresa.length} адресов → sitemap.xml`);
+  console.log(
+    proshlyy === null
+      ? 'lastmod: прошлой выкладки не видно — даты сегодняшние, в IndexNow ничего не уйдёт.'
+      : `lastmod: изменилось ${izmenilis.length} страниц с прошлой выкладки.`,
+  );
 }

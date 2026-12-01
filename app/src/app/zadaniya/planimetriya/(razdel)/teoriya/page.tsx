@@ -8,13 +8,12 @@ import { tipTrenazherHref1 } from '@/lib/planimetriya/trening/links';
 import { klyuchProto } from '@/lib/planimetriya/trenazher/sessiya';
 import '@/components/tasks/teoriya/teoriya-steklo.css';
 import { zadanie1Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE1.tabs.find((tab) => tab.id === 'teoriya')?.label ?? 'Теория';
 const BASE = `${razdelBase(ZADANIE1.slug)}`;
 
-export const metadata: Metadata = {
-  title: zadanie1Zagolovok(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie1Zagolovok(VKLADKA));
 
 /** Тип в «Где на ЕГЭ» открывает тренажёр на этом типе. */
 function trenazher(proto: number): string {

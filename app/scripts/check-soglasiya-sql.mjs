@@ -309,6 +309,34 @@ const SUITES = [
     ],
   },
   {
+    /* Доски математической лаборатории в аккаунте: владелец сохраняет,
+       читает, меняет и удаляет свою доску; чужие и аноним — нет;
+       владельца не подменить; пределы размера и числа досок. */
+    name: 'Доски лаборатории',
+    db: 'lab_doski',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['lab-doski.test.sql', path.join(SUPA, 'tests', 'lab-doski.test.sql')],
+    ],
+  },
+  {
+    /* Короткие ссылки на доску: снимок создаёт и удаляет только вошедший
+       владелец, код назначает база; аноним читает один снимок по точному
+       коду через lab_share_get и больше ничего. */
+    name: 'Короткие ссылки лаборатории',
+    db: 'lab_ssylki',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['lab-ssylki.test.sql', path.join(SUPA, 'tests', 'lab-ssylki.test.sql')],
+    ],
+  },
+  {
     /* Уведомления (docs/kabinet-uvedomleniya.md): события ДЗ →
        колокольчик и очередь отправки, напоминания за 24 и 3 ч только
        несдавшим и без дублей, перенос дедлайна, закрытое ДЗ, «срок» и «не

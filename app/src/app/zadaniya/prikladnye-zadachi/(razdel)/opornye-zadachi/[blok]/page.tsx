@@ -14,6 +14,7 @@ import { sOtvetomDz } from '@/lib/opornye/otvetDz';
 import { BLOKI_OPORNYH, blokPoSlugu, opornyeDlyaBrauzera } from '@/lib/zadanie10/opornye';
 import { prototype } from '@/lib/zadanie10/prototypes';
 import { sealText } from '@/lib/zadanie10/secret';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 export function generateStaticParams() {
   return BLOKI_OPORNYH.map((b) => ({ blok: b.slug }));
@@ -21,9 +22,16 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-export const metadata: Metadata = {
-  title: zadanie10Title('Опорные задачи'),
-};
+/* У каждого блока свой заголовок и описание — по его названию: иначе
+   все блоки раздела были бы дублями в выдаче. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ blok: string }>;
+}): Promise<Metadata> {
+  const b = blokPoSlugu((await params).blok);
+  return metaRazdela(zadanie10Title(b === undefined ? 'Опорные задачи' : b.nazvanie));
+}
 
 /**
  * Блок опорных задач №10: задача за задачей на общем экране блока. У

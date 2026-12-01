@@ -4,12 +4,11 @@ import { ZADANIE11, zadanie11Title } from '@/content/zadanie11';
 import { dannyeTrenazhera } from '@/lib/zadanie11/trenazher/dannye';
 import { razdelBase } from '@/lib/paths';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE11.tabs.find((tab) => tab.id === 'generator')?.label ?? 'Генератор';
 
-export const metadata: Metadata = {
-  title: zadanie11Title(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie11Title(VKLADKA));
 
 /**
  * Вкладка «Генератор» задания №11 (макет generator.png): лист

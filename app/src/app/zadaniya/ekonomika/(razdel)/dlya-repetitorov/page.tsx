@@ -8,12 +8,11 @@ import { TYPE_NAMES } from '@/lib/zadanie13/types';
 import { razdelBase } from '@/lib/paths';
 import '../../../tekstovye-zadachi/zadanie11.css';
 import { zadanie13Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = ZADANIE13.tabs.find((tab) => tab.id === 'repetitory')?.label ?? '';
 
-export const metadata: Metadata = {
-  title: zadanie13Zagolovok(VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(zadanie13Zagolovok(VKLADKA));
 
 /**
  * Вкладка «Для репетиторов» задания №13: уроки с листами, заметки по

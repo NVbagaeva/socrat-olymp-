@@ -10,6 +10,7 @@ import { BLOKI_13, blokBySlug13 } from '@/lib/zadanie13/opornye/bloki';
 import { prepPool13 } from '@/lib/zadanie13/opornye/pool';
 import { PROTOTYPE_BY_ID } from '@/lib/zadanie13/proto';
 import { zadanie13Zagolovok } from '@/lib/seo-razdely';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: адреса блоков известны до сборки. */
 export function generateStaticParams() {
@@ -22,7 +23,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const found = blokBySlug13(blok);
-  return { title: zadanie13Zagolovok(found === undefined ? OPORNYE13.title : found.nazvanie) };
+  return metaRazdela(zadanie13Zagolovok(found === undefined ? OPORNYE13.title : found.nazvanie));
 }
 
 /**

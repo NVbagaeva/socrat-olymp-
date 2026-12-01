@@ -522,11 +522,21 @@ function makeMock() {
       if (!me) return { status: 401, body: { error: 'not_signed_in' } };
       const rol = profiles.get(me.id)?.role === 'tutor' ? 'repetitor' : 'uchenik';
       const inv = ++tarif.inv;
-      const summa = body.srok === 'ege' ? (rol === 'uchenik' ? 1990 : 4990) : rol === 'uchenik' ? 390 : 890;
-      tarif.platezhi.set(inv, { user: me.id, status: 'sozdan', tarif: rol, srok: body.srok, summa });
+      const summa =
+        body.srok === 'ege' ? (rol === 'uchenik' ? 1990 : 4990) : rol === 'uchenik' ? 390 : 890;
+      tarif.platezhi.set(inv, {
+        user: me.id,
+        status: 'sozdan',
+        tarif: rol,
+        srok: body.srok,
+        summa,
+      });
       return {
         status: 200,
-        body: { inv, url: `https://auth.robokassa.ru/Merchant/Index.aspx?InvId=${inv}&OutSum=${summa}.00` },
+        body: {
+          inv,
+          url: `https://auth.robokassa.ru/Merchant/Index.aspx?InvId=${inv}&OutSum=${summa}.00`,
+        },
       };
     }
     const TARIF_RPC = ['moy_dostup', 'probnyy_nachat', 'moy_platezh'];
@@ -536,18 +546,32 @@ function makeMock() {
         const d = tarif.dostup.get(me.id);
         const mozhno = !tarif.probnyy.has(me.id);
         return d && new Date(d.do).getTime() > Date.now()
-          ? { est: true, tarif: d.tarif, do: d.do, cherez: 'sam', probnyy_mozhno: mozhno, admin: false }
+          ? {
+              est: true,
+              tarif: d.tarif,
+              do: d.do,
+              cherez: 'sam',
+              probnyy_mozhno: mozhno,
+              admin: false,
+            }
           : { est: false, probnyy_mozhno: mozhno, admin: false };
       };
       if (imya === 'probnyy_nachat') {
-        if (tarif.probnyy.has(me.id)) return { status: 400, body: { code: '23514', message: 'probnyy_uzhe_byl' } };
+        if (tarif.probnyy.has(me.id))
+          return { status: 400, body: { code: '23514', message: 'probnyy_uzhe_byl' } };
         tarif.probnyy.add(me.id);
-        tarif.dostup.set(me.id, { tarif: 'probnyy', do: new Date(Date.now() + 7 * 864e5).toISOString() });
+        tarif.dostup.set(me.id, {
+          tarif: 'probnyy',
+          do: new Date(Date.now() + 7 * 864e5).toISOString(),
+        });
       }
       if (imya === 'moy_platezh') {
         const x = tarif.platezhi.get(body.p_inv);
         if (!x || x.user !== me.id) return { status: 200, body: null };
-        return { status: 200, body: { status: x.status, tarif: x.tarif, srok: x.srok, summa: x.summa } };
+        return {
+          status: 200,
+          body: { status: x.status, tarif: x.tarif, srok: x.srok, summa: x.summa },
+        };
       }
       return { status: 200, body: info() };
     }
@@ -1204,7 +1228,11 @@ function makeMock() {
     const role = profiles.get(me.id)?.role;
     if (name.startsWith('uchitel_')) {
       if (role !== 'tutor')
-        return perr(403, '42501', name.startsWith('uchitel_klass') ? 'forbidden' : 'not_your_student');
+        return perr(
+          403,
+          '42501',
+          name.startsWith('uchitel_klass') ? 'forbidden' : 'not_your_student',
+        );
       if (name === 'uchitel_klass_dni') {
         /* Журнал по датам: ученик × день из записей журнала, как свёртка zhurnal_dni. */
         const c = classes.find((x) => x.id === b.p_class && x.tutor_id === me.id);
@@ -1212,9 +1240,16 @@ function makeMock() {
         const ids = new Set(members.filter((m) => m.class_id === c.id).map((m) => m.user_id));
         const m = new Map();
         for (const z of zhurnal) {
-          if (!ids.has(z.user_id) || !vPeriode(z, { ...b, p_task_no: b.p_task_no ?? null })) continue;
+          if (!ids.has(z.user_id) || !vPeriode(z, { ...b, p_task_no: b.p_task_no ?? null }))
+            continue;
           const k = `${z.user_id}|${day(z.started_at)}`;
-          const g = m.get(k) ?? { id: z.user_id, day: day(z.started_at), solved: 0, right: 0, active_ms: 0 };
+          const g = m.get(k) ?? {
+            id: z.user_id,
+            day: day(z.started_at),
+            solved: 0,
+            right: 0,
+            active_ms: 0,
+          };
           if (SOLVED.includes(z.outcome)) g.solved += 1;
           if (z.outcome === 'right') g.right += 1;
           g.active_ms += z.active_ms;
@@ -1264,7 +1299,10 @@ function makeMock() {
       if (name === 'uchitel_uchenik_dz') {
         /* ДЗ этого учителя, выданные ученику: статус по сдаче, как dz2_status. */
         const body = dz2
-          .filter((d) => d.tutor_id === me.id && (d.recipients ?? []).includes(uid) && d.status !== 'draft')
+          .filter(
+            (d) =>
+              d.tutor_id === me.id && (d.recipients ?? []).includes(uid) && d.status !== 'draft',
+          )
           .map((d) => {
             const sdano = d.u?.sdano?.get?.(uid);
             return {
@@ -1303,7 +1341,17 @@ function makeMock() {
         for (const z of rows) {
           const gruppa = z.place === 'trenazher' ? z.kind : (z.place_ref ?? '');
           const k = `${z.place}|${z.task_no}|${gruppa}`;
-          const g = mesta.get(k) ?? { place: z.place, task_no: z.task_no, gruppa, zadach: 0, solved: 0, right: 0, hinted: 0, active_ms: 0, last: z.started_at };
+          const g = mesta.get(k) ?? {
+            place: z.place,
+            task_no: z.task_no,
+            gruppa,
+            zadach: 0,
+            solved: 0,
+            right: 0,
+            hinted: 0,
+            active_ms: 0,
+            last: z.started_at,
+          };
           g.zadach += 1;
           if (zakr(z)) g.solved += 1;
           if (z.outcome === 'right') g.right += 1;
@@ -2864,14 +2912,31 @@ async function runEnabled() {
         { timeout: 10000 },
       )
       .catch(() => {});
-    check(
+    const vProcesse8 =
       (await phone.page
         .locator(
           '.karta-ostrov--v-processe .karta-ostrov__kontur[data-cel="oblast:8"], .karta-ps__uzel--v-processe[data-no="8"]',
         )
-        .count()) === 1,
-      'телефон: на карте №8 «в процессе» — решённое на компьютере приехало',
-    );
+        .count()) === 1;
+    check(vProcesse8, 'телефон: на карте №8 «в процессе» — решённое на компьютере приехало');
+    if (!vProcesse8) {
+      /* Что видит телефон, когда №8 не «в процессе»: приехал ли журнал,
+         в каком состоянии узел и есть ли запись в аккаунте. */
+      const vid = await phone.page.evaluate(() => {
+        const uzel = document.querySelector('[data-no="8"], [data-cel="oblast:8"]');
+        const log = localStorage.getItem('budetege:vychisleniya-8:log:v1');
+        return {
+          url: location.pathname,
+          uzel: uzel === null ? null : (uzel.closest('li, g') ?? uzel).getAttribute('class'),
+          zhurnal: log === null ? null : log.length,
+          klyuchi: Object.keys(localStorage).filter((k) => k.startsWith('budetege')),
+        };
+      });
+      const vAkkaunte = mock.storage.some(
+        (r) => r.user_id === dva.id && r.key === 'budetege:vychisleniya-8:log:v1',
+      );
+      console.log(`    телефон, №8: ${JSON.stringify({ ...vid, vAkkaunte })}`);
+    }
     const laterRaw = await phone.page.evaluate(() => localStorage.getItem('budetege:zakladki:v1'));
     check(
       typeof laterRaw === 'string' && laterRaw.includes(second),
@@ -3540,7 +3605,10 @@ async function runZhurnalBanka(mock, errors) {
       await login(u.page, uchenik[375], 'zhurnal-parol-1');
       await u.page.goto(`${SITE}${OPORNYE3_HREF}${blok.slug}/`, { waitUntil: 'networkidle' });
       await u.page.waitForSelector('.o3-zad__input');
-      check((await u.page.locator('.dz2-knopka').count()) === 0, 'журнал опорных №3: ученик не видит «В домашку»');
+      check(
+        (await u.page.locator('.dz2-knopka').count()) === 0,
+        'журнал опорных №3: ученик не видит «В домашку»',
+      );
       await u.page.locator('.o3-zad__input input').first().fill('987654');
       await u.page.locator('.o3-btn-glavnaya').first().click();
       const until = Date.now() + 15000;
@@ -3549,16 +3617,23 @@ async function runZhurnalBanka(mock, errors) {
         await new Promise((done) => setTimeout(done, 250));
       }
       const r = row();
-      check(r !== undefined && r.kind === blok.id && r.task_ref === z0.id && r.level === 1
-        && r.popytki.length === 1 && !r.popytki[0].ok,
-      `журнал опорных №3: блок, задача и неверная попытка (${r?.kind}, ${r?.task_ref})`);
+      check(
+        r !== undefined &&
+          r.kind === blok.id &&
+          r.task_ref === z0.id &&
+          r.level === 1 &&
+          r.popytki.length === 1 &&
+          !r.popytki[0].ok,
+        `журнал опорных №3: блок, задача и неверная попытка (${r?.kind}, ${r?.task_ref})`,
+      );
       await u.context.close();
 
       const { context, page } = await newPage(mock, 1280, errors);
       await welcomeSeen(context);
       await login(page, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2');
       await page.evaluate(() => {
-        for (const k of Object.keys(localStorage)) if (k.includes('dz2')) localStorage.removeItem(k);
+        for (const k of Object.keys(localStorage))
+          if (k.includes('dz2')) localStorage.removeItem(k);
       });
       await page.goto(`${SITE}${OPORNYE3_HREF}${blok.slug}/`, { waitUntil: 'networkidle' });
       await page.locator('.dz2-ryad .dz2-knopka__glavnaya').click();
@@ -3567,20 +3642,31 @@ async function runZhurnalBanka(mock, errors) {
         for (const w of [375, 1280]) {
           await page.setViewportSize({ width: w, height: w < 500 ? 844 : 900 });
           await page.evaluate(() => document.fonts.ready);
-          await page.screenshot({ path: path.join(SHOTS, `dz2-opornye3-${w}.png`),
-            style: '.help-fab, .help-fab * { visibility: hidden !important; }' });
+          await page.screenshot({
+            path: path.join(SHOTS, `dz2-opornye3-${w}.png`),
+            style: '.help-fab, .help-fab * { visibility: hidden !important; }',
+          });
         }
         await page.setViewportSize({ width: 1280, height: 900 });
       }
       const korz = await page.evaluate(() => {
-        for (const k of Object.keys(localStorage)) if (k.includes('dz2') && k.includes('korzin')) return localStorage.getItem(k);
+        for (const k of Object.keys(localStorage))
+          if (k.includes('dz2') && k.includes('korzin')) return localStorage.getItem(k);
         return null;
       });
-      const op3 = (JSON.parse(korz ?? '{}').elementy ?? []).find((e) => e.task_no === 3 && e.vid === 'opornye');
+      const op3 = (JSON.parse(korz ?? '{}').elementy ?? []).find(
+        (e) => e.task_no === 3 && e.vid === 'opornye',
+      );
       const chislo = B.zadachiBloka(blok.id).filter((z) => z.vid === 'chislo').length;
-      check(op3 !== undefined && op3.tasks.length === chislo
-        && op3.tasks.every((t) => /^-?[0-9]+(\.[0-9]+)?$/.test(t.answer) && t.question_html.includes('dz2-chertezh')),
-      `ДЗ 4д: блок опорных №3 — числовые задачи с ответом и чертежом (${op3?.tasks?.length} из ${chislo})`);
+      check(
+        op3 !== undefined &&
+          op3.tasks.length === chislo &&
+          op3.tasks.every(
+            (t) =>
+              /^-?[0-9]+(\.[0-9]+)?$/.test(t.answer) && t.question_html.includes('dz2-chertezh'),
+          ),
+        `ДЗ 4д: блок опорных №3 — числовые задачи с ответом и чертежом (${op3?.tasks?.length} из ${chislo})`,
+      );
       /* Тренажёр №3: «Выбрать темы» → «В домашку» — прототипы выбранных типов. */
       await page.goto(`${SITE}${TRENAZHER3_HREF}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('.trn-start');
@@ -3588,12 +3674,17 @@ async function runZhurnalBanka(mock, errors) {
       await page.locator('.trn-vybor__ryadom .dz2-knopka__glavnaya').click();
       await page.waitForSelector('.trn-vybor__ryadom .dz2-knopka__glavnaya[aria-pressed="true"]');
       const korz2 = await page.evaluate(() => {
-        for (const k of Object.keys(localStorage)) if (k.includes('dz2') && k.includes('korzin')) return localStorage.getItem(k);
+        for (const k of Object.keys(localStorage))
+          if (k.includes('dz2') && k.includes('korzin')) return localStorage.getItem(k);
         return null;
       });
-      const t3 = (JSON.parse(korz2 ?? '{}').elementy ?? []).find((e) => e.task_no === 3 && e.vid === 'trenazher');
-      check(t3 !== undefined && t3.tipy.length > 0 && t3.tipy.every((t) => /^P03-[0-9]{2}$/.test(t)),
-        `ДЗ 4д: тренажёр №3 в корзине — прототипы (${t3?.tipy?.length})`);
+      const t3 = (JSON.parse(korz2 ?? '{}').elementy ?? []).find(
+        (e) => e.task_no === 3 && e.vid === 'trenazher',
+      );
+      check(
+        t3 !== undefined && t3.tipy.length > 0 && t3.tipy.every((t) => /^P03-[0-9]{2}$/.test(t)),
+        `ДЗ 4д: тренажёр №3 в корзине — прототипы (${t3?.tipy?.length})`,
+      );
       await context.close();
     }
   }
@@ -3608,19 +3699,34 @@ async function runZhurnalBanka(mock, errors) {
     await welcomeSeen(u.context);
     await login(u.page, uchenik[1280], 'zhurnal-parol-1');
     await u.page.goto(`${SITE}${ADRES}`, { waitUntil: 'networkidle' });
-    check((await u.page.locator('.dz2-knopka').count()) === 0, 'журнал №12 по типам: ученик не видит «В домашку»');
-    await u.page.getByRole('button', { name: /^Начать тренировку/ }).first().click();
+    check(
+      (await u.page.locator('.dz2-knopka').count()) === 0,
+      'журнал №12 по типам: ученик не видит «В домашку»',
+    );
+    await u.page
+      .getByRole('button', { name: /^Начать тренировку/ })
+      .first()
+      .click();
     await u.page.locator('.tsess__body input.ttask__input').first().waitFor();
     await u.page.locator('.tsess__body input.ttask__input').first().fill('987654');
-    await u.page.locator('.tsess__body').getByRole('button', { name: 'Проверить', exact: true }).click();
+    await u.page
+      .locator('.tsess__body')
+      .getByRole('button', { name: 'Проверить', exact: true })
+      .click();
     const until = Date.now() + 15000;
     const row = () => mock.zhurnal.find((r) => r.place === 'trenazher' && r.task_no === 12);
     while (Date.now() < until && (row() === undefined || row().popytki.length === 0)) {
       await new Promise((done) => setTimeout(done, 250));
     }
     const r = row();
-    check(r !== undefined && r.kind.length > 0 && /#0$/.test(r.task_ref) && r.popytki.length === 1 && !r.popytki[0].ok,
-      `журнал №12 по типам: подтип, задача и неверная попытка (${r?.kind}, ${r?.task_ref})`);
+    check(
+      r !== undefined &&
+        r.kind.length > 0 &&
+        /#0$/.test(r.task_ref) &&
+        r.popytki.length === 1 &&
+        !r.popytki[0].ok,
+      `журнал №12 по типам: подтип, задача и неверная попытка (${r?.kind}, ${r?.task_ref})`,
+    );
     await u.context.close();
 
     const { context, page } = await newPage(mock, 1280, errors);
@@ -3638,18 +3744,27 @@ async function runZhurnalBanka(mock, errors) {
         await page.setViewportSize({ width: w, height: w < 500 ? 844 : 900 });
         await knopka.scrollIntoViewIfNeeded();
         await page.evaluate(() => document.fonts.ready);
-        await page.screenshot({ path: path.join(SHOTS, `dz2-trenazher12-${w}.png`),
-          style: '.help-fab, .help-fab * { visibility: hidden !important; }' });
+        await page.screenshot({
+          path: path.join(SHOTS, `dz2-trenazher12-${w}.png`),
+          style: '.help-fab, .help-fab * { visibility: hidden !important; }',
+        });
       }
       await page.setViewportSize({ width: 1280, height: 900 });
     }
     const korz = await page.evaluate(() => {
-      for (const k of Object.keys(localStorage)) if (k.includes('dz2') && k.includes('korzin')) return localStorage.getItem(k);
+      for (const k of Object.keys(localStorage))
+        if (k.includes('dz2') && k.includes('korzin')) return localStorage.getItem(k);
       return null;
     });
-    const t12 = (JSON.parse(korz ?? '{}').elementy ?? []).find((e) => e.task_no === 12 && e.vid === 'trenazher');
-    check(t12 !== undefined && t12.tipy.length > 0 && t12.tipy.every((t) => t !== '12Q.A' && t !== '12Q.G'),
-      `ДЗ 4е: тренажёр №12 по типам в корзине (${t12?.tipy?.join(',')})`);
+    const t12 = (JSON.parse(korz ?? '{}').elementy ?? []).find(
+      (e) => e.task_no === 12 && e.vid === 'trenazher',
+    );
+    check(
+      t12 !== undefined &&
+        t12.tipy.length > 0 &&
+        t12.tipy.every((t) => t !== '12Q.A' && t !== '12Q.G'),
+      `ДЗ 4е: тренажёр №12 по типам в корзине (${t12?.tipy?.join(',')})`,
+    );
     await context.close();
   }
 
@@ -3671,9 +3786,15 @@ async function runZhurnalBanka(mock, errors) {
       await new Promise((done) => setTimeout(done, 250));
     }
     const r = row();
-    check(r !== undefined && r.place === 'trenazher' && r.level === 3 && r.kind.length > 0
-      && r.popytki.length === 1 && !r.popytki[0].ok,
-    `журнал №19: тренажёр, метод, высокий уровень и неверная попытка (${r?.kind}, ${r?.level})`);
+    check(
+      r !== undefined &&
+        r.place === 'trenazher' &&
+        r.level === 3 &&
+        r.kind.length > 0 &&
+        r.popytki.length === 1 &&
+        !r.popytki[0].ok,
+      `журнал №19: тренажёр, метод, высокий уровень и неверная попытка (${r?.kind}, ${r?.level})`,
+    );
     await u.context.close();
   }
 
@@ -4150,7 +4271,15 @@ async function runProgress() {
           ball: 2,
           max: 2,
         },
-        { no: 15, shablon: 'r15', verno: '$\\sqrt{3}$', sverka: 'ne-sovpadaet', otvet: '2', ball: 1, max: 3 },
+        {
+          no: 15,
+          shablon: 'r15',
+          verno: '$\\sqrt{3}$',
+          sverka: 'ne-sovpadaet',
+          otvet: '2',
+          ball: 1,
+          max: 3,
+        },
         { no: 18, shablon: 'r18', verno: '$a=2$', max: 4 },
       ],
     },
@@ -4198,19 +4327,33 @@ async function runProgress() {
     /* Журнал по датам — вид по умолчанию: ученики × дни, отметка открывает день. */
     await page.waitForSelector('.pu-zh');
     const imenaZh = await page.locator('.pu-zh tbody th').allTextContents();
-    check(imenaZh.join('|') === 'Аня Смирнова|Борис Ким', `журнал ${width}: свои ученики (${imenaZh.join('|')})`);
-    check((await page.locator('.pu-zh thead .pu-zh__den').count()) === 30, `журнал ${width}: 30 дней в шапке`);
-    check((await page.locator('.pu-zh .is-segodnya').count()) >= 3, `журнал ${width}: сегодня отмечено`);
+    check(
+      imenaZh.join('|') === 'Аня Смирнова|Борис Ким',
+      `журнал ${width}: свои ученики (${imenaZh.join('|')})`,
+    );
+    check(
+      (await page.locator('.pu-zh thead .pu-zh__den').count()) === 30,
+      `журнал ${width}: 30 дней в шапке`,
+    );
+    check(
+      (await page.locator('.pu-zh .is-segodnya').count()) >= 3,
+      `журнал ${width}: сегодня отмечено`,
+    );
     const otmetka = page.locator('.pu-zh__otmetka').first();
     check((await otmetka.count()) === 1, `журнал ${width}: есть отметка с решёнными задачами`);
     if ((await otmetka.count()) === 1) {
       await otmetka.click();
       await page.locator('.modal .pu-lenta').waitFor();
-      check((await page.locator('.modal .pu-lenta a').count()) > 0, `журнал ${width}: окно дня — задачи со ссылками`);
+      check(
+        (await page.locator('.modal .pu-lenta a').count()) > 0,
+        `журнал ${width}: окно дня — задачи со ссылками`,
+      );
       if (SHOTS !== null) {
         await page.evaluate(() => document.fonts.ready);
-        await page.screenshot({ path: path.join(SHOTS, `progress-zhurnal-den-${width}.png`),
-          style: '.help-fab, .help-fab * { visibility: hidden !important; }' });
+        await page.screenshot({
+          path: path.join(SHOTS, `progress-zhurnal-den-${width}.png`),
+          style: '.help-fab, .help-fab * { visibility: hidden !important; }',
+        });
       }
       await page.keyboard.press('Escape');
     }
@@ -4243,7 +4386,10 @@ async function runProgress() {
     await snap('uchenik-trenazher');
     await page.locator('.pu-vkladki').getByRole('tab', { name: 'ДЗ', exact: true }).click();
     await page.waitForSelector('.pu-dz, .pu .card p:has-text("ещё не выдавали")');
-    check((await page.locator('.pu-dz, .pu .card p:has-text("ещё не выдавали")').count()) >= 1, `ученик ${width}: вкладка «ДЗ»`);
+    check(
+      (await page.locator('.pu-dz, .pu .card p:has-text("ещё не выдавали")').count()) >= 1,
+      `ученик ${width}: вкладка «ДЗ»`,
+    );
     await snap('uchenik-dz');
     await page.locator('.pu-vkladki [role="tab"]:has-text("Обзор")').click();
     await page.waitForSelector('.pu-dinamika');
@@ -4309,10 +4455,7 @@ async function runProgress() {
     );
     /* Часть 2: самопроверка ученика по заданиям, номера ЕГЭ-2027. */
     const ch2 = page.locator('.pu-tablica').nth(1);
-    check(
-      (await ch2.locator('tbody tr').count()) === 3,
-      `вариант ${width}: часть 2 — три задания`,
-    );
+    check((await ch2.locator('tbody tr').count()) === 3, `вариант ${width}: часть 2 — три задания`);
     check(
       (await ch2.locator('tbody tr').first().innerText()).includes('№13') &&
         (await ch2.locator('tbody tr').first().locator('.katex').count()) >= 2,
@@ -4461,14 +4604,19 @@ async function runDz2() {
     await op.locator('.dz2-vybor__zag').click();
     const galki = op.locator('.dz2-vybor__zadacha input[type="checkbox"]');
     const vsego = await galki.count();
-    check(vsego > 1 && (await galki.first().isChecked()), `ДЗ ${width}: у блока список задач, все отмечены (${vsego})`);
+    check(
+      vsego > 1 && (await galki.first().isChecked()),
+      `ДЗ ${width}: у блока список задач, все отмечены (${vsego})`,
+    );
     check(
       (await op.locator('.dz2-vybor__uslovie').first().innerText()).trim().length > 0,
       `ДЗ ${width}: в списке видно условие задачи`,
     );
     await galki.first().uncheck();
     check(
-      (await op.locator('.dz2-element__verh').innerText()).includes(`задач: ${vsego - 1} из ${vsego}`),
+      (await op.locator('.dz2-element__verh').innerText()).includes(
+        `задач: ${vsego - 1} из ${vsego}`,
+      ),
       `ДЗ ${width}: в заголовке блока «задач: ${vsego - 1} из ${vsego}»`,
     );
     const tr = page.locator('.dz2-element').first();
@@ -5287,12 +5435,18 @@ async function runLimity() {
       }
     }, den);
     const snap = async (name) => {
-      check(await noHorizontalScroll(page), `Лимиты ${width} ${name}: без горизонтальной прокрутки`);
+      check(
+        await noHorizontalScroll(page),
+        `Лимиты ${width} ${name}: без горизонтальной прокрутки`,
+      );
       if (SHOTS === null) return;
       await page.screenshot({ path: path.join(SHOTS, `limit-${name}-${width}.png`) });
     };
     if (platnyy) {
-      mock.tarif.dostup.set(vera.id, { tarif: 'uchenik', do: new Date(Date.now() + 864e5).toISOString() });
+      mock.tarif.dostup.set(vera.id, {
+        tarif: 'uchenik',
+        do: new Date(Date.now() + 864e5).toISOString(),
+      });
       await login(page, 'oplata@yandex.ru', 'oplata-parol-1');
     }
     const kartochka = async (tekst) => {
@@ -5304,7 +5458,9 @@ async function runLimity() {
       }
     };
 
-    await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/summa-uglov/`, { waitUntil: 'networkidle' });
+    await page.goto(`${SITE}/zadaniya/planimetriya/opornye-zadachi/summa-uglov/`, {
+      waitUntil: 'networkidle',
+    });
     await page.waitForTimeout(1500);
     check(
       (await page.locator('[data-limit]').count()) === 0,
@@ -5314,7 +5470,10 @@ async function runLimity() {
       waitUntil: 'networkidle',
     });
     const opornyeZakryty = await kartochka('по тарифу');
-    check(platnyy ? !opornyeZakryty : opornyeZakryty, `лимиты ${width}: второй блок ${platnyy ? 'открыт с тарифом' : 'закрыт'}`);
+    check(
+      platnyy ? !opornyeZakryty : opornyeZakryty,
+      `лимиты ${width}: второй блок ${platnyy ? 'открыт с тарифом' : 'закрыт'}`,
+    );
     if (!platnyy) await snap('opornye');
 
     await page.goto(`${SITE}/zadaniya/vychisleniya/trenazher/`, { waitUntil: 'networkidle' });
@@ -5330,20 +5489,30 @@ async function runLimity() {
     if (!platnyy) {
       await snap('trenazher');
       check(
-        (await page.getAttribute('[role="dialog"] a[data-testid="limit-tarify"]', 'href')) === '/tarify/',
+        (await page.getAttribute('[role="dialog"] a[data-testid="limit-tarify"]', 'href')) ===
+          '/tarify/',
         'лимиты: из карточки — к тарифам',
       );
     } else {
       await page.goto(`${SITE}/kabinet/statistika/`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
-      check((await page.locator('[data-testid="po-tarifu"]').count()) === 0, 'Моя статистика с тарифом открыта');
+      check(
+        (await page.locator('[data-testid="po-tarifu"]').count()) === 0,
+        'Моя статистика с тарифом открыта',
+      );
       mock.tarif.dostup.delete(vera.id);
       await page.goto(`${SITE}/kabinet/statistika/`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="po-tarifu"]', { timeout: 8000 }).catch(() => {});
-      check((await page.locator('[data-testid="po-tarifu"]').count()) === 1, 'Моя статистика без тарифа — по тарифу');
+      check(
+        (await page.locator('[data-testid="po-tarifu"]').count()) === 1,
+        'Моя статистика без тарифа — по тарифу',
+      );
       await snap('statistika');
     }
-    check(errors.length === 0, `лимиты ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+    check(
+      errors.length === 0,
+      `лимиты ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`,
+    );
     await context.close();
   }
 }
@@ -6178,8 +6347,7 @@ try {
   else if (process.argv.includes('--oplata')) {
     await runOplata();
     await runLimity();
-  }
-  else if (TEMA_KABINETY) {
+  } else if (TEMA_KABINETY) {
     const { temaKabinety } = await import('./lib/tema-kabinety.mjs');
     const dir = process.argv[process.argv.indexOf('--tema-kabinety') + 1];
     await temaKabinety(

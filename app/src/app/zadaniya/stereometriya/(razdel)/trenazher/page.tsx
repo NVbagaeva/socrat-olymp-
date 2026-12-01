@@ -6,12 +6,11 @@ import { TRENAZHER3_HREF } from '@/lib/zadanie3/links';
    что у №8 и №12. */
 import '../../../grafiki-funkciy/[type]/prep.css';
 import '../../../grafiki-funkciy/[type]/trainer.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = vkladkaStereo('trenazher');
 
-export const metadata: Metadata = {
-  title: stereoTitle('3', VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(stereoTitle('3', VKLADKA));
 
 /**
  * Вкладка «Тренажёр» №3 в «Стеклянной сцене»: три режима, выбор тем,

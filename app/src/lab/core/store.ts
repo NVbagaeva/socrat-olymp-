@@ -1,11 +1,13 @@
 import { LC } from './colors';
 import type { P2 } from '../math/vec';
 import type { Brush } from '../ui/strokes';
+import type { ShapeKind } from '../tools/shapes/shape';
 
 export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
-import { History } from './history';
+import { applyStep, diffBoards, History } from './history';
 import { newId } from './ids';
+import { addPage, pageId, pageList, patchPage, removePage, showPage } from './pages';
 import { getTool } from './registry';
 import { itemBounds, rectsIntersect } from './transform';
 import { track } from './analytics';
@@ -36,7 +38,7 @@ function readPrefs(): Prefs {
   }
 }
 
-export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
+export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser' | 'shape';
 
 export interface LabState {
   board: Board;
@@ -61,6 +63,8 @@ export interface LabState {
   renderAll: boolean;
   /** Инструмент построений (режим geo). */
   geo: GeoTool;
+  /** Какую фигуру рисовать протяжкой (режим shape). */
+  shapeKind: ShapeKind;
   /** Уже выбранные точки построения (отрезок — 2, угол — 3). */
   geoPts: string[];
   /** Последние выбранные цвета (палитра). */
@@ -84,7 +88,9 @@ type Listener = () => void;
 export class LabStore {
   private state: LabState;
   private listeners = new Set<Listener>();
-  private history = new History<Board>(200);
+  private history = new History(200);
+  /** История отмены — своя у каждой страницы (id страницы → история). */
+  private histories = new Map<string, History>();
   private clipboard: Item[] = [];
   /** Начало жеста: снимок для одного шага истории. */
   private gesture: Board | null = null;
@@ -108,6 +114,7 @@ export class LabStore {
       dockMin: prefs.dockMin === true,
       renderAll: false,
       geo: 'segment',
+      shapeKind: 'rect',
       geoPts: [],
       recent: [],
       canUndo: false,
@@ -135,8 +142,11 @@ export class LabStore {
   private setBoard(board0: Board, record: boolean) {
     const items = deriveItems(board0.items);
     const board = items === board0.items ? board0 : { ...board0, items };
-    if (record && !this.gesture) this.history.push(this.state.board);
-    this.set({ board, canUndo: this.history.canUndo || record, canRedo: record ? false : this.history.canRedo });
+    if (record && !this.gesture) {
+      const step = diffBoards(this.state.board, board);
+      if (step) this.history.push(step);
+    }
+    this.set({ board, canUndo: this.history.canUndo, canRedo: this.history.canRedo });
   }
 
   private savePrefs() {
@@ -155,8 +165,9 @@ export class LabStore {
   endGesture() {
     const g = this.gesture;
     this.gesture = null;
-    if (g && g !== this.state.board) {
-      this.history.push(g);
+    const step = g && g !== this.state.board ? diffBoards(g, this.state.board) : null;
+    if (step) {
+      this.history.push(step);
       this.set({ canUndo: true, canRedo: false });
     }
   }
@@ -168,16 +179,22 @@ export class LabStore {
     if (g && g !== this.state.board) this.set({ board: { ...g, viewport: this.state.board.viewport } });
   }
 
+  /** Отменить своё последнее действие. Чужие изменения (совместная работа) остаются на месте. */
   undo = () => {
     if (this.gesture) return;
-    const b = this.history.undo(this.state.board);
-    if (b) this.set({ board: b, canUndo: this.history.canUndo, canRedo: true, selection: this.alive(b) });
+    const step = this.history.undo();
+    if (step) this.timeTravel(applyStep(this.state.board, step, true));
   };
   redo = () => {
     if (this.gesture) return;
-    const b = this.history.redo(this.state.board);
-    if (b) this.set({ board: b, canUndo: true, canRedo: this.history.canRedo, selection: this.alive(b) });
+    const step = this.history.redo();
+    if (step) this.timeTravel(applyStep(this.state.board, step, false));
   };
+  private timeTravel(b0: Board) {
+    const items = deriveItems(b0.items);
+    const b = items === b0.items ? b0 : { ...b0, items };
+    this.set({ board: b, canUndo: this.history.canUndo, canRedo: this.history.canRedo, selection: this.alive(b) });
+  }
   private alive(b: Board) {
     const ids = new Set(b.items.map((i) => i.id));
     return this.state.selection.filter((id) => ids.has(id));
@@ -186,16 +203,101 @@ export class LabStore {
   /** Заменить доску целиком (открытие файла/ссылки) — история начинается заново. */
   loadBoard(board: Board) {
     this.history.clear();
+    this.histories.clear();
     this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
   }
 
+  /* ── Страницы ── */
+
+  /** Перейти на страницу: у каждой своя история отмены. */
+  goPage(id: string) {
+    const b = this.state.board;
+    if (this.gesture || id === pageId(b) || !pageList(b).some((p) => p.id === id)) return;
+    this.swapHistory(pageId(b), id);
+    this.set({ board: showPage(b, id), selection: [], editing: null, geoPts: [], canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+  }
+  /** Новая страница после текущей — и переход на неё. */
+  newPage(id?: string) {
+    if (this.gesture) return;
+    const b = this.state.board;
+    const next = addPage(b, id);
+    this.swapHistory(pageId(b), pageId(next));
+    this.set({ board: next, selection: [], editing: null, geoPts: [], canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+    this.pageOp?.({ add: pageId(next), after: pageId(b) });
+  }
+  /** Убрать страницу (последнюю не убрать). */
+  dropPage(id: string, remote = false) {
+    if (this.gesture) return;
+    const b = this.state.board;
+    const next = removePage(b, id);
+    if (next === b) return;
+    this.histories.delete(id);
+    if (pageId(next) !== pageId(b)) {
+      if (id !== pageId(b)) this.swapHistory(pageId(b), pageId(next));
+      else this.history = this.histories.get(pageId(next)) ?? new History(200);
+    }
+    this.set({ board: next, selection: pageId(next) === pageId(b) ? this.state.selection : [], editing: null, canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+    if (!remote) this.pageOp?.({ remove: id });
+  }
+  /** Доска от старожила (совместная работа): все страницы целиком; остаюсь на своей, если она есть. */
+  loadRemote(title: string, pages: { id: string; items: Item[] }[]) {
+    const b = this.state.board;
+    const here = pages.find((p) => p.id === pageId(b)) ?? pages[0];
+    if (!here) return;
+    const list = pages.map((p) => ({ id: p.id, items: p.id === here.id ? [] : p.items, viewport: pageList(b).find((q) => q.id === p.id)?.viewport ?? b.viewport }));
+    const board: Board = { ...b, title, page: here.id, items: here.items, pages: list.length > 1 ? list : undefined };
+    if (here.id !== pageId(b)) this.swapHistory(pageId(b), here.id);
+    this.set({ board, selection: this.alive(board), canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+  }
+  /** Чужая новая страница (совместная работа): добавить, не уходя со своей. */
+  remotePage(id: string, after: string) {
+    const b = this.state.board;
+    if (pageList(b).some((p) => p.id === id)) return;
+    const added = addPage(b, id, after);
+    // addPage переходит на новую — возвращаемся на свою
+    this.set({ board: { ...showPage(added, pageId(b)), viewport: b.viewport } });
+  }
+  private swapHistory(from: string, to: string) {
+    this.histories.set(from, this.history);
+    this.history = this.histories.get(to) ?? new History(200);
+  }
+  /** Совместная работа: страницу добавили или убрали — разослать. */
+  pageOp: ((op: { add?: string; after?: string; remove?: string }) => void) | null = null;
+
   /** Изменения от других участников: без шага истории, выделение у удалённых снимается. */
-  applyRemote(upsert: Item[], remove: string[], title?: string) {
+  applyRemote(upsert: Item[], remove: string[], title?: string, page?: string) {
+    const b0 = this.state.board;
+    if (page && page !== pageId(b0)) {
+      // Страница, которая у меня сейчас не открыта: правим её запись; нет такой — заводим
+      const b1 = pageList(b0).some((p) => p.id === page) ? b0 : { ...showPage(addPage(b0, page), pageId(b0)), viewport: b0.viewport };
+      const del = new Set(remove);
+      const byId = new Map(upsert.map((i) => [i.id, i]));
+      this.set({
+        board: {
+          ...patchPage(b1, page, (list) => {
+            const items = list.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
+            const have = new Set(items.map((i) => i.id));
+            for (const i of upsert) if (!have.has(i.id)) items.push(i);
+            return items;
+          }),
+          ...(title !== undefined ? { title } : {}),
+        },
+      });
+      return;
+    }
     const del = new Set(remove);
     const byId = new Map(upsert.map((i) => [i.id, i]));
     const items = this.state.board.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
     const have = new Set(items.map((i) => i.id));
     for (const i of upsert) if (!have.has(i.id)) items.push(i);
+    // Идёт свой жест (тащим объект, стираем): чужое изменение кладём и в его начало — иначе оно
+    // попало бы в шаг истории как своё, и «Отменить» стёрла бы чужую линию
+    if (this.gesture) {
+      const base = this.gesture.items.filter((i) => !del.has(i.id)).map((i) => byId.get(i.id) ?? i);
+      const there = new Set(base.map((i) => i.id));
+      for (const i of upsert) if (!there.has(i.id)) base.push(i);
+      this.gesture = { ...this.gesture, items: base };
+    }
     this.set({
       board: { ...this.state.board, items, ...(title !== undefined ? { title } : {}) },
       selection: this.state.selection.filter((id) => !del.has(id)),
@@ -203,7 +305,7 @@ export class LabStore {
   }
 
   /** Совместная работа: живые события (штрих в процессе, курсор) рассылает Collab. */
-  live: ((m: { cursor?: P2; ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean }; end?: boolean }) => void) | null = null;
+  live: ((m: { cursor?: P2; ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean }; laser?: P2; end?: boolean }) => void) | null = null;
 
   setLive(fn: LabStore['live']) {
     this.live = fn;
@@ -216,6 +318,10 @@ export class LabStore {
     this.set({ selection: [], editing: null });
   }
 
+  /** Миниатюра для «Моих досок»: не шаг истории. */
+  setThumb(thumb: string | undefined) {
+    this.set({ board: { ...this.state.board, thumb } });
+  }
   setTitle(title: string) {
     this.setBoard({ ...this.state.board, title }, true);
   }
@@ -235,6 +341,10 @@ export class LabStore {
   }
   setColor(color: string) {
     this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
+  }
+  /** Фигура протяжкой: выбрать вид — и тянуть по холсту от угла до угла. */
+  setShapeKind(shapeKind: ShapeKind) {
+    this.set({ shapeKind, mode: 'shape', selection: [], editing: null });
   }
   setGeo(geo: GeoTool) {
     this.set({ geo, mode: 'geo', geoPts: [], selection: [] });
@@ -324,8 +434,34 @@ export class LabStore {
     this.set({ toast: msg });
   }
 
+  /** Выделить объекты; объект из группы тянет за собой всю группу. */
   select(ids: string[]) {
-    this.set({ selection: ids });
+    this.set({ selection: this.withGroups(ids) });
+  }
+  private withGroups(ids: string[]): string[] {
+    const groups = new Set<string>();
+    for (const id of ids) {
+      const g = this.itemById(id)?.group;
+      if (g) groups.add(g);
+    }
+    if (!groups.size) return ids;
+    const out = new Set(ids);
+    for (const i of this.state.board.items) if (i.group && groups.has(i.group)) out.add(i.id);
+    return [...out];
+  }
+  /** Сгруппировать выделенное (одним шагом отмены). */
+  groupSelection() {
+    const sel = this.selected();
+    if (sel.length < 2) return;
+    const group = 'g' + newId();
+    this.updateItems(new Map(sel.map((i) => [i.id, { group }])));
+    this.toast('Сгруппировано: двигается и выделяется вместе');
+  }
+  /** Разгруппировать выделенное. */
+  ungroupSelection() {
+    const sel = this.selected().filter((i) => i.group);
+    if (!sel.length) return;
+    this.updateItems(new Map(sel.map((i) => [i.id, { group: undefined }])));
   }
 
   /* ── Объекты ── */
@@ -439,6 +575,9 @@ export class LabStore {
       .map((i) => migrateItem(structuredClone(i)))
       .filter((i): i is Item => i !== null)
       .map((i) => ({ ...i, id: newId(), x: i.x + offset, y: i.y + offset, z: ++z, locked: false }));
+    // У копии — свои группы: иначе копия и оригинал выделялись бы вместе
+    const regroup = new Map<string, string>();
+    for (const c of copies) if (c.group) c.group = regroup.get(c.group) ?? (regroup.set(c.group, 'g' + newId()), regroup.get(c.group)!);
     this.setBoard({ ...this.state.board, items: [...this.state.board.items, ...copies] }, true);
     this.set({ selection: copies.map((c) => c.id) });
     this.clipboard = copies.map((c) => structuredClone(c));

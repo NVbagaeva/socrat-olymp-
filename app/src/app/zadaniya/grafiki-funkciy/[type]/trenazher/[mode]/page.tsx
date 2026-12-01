@@ -20,6 +20,8 @@ import '../../prep.css';
 import '../../trainer.css';
 import '../../configurator.css';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
+import { NOMER_GRAFIKOV, zagolovokRazdela } from '@/lib/seo';
 
 /* Адреса перечислимы на сборке: подтемы с тренажёром × их ярлыки. */
 export function generateStaticParams() {
@@ -37,7 +39,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const subtopic = findSubtopic(task, type);
   const found = findTrainerShortcut(type, mode);
   return subtopic && found
-    ? { title: `${found.title} · ${trainerPage.title} · ${subtopic.title} — Будет на ЕГЭ` }
+    ? metaRazdela(
+        zagolovokRazdela(NOMER_GRAFIKOV, subtopic.title, `${found.title}. ${trainerPage.title}`),
+      )
     : {};
 }
 
