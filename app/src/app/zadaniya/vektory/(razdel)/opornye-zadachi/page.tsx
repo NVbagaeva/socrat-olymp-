@@ -9,10 +9,9 @@ import { typeset } from '@/lib/tex';
 import { blokHref2 } from '@/lib/vektory/links';
 import { opornyePool } from '@/lib/vektory/opornye';
 import { BLOKI } from '@/lib/vektory/prep/bloki';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: vektoryTitle(OPORNYE.title),
-};
+export const metadata: Metadata = metaRazdela(vektoryTitle(OPORNYE.title));
 
 /**
  * Опорные задачи №2: три навыка, пять блоков по десять задач — на

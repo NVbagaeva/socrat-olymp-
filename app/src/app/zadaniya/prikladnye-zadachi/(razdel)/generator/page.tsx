@@ -7,12 +7,11 @@ import { config10 } from '@/lib/zadanie10/generator10';
 import { kartinkiZadach10 } from '@/lib/zadanie10/kartinkiZadach10';
 import { gruppy10, protoInfo10 } from '@/lib/zadanie10/protoInfo';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const BASE = `${razdelBase(ZADANIE10.slug)}`;
 
-export const metadata: Metadata = {
-  title: zadanie10Title('Генератор'),
-};
+export const metadata: Metadata = metaRazdela(zadanie10Title('Генератор'));
 
 /** Вкладка «Генератор» №10: листы ученика и учителя из одного набора, код комплекта в адресе. */
 export default function Generator10Tab() {

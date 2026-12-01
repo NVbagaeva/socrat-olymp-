@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import { OZadanii3 } from '@/components/tasks/zadanie3/OZadanii3';
 import { stereoTitle, vkladkaStereo } from '@/content/stereo/zadaniya';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const VKLADKA = vkladkaStereo('o-zadanii');
 
-export const metadata: Metadata = {
-  title: stereoTitle('3', VKLADKA),
-};
+export const metadata: Metadata = metaRazdela(stereoTitle('3', VKLADKA));
 
 /**
  * Вкладка «О задании» №3: карта задания — что проверяет, чем опасно,

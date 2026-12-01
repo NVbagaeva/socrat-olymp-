@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { Trenazher45Tab } from '@/components/tasks/veroyatnost/trening/Trenazher45Tab';
 import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: veroyatnostTitle('4', vkladka('4', 'trenazher')),
-};
+export const metadata: Metadata = metaRazdela(veroyatnostTitle('4', vkladka('4', 'trenazher')));
 
 /**
  * Вкладка «Тренажёр» задания №4 в «Стеклянной сцене»: четыре режима

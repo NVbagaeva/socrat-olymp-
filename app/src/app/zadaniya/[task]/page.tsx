@@ -7,6 +7,7 @@ import { taskHasPage, tasks, vseRazdely, type ExamTask } from '@/content/tasks';
 import { kodAdresa } from '@/lib/paths';
 import '../zadaniya.css';
 import './section.css';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Неоткрытое задание со страницей-заглушкой (stub в content/tasks.ts):
    своего раздела у него нет — по адресу его кода собирается заглушка.
@@ -38,7 +39,7 @@ type Params = Promise<{ task: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { task: param } = await params;
   const task = stubTask(param);
-  if (task !== undefined) return { title: `${stubTitle(task)} — Будет на ЕГЭ` };
+  if (task !== undefined) return metaRazdela(`${stubTitle(task)} — Будет на ЕГЭ`);
   return REDIRECT_METADATA;
 }
 

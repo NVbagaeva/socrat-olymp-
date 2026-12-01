@@ -20,6 +20,7 @@ import type { ShapkaArt } from '@/components/tasks/IllyustratsiyaShapki';
 import { OPORNYE_4 } from '@/lib/veroyatnost/metody4';
 import { METODY_5 } from '@/lib/veroyatnost/metody5';
 import { nomerDvumya, nomerRazdela } from '@/content/struktura';
+import { zagolovokRazdela } from '@/lib/seo';
 /* Вкладка раздела описывается общим типом: лента у всех заданий одна
    (components/tasks/RazdelTabs). Имя оставлено прежним, чтобы
    не править импорты по всему разделу. */
@@ -232,9 +233,10 @@ export function veroyatnostTitle(slug: string, tab: string): string {
   if (section === undefined) {
     throw new Error(`Нет раздела вероятности ${slug}`);
   }
-  const zadanie = `задание №${Number(section.no)}`;
-  const hvost = section.title.toLowerCase().includes(zadanie) ? '' : ` — ${zadanie}`;
-  return `${section.title}. ${tab}${hvost} — Будет на ЕГЭ`;
+  /* Вид заголовка — общий для разделов (lib/seo.ts): номер ЕГЭ и
+     «ЕГЭ профиль» в начале, по нему же строится описание страницы. */
+  const kratko = slug === '4' ? KOROTKO_4 : KOROTKO_5;
+  return zagolovokRazdela(Number(slug), kratko, tab);
 }
 
 /* ── Слова тренажёра (раздел 07 референса) ───────────────────────── */

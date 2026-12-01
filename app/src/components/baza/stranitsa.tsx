@@ -46,11 +46,44 @@ export function bazaTask(slug: string): ExamTask {
   return task;
 }
 
-/** «Теория · №5. Теория вероятностей (база) — Будет на ЕГЭ». */
-export async function bazaMetadata(params: BazaParams, tab: VkladkaBazy): Promise<Metadata> {
-  const task = bazaTask((await params).task);
+/** Описание вкладки базы: что на странице и что с ней сделать. */
+const OPISANIE_BAZY: Record<VkladkaBazy, (n: number, tema: string) => string> = {
+  'o-zadanii': (n, tema) =>
+    `Задание ${n} ЕГЭ по базовой математике — ${tema}: что проверяет, как записать ответ и с чего начать подготовку. Теория и тренажёр бесплатно.`,
+  teoriya: (n, tema) =>
+    `Теория к заданию ${n} ЕГЭ база — ${tema}: правила и приёмы простым языком, с примерами и чертежами. Читать бесплатно.`,
+  kartochki: (n, tema) =>
+    `Карточки к заданию ${n} ЕГЭ база — ${tema}: быстрая проверка правил и формул. Повторять онлайн или распечатать.`,
+  opornye: (n, tema) =>
+    `Опорные задачи к заданию ${n} ЕГЭ база — ${tema}: главные приёмы на простых задачах, подсказка на каждом шаге. Решать онлайн.`,
+  trenazher: (n, tema) =>
+    `Тренажёр задания ${n} ЕГЭ база — ${tema}: задачи с автопроверкой, при ошибке подсказка и вторая попытка. Решать онлайн бесплатно.`,
+  generator: (n, tema) =>
+    `Генератор задания ${n} ЕГЭ база — ${tema}: листы ученика и учителя с ответами, в каждом варианте свои числа. Печать в PDF.`,
+};
+
+/**
+ * «Задание 5 ЕГЭ база: Теория вероятностей. Теория — Будет на ЕГЭ» и
+ * описание вкладки. Блок опорных задач — со своим названием в заголовке
+ * и описании: иначе два десятка блоков одного задания были бы дублями.
+ */
+export async function bazaMetadata(
+  params: BazaParams | Promise<{ task: string; blok?: string }>,
+  tab: VkladkaBazy,
+): Promise<Metadata> {
+  const p = (await params) as { task: string; blok?: string };
+  const task = bazaTask(p.task);
+  const n = Number(task.no);
+  const blok =
+    p.blok === undefined ? undefined : blokPoSlugu(razdelBazy(task.slug), p.blok)?.nazvanie;
+  const vkladka = blok ?? (tab === 'o-zadanii' ? '' : vkladkaBazy(tab).label);
+  const tema = task.name.charAt(0).toLowerCase() + task.name.slice(1);
   return {
-    title: `${vkladkaBazy(tab).label} · №${Number(task.no)}. ${task.name} (база) — Будет на ЕГЭ`,
+    title: `Задание ${n} ЕГЭ база: ${task.name}${vkladka ? `. ${vkladka}` : ''} — Будет на ЕГЭ`,
+    description:
+      blok === undefined
+        ? OPISANIE_BAZY[tab](n, tema)
+        : `Задание ${n} ЕГЭ база, ${tema}: ${blok.charAt(0).toLowerCase() + blok.slice(1)}. Приём на простых задачах с подсказкой на каждом шаге — решать онлайн.`,
   };
 }
 

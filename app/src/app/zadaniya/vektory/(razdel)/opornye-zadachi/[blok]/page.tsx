@@ -11,6 +11,7 @@ import { OPORNYE2_HREF, tipHref2, tipyBloka2 } from '@/lib/vektory/links';
 import { BLOKI, blokBySlug } from '@/lib/vektory/prep/bloki';
 import { prepPool2 } from '@/lib/vektory/prep/pool';
 import { prototypeById } from '@/lib/vektory/prototypes';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 /* Статический экспорт: адреса блоков известны до сборки. */
 export function generateStaticParams() {
@@ -23,7 +24,7 @@ type Params = Promise<{ blok: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { blok } = await params;
   const found = blokBySlug(blok);
-  return { title: vektoryTitle(found === undefined ? OPORNYE.title : found.nazvanie) };
+  return metaRazdela(vektoryTitle(found === undefined ? OPORNYE.title : found.nazvanie));
 }
 
 /**

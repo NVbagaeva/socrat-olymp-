@@ -5,10 +5,9 @@ import { ReshenoVBloke14 } from '@/components/zadanie14/Opornye14';
 import { ZADANIE14, zadanie14Title } from '@/content/zadanie14';
 import { BLOKI_14 } from '@/lib/zadanie14/opornye';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
-export const metadata: Metadata = {
-  title: zadanie14Title('Опорные задачи'),
-};
+export const metadata: Metadata = metaRazdela(zadanie14Title('Опорные задачи'));
 
 /**
  * Опорные задачи №14: 15 блоков навыков по 10 задач. На карточке —

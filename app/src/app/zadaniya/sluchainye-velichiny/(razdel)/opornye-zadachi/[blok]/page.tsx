@@ -9,6 +9,7 @@ import { zadanie6Title } from '@/content/zadanie6';
 import { OPORNYE6_HREF, tipHref6 } from '@/lib/zadanie6/links';
 import { BLOKI_OPORNYH, blokPoSlugu, opornyeDlyaBrauzera } from '@/lib/zadanie6/opornye';
 import { prototype } from '@/lib/zadanie6/prototypes';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 export function generateStaticParams() {
   return BLOKI_OPORNYH.map((b) => ({ blok: b.slug }));
@@ -16,9 +17,7 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-export const metadata: Metadata = {
-  title: zadanie6Title('Опорные задачи'),
-};
+export const metadata: Metadata = metaRazdela(zadanie6Title('Опорные задачи'));
 
 /** Блок опорных задач №6: задача за задачей на общем экране блока. */
 export default async function Opornye6Blok({ params }: { params: Promise<{ blok: string }> }) {

@@ -7,12 +7,11 @@ import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
 import { config45 } from '@/lib/veroyatnost/generator45';
 import { bank4Pool } from '@/lib/veroyatnost/pool';
 import { razdelBase } from '@/lib/paths';
+import { metaRazdela } from '@/lib/seoOpisanie';
 
 const BASE = `${razdelBase(4)}`;
 
-export const metadata: Metadata = {
-  title: veroyatnostTitle('4', vkladka('4', 'generator')),
-};
+export const metadata: Metadata = metaRazdela(veroyatnostTitle('4', vkladka('4', 'generator')));
 
 /**
  * Вкладка «Генератор» задания №4 на общем компоненте: темы — методы

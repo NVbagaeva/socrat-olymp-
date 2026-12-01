@@ -8,7 +8,7 @@
  * раздела: её название в заголовок не пишется.
  */
 
-import { nomerRazdela } from '@/content/struktura';
+import { nomerRazdela, razdel } from '@/content/struktura';
 
 const GLAVNAYA_VKLADKA = 'О задании';
 
@@ -18,3 +18,6 @@ export function zagolovokRazdela(nomerHraneniya: number, nazvanie: string, vklad
   const chast = vkladka === '' || vkladka === GLAVNAYA_VKLADKA ? '' : `. ${vkladka}`;
   return `${nachalo}${chast} — Будет на ЕГЭ`;
 }
+
+/** Номер хранения раздела «Графики функций»: страницы видов функций строят заголовок по нему. */
+export const NOMER_GRAFIKOV = razdel('grafiki-funkciy').hranenie;
