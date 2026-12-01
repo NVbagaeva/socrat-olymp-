@@ -4,6 +4,7 @@ import { ZADANIE10 } from '@/content/zadanie10';
 import { razdelBase } from '@/lib/paths';
 import { RazdelTabs } from '../RazdelTabs';
 import './shell10.css';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Задачи с физическим смыслом»: общая шапка раздела (SectionHeader) и
@@ -26,6 +27,8 @@ export function Shell10({ children }: { children: React.ReactNode }) {
           />
           <div className="section-panel">{children}</div>
         </div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

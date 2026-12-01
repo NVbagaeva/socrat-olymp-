@@ -3,6 +3,7 @@ import { SectionHeader } from '@/components/tasks/shapka/SectionHeader';
 import { VEKTORY } from '@/content/vektory';
 import { razdelBase } from '@/lib/paths';
 import { RazdelTabs } from '../RazdelTabs';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка задания «Векторы»: общая шапка раздела (SectionHeader) с
@@ -24,6 +25,8 @@ export function VektoryShell({ children }: { children: React.ReactNode }) {
           {...(VEKTORY.tutors.items.length === 0 ? {} : { tutors: VEKTORY.tutors })}
         />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

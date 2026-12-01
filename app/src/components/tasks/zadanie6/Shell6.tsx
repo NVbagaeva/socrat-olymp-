@@ -8,6 +8,7 @@ import { razdelBase } from '@/lib/paths';
 import { PROTOTYPES } from '@/lib/zadanie6/prototypes';
 import { IllyustratsiyaShapki } from '../IllyustratsiyaShapki';
 import { RazdelTabs } from '../RazdelTabs';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка задания №6: шапка «Стеклянная сцена» и липкая лента вкладок
@@ -46,6 +47,8 @@ export function Shell6({ children }: { children: React.ReactNode }) {
         />
         <RazdelTabs base={base} tabs={ZADANIE6.tabs} className="topic-tabs-row--stsena" />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

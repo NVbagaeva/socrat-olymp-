@@ -3,6 +3,7 @@ import { RazdelTabs } from '@/components/tasks/RazdelTabs';
 import { SectionHeader } from '@/components/tasks/shapka/SectionHeader';
 import { ZADANIE14 } from '@/content/zadanie14';
 import { razdelBase } from '@/lib/paths';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Уравнение» (вторая часть): общая шапка раздела
@@ -16,6 +17,8 @@ export function Shell14({ children }: { children: React.ReactNode }) {
         <SectionHeader kod="uravnenie-s-otborom" />
         <RazdelTabs base={base} tabs={ZADANIE14.tabs} className="topic-tabs-row--stsena" bezPary />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );

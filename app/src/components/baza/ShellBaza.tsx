@@ -5,6 +5,7 @@ import { BAZA_TEXT, pasport, VKLADKI_BAZY } from '@/content/baza/razdely';
 import { STSENA } from '@/content/stsena';
 import { bankPageOf, taskBase, type ExamTask } from '@/content/tasks';
 import { levelInfo } from '@/lib/level';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка задания базы — одна на все 21 задание: шапка «Стеклянная
@@ -34,6 +35,8 @@ export function ShellBaza({ task, children }: { task: ExamTask; children: React.
         />
         <RazdelTabs base={taskBase(task)} tabs={VKLADKI_BAZY} className="topic-tabs-row--stsena" />
         <div className="section-panel">{children}</div>
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe level="base" />
       </main>
     </AppShell>
   );

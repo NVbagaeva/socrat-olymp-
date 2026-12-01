@@ -4,6 +4,7 @@ import { RazdelTabs } from '@/components/tasks/RazdelTabs';
 import { ZADANIE18 } from '@/content/zadanie18';
 import { razdelBase } from '@/lib/paths';
 import { Perenos18 } from './Perenos18';
+import { ChitayteTakzhe } from '@/components/seo/ChitayteTakzhe';
 
 /**
  * Оболочка раздела «Планиметрия» (часть 2): общая шапка раздела (SectionHeader) и
@@ -20,6 +21,8 @@ export function Shell18({ children }: { children: React.ReactNode }) {
         <RazdelTabs base={base} tabs={ZADANIE18.tabs} className="topic-tabs-row--stsena" bezPary />
         <div className="section-panel">{children}</div>
         <Perenos18 />
+        {/* Перелинковка: от раздела — к вариантам и генератору. */}
+        <ChitayteTakzhe />
       </main>
     </AppShell>
   );
