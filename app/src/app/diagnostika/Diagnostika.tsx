@@ -202,9 +202,9 @@ async function cube(host: HTMLElement): Promise<Row[]> {
 async function modules(): Promise<Row[]> {
   const list: [string, () => Promise<unknown>][] = [
     ['lib/tex (формулы в тексте задач)', () => import('@/lib/tex')],
-    ['чертёж №3 (components/stereo/Chertezh3d)', () => import('@/components/stereo/Chertezh3d')],
+    ['чертёж стереометрии (components/stereo/Chertezh3d)', () => import('@/components/stereo/Chertezh3d')],
     ['модель тел (lib/solid/render)', () => import('@/lib/solid/render')],
-    ['3D-движок №15 (zadanie15/chertezh/dvizhok)', () => import('@/components/zadanie15/chertezh/dvizhok')],
+    ['3D-движок стереометрии с доказательством (zadanie15/chertezh/dvizhok)', () => import('@/components/zadanie15/chertezh/dvizhok')],
     ['доска лаборатории (lab/ui/LabApp)', () => import('@/lab/ui/LabApp')],
   ];
   const rows: Row[] = [];
