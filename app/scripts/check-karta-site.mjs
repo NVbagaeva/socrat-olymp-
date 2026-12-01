@@ -28,6 +28,15 @@ import { requireSrc, APP } from './lib/load-ts.mjs';
 import { welcomeSeen } from './lib/onboarding.mjs';
 import { bezBanneraCookieVsyudu } from './lib/cookie-notice.mjs';
 
+/* Кольцо №8 в демо «середина»: 10 освоенных типов из всех типов №8 по
+   каталогу — прибавится прототип, ожидание пересчитается само. */
+const KATALOG = JSON.parse(
+  fs.readFileSync(path.join(APP, 'src', 'content', 'karta', 'katalog.json'), 'utf8'),
+);
+const PROCENT_8 = Math.round(
+  (100 * 10) / KATALOG.razdely.find((r) => r.no === 8).gruppy.flatMap((g) => g.tipy).length,
+);
+
 bezBanneraCookieVsyudu(chromium);
 bezBanneraCookieVsyudu(webkit);
 
@@ -254,8 +263,8 @@ if (!TOLKO_TELEFON) {
       'середина: у №8 кольцо, флажка нет',
     );
     check(
-      (await o8.locator('.karta-podpis__procent').textContent()) === '38 %',
-      'середина: кольцо №8 — 38 %',
+      (await o8.locator('.karta-podpis__procent').textContent()) === `${PROCENT_8} %`,
+      `середина: кольцо №8 — ${PROCENT_8} %`,
     );
     check(
       (await o8.locator('.karta-podpis__povtorit').count()) === 1,
