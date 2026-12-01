@@ -382,6 +382,66 @@ async function section(name, fn) {
     ok(near(r3.x, r0.x, 0.5), 'после отмены объект на прежнем месте и на холсте');
   });
 
+  await section('объекты под пером стоят на месте', async () => {
+    const ids = await st(page, () => {
+      const l = window.__lab;
+      l.clearBoard();
+      l.setSettings({ snap: false });
+      const c = l.viewCenter();
+      const arrow = l.addItem({ type: 'line', x: c.x - 150, y: c.y - 100, props: { x1: -80, y1: 0, x2: 80, y2: 0, kind: 'arrow', color: '#16326b', width: 3 } }, { select: false });
+      const text = l.addItem({ type: 'text', x: c.x + 100, y: c.y - 100, props: { text: 'Надпись', color: '#16326b' } }, { select: false });
+      const ink = l.addItem({ type: 'stroke', x: c.x - 150, y: c.y + 60, props: { points: [[-80, 0, 0.5], [0, 10, 0.5], [80, 0, 0.5]], color: '#16326b', width: 4 } }, { select: false });
+      const ruler = l.addItem({ type: 'ruler', x: c.x + 120, y: c.y + 120 }, { select: false });
+      l.setBrush('gel');
+      return { arrow, text, ink, ruler };
+    });
+    await page.waitForTimeout(100);
+    const pos = () => st(page, () => Object.fromEntries(window.__lab.getState().board.items.map((i) => [i.id, [i.x, i.y]])));
+    const p0 = await pos();
+    // Перо ставят на объект, медлят больше полсекунды и ведут линию — как при аккуратном начале письма
+    const slow = async (x, y) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.waitForTimeout(650);
+      for (let i = 1; i <= 10; i++) await page.mouse.move(x + i * 5, y + i * 4);
+      await page.mouse.up();
+    };
+    const n0 = (await items(page)).length;
+    await slow(cx - 150, cy - 100);
+    await slow(cx + 100, cy - 100);
+    await slow(cx - 150, cy + 62);
+    const p1 = await pos();
+    ok(p1[ids.arrow].join() === p0[ids.arrow].join(), 'стрелка под пером не сдвинулась');
+    ok(p1[ids.text].join() === p0[ids.text].join(), 'надпись под пером не сдвинулась');
+    ok(p1[ids.ink].join() === p0[ids.ink].join(), 'написанное раньше не сдвинулось');
+    ok((await items(page)).length === n0 + 3, 'поверх каждого объекта нарисована линия');
+    ok((await st(page, () => window.__lab.getState().mode)) === 'pen', 'перо осталось пером');
+    // Чертёжный инструмент удержанием по-прежнему берётся: линейку поправляют, не бросая перо
+    await slow(cx + 120, cy + 120);
+    const p2 = await pos();
+    ok(p2[ids.ruler].join() !== p0[ids.ruler].join(), 'линейку удержанием подвинуть можно');
+    // Надпись: после ввода доска возвращается к перу, и следующее касание пишет, а не двигает её
+    await st(page, () => {
+      window.__lab.clearBoard();
+      window.__lab.setBrush('gel');
+      window.__lab.setMode('text');
+    });
+    await page.mouse.click(cx, cy);
+    await page.keyboard.type('Ответ');
+    const tid = await st(page, () => window.__lab.getState().editing);
+    ok(!!tid, 'поставили надпись — открыт её редактор');
+    await st(page, () => window.__lab.setEditing(null));
+    const after = await st(page, () => ({ mode: window.__lab.getState().mode, sel: window.__lab.getState().selection.length }));
+    ok(after.mode === 'pen' && after.sel === 0, `надпись дописана — снова перо, выделение снято (режим ${after.mode})`);
+    const t0 = await pos();
+    await page.mouse.move(cx + 5, cy + 5);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(cx + 5 + i * 6, cy + 5 + i * 3);
+    await page.mouse.up();
+    const t1 = await pos();
+    ok(t1[tid].join() === t0[tid].join() && (await items(page)).length === 2, 'пишем поверх надписи: она на месте, линия нарисована');
+  });
+
   await section('растяжение по одной оси', async () => {
     const dragSel = async (kind, dx, dy) => {
       const h = await page.locator(`[data-sel="${kind}"] .lab-sel-handle`).boundingBox();

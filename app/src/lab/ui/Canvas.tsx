@@ -565,10 +565,13 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       return;
     }
 
-    // Удержание на объекте в любом режиме рисования — объект «берётся» и двигается
+    // Удержание в режиме рисования «берёт» и двигает только чертёжный инструмент (линейку, угольник,
+    // транспортир, циркуль): его поправляют, не бросая перо. Всё остальное — стрелки, надписи, фигуры,
+    // картинки, написанное — под пером стоит на месте: поверх него пишут, и медленное начало штриха
+    // не должно его сдвигать. Двигать объекты — режим «Выделение».
     if (itemId && !handle && s.mode !== 'select' && s.mode !== 'pan') {
       const held = store.itemById(itemId);
-      if (held && !held.locked) {
+      if (held && !held.locked && held.type !== 'arc' && getTool(held.type)?.category === 'instruments') {
         grabArm.current = { id: itemId, at: world };
         lastWorld.current = world;
         longPress.current = window.setTimeout(() => {
@@ -645,9 +648,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
       const p = store.snap(world);
       const id = store.addItem({ type: s.mode, x: p.x, y: p.y, props: { color: s.color } });
-      store.setEditing(id);
-      store.setMode('select');
-      store.select([id]);
+      store.editNew(id);
       return;
     }
 
