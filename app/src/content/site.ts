@@ -14,7 +14,7 @@ import { AUTH_HREF, AUTH_IN_HEADER, REGISTRATION_OPEN } from '@/lib/auth/config'
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import type { NavIconName } from '@/components/ui/NavIcons';
 import { nomeraChasti } from '@/content/struktura';
-import { EZH_HREF, href, LAB, POV_HREF, USTNYY } from '@/lib/paths';
+import { EZH_HREF, href, LAB, POV_HREF, USTNYY, VARIANTY_HREF } from '@/lib/paths';
 
 export interface SiteLink {
   /**
@@ -134,6 +134,14 @@ export const LINKS = {
     href: POV_HREF,
     icon: 'povyshennye',
   },
+  /* Хаб «Варианты ЕГЭ»: что есть, как выглядят листы, вопросы. */
+  varianty: {
+    id: 'varianty-hab',
+    label: 'Все варианты ЕГЭ',
+    hint: 'Что есть и чем отличаются',
+    href: VARIANTY_HREF,
+    icon: 'variant',
+  },
   howto: {
     id: 'help',
     label: 'Как пользоваться',
@@ -204,7 +212,14 @@ export const site = {
     {
       id: 'varianty',
       label: 'Варианты',
-      items: [LINKS.onlayn, LINKS.sobrat, LINKS.baza, LINKS.mesyaca, LINKS.slozhnye],
+      items: [
+        LINKS.onlayn,
+        LINKS.sobrat,
+        LINKS.baza,
+        LINKS.mesyaca,
+        LINKS.slozhnye,
+        LINKS.varianty,
+      ],
     },
     LINKS.uchitelyam,
     LINKS.howto,
@@ -219,7 +234,7 @@ export const site = {
     glavnoe: LINKS.onlayn as MenuLink,
     groups: [
       { label: 'Практика', items: [LINKS.bank, LINKS.ustnyy, LINKS.lab, LINKS.sobrat, LINKS.baza] },
-      { label: 'Готовые варианты', items: [LINKS.mesyaca, LINKS.slozhnye] },
+      { label: 'Готовые варианты', items: [LINKS.mesyaca, LINKS.slozhnye, LINKS.varianty] },
       { label: 'О проекте', items: [LINKS.howto, LINKS.uchitelyam, LINKS.avtor] },
     ] as MenuGroup[],
     tarify: LINKS.tarify as MenuLink,
