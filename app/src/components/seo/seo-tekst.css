@@ -214,7 +214,7 @@
   width: 100%;
   height: auto;
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--white);
   box-shadow: var(--glass-ring), var(--glass-shadow);
 }
 
