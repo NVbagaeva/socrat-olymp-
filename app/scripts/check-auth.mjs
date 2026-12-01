@@ -2936,6 +2936,19 @@ async function runEnabled() {
         (r) => r.user_id === dva.id && r.key === 'budetege:vychisleniya-8:log:v1',
       );
       console.log(`    телефон, №8: ${JSON.stringify({ ...vid, vAkkaunte })}`);
+      /* Карта не перерисовалась или посчитала «не начато»? Перезагрузка
+         покажет: после неё карта строится заново из localStorage. */
+      await phone.page.reload({ waitUntil: 'networkidle' });
+      await phone.page.waitForTimeout(1500);
+      const posle = await phone.page.evaluate(() => {
+        const uzel = document.querySelector('[data-no="8"], [data-cel="oblast:8"]');
+        const log = localStorage.getItem('budetege:vychisleniya-8:log:v1');
+        return {
+          uzel: uzel === null ? null : (uzel.closest('li, g') ?? uzel).getAttribute('class'),
+          vidy: log === null ? null : JSON.parse(log).attempts?.map((a) => a.kind),
+        };
+      });
+      console.log(`    телефон, №8 после перезагрузки: ${JSON.stringify(posle)}`);
     }
     const laterRaw = await phone.page.evaluate(() => localStorage.getItem('budetege:zakladki:v1'));
     check(
