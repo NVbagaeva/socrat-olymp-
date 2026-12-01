@@ -215,6 +215,19 @@ jobs:
             node infra/lite/test/realtime.mjs
           rm -f "$RUNNER_TEMP/lite.env"
 
+      # Повторное «Развернуть» с изменённым Caddyfile: файл подключён в
+      # контейнер одним файлом, и без пересоздания Caddy читал бы прежний.
+      - name: Повторное «Развернуть» доносит новый Caddyfile
+        run: |
+          echo '# проверка повторного развёртывания' >> infra/lite/Caddyfile
+          infra/lite/actions/deploy.sh | tee "$RUNNER_TEMP/deploy-again.log"
+          git checkout -- infra/lite/Caddyfile
+          grep -q 'пересоздаю caddy' "$RUNNER_TEMP/deploy-again.log"
+          sudo -u deploy /opt/budetege-api/bin/dc exec -T caddy \
+            grep -q 'проверка повторного развёртывания' /etc/caddy/Caddyfile
+          # После пересоздания сервер отвечает как прежде.
+          curl -ksS -o /dev/null -w '%{http_code}\n' https://api.lite.test/auth/v1/health | grep -q 401
+
       - name: Тестовые данные и ключ для сайта
         env:
           # Вера — репетитор, которого зарегистрировал сценарий.

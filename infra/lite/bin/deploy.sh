@@ -56,5 +56,16 @@ done
 
 log "Контейнеры"
 dc up -d --wait --wait-timeout 180 --remove-orphans
+# Caddyfile подключён в контейнер одним файлом, а копирование на сервер
+# кладёт на его место новый файл: работающий Caddy продолжает читать
+# прежний, и новые маршруты (например, /realtime/v1) не появляются.
+# Если файл в контейнере отличается от лежащего на сервере, — контейнер
+# создаётся заново (секунды; сертификаты лежат в томе caddy-data).
+want=$(sha256sum < "$LITE_DIR/Caddyfile" | cut -d' ' -f1)
+have=$(dc exec -T caddy sha256sum /etc/caddy/Caddyfile 2>/dev/null | cut -d' ' -f1 || true)
+if [ "$want" != "$have" ]; then
+  log "Caddyfile изменился — пересоздаю caddy"
+  dc up -d --no-deps --force-recreate --wait --wait-timeout 180 caddy
+fi
 dc ps --format 'table {{.Service}}\t{{.Status}}'
 docker image prune -f >/dev/null
