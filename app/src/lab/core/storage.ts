@@ -1,4 +1,5 @@
 import { migrateBoard, serializeBoard } from './board';
+import { imageRefsIn, imageRefsOf } from './images';
 import { cloudList, cloudLoad, cloudRemove, cloudSave, cloudUser, isCloudId } from './cloud';
 import { totalItems } from './pages';
 import type { Board } from './types';
@@ -243,14 +244,14 @@ class FallbackStore implements BoardStore {
 
 export const boardStore: BoardStore = new FallbackStore();
 
-/** JSON всех досок этого браузера — для уборки картинок (images.ts → collectImages). */
-export async function allLocalBoardsJson(): Promise<string[]> {
-  const out: string[] = [];
+/** Картинки всех досок этого браузера и истории отмены — для уборки (images.ts → collectImages). */
+export async function localImageRefs(): Promise<Set<string>> {
+  const out = new Set<string>();
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       // Доски и история отмены: картинку, которую вернёт «Отменить», убирать нельзя
-      if (k?.startsWith('lab:board:') || k === 'lab:history') out.push(localStorage.getItem(k) ?? '');
+      if (k?.startsWith('lab:board:') || k === 'lab:history') for (const r of imageRefsIn(localStorage.getItem(k) ?? '')) out.add(r);
     }
   } catch {
     /* нет хранилища */
@@ -271,6 +272,6 @@ export async function allLocalBoardsJson(): Promise<string[]> {
     q.onerror = () => rej(q.error);
   });
   db.close();
-  for (const b of all) out.push(JSON.stringify(b));
+  for (const b of all) imageRefsOf(b, out);
   return out;
 }

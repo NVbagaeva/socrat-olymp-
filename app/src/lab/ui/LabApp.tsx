@@ -6,8 +6,8 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
-import { allLocalBoardsJson, AUTOSAVE_ID, boardStore } from '../core/storage';
-import { collectImages } from '../core/images';
+import { AUTOSAVE_ID, boardStore, localImageRefs } from '../core/storage';
+import { collectImages, imageRefsOf } from '../core/images';
 import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
 import { pageCount, pageId, pageList } from '../core/pages';
 import { AUTH_ENABLED } from '@/lib/auth/config';
@@ -116,11 +116,13 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
   useEffect(() => {
     if (!ready || variant !== 'full') return;
     const gc = (now?: number) =>
-      allLocalBoardsJson()
-        .then((list) => collectImages([...list, JSON.stringify(serializeBoard(store.getState().board, false))], now))
+      localImageRefs()
+        .then((used) => collectImages(imageRefsOf(store.getState().board, used), now))
         .catch(() => 0);
     (window as unknown as { __labGc?: typeof gc }).__labGc = gc;
-    const t = window.setTimeout(() => void gc(), 20_000);
+    // Через 20 с — и когда браузер свободен, чтобы не мешать рисовать
+    const idle = (fn: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(fn, { timeout: 10_000 }) : setTimeout(fn, 0));
+    const t = window.setTimeout(() => idle(() => void gc()), 20_000);
     return () => window.clearTimeout(t);
   }, [ready, variant, store]);
 
@@ -153,7 +155,7 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     let cloudT: number | null = null;
     const keepHistory = () => {
       try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(store.exportHistory()));
+        localStorage.setItem(HISTORY_KEY, store.exportHistory());
       } catch {
         /* нет места — после перезагрузки истории не будет */
       }

@@ -12,7 +12,8 @@ test('история переживает сохранение: шаги, пор
   h.push(step('a', 1, 2));
   h.push(step('b', undefined, 5));
   h.undo();
-  const back = History.fromJSON(JSON.parse(JSON.stringify(h.toJSON())))!;
+  const back = History.fromJSON(JSON.parse(h.toJSONString()))!;
+  assert.deepEqual(JSON.parse(h.toJSONString()), JSON.parse(JSON.stringify(h.toJSON())), 'строка и объект — одно и то же');
   assert.ok(back.canUndo && back.canRedo);
   assert.equal(back.redo()!.items.get('b')!.after!.x, 5);
   back.undo();

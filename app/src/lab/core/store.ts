@@ -5,7 +5,7 @@ import type { ShapeKind } from '../tools/shapes/shape';
 
 export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
 import { deriveItems, emptyBoard, maxZ, minZ, migrateItem } from './board';
-import { applyStep, diffBoards, History, type SavedHistory } from './history';
+import { applyStep, diffBoards, History } from './history';
 import { newId } from './ids';
 import { addPage, pageId, pageList, patchPage, removePage, showPage } from './pages';
 import { getTool } from './registry';
@@ -208,8 +208,9 @@ export class LabStore {
   }
 
   /* ── История между перезагрузками (только своя доска в браузере) ── */
-  exportHistory(): { page: string; title: string; data: SavedHistory } {
-    return { page: pageId(this.state.board), title: this.state.board.title, data: this.history.toJSON() };
+  /** Строка JSON { page, title, data } — data склеена из готовых кусков (history.ts). */
+  exportHistory(): string {
+    return `{"page":${JSON.stringify(pageId(this.state.board))},"title":${JSON.stringify(this.state.board.title)},"data":${this.history.toJSONString()}}`;
   }
   importHistory(raw: unknown) {
     const r = raw as { page?: string; title?: string; data?: unknown } | null;

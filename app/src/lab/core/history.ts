@@ -99,21 +99,40 @@ export class History {
     return this.future.length > 0;
   }
 
-  /** Для сохранения между перезагрузками: последние шаги, не больше maxChars знаков JSON. */
+  /**
+   * Для сохранения между перезагрузками: последние шаги, не больше maxChars
+   * знаков JSON. Шаг не меняется, поэтому его JSON считается один раз
+   * (packed): автосохранение не переводит заново всю историю — иначе
+   * огромный шаг (вставили тысячи линий) тормозил бы каждое сохранение.
+   */
   toJSON(maxChars = 400_000): SavedHistory {
-    const pack = (s: Step): SavedStep => ({ items: [...s.items.entries()], ...(s.title ? { title: s.title } : {}), ...(s.settings ? { settings: s.settings } : {}) });
-    const future = this.future.slice(-20).map(pack);
-    const past = this.past.slice(-60).map(pack);
-    let size = JSON.stringify(future).length;
-    const kept: SavedStep[] = [];
-    // Новые шаги важнее старых: копим с конца, пока влезает
-    for (let k = past.length - 1; k >= 0; k--) {
-      const n = JSON.stringify(past[k]).length;
-      if (size + n > maxChars) break;
-      size += n;
-      kept.unshift(past[k]!);
+    const { past, future } = this.pick(maxChars);
+    return { v: 1, past: past.map((p) => p.step), future: future.map((p) => p.step) };
+  }
+  /** То же строкой JSON — склеенной из готовых кусков, без повторного перевода. */
+  toJSONString(maxChars = 400_000): string {
+    const { past, future } = this.pick(maxChars);
+    return `{"v":1,"past":[${past.map((p) => p.json).join(',')}],"future":[${future.map((p) => p.json).join(',')}]}`;
+  }
+  private pick(maxChars: number) {
+    const future: { step: SavedStep; json: string }[] = [];
+    let size = 2;
+    for (const s of this.future.slice(-20)) {
+      const p = packed(s);
+      if (size + p.json.length > maxChars) continue;
+      size += p.json.length;
+      future.push(p);
     }
-    return { v: 1, past: kept, future };
+    const past: { step: SavedStep; json: string }[] = [];
+    // Новые шаги важнее старых: копим с конца, пока влезает
+    const all = this.past.slice(-60);
+    for (let k = all.length - 1; k >= 0; k--) {
+      const p = packed(all[k]!);
+      if (size + p.json.length > maxChars) break;
+      size += p.json.length;
+      past.unshift(p);
+    }
+    return { past, future };
   }
   static fromJSON(raw: unknown, limit = 200): History | null {
     const r = raw as Partial<SavedHistory> | null;
@@ -124,6 +143,17 @@ export class History {
     h.future = r.future.map(unpack).filter((s): s is Step => !!s);
     return h;
   }
+}
+
+const packCache = new WeakMap<Step, { step: SavedStep; json: string }>();
+function packed(s: Step): { step: SavedStep; json: string } {
+  let p = packCache.get(s);
+  if (!p) {
+    const step: SavedStep = { items: [...s.items.entries()], ...(s.title ? { title: s.title } : {}), ...(s.settings ? { settings: s.settings } : {}) };
+    p = { step, json: JSON.stringify(step) };
+    packCache.set(s, p);
+  }
+  return p;
 }
 
 type SavedStep = { items: [string, { before: Item | undefined; after: Item | undefined }][]; title?: Step['title']; settings?: Step['settings'] };
