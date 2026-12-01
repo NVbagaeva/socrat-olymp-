@@ -66,6 +66,7 @@ import { VariantPreview } from './VariantPreview';
 import { OnlinePanel, readSettings } from './online/OnlinePanel';
 import { ONLINE_TEXT } from '@/content/variantOnline/text';
 import { reshatHref } from '@/lib/variant/online/link';
+import { CELI, dostignuta } from '@/lib/metrika/celi';
 
 function Segment<I extends string>({
   label,
@@ -209,6 +210,7 @@ export function VariantScreen({
     if (nuzhenTarif()) return;
     if (!polnyy) potratitProbnuyu(SOBRAT_VARIANT);
     setNotice(null);
+    dostignuta(CELI.generaciya);
     void run(config, newSeed(), {});
   }
 
