@@ -1,8 +1,9 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useCallback, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useContext, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { IkMinus, IkPlyus, IkPovorot, IkSverkhu } from '../metodika/Ikonki';
+import { VidSnaruzhiContext } from './vidSnaruzhi';
 import { useVrashchenie, ZUM_MAX, ZUM_MIN, type Vid } from './useVrashchenie';
 import './vrashchenie.css';
 
@@ -61,14 +62,17 @@ export function VrashchaemyyChertezh({
   onPovorot,
 }: VrashchaemyyChertezhProps) {
   const oblast = useRef<HTMLDivElement>(null);
+  const snaruzhi = useContext(VidSnaruzhiContext);
+  const naDosku = snaruzhi?.onPovorot;
   const kadr = useCallback(
     (vid: Vid) => {
       onVid(vid);
       onPovorot?.(vid);
+      naDosku?.(vid.az, vid.el);
     },
-    [onVid, onPovorot],
+    [onVid, onPovorot, naDosku],
   );
-  const v = useVrashchenie({ oblast, az, el, onVid: kadr });
+  const v = useVrashchenie({ oblast, az, el, onVid: kadr, vneshniy: snaruzhi?.vid ?? null });
   const palec = useSyncExternalStore(
     podpiskaNaUkazatel,
     () => window.matchMedia('(pointer: coarse)').matches,

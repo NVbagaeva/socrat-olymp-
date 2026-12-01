@@ -30,6 +30,8 @@ import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
 import { Curtain, LessonTimer } from './LessonTools';
 import { HintsDialog, hintsFirstTime } from './Hints';
+import { BankSvyaz } from './BankSvyaz';
+import { BankPicker } from './BankPicker';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -234,7 +236,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   const [panel, setPanel] = useState(true);
   const [sheet, setSheet] = useState(false);
   // Подсказки по жестам — сами в первый раз (кроме встраивания и ссылки «только посмотреть»)
-  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab' | 'hints'>(() => (variant === 'full' && !aside && !new URLSearchParams(location.search).has('view') && hintsFirstTime() ? 'hints' : null));
+  const [dialog, setDialog] = useState<null | 'share' | 'boards' | 'task' | 'collab' | 'hints' | 'bank'>(() => (variant === 'full' && !aside && !new URLSearchParams(location.search).has('view') && hintsFirstTime() ? 'hints' : null));
 
   useKeyboard();
   useFastTap(root);
@@ -296,6 +298,11 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
               <button type="button" className="lab-sheet__toggle" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
                 <Icon name="boards" size={18} /> Инструменты
               </button>
+              {!sheet && (
+                <button type="button" className="lab-sheet__toggle lab-sheet__bank" aria-label="Задача из банка" onClick={() => setDialog('bank')}>
+                  <Icon name="tasks" size={18} /> Задача
+                </button>
+              )}
               {sheet && (
                 <div className="lab-sheet__body" role="dialog" aria-label="Инструменты">
                   <ToolPanel onAdded={() => setSheet(false)} />
@@ -311,7 +318,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           </div>
           {!lesson && <ContextBar />}
           <TextEditor />
-          {!lesson && !readOnly && !embed && <Dock />}
+          {!lesson && !readOnly && !embed && <Dock onBank={() => setDialog('bank')} />}
           <SideBar onFullscreen={fullscreen} />
           {!lesson && !embed && <PageBar />}
           {lesson && (
@@ -361,6 +368,8 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
       )}
       {dialog === 'collab' && <CollabDialog onClose={() => setDialog(null)} />}
       {dialog === 'hints' && <HintsDialog onClose={() => setDialog(null)} />}
+      {dialog === 'bank' && <BankPicker onClose={() => setDialog(null)} />}
+      <BankSvyaz />
     </div>
     </CollabContext.Provider>
   );
