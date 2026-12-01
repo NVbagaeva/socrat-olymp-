@@ -207,6 +207,21 @@ export class LabStore {
     this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
   }
 
+  /* ── История между перезагрузками (только своя доска в браузере) ── */
+  /** Строка JSON { page, title, data } — data склеена из готовых кусков (history.ts). */
+  exportHistory(): string {
+    return `{"page":${JSON.stringify(pageId(this.state.board))},"title":${JSON.stringify(this.state.board.title)},"data":${this.history.toJSONString()}}`;
+  }
+  importHistory(raw: unknown) {
+    const r = raw as { page?: string; title?: string; data?: unknown } | null;
+    // Другая страница или другая доска (сменили название, открыли файл) — не наша история
+    if (!r || r.page !== pageId(this.state.board) || r.title !== this.state.board.title) return;
+    const h = History.fromJSON(r.data);
+    if (!h) return;
+    this.history = h;
+    this.set({ canUndo: h.canUndo, canRedo: h.canRedo });
+  }
+
   /* ── Страницы ── */
 
   /** Перейти на страницу: у каждой своя история отмены. */

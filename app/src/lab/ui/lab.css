@@ -3739,3 +3739,26 @@
     var(--color-surface);
   opacity: 0.6;
 }
+
+/* ── Жесты и клавиши ───────────────────────────────────────────────── */
+.lab-hints h3 {
+  margin: 4px 0 6px;
+  font-size: 15px;
+}
+.lab-hints dl {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.lab-hints dl > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 40%) 1fr;
+  gap: 10px;
+}
+.lab-hints dt {
+  font-weight: 600;
+}
+.lab-hints dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

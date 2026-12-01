@@ -312,7 +312,6 @@ ok(await near(), 'и он снова видит то же, что учитель
 
 console.log('• страницы доски в совместной работе');
 await H.locator('.lab-check input').uncheck();
-const num = (p) => p.locator('.lab-pages__num').textContent().then((t) => t?.trim());
 const onPage = (p) => p.evaluate(() => window.__lab.getState().board.page ?? 'p1');
 const hFirst = await onPage(H);
 await S.evaluate((id) => window.__lab.goPage(id), hFirst);
