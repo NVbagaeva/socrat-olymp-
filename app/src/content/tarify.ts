@@ -10,9 +10,10 @@ import { OFERTA_HREF, prodavets, rekvizityVidny } from '@/lib/legal/prodavets';
 import { shortTasksOf } from '@/content/tasks';
 import { BESPLATNO, PERIOD_DNEY, PROBNYY, TARIFY_HREF, DO_EGE } from '@/lib/tarify/config';
 
-/* Сколько разделов базы уже открыто — считается по content/baza/tasks.ts,
-   чтобы ответ про базу не обещал больше, чем есть. */
-const BAZA_GOTOVO = shortTasksOf('base').filter((t) => t.status === 'ready').length;
+/* Сколько разделов базы уже открыто — считается по content/baza/tasks.ts.
+   Пока база не продаётся, в тексте не используется; понадобится, когда
+   база войдёт в оплаченный доступ. */
+export const BAZA_GOTOVO = shortTasksOf('base').filter((t) => t.status === 'ready').length;
 
 /** Связь: тот же Telegram-канал, что в подвале. */
 export const TELEGRAM_KANAL =
@@ -95,7 +96,7 @@ export const TARIFY = {
       {
         vopros: 'Подойдёт, если ребёнок сдаёт базу?',
         otvet:
-          `Да. На сайте есть раздел базовой математики: сейчас открыты ${BAZA_GOTOVO} из 21 задания, остальные готовятся. В готовых — теория под уровень базы, опорные задачи и тренажёр. Генераторы базы открыты без тарифа. Переключатель «Профиль / База» — в шапке сайта.`,
+          'Базовая математика в оплаченный доступ пока не входит: раздел в разработке. Готовые задания базы можно смотреть бесплатно — переключатель «Профиль / База» в шапке сайта.',
       },
       {
         vopros: 'Кто составил задания и подсказки?',

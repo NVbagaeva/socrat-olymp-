@@ -35,7 +35,9 @@ export function SumerkiHero({
 }) {
   const { hero, metrics } = landingOf(level);
   const t = landing.sumerki;
-  const [zadach, zadaniy] = metrics;
+  /* Состав (часть 1, №19) — строкой под заголовком, не в полосе:
+     иначе на первом экране одно и то же дважды. */
+  const [zadach] = metrics;
   /* Заголовок — две фразы, каждая с новой строки на широком экране;
      хвост второй («от теории до тренажёра») светится. */
   const tochka = hero.title.indexOf('. ');
@@ -76,6 +78,7 @@ export function SumerkiHero({
             <h1 id="sm-z" className="sm-h1">
               {zagolovok}
             </h1>
+            {'sostav' in hero && hero.sostav ? <p className="sm__sostav">{hero.sostav}</p> : null}
           </div>
 
           <KristallSPtitsey className="sm__kristall" podskazka={t.pokrutite} />
@@ -120,17 +123,6 @@ export function SumerkiHero({
                 </svg>
                 <span>
                   <b>{zadach.value}</b> {t.zadach}
-                </span>
-              </p>
-            ) : null}
-            {zadaniy ? (
-              <p className="sm-polosa__punkt sm-polosa__chislo">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <circle cx="12" cy="12" r="8.5" />
-                  <path d="M8.5 12.2l2.4 2.4 4.6-5" />
-                </svg>
-                <span>
-                  <b>{zadaniy.value}</b> {t.zadaniy}
                 </span>
               </p>
             ) : null}

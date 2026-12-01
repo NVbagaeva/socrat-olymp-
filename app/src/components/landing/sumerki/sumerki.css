@@ -106,6 +106,13 @@
   grid-area: nad;
   align-self: end;
 }
+/* Строка состава под заголовком (landing.hero.sostav). */
+.sm__sostav {
+  margin: var(--space-3) 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--sumerki-text-2);
+}
 .sm__kristall {
   grid-area: kr;
   align-self: center;
