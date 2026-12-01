@@ -206,7 +206,7 @@ async function sitePart(browser, base) {
   );
   const page2 = await ctx2.newPage();
   await page2.goto(`${base}/`, { waitUntil: 'networkidle' });
-  await page2.locator('.cookie-notice button', { hasText: 'Разрешить аналитику' }).click();
+  await page2.locator('.cookie-notice button', { hasText: 'Хорошо' }).click();
   check((await page2.locator('.cookie-notice').count()) === 0, 'баннер не закрылся по согласию');
   await page2.waitForTimeout(3500);
   check(

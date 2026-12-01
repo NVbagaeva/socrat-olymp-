@@ -309,6 +309,20 @@ const SUITES = [
     ],
   },
   {
+    /* События воронки (docs/voronka-analitika.md): гость и вошедший
+       пишут только разрешённые события, таблицы закрыты, оплату пишет
+       база, метка доезжает до оплаты, отчёт — только администратору. */
+    name: 'События воронки',
+    db: 'events',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['events.test.sql', path.join(SUPA, 'tests', 'events.test.sql')],
+    ],
+  },
+  {
     /* Доски математической лаборатории в аккаунте: владелец сохраняет,
        читает, меняет и удаляет свою доску; чужие и аноним — нет;
        владельца не подменить; пределы размера и числа досок. */

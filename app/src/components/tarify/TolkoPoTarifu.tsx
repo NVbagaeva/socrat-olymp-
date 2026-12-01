@@ -7,9 +7,10 @@
  * Работает только с включённой оплатой (PAYMENTS_ENABLED).
  */
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { EmptyState, Modal } from '@/components/ui';
+import { track } from '@/lib/voronka/track';
 import { TARIFY } from '@/content/tarify';
 import { useSessionUser } from '@/lib/auth/session';
 import { PAYMENTS_ENABLED, TARIFY_HREF } from '@/lib/tarify/config';
@@ -31,6 +32,9 @@ export function useNuzhenTarif(): boolean | null {
 
 export function TolkoPoTarifu({ children }: { children: ReactNode }) {
   const nuzhen = useNuzhenTarif();
+  useEffect(() => {
+    if (nuzhen === true) track('paywall_shown', { vid: 'po_tarifu' });
+  }, [nuzhen]);
   if (nuzhen === null) return null;
   if (!nuzhen) return <>{children}</>;
   const t = TARIFY.poTarifu;
@@ -50,6 +54,9 @@ export function TolkoPoTarifu({ children }: { children: ReactNode }) {
 /** Окно «Работа над ошибками — по тарифу». */
 export function OknoPoTarifu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = TARIFY.oshibkiPoTarifu;
+  useEffect(() => {
+    if (open) track('paywall_shown', { vid: 'oshibki' });
+  }, [open]);
   return (
     <Modal
       open={open}

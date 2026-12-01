@@ -26,6 +26,7 @@ import { documentsVersion, operator, operatorFilled } from '@/lib/legal/operator
 import { PasswordField } from './PasswordField';
 import { RoleCards } from './RoleCards';
 import { CELI, dostignuta } from '@/lib/metrika/celi';
+import { istochnikDlyaRegistracii, track, trackOdinRaz } from '@/lib/voronka/track';
 
 type Tab = 'login' | 'register';
 
@@ -144,6 +145,7 @@ function LoginForm({ onRegister }: { onRegister: () => void }) {
         setUnconfirmed(failure.code === 'email_not_confirmed');
         return;
       }
+      track('login');
       router.push(posleVhoda());
     } catch {
       setError(AUTH_ERRORS.network);
@@ -332,6 +334,10 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
   const [birthYear, setBirthYear] = useState('');
   const [parentEmail, setParentEmail] = useState('');
   const [consents, setConsents] = useState({ soglashenie: false, soglasie: false });
+  /* Воронка: форма регистрации открыта. */
+  useEffect(() => {
+    trackOdinRaz('signup_start', 'signup_start');
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -473,6 +479,9 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
             documents_version: documentsVersion,
             accept_soglashenie: true,
             accept_soglasie: true,
+            /* Откуда пришёл человек: база запишет источник к аккаунту
+               (lib/voronka/track.ts), метка доедет до оплаты. */
+            istochnik: istochnikDlyaRegistracii(),
             ...(role === 'student' ? { birth_year: year } : {}),
             ...(needsParent ? { parent_email: cleanParent } : {}),
           },

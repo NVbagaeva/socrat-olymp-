@@ -73,6 +73,7 @@ import { useSheetSpace } from '@/components/tasks/space/useSheetSpace';
 import {
   generatorBezLimita,
   generatorOtkryt,
+  nomerDlyaStatistiki,
   potratitProbnuyu,
   usePolnyyDostup,
   useProbnyhOstalos,
@@ -83,6 +84,7 @@ import { GenKits } from './GenKits';
 import { GenToast, GenSheet as GenWindow } from './GenOverlay';
 import { GenSheetView, type TaskAction } from './GenSheetView';
 import { GenZakryt, ProbnayaPotrachena } from './GenZamok';
+import { track } from '@/lib/voronka/track';
 import './generator.css';
 
 /** Номер генератора в окнах доступа: «12», у базы — «12 базы» (область «baza-12»). */
@@ -229,7 +231,12 @@ function Podpis({ text, html }: { text: string; html?: string }) {
 export function Generator(props: GeneratorProps) {
   const polnyy = usePolnyyDostup() || generatorBezLimita(props.config.scope);
   if (!polnyy && !generatorOtkryt(props.config.scope)) {
-    return <GenZakryt nomer={nomerGeneratora(props.config.scope)} />;
+    return (
+      <GenZakryt
+        nomer={nomerGeneratora(props.config.scope)}
+        statistika={nomerDlyaStatistiki(props.config.scope)}
+      />
+    );
   }
   return <GeneratorEkran {...props} polnyy={polnyy} />;
 }
@@ -255,6 +262,10 @@ function GeneratorEkran({
   polnyy,
 }: GeneratorProps & { polnyy: boolean }) {
   const config = useMemo(() => sFormulami(ishodnyy), [ishodnyy]);
+  /* Воронка: генератор открыт (номер задания — для разбивки). */
+  useEffect(() => {
+    track('generator_open', { nomer: nomerDlyaStatistiki(config.scope) });
+  }, [config.scope]);
   /* Памятка и пример — по виду работы, пока учитель их не переключил сам. */
   const ege = (s: GenState) => engine.formatEge?.(s) ?? false;
   const poTipu = (s: GenState, r: Rucnye): GenState => ({
@@ -1543,6 +1554,7 @@ function GeneratorEkran({
       {overlay?.kind === 'tarif' ? (
         <ProbnayaPotrachena
           tekst={GEN_UI.dostup.potrachena.generator(nomerGeneratora(config.scope))}
+          nomer={nomerDlyaStatistiki(config.scope)}
           onClose={closeOverlay}
         />
       ) : null}
