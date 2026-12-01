@@ -2,13 +2,12 @@
 
 import '../tools';
 import './lab.css';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { emptyBoard, ensureBoardImages, migrateBoard, serializeBoard } from '../core/board';
 import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
-import { shareLoad } from '../core/cloud';
 import { AUTOSAVE_ID, boardStore } from '../core/storage';
-import { cloudUser, isCloudId, newCloudId } from '../core/cloud';
+import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
 import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
 import type { Board } from '../core/types';
@@ -279,14 +278,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
               Открыть в лаборатории
             </a>
           )}
-          {readOnly && !embed && (
-            <div className="lab-readonly">
-              Только просмотр.{' '}
-              <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
-                Редактировать копию
-              </button>
-            </div>
-          )}
+          {readOnly && !embed && <ReadOnlyBar />}
           <Toast />
           {!embed && <CollabBadge onOpen={() => setDialog('collab')} />}
         </main>
@@ -695,5 +687,29 @@ function SavedBadge() {
     <span className="lab-saved" role="status" title="Доска сохраняется в этом браузере автоматически">
       <Icon name="check" size={14} /> Сохранено в {new Date(savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
     </span>
+  );
+}
+
+/** Полоса «только просмотр»: указка и — если это не запрет учителя — «Редактировать копию». */
+function ReadOnlyBar() {
+  const store = useStore();
+  const mode = useLab((s) => s.mode);
+  const collab = useContext(CollabContext)?.collab ?? null;
+  const byTeacher = !!collab && collab.myRole === 'view';
+  return (
+    <div className="lab-readonly">
+      {byTeacher ? 'Учитель включил «только смотреть».' : 'Только просмотр.'}{' '}
+      <button type="button" className="lab-link" aria-pressed={mode === 'laser'} onClick={() => store.setMode(mode === 'laser' ? 'select' : 'laser')}>
+        {mode === 'laser' ? 'Убрать указку' : 'Указка'}
+      </button>
+      {!byTeacher && (
+        <>
+          {' · '}
+          <button type="button" className="lab-link" onClick={() => store.setReadOnly(false)}>
+            Редактировать копию
+          </button>
+        </>
+      )}
+    </div>
   );
 }

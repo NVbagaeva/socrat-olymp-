@@ -26,6 +26,9 @@ import { cacheable, coversIndex, StrokeCache, strokeAt } from './strokeCache';
 import { StrokeArt } from './StrokeArt';
 import { recognize, type Shape } from '../math/recognize';
 import { PeersLayer } from './CollabUi';
+import { LaserLayer } from './LaserLayer';
+import { lasers, ME as LASER_ME } from '../core/laser';
+import { LC } from '../core/colors';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -78,6 +81,7 @@ type Gesture =
   | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
+  | { kind: 'laser' }
   | { kind: 'lasso'; pts: P2[] }
   | { kind: 'group'; op: 'scale' | 'rotate'; center: P2; start: P2; items: Map<string, { x: number; y: number; scale: number; rotation: number }> };
 
@@ -327,7 +331,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       // Касание вторым пальцем сразу после первого — это жест, а не стирание
       if (tap.current && performance.now() - tap.current.t < 300) store.cancelGesture();
       else store.endGesture();
-    } else if (g.kind !== 'pan' && g.kind !== 'pinch' && g.kind !== 'marquee' && g.kind !== 'lasso' && g.kind !== 'line') store.cancelGesture();
+    } else if (g.kind !== 'pan' && g.kind !== 'pinch' && g.kind !== 'marquee' && g.kind !== 'lasso' && g.kind !== 'line' && g.kind !== 'laser') store.cancelGesture();
   };
 
   /** Узлы переносимых объектов — или null, если быстрый путь не годится (построения по точкам, совместная работа). */
@@ -509,6 +513,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
 
     const handle = target.closest('[data-handle]')?.getAttribute('data-handle') ?? null;
     const sel = target.closest('[data-sel]')?.getAttribute('data-sel') ?? null;
+
+    // Указка доску не меняет — работает и в режиме «только смотреть»
+    if (s.mode === 'laser') {
+      gesture.current = { kind: 'laser' };
+      lasers.add(LASER_ME, world.x, world.y, LASER_COLOR);
+      store.live?.({ cursor: world, laser: world });
+      return;
+    }
 
     if (s.readOnly) {
       if (itemId && handle) startHandle(itemId, handle, world);
@@ -750,7 +762,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (store.live && e.pointerType !== 'touch') store.live({ cursor: toWorld(e) });
+    // Курсор — отдельным событием, только если жест не шлёт его сам: иначе это событие съедало бы
+    // окно рассылки (не чаще раза в 33 мс), и недорисованный штрих и указка до других не доходили
+    const gk = gesture.current?.kind;
+    if (store.live && e.pointerType !== 'touch' && gk !== 'draw' && gk !== 'laser') store.live({ cursor: toWorld(e) });
     if (!pointers.current.has(e.pointerId)) return;
     const scr = toScreen(e);
     pointers.current.set(e.pointerId, scr);
@@ -923,6 +938,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           const step = Math.ceil(g.pts.length / 160);
           store.live({ cursor: world, ink: { pts: step > 1 ? g.pts.filter((_, i) => i % step === 0) : g.pts, color, width, marker: g.brush === 'highlighter' } });
         }
+        return;
+      }
+      case 'laser': {
+        const evs = typeof e.nativeEvent.getCoalescedEvents === 'function' ? e.nativeEvent.getCoalescedEvents() : [];
+        for (const ce of evs.length ? evs : [e.nativeEvent]) {
+          const p = toWorld(ce);
+          lasers.add(LASER_ME, p.x, p.y, LASER_COLOR);
+        }
+        store.live?.({ cursor: world, laser: world });
         return;
       }
       case 'line': {
@@ -1124,10 +1148,14 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       </svg>
       <canvas ref={cacheEl} className="lab-cache" aria-hidden="true" style={{ left: -M, top: -M, width: `calc(100% + ${2 * M}px)`, height: `calc(100% + ${2 * M}px)` }} />
       <canvas ref={inkEl} className="lab-ink" aria-hidden="true" />
+      <LaserLayer />
       <div ref={ringEl} className="lab-eraser-cursor" aria-hidden="true" />
     </div>
   );
 }
+
+/** Своя указка — красная; у участников — цвет их курсора. */
+const LASER_COLOR = LC.red;
 
 function isTyping(t: EventTarget | null) {
   const el = t as HTMLElement | null;

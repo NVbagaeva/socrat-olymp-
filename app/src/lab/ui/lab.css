@@ -3297,3 +3297,118 @@
   color: var(--color-error);
   font-size: 14px;
 }
+
+/* ── Лазерная указка ───────────────────────────────────────────────── */
+.lab-laser {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 3;
+}
+.lab-canvas[data-mode='laser'] {
+  cursor: crosshair;
+}
+
+/* ── Совместная работа: роли и «за учителем» ───────────────────────── */
+.lab-collab-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--lab-btn, 36px);
+  padding: 0 12px;
+  border: 1px solid var(--color-border, #d6dbe4);
+  border-radius: 999px;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}
+.lab-collab-follow[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-primary, #16326b);
+  color: #fff;
+}
+.lab-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lab-roles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lab-roles__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lab-roles__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.lab-roleseg {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--color-border, #d6dbe4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lab-roleseg button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lab-roleseg button[aria-pressed='true'] {
+  background: var(--color-primary, #16326b);
+  color: #fff;
+}
+.lab-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lab-readonly .lab-link[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.lab-collab-top {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+}
+.lab-collab-top .lab-collab-badge {
+  position: static;
+  transform: none;
+}
+.lab-collab-role {
+  opacity: 0.7;
+}

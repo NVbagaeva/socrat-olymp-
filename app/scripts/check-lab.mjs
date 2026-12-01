@@ -165,6 +165,38 @@ async function section(name, fn) {
     await st(page, () => window.__lab.setDock('bottom'));
   });
 
+  await section('лазерная указка', async () => {
+    const n0 = (await items(page)).length;
+    await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    await page.getByRole('button', { name: 'Указка', exact: true }).click();
+    ok((await page.evaluate(() => window.__lab.getState().mode)) === 'laser', 'в «Ещё» есть «Указка»');
+    // Закрыть «Ещё» (Esc здесь не годится: он возвращает к выделению)
+    if (await page.locator('.lab-more').count()) await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+    const c = await page.locator('.lab-canvas').boundingBox();
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(c.x + c.width / 2 + i * 12, c.y + c.height / 2 + i * 4);
+    ok((await page.locator('.lab-laser line').count()) > 3, 'указка оставляет след');
+    await page.mouse.up();
+    ok(await page.waitForFunction(() => !document.querySelector('.lab-laser'), null, { timeout: 3000 }).then(() => true, () => false), 'след гаснет за секунду');
+    ok((await items(page)).length === n0, 'на доску указка ничего не добавила');
+    // В режиме «только просмотр» указка тоже есть
+    await st(page, () => window.__lab.setReadOnly(true));
+    try {
+      await page.locator('.lab-readonly').getByRole('button', { name: 'Убрать указку' }).waitFor({ timeout: 2000 });
+      await page.mouse.move(c.x + 100, c.y + 100);
+      await page.mouse.down();
+      await page.mouse.move(c.x + 160, c.y + 120);
+      ok((await page.locator('.lab-laser line').count()) > 0, 'в режиме «только просмотр» указка работает');
+      await page.mouse.up();
+    } finally {
+      await st(page, () => {
+        window.__lab.setReadOnly(false);
+        window.__lab.setMode('select');
+      });
+    }
+  });
+
   await section('сохранение в браузере', async () => {
     await page.waitForFunction(() => !!window.__lab);
     ok((await items(page)).length === 1, 'доска пережила перезагрузку (автосохранение)');

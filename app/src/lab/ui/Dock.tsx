@@ -54,6 +54,7 @@ const MORE: { mode: Mode; icon: string; label: string }[] = [
   { mode: 'arrow', icon: 'arrow', label: 'Стрелка' },
   { mode: 'text', icon: 'text', label: 'Текст' },
   { mode: 'formula', icon: 'formula', label: 'Формула' },
+  { mode: 'laser', icon: 'laser', label: 'Указка' },
 ];
 
 /**

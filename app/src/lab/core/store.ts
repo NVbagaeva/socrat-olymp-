@@ -36,7 +36,7 @@ function readPrefs(): Prefs {
   }
 }
 
-export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan';
+export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser';
 
 export interface LabState {
   board: Board;
@@ -221,7 +221,7 @@ export class LabStore {
   }
 
   /** Совместная работа: живые события (штрих в процессе, курсор) рассылает Collab. */
-  live: ((m: { cursor?: P2; ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean }; end?: boolean }) => void) | null = null;
+  live: ((m: { cursor?: P2; ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean }; laser?: P2; end?: boolean }) => void) | null = null;
 
   setLive(fn: LabStore['live']) {
     this.live = fn;

@@ -8,7 +8,8 @@ import { migrateItem, serializeBoard } from './board';
 import { isImageRef } from './images';
 import { newId } from './ids';
 import type { LabStore } from './store';
-import type { Item } from './types';
+import type { Item, Viewport } from './types';
+import { lasers } from './laser';
 import type { P2 } from '../math/vec';
 
 /**
@@ -17,11 +18,54 @@ import type { P2 } from '../math/vec';
  * объекты (последняя запись побеждает), новичку доску присылает тот,
  * кто в комнате дольше всех. Штрих, который ещё рисуют, и курсоры
  * идут отдельными лёгкими событиями.
+ *
+ * Роли. Кто начал совместную работу — ведущий (учитель): это помнит его
+ * браузер (lab:host:<комната>). Ведущий решает, кто пишет, а кто только
+ * смотрит, и может вести всех за собой по доске. Правила (Policy) он
+ * рассылает всем; изменения от «смотрящих» участники не принимают, даже
+ * если чужой браузер их всё-таки прислал. Защиты от подделки ведущего нет:
+ * комната — случайный код, а доска не секретная.
  */
+export type Role = 'write' | 'view';
+export interface Policy {
+  /** Роль по умолчанию для всех, кроме ведущего. */
+  all: Role;
+  /** Роли отдельных участников (по id подключения). */
+  per: Record<string, Role>;
+  /** Все смотрят туда же, куда ведущий. */
+  follow: boolean;
+}
+export const OPEN_POLICY: Policy = { all: 'write', per: {}, follow: false };
+
+const hostKey = (room: string) => `lab:host:${room}`;
+/** Этот браузер — ведущий комнаты (и правила, которые он задал). */
+export function savedHost(room: string): Policy | null {
+  try {
+    const raw = localStorage.getItem(hostKey(room));
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Partial<Policy>;
+    return { all: p.all === 'view' ? 'view' : 'write', per: {}, follow: p.follow === true };
+  } catch {
+    return null;
+  }
+}
+function saveHost(room: string, p: Policy) {
+  try {
+    // Роли отдельных участников не храним: после перезагрузки у них новые id
+    localStorage.setItem(hostKey(room), JSON.stringify({ all: p.all, follow: p.follow }));
+  } catch {
+    /* не сохранится — не беда */
+  }
+}
+export function markHost(room: string) {
+  saveHost(room, OPEN_POLICY);
+}
+
 export interface Peer {
   id: string;
   name: string;
   color: string;
+  host?: boolean;
   cursor?: P2;
   /** Штрих в процессе (мировые координаты). */
   ink?: { pts: [number, number, number][]; color: string; width: number; marker: boolean };
@@ -35,6 +79,22 @@ export class Collab {
   readonly color = COLORS[Math.floor(Math.random() * COLORS.length)]!;
   peers = new Map<string, Peer>();
   status: 'connecting' | 'online' | 'offline' = 'connecting';
+  /** Я ведущий этой комнаты. */
+  readonly host: boolean;
+  /** Правила комнаты: у ведущего — свои, у остальных — присланные ведущим. */
+  policy: Policy = OPEN_POLICY;
+  /** От кого пришли правила (id ведущего). */
+  private policyFrom: string | null = null;
+  /** Правила, пришедшие раньше, чем стало видно, что отправитель — ведущий. */
+  private pendingPolicy: { from: string; policy: Policy } | null = null;
+  /** Ведущий включил «за мной», а я сам сдвинул доску — больше не веду. */
+  following = true;
+  /** Вид, который поставили мы сами по ведущему (свой сдвиг от него отличаем). */
+  private appliedVp: Viewport | null = null;
+  /** Последний вид ведущего: «Вернуться к учителю» ставит его сразу. */
+  private hostView: ViewMsg | null = null;
+  /** readOnly поставили мы (роль «смотрит»), а не ссылка «только посмотреть». */
+  private lockedByUs = false;
   private channel: RealtimeChannel | null = null;
   private synced = new Map<string, string>(); // id → JSON последней разосланной версии
   /** id → объект, уже сверенный с synced: неизменившиеся объекты (в том числе картинки на мегабайты) заново в JSON не переводятся. */
@@ -53,7 +113,128 @@ export class Collab {
     private store: LabStore,
     readonly room: string,
     readonly name: string,
-  ) {}
+  ) {
+    const mine = savedHost(room);
+    this.host = !!mine;
+    if (mine) this.policy = mine;
+  }
+
+  /* ── Роли ── */
+
+  roleOf(id: string): Role {
+    if (id === this.me) return this.myRole;
+    if (this.peers.get(id)?.host) return 'write';
+    return this.policy.per[id] ?? this.policy.all;
+  }
+  get myRole(): Role {
+    if (this.host) return 'write';
+    return this.policy.per[this.me] ?? this.policy.all;
+  }
+  /** Ведущий в комнате (не я). */
+  get hostPeer(): Peer | null {
+    for (const p of this.peers.values()) if (p.host) return p;
+    return null;
+  }
+
+  /** Ведущий меняет правила — и рассылает их. */
+  setPolicy(patch: Partial<Policy>) {
+    if (!this.host) return;
+    this.policy = { ...this.policy, ...patch, per: { ...this.policy.per, ...(patch.per ?? {}) } };
+    // «Всем писать/смотреть» снимает отдельные исключения: иначе переключатель «для всех» ничего бы не менял
+    if (patch.all && !patch.per) this.policy.per = {};
+    saveHost(this.room, this.policy);
+    this.sendPolicy();
+    if (patch.follow) this.sendView(true);
+    this.emit();
+  }
+  private sendPolicy() {
+    if (this.host) void this.channel?.send({ type: 'broadcast', event: 'policy', payload: { from: this.me, policy: this.policy } satisfies PolicyMsg });
+  }
+  private onPolicy(m: PolicyMsg) {
+    if (this.host) return;
+    if (!this.peers.get(m.from)?.host) {
+      // Отправитель ещё не появился в списке участников — разберёмся при следующем обновлении списка
+      this.pendingPolicy = { from: m.from, policy: m.policy };
+      return;
+    }
+    this.applyPolicy(m.from, m.policy);
+  }
+  private applyPolicy(from: string, policy: Policy) {
+    const was = this.myRole;
+    const wasFollow = this.policy.follow;
+    this.policy = { all: policy.all === 'view' ? 'view' : 'write', per: policy.per && typeof policy.per === 'object' ? policy.per : {}, follow: policy.follow === true };
+    this.policyFrom = from;
+    const now = this.myRole;
+    if (now !== was || (now === 'view' && !this.store.getState().readOnly)) this.lockRole(now, was !== now);
+    if (this.policy.follow && !wasFollow) {
+      this.following = true;
+      if (this.hostView) this.applyView(this.hostView);
+      this.store.toast('Учитель ведёт доску: вы видите то же, что он');
+    }
+    this.emit();
+  }
+  private lockRole(role: Role, say: boolean) {
+    const s = this.store.getState();
+    if (role === 'view') {
+      if (!s.readOnly) {
+        this.lockedByUs = true;
+        this.store.setReadOnly(true);
+        this.store.setMode(s.mode === 'laser' ? 'laser' : 'select');
+      }
+      if (say) this.store.toast('Учитель включил режим «только смотреть». Указка работает');
+    } else {
+      if (this.lockedByUs) this.store.setReadOnly(false);
+      this.lockedByUs = false;
+      if (say) this.store.toast('Можно писать на доске');
+    }
+  }
+
+  /* ── «Все смотрят туда же, куда я» ── */
+
+  private lastView = 0;
+  private viewTimer: number | null = null;
+  /** Ведущий рассылает видимую часть доски (мировые координаты). */
+  private sendView(now = false) {
+    if (!this.host || !this.policy.follow) return;
+    const wait = 80 - (performance.now() - this.lastView);
+    if (!now && wait > 0) {
+      if (this.viewTimer === null) this.viewTimer = window.setTimeout(() => {
+        this.viewTimer = null;
+        this.sendView(true);
+      }, wait);
+      return;
+    }
+    this.lastView = performance.now();
+    const { board, screen } = this.store.getState();
+    const vp = board.viewport;
+    const w = screen.w / vp.zoom;
+    const h = screen.h / vp.zoom;
+    void this.channel?.send({ type: 'broadcast', event: 'view', payload: { from: this.me, cx: -vp.x / vp.zoom + w / 2, cy: -vp.y / vp.zoom + h / 2, w, h } satisfies ViewMsg });
+  }
+  private onView(m: ViewMsg) {
+    if (this.host || m.from !== this.policyFrom) return;
+    this.hostView = m;
+    if (this.policy.follow && this.following) this.applyView(m);
+  }
+  /** Показать у себя то же, что видит ведущий: его видимая часть целиком влезает в мой экран. */
+  private applyView(m: ViewMsg) {
+    const { screen } = this.store.getState();
+    if (!(m.w > 0 && m.h > 0)) return;
+    const zoom = Math.min(8, Math.max(0.05, Math.min(screen.w / m.w, screen.h / m.h)));
+    const vp = { x: screen.w / 2 - m.cx * zoom, y: screen.h / 2 - m.cy * zoom, zoom };
+    this.appliedVp = vp;
+    this.store.setViewport(vp);
+  }
+  /** «Вернуться к учителю». */
+  follow() {
+    this.following = true;
+    if (this.hostView) this.applyView(this.hostView);
+    this.emit();
+  }
+  /** Учитель ведёт, а я смотрю сам — показать кнопку «Вернуться». */
+  get detached() {
+    return !this.host && this.policy.follow && !this.following && !!this.policyFrom;
+  }
 
   onChange(l: () => void) {
     this.listeners.add(l);
@@ -78,21 +259,32 @@ export class Collab {
     ch.on('broadcast', { event: 'hello' }, ({ payload }) => this.onHello(payload as { from: string; since: number }));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => this.onState(payload as StateMsg));
     ch.on('broadcast', { event: 'live' }, ({ payload }) => this.onLive(payload as LiveMsg));
+    ch.on('broadcast', { event: 'policy' }, ({ payload }) => this.onPolicy(payload as PolicyMsg));
+    ch.on('broadcast', { event: 'view' }, ({ payload }) => this.onView(payload as ViewMsg));
     ch.on('presence', { event: 'sync' }, () => {
-      const st = ch.presenceState<{ name: string; color: string }>();
+      const st = ch.presenceState<{ name: string; color: string; host?: boolean }>();
       const next = new Map<string, Peer>();
       for (const [id, metas] of Object.entries(st)) {
         if (id === this.me) continue;
         const m = metas[0];
-        if (m) next.set(id, { ...(this.peers.get(id) ?? {}), id, name: m.name, color: m.color });
+        if (m) next.set(id, { ...(this.peers.get(id) ?? {}), id, name: m.name, color: m.color, host: m.host === true });
       }
       this.peers = next;
+      const pend = this.pendingPolicy;
+      if (pend && next.get(pend.from)?.host) {
+        this.pendingPolicy = null;
+        this.applyPolicy(pend.from, pend.policy);
+      }
+      // Ведущий ушёл — правила остаются, но вести за собой больше некому
+      if (this.policyFrom && !next.has(this.policyFrom) && this.policy.follow) {
+        this.policy = { ...this.policy, follow: false };
+      }
       this.emit();
     });
     ch.subscribe(async (s) => {
       if (s === 'SUBSCRIBED') {
         this.status = 'online';
-        await ch.track({ name: this.name, color: this.color });
+        await ch.track({ name: this.name, color: this.color, host: this.host });
         // Связь вернулась после обрыва (телефон уснул, пропала сеть): за это время изменения терялись в обе
         // стороны. Просим доску заново и сливаем её со своей (onState), а своё — рассылаем целиком.
         if (this.wasOnline) {
@@ -115,8 +307,27 @@ export class Collab {
     // Все текущие объекты считаются разосланными; дальше рассылаем изменения.
     this.markSynced(this.store.getState().board.items);
     let last = this.store.getState().board.items;
+    let lastVp = this.store.getState().board.viewport;
+    let lastScreen = this.store.getState().screen;
     this.unsub = this.store.subscribe(() => {
-      const items = this.store.getState().board.items;
+      const st = this.store.getState();
+      const vp = st.board.viewport;
+      if (vp !== lastVp || st.screen !== lastScreen) {
+        const resized = st.screen !== lastScreen;
+        lastVp = vp;
+        lastScreen = st.screen;
+        if (this.host) this.sendView();
+        else if (this.policy.follow && this.following && this.appliedVp) {
+          // Повернули телефон — заново вписать вид учителя; сам сдвинул или приблизил доску — дальше смотрю сам
+          if (resized) {
+            if (this.hostView) this.applyView(this.hostView);
+          } else if (vp !== this.appliedVp) {
+            this.following = false;
+            this.emit();
+          }
+        }
+      }
+      const items = st.board.items;
       if (items === last) return;
       last = items;
       if (this.timer === null) this.timer = window.setTimeout(() => this.flush(), 40);
@@ -126,6 +337,10 @@ export class Collab {
   disconnect() {
     this.unsub?.();
     if (this.timer !== null) window.clearTimeout(this.timer);
+    if (this.viewTimer !== null) window.clearTimeout(this.viewTimer);
+    // Вышли из комнаты — запрет «только смотреть» больше не действует
+    if (this.lockedByUs) this.store.setReadOnly(false);
+    this.lockedByUs = false;
     void this.channel?.unsubscribe();
     this.channel = null;
     this.status = 'offline';
@@ -139,6 +354,8 @@ export class Collab {
   /** Разослать то, что изменилось с последней рассылки. */
   private flush() {
     this.timer = null;
+    // «Смотрящий» ничего не рассылает (и остальные его изменения всё равно не примут)
+    if (this.myRole === 'view') return;
     const board = this.store.getState().board;
     const upsert: Item[] = [];
     const ids = new Set<string>();
@@ -178,6 +395,7 @@ export class Collab {
   }
 
   private applyOps(ops: Ops) {
+    if (this.roleOf(ops.from) === 'view') return;
     const items = ops.upsert.map(migrateItem).filter((i): i is Item => i !== null);
     this.markSynced(items);
     ops.remove.forEach((id) => this.synced.delete(id));
@@ -193,6 +411,11 @@ export class Collab {
   private onHello(m: { from: string; since: number }) {
     // У новичка наших картинок нет: следующие изменения снова повезут байты
     this.sentImages.clear();
+    // Новичку — правила комнаты и вид ведущего
+    if (this.host) {
+      this.sendPolicy();
+      this.sendView(true);
+    }
     if (m.since < this.joinedAt) return; // новичок — я, а не он
     const older = [...this.peers.keys()].filter((id) => id !== m.from);
     // Отвечает тот, у кого id меньше среди старожилов: без договорённостей, детерминированно
@@ -240,7 +463,9 @@ export class Collab {
     const p = this.peers.get(m.from);
     if (!p) return;
     if (m.cursor) p.cursor = m.cursor;
-    p.ink = m.end ? undefined : (m.ink ?? p.ink);
+    if (m.laser) lasers.add(m.from, m.laser.x, m.laser.y, p.color);
+    // Недорисованный штрих «смотрящего» не показываем: он всё равно не появится
+    p.ink = m.end || this.roleOf(m.from) === 'view' ? undefined : (m.ink ?? p.ink);
     this.emit();
   }
 }
@@ -281,5 +506,19 @@ export interface LiveMsg {
   from: string;
   cursor?: P2;
   ink?: Peer['ink'];
+  /** Точка лазерной указки. */
+  laser?: P2;
   end?: boolean;
+}
+interface PolicyMsg {
+  from: string;
+  policy: Policy;
+}
+interface ViewMsg {
+  from: string;
+  /** Центр и размер видимой части доски у ведущего (мировые координаты). */
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
 }
