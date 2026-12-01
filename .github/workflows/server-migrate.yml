@@ -52,8 +52,8 @@ jobs:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           DB_ADMIN_PASSWORD: ${{ secrets.DB_ADMIN_PASSWORD }}
           # Журнал решения задач: те же Variables, что у сборки сайта.
-          ZHURNAL: ${{ vars.NEXT_PUBLIC_ZHURNAL }}
-          ZHURNAL_RAZDELY: ${{ vars.NEXT_PUBLIC_ZHURNAL_RAZDELY }}
+          ZHURNAL: ${{ vars.NEXT_PUBLIC_ZHURNAL || '1' }}
+          ZHURNAL_RAZDELY: ${{ vars.NEXT_PUBLIC_ZHURNAL_RAZDELY || '1,3,5,7,8,12,13,14,18,19' }}
           # Новая выдача ДЗ: те же Variables, что у сборки сайта.
           DZ_NOVYE: ${{ vars.NEXT_PUBLIC_DZ2 }}
           DZ_NOVYE_RAZDELY: ${{ vars.NEXT_PUBLIC_DZ2_RAZDELY }}

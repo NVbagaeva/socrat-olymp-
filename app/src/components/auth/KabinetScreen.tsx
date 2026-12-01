@@ -23,6 +23,8 @@ import { AUTH_HREF } from '@/lib/auth/config';
 import { AUTH_ERRORS, describeAuthError } from '@/lib/auth/errors';
 import type { SavedKit } from '@/lib/auth/kits';
 import type { KlassView } from '@/lib/auth/klassy';
+import { PasswordCard } from './PasswordCard';
+import { StatistikaUchenikov } from '@/components/progressUchitel/StatistikaUchenikov';
 import { MoyTarif } from '@/components/tarify/MoyTarif';
 import { PAYMENTS_ENABLED } from '@/lib/tarify/config';
 import type { AccountConsents, AccountRole, Profile } from '@/lib/auth/profile';
@@ -33,7 +35,7 @@ import { DZ2_ON } from '@/lib/dz2/config';
 import { DZ2_HREF } from '@/lib/dz2/links';
 import { MoiDomashkiKartochka } from '@/components/dz2/MoiDomashki';
 import { PROGRESS } from '@/content/progressUchitel';
-import { PROGRESS_UCHENIK_ON } from '@/lib/zhurnal/config';
+import { PROGRESS_UCHENIK_ON, PROGRESS_UCHITEL_ON } from '@/lib/zhurnal/config';
 import { PROGRESS_HREF } from '@/lib/zhurnal/links';
 import { SkrytyeRazdelyAdmin } from '@/components/tasks/skrytye/SkrytyeRazdelyAdmin';
 import { JoinClassForm, TutorClassesCard, TutorHomeworkCard } from '@/components/dz/KabinetDz';
@@ -269,6 +271,7 @@ export function KabinetScreen() {
       ) : (
         <>
           <ProfileCard profile={profile} email={email} onSaved={setProfile} />
+          {email !== '' ? <PasswordCard email={email} /> : null}
           <AvatarStudio profile={profile} onSaved={setProfile} />
           <SavedCard
             profile={profile}
@@ -404,6 +407,7 @@ function TutorHome({ kits }: { kits: SavedKit[] | null }) {
           </Link>
         </Card>
       ) : null}
+      {PROGRESS_UCHITEL_ON ? <StatistikaUchenikov /> : null}
       <div className="kabinet__grid">
         <TutorClassesCard />
         <TutorHomeworkCard />

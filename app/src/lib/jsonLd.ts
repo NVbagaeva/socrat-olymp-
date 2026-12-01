@@ -20,6 +20,14 @@ export function glavnayaJsonLd(description: string): string {
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icon-512.png`,
         sameAs: [TELEGRAM_HREF],
+        /* Автор сайта. @id — тот же, что у Person на /about/
+           (content/about.ts, PERSON_ID): поисковик склеит их в одно лицо. */
+        founder: {
+          '@type': 'Person',
+          '@id': `${SITE_URL}/about/#person`,
+          name: 'Багаева Наталия Витальевна',
+          url: `${SITE_URL}/about/`,
+        },
       },
       {
         '@type': 'WebSite',
@@ -28,6 +36,15 @@ export function glavnayaJsonLd(description: string): string {
         inLanguage: 'ru',
         description,
         publisher: { '@id': org },
+        /* Поиск по банку заданий: /zadaniya/?q=… (TaskBank читает q из адреса). */
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${SITE_URL}/zadaniya/?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
       },
     ],
   };

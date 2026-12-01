@@ -983,6 +983,20 @@ console.log('9. Витрина');
   const karta = p.locator('.us-flip').first();
   await karta.focus();
   await p.keyboard.press('Enter');
+  /* Оборот показывается после перерисовки — ждём её, а не читаем сразу. */
+  await karta
+    .locator('.us-flip__oborot')
+    .evaluate(
+      (e) =>
+        new Promise((done) => {
+          const t0 = Date.now();
+          const zhdat = () =>
+            getComputedStyle(e).visibility === 'visible' || Date.now() - t0 > 5000
+              ? done()
+              : requestAnimationFrame(zhdat);
+          zhdat();
+        }),
+    );
   const tr = await karta.locator('.us-flip__vnutri').evaluate((e) => getComputedStyle(e).transform);
   const vid = await karta
     .locator('.us-flip__oborot')

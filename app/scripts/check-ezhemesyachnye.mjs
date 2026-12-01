@@ -24,7 +24,8 @@ import path from 'node:path';
 import { requireSrc } from './lib/load-ts.mjs';
 import { findRawTex, visibleTexts } from './lib/math-markup.mjs';
 
-const { ezhSetIz } = requireSrc('lib/ezhemesyachnye/set');
+const { ezhSetIz, zadachaEV } = requireSrc('lib/ezhemesyachnye/set');
+const { vChasti1 } = requireSrc('lib/variant/struktura');
 const { zagruzitVariant } = requireSrc('lib/ezhemesyachnye/dannye');
 const { zadacha2EV } = requireSrc('lib/ezhemesyachnye/chast2');
 
@@ -720,8 +721,16 @@ for (const k of [1, 2, 3, 4]) {
   const again = ezhSetIz(k, d.versii);
   if (JSON.stringify(set) !== JSON.stringify(again))
     fail(`вариант ${k}`, 'сборка не детерминирована');
-  const tasks = set.variants[0].tasks;
-  if (tasks.length !== 13) fail(`вариант ${k}`, `заданий части 1: ${tasks.length}`);
+  /* Данные варианта — все 13 задач первой части проекта; в набор идут
+     задания действующей структуры экзамена (vChasti1: в ЕГЭ-2027 без
+     «Случайных величин»). Счёт проверяется у всех 13 — задача, скрытая
+     сейчас, вернётся, если структура сменится. */
+  const tasks = d.versii[0].map((z) => zadachaEV(k, z));
+  if (tasks.length !== 13) fail(`вариант ${k}`, `задач части 1 в данных: ${tasks.length}`);
+  const vNabore = set.variants[0].tasks.map((t) => t.egeNumber).join();
+  const ozhidaem = vChasti1(tasks).map((t) => t.egeNumber).join();
+  if (vNabore !== ozhidaem)
+    fail(`вариант ${k}`, `в наборе задания ${vNabore}, по структуре ${ozhidaem}`);
   tasks.forEach((t, i) => {
     const where = `вариант ${k}, №${t.egeNumber}`;
     const z = d.versii[0][i];

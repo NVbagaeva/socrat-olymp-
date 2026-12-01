@@ -1,0 +1,55 @@
+/* «Читайте также» внизу раздела банка (ChitayteTakzhe.tsx): строка
+   стеклянных ссылок-плиток. Токены «Стеклянной сцены», тёмная тема
+   меняет их сама. */
+
+.chit-takzhe {
+  margin-top: var(--flow-section);
+}
+
+.chit-takzhe__h {
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+  font-weight: 640;
+  color: var(--color-text);
+}
+
+.chit-takzhe__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chit-takzhe__link {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  border-radius: 16px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-tint-blue);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--glass-hi);
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.chit-takzhe__link:hover {
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+
+.chit-takzhe__label {
+  font-weight: 600;
+  color: var(--color-primary-text);
+}
+
+.chit-takzhe__hint {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-secondary);
+}

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: ogStranicy(about.meta.title, about.meta.description),
 };
 
-const { hero, imya, podhod, put, sajt, polza, prizyv, svyaz } = about;
+const { hero, imya, podhod, put, korotko, voprosy, sajt, polza, prizyv, svyaz } = about;
 
 /* Стеклянную картинку кладёт автор в public/. Сайт статический, поэтому
    наличие файла проверяется при сборке: нет файла — нет и блока, без
@@ -276,6 +276,20 @@ export default function AboutPage() {
           </div>
         </section>
 
+        {/* ── 3б. Коротко обо мне: тот же путь связным текстом ── */}
+        <section className="oa-sec oa-korotko" aria-labelledby="oa-korotko">
+          <div className="oa-wrap">
+            <div className="oa-korotko__plita" data-reveal>
+              <Shapka metka={korotko.metka} title={korotko.title} id="oa-korotko" />
+              {korotko.paragraphs.map((p) => (
+                <p className="oa-text" key={p.slice(0, 40)}>
+                  {p}
+                </p>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* ── 4. О сайте ─────────────────────────────────────── */}
         <section className="oa-sec" aria-labelledby="oa-sajt">
           <div className="oa-wrap oa-sajt">
@@ -368,6 +382,21 @@ export default function AboutPage() {
                     {karta.action.label}
                   </a>
                 </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5б. Вопросы обо мне: <details> работает без скрипта ── */}
+        <section className="oa-sec oa-voprosy" aria-labelledby="oa-voprosy">
+          <div className="oa-wrap">
+            <div className="oa-korotko__plita" data-reveal>
+              <Shapka metka={voprosy.metka} title={voprosy.title} id="oa-voprosy" />
+              {voprosy.items.map((v) => (
+                <details className="oa-vopros" key={v.q}>
+                  <summary className="oa-vopros__q">{v.q}</summary>
+                  <p className="oa-text oa-vopros__a">{v.a}</p>
+                </details>
               ))}
             </div>
           </div>

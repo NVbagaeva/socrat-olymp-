@@ -26,6 +26,7 @@ import {
 import { dostupDeystvuet, obnovitDostup, useMoyDostup } from '@/lib/tarify/moyDostup';
 import { OPLATA_HREF, sozdatSchet, statusPlatezha, type Platezh } from '@/lib/tarify/oplata';
 import { dataDo } from './MoyTarif';
+import { CELI, dostignuta } from '@/lib/metrika/celi';
 
 const bezPodpiski = () => () => {};
 
@@ -160,6 +161,7 @@ export function OplataUspeh() {
           if (!alive) return;
           setPlatezh(p);
           if (p?.status === 'oplachen') {
+            dostignuta(CELI.oplata);
             void obnovitDostup(user.id);
             return;
           }

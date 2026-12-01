@@ -67,12 +67,25 @@ function choosePart(next: TaskPart) {
   window.dispatchEvent(new Event(PART_EVENT));
 }
 
+/** Строка поиска из адреса: /zadaniya/?q=логарифм. */
+function queryFromUrl(): string {
+  return new URLSearchParams(window.location.search).get('q') ?? '';
+}
+
+/* Адрес с ?q= меняется только при загрузке страницы — подписка не нужна. */
+const bezPodpiski = () => () => {};
+
 export function TaskBank({ level = 'profile' }: { level?: Level }) {
   const tasks = tasksOf(level);
   const tasksPage = bankPageOf(level);
   /* В базе частей нет: все задания — с кратким ответом. */
   const parts = level === 'profile';
-  const [query, setQuery] = useState('');
+  /* Запрос из адреса (?q=…): так в банк ведёт поиск по сайту из выдачи
+     (SearchAction, lib/jsonLd.ts). Страница собрана статически — адрес
+     читается после загрузки, как ?part. Набранное в поле его перекрывает. */
+  const izAdresa = useSyncExternalStore(bezPodpiski, queryFromUrl, () => '');
+  const [nabrano, setQuery] = useState<string | null>(null);
+  const query = nabrano ?? izAdresa;
   const searchId = useId();
   /* Открытая часть живёт в адресе (?part=2), чтобы ссылка открывала
      нужную. Страница собрана статически: на сборке параметра нет,

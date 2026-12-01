@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { SeoTekstBlok } from '@/components/seo/SeoTekst';
 import { AppShell } from '@/components/layout/AppShell';
 import { PovScreen } from '@/components/povyshennye/PovScreen';
+import { POD_POVYSHENNYMI } from '@/content/seo/gotovye';
 import '@/components/variant/sectionStyles';
 import '@/components/variant/variant.css';
 import '@/components/variant/online/online.css';
@@ -20,6 +22,7 @@ export default function PovyshennyePage() {
     <AppShell active="povyshennye">
       <main className="app-main app-main--pov">
         <PovScreen />
+        <SeoTekstBlok tekst={POD_POVYSHENNYMI} id="pov-seo" />
       </main>
     </AppShell>
   );
