@@ -4368,7 +4368,9 @@ async function runProgress() {
         `журнал ${width}: сегодня отмечено`,
       );
     }
-    const otmetka = page.locator(uzkiy ? 'button.pu-mkarty__den:visible' : '.pu-zh__otmetka').first();
+    const otmetka = page
+      .locator(uzkiy ? 'button.pu-mkarty__den:visible' : '.pu-zh__otmetka')
+      .first();
     check((await otmetka.count()) === 1, `журнал ${width}: есть отметка с решёнными задачами`);
     if ((await otmetka.count()) === 1) {
       await otmetka.click();
@@ -4396,7 +4398,9 @@ async function runProgress() {
         `класс ${width}: свои ученики (${imena.join('|')})`,
       );
       check(
-        (await page.locator('.pu-mkarty__den:visible').allTextContents()).some((t) => t.startsWith('№7:')),
+        (await page.locator('.pu-mkarty__den:visible').allTextContents()).some((t) =>
+          t.startsWith('№7:'),
+        ),
         `класс ${width}: №8 показан как задание 7 ЕГЭ-2027`,
       );
     } else {
