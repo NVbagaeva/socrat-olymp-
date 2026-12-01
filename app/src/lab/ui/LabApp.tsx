@@ -27,6 +27,7 @@ import { insertPdf, isPdf } from './insertPdf';
 import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
 import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
+import { Curtain, LessonTimer } from './LessonTools';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -226,6 +227,9 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, [store]);
 
+  // Урок: таймер и шторка
+  const [timer, setTimer] = useState(false);
+  const [curtain, setCurtain] = useState(false);
   const startLesson = () => {
     store.setLesson(true);
     store.select([]);
@@ -237,7 +241,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
   return (
     <CollabContext.Provider value={collab}>
     <div ref={root} className="lab" data-lesson={lesson || undefined} data-embed={embed || undefined}>
-      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} svgRef={svgRef} />}
+      {showChrome && <Header onCollab={() => setDialog('collab')} onTask={() => setDialog('task')} onShare={() => setDialog('share')} onBoards={() => setDialog('boards')} onLesson={startLesson} onTimer={() => setTimer(true)} onCurtain={() => setCurtain(true)} svgRef={svgRef} />}
       <div className="lab-body">
         {showChrome && !readOnly && (
           <>
@@ -273,10 +277,20 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           <SideBar onFullscreen={fullscreen} />
           {!lesson && !embed && <PageBar />}
           {lesson && (
-            <button type="button" className="lab-lesson-exit" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
-              Выйти из режима урока
-            </button>
+            <div className="lab-lesson-exit lab-lesson-bar">
+              <button type="button" className="lab-link" onClick={() => { store.setLesson(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
+                Выйти из режима урока
+              </button>
+              <button type="button" className="lab-link" aria-pressed={timer} onClick={() => setTimer(!timer)}>
+                Таймер
+              </button>
+              <button type="button" className="lab-link" aria-pressed={curtain} onClick={() => setCurtain(!curtain)}>
+                Шторка
+              </button>
+            </div>
           )}
+          {timer && <LessonTimer onClose={() => setTimer(false)} />}
+          {curtain && <Curtain onClose={() => setCurtain(false)} />}
           {embed && (
             <a className="lab-embed-open" href={`${labHref()}${typeof location !== 'undefined' ? location.search : ''}`} target="_blank" rel="noopener">
               Открыть в лаборатории
@@ -319,6 +333,8 @@ function Header({
   onShare,
   onBoards,
   onLesson,
+  onTimer,
+  onCurtain,
   svgRef,
 }: {
   onCollab: () => void;
@@ -326,6 +342,8 @@ function Header({
   onShare: () => void;
   onBoards: () => void;
   onLesson: () => void;
+  onTimer: () => void;
+  onCurtain: () => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const store = useStore();
@@ -496,6 +514,12 @@ function Header({
               )}
               <button type="button" role="menuitem" onClick={onBoards}>
                 <Icon name="boards" size={16} /> Мои доски
+              </button>
+              <button type="button" role="menuitem" onClick={onTimer}>
+                <Icon name="timer" size={16} /> Таймер урока
+              </button>
+              <button type="button" role="menuitem" onClick={onCurtain}>
+                <Icon name="curtain" size={16} /> Шторка
               </button>
               <button type="button" role="menuitem" onClick={() => file.current?.click()}>
                 <Icon name="upload" size={16} /> Открыть файл

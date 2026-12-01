@@ -56,6 +56,7 @@ async function section(name, fn) {
   } catch (e) {
     fails.push(`${name}: ${String(e).split('\n')[0]}`);
     console.log('  ✗ упало: ' + String(e).split('\n')[0]);
+    if (process.env.LAB_DEBUG) console.log(String(e).split('\n').slice(0, 14).join('\n'));
   }
 }
 
@@ -303,6 +304,42 @@ async function section(name, fn) {
       window.__lab.removeItems(ids);
       window.__lab.select([]);
     }, ids);
+  });
+
+  await section('урок: таймер и шторка', async () => {
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Таймер урока' }).click();
+    const t = page.locator('.lab-timer');
+    ok(await t.isVisible(), '«Ещё → Таймер урока» — таймер на доске');
+    await t.getByRole('button', { name: '1', exact: true }).click();
+    ok((await t.locator('.lab-timer__time').textContent()) === '01:00', 'одна минута — 01:00');
+    await t.getByRole('button', { name: 'Старт' }).click();
+    await page.waitForTimeout(1600);
+    const run = await t.locator('.lab-timer__time').textContent();
+    ok(run === '00:59' || run === '00:58', `идёт обратный отсчёт (${run})`);
+    await t.getByRole('button', { name: 'Пауза' }).click();
+    const paused = await t.locator('.lab-timer__time').textContent();
+    await page.waitForTimeout(1200);
+    ok((await t.locator('.lab-timer__time').textContent()) === paused, 'пауза останавливает');
+    await t.getByRole('button', { name: 'Добавить минуту' }).click();
+    ok((await t.locator('.lab-timer__time').textContent())?.startsWith('01:5'), '+1 добавляет минуту');
+    await t.getByRole('button', { name: 'Закрыть таймер' }).click();
+    ok(!(await t.count()), 'таймер закрывается');
+    await page.locator('.lab-hbtn[aria-label="Ещё"]').click();
+    await page.getByRole('menuitem', { name: 'Шторка' }).click();
+    const cur = page.locator('.lab-curtain');
+    const main = await page.locator('.lab-main').boundingBox();
+    const h0 = (await cur.boundingBox()).height;
+    ok(Math.abs(h0 / main.height - 0.6) < 0.05 && Math.abs((await cur.boundingBox()).y + h0 - (main.y + main.height)) < 2, 'шторка закрывает низ доски');
+    const grip = await page.locator('.lab-curtain__grip').boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 120, { steps: 6 });
+    await page.mouse.up();
+    const h1 = (await cur.boundingBox()).height;
+    ok(Math.abs(h0 - h1 - 120) < 8, `тянем край вниз — открывается следующий шаг (${Math.round(h0)} → ${Math.round(h1)})`);
+    await page.getByRole('button', { name: 'Убрать шторку' }).click();
+    ok(!(await cur.count()), 'шторку можно убрать');
   });
 
   await section('фигура протяжкой', async () => {
