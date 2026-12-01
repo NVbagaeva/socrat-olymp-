@@ -7,6 +7,7 @@ import { useLab, useStore } from '../core/useLab';
 import { SWATCHES } from './Bars';
 import { Icon } from './icons';
 import { insertImages, pasteFromClipboard } from './insertImage';
+import { insertPdf, isPdf } from './insertPdf';
 import type { Brush } from './strokes';
 import { usePhone } from './usePhone';
 import { getTool } from '../core/registry';
@@ -225,11 +226,15 @@ export function Dock() {
       <input
         ref={file}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf,.pdf"
         multiple
         hidden
         onChange={(e) => {
-          void insertImages(store, [...(e.target.files ?? [])]);
+          const list = [...(e.target.files ?? [])];
+          const pdf = list.find(isPdf);
+          // PDF — подложкой на страницы доски; картинки — как раньше
+          if (pdf) void insertPdf(store, pdf);
+          else void insertImages(store, list);
           e.target.value = '';
         }}
       />
@@ -388,7 +393,7 @@ export function Dock() {
         <div className="lab-brushes lab-more" role="group" aria-label="Картинка на доску">
           <button type="button" className="lab-brush" onClick={() => { file.current?.click(); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="image" size={22} /></span>
-            <span>Из файлов</span>
+            <span>Из файлов, PDF</span>
           </button>
           <button type="button" className="lab-brush" onClick={() => { camera.current?.click(); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="camera" size={22} /></span>

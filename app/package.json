@@ -311,6 +311,7 @@
     "mathlive": "0.111.4",
     "next": "15.5.29",
     "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38",
     "qrcode-generator": "1.4.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

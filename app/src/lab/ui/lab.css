@@ -3581,3 +3581,161 @@
   transform: translateX(-50%);
   white-space: nowrap;
 }
+
+/* ── Направляющие при переносе ─────────────────────────────────────── */
+.lab-guides line {
+  stroke: var(--color-primary);
+  pointer-events: none;
+}
+
+/* ── Урок: таймер и шторка ─────────────────────────────────────────── */
+.lab-timer {
+  position: absolute;
+  top: calc(var(--space-4) + var(--lab-btn, 34px) + 16px);
+  left: var(--space-4);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.lab-timer__time {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.lab-timer[data-running] .lab-timer__time {
+  color: var(--color-primary);
+}
+.lab-timer[data-done] {
+  animation: lab-timer-blink 0.8s ease-in-out 4;
+}
+.lab-timer[data-done] .lab-timer__time {
+  color: var(--color-danger, var(--color-primary));
+}
+@keyframes lab-timer-blink {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  }
+}
+.lab-timer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.lab-timer__row .lab-ibtn {
+  min-width: var(--lab-btn, 34px);
+  min-height: var(--lab-btn, 34px);
+  font-weight: 600;
+}
+.lab-timer__preset {
+  min-width: var(--lab-btn, 34px);
+  min-height: var(--lab-btn, 34px);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lab-timer__preset[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+@media (max-width: 767.98px) {
+  .lab-timer {
+    top: calc(var(--space-2) + 2 * (var(--lab-touch, 44px) + 8px) + 8px);
+    left: var(--space-2);
+  }
+}
+.lab-curtain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, var(--color-text) 4%, transparent) 22px 24px),
+    var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.lab-curtain__label {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  transform: translateX(-50%);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lab-curtain__close {
+  position: absolute;
+  /* Справа — панель вида: кнопка слева, чтобы её ничто не закрывало */
+  left: var(--space-2);
+  top: 16px;
+}
+.lab-curtain__grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.lab-curtain__grip span {
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-text-secondary);
+}
+.lab-lesson-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.lab-lesson-bar .lab-link[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+/* ── Миниатюры в «Моих досках» ─────────────────────────────────────── */
+.lab-boards__open {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.lab-boards__open > strong,
+.lab-boards__open > span:not(.lab-boards__thumb) {
+  grid-column: 2;
+  min-width: 0;
+}
+.lab-boards__thumb {
+  grid-row: 1 / span 2;
+  width: 96px;
+  height: 60px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  object-fit: contain;
+}
+.lab-boards__thumb--empty {
+  background:
+    linear-gradient(var(--color-border) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px) 0 0 / 12px 12px,
+    var(--color-surface);
+  opacity: 0.6;
+}

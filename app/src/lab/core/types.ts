@@ -34,6 +34,8 @@ export interface Item<P = Record<string, unknown>> {
   flip?: boolean;
   z: number;
   locked: boolean;
+  /** Группа: объекты с одним id группы выделяются и двигаются вместе. */
+  group?: string;
   /** Версия props инструмента. */
   v: number;
   props: P;
@@ -55,6 +57,8 @@ export interface Board {
    * не обновляется (в ней пусто).
    */
   pages?: Page[];
+  /** Миниатюра для «Моих досок» (JPEG, data-URL, несколько КБ): делается при сохранении. */
+  thumb?: string;
 }
 
 export interface Page {
