@@ -3762,3 +3762,28 @@
   margin: 0;
   color: var(--color-text-secondary);
 }
+
+/* ── Меню шапки: в корне доски, не внутри стеклянной шапки ─────────── */
+.lab-menu__list {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.lab-menu__list[data-sheet] {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  min-width: 0;
+  max-height: 75dvh;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  animation: lab-pop 0.18s ease-out;
+}
+.lab-menu__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: color-mix(in srgb, var(--color-text) 25%, transparent);
+}
