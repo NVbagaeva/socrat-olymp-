@@ -630,15 +630,18 @@ body:has(.site-menu) .help-fab {
   }
 }
 
-/* Баннер о cookie (components/CookieNotice.tsx): карточка у нижнего
-   края, над нижней навигацией кабинета, если она есть. */
+/* Баннер о cookie (components/CookieNotice.tsx): полоса у нижнего
+   края, над нижней навигацией кабинета, если она есть. Ширина — под
+   текст и две кнопки в одну строку: при 560 px кнопки (flex: none)
+   забирали почти всё место, и текст сжимался в колонку в 12 строк
+   посреди экрана. Уже 760 px — текст над кнопками. */
 .cookie-notice {
   position: fixed;
   z-index: 40;
   left: var(--space-4);
   right: var(--space-4);
   bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-  max-width: 560px;
+  max-width: 880px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -653,7 +656,9 @@ body:has(.site-menu) .help-fab {
   color: var(--color-text-secondary);
 }
 .cookie-notice__t {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
 }
 .cookie-notice__t a {
   color: var(--color-primary);
@@ -668,7 +673,7 @@ body:has(.site-menu) .help-fab {
     bottom: calc(var(--h-bnav) + var(--space-3) + env(safe-area-inset-bottom));
   }
 }
-@media (max-width: 459.98px) {
+@media (max-width: 759.98px) {
   .cookie-notice {
     flex-direction: column;
     align-items: stretch;

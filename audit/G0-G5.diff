@@ -1,0 +1,230 @@
+diff --git a/app/src/components/tasks/TaskStub.tsx b/app/src/components/tasks/TaskStub.tsx
+index 09c13cb70..eccb3543c 100644
+--- a/app/src/components/tasks/TaskStub.tsx
++++ b/app/src/components/tasks/TaskStub.tsx
+@@ -70,7 +70,10 @@ export function TaskStub({ task }: { task: ExamTask }) {
+               <h2 id="task-stub-title" className="t-h4">
+                 {stub.title}
+               </h2>
+-              <p className="task-stub__lead">{stub.text}</p>
++              <p className="task-stub__lead">
++                {task.srok !== undefined ? `${task.srok} ` : ''}
++                {stub.text}
++              </p>
+               <Link className="btn btn--primary task-stub__cta" href={partHref}>
+                 {stub.action}
+                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+diff --git a/app/src/content/landing.ts b/app/src/content/landing.ts
+index d03bcfb1c..8dd863d89 100644
+--- a/app/src/content/landing.ts
++++ b/app/src/content/landing.ts
+@@ -67,7 +67,7 @@ export const landing = {
+     /* Описание — о выгоде, а не об устройстве сайта
+        (docs/audit-prodazhi.md, H3). Его же показывает превью ссылки. */
+     description:
+-      'Подготовка к ЕГЭ по профильной математике: теория, разобранные задачи и тренажёр с подсказками учителя по каждому заданию. Генератор вариантов для репетиторов. Начать можно бесплатно.',
++      'Подготовка к ЕГЭ по профильной математике: теория, разобранные задачи и тренажёр с подсказками учителя. Вся первая часть; задания второй части открываются по номерам, №19 — в феврале. Генератор вариантов для репетиторов. Начать можно бесплатно.',
+   },
+ 
+   /**
+@@ -77,7 +77,7 @@ export const landing = {
+   hero: {
+     /* Надзаголовок: мелко, прописными, в разрядку, основным синим. */
+     eyebrow: 'ЕГЭ · профильная математика',
+-    title: 'Профильная математика. Каждое задание ЕГЭ\u00A0— от теории до тренажёра',
++    title: 'Профильная математика. Задания ЕГЭ\u00A0— от теории до тренажёра',
+     /* Слово заголовка, сразу за которым висит жёрдочка с попугайчиком
+        (Zherdochka.tsx). Последнее слово: птица — на уровне последней строки. */
+     perch: 'тренажёра',
+@@ -86,7 +86,7 @@ export const landing = {
+       {
+         id: 'uchenik',
+         title: 'Я готовлюсь к ЕГЭ',
+-        text: 'Теория, опорные задачи и тренажёр с подсказками по каждому заданию',
++        text: 'Теория, опорные задачи и тренажёр с подсказками. Вся часть 1, часть 2 — по номерам',
+         action: 'Выбрать задание',
+         href: tasksPage.href,
+       },
+@@ -115,7 +115,7 @@ export const landing = {
+    */
+   metrics: [
+     { value: '3\u00A0800+', label: 'задач с ответами' },
+-    { value: `${part1Ready}\u00A0из\u00A0${part1.length}`, label: 'заданий готовы' },
++    { value: `${part1Ready}\u00A0из\u00A0${part1.length}`, label: 'заданий части 1' },
+     { value: '6', label: 'генераторов вариантов' },
+   ] satisfies Fact[],
+ 
+@@ -125,7 +125,7 @@ export const landing = {
+    * остаются только номера.
+    */
+   how: {
+-    title: 'Мы взяли на себя то, что обычно забирает ваш вечер',
++    title: 'Я взяла на себя то, что обычно забирает ваш вечер',
+     steps: [
+       {
+         no: '01',
+@@ -331,26 +331,26 @@ const landingBaza = {
+   meta: {
+     title: 'ЕГЭ по математике, база — подготовка к базовой математике | Будет на ЕГЭ',
+     description:
+-      'ЕГЭ по базовой математике: все 21 задание с кратким ответом. Теория под уровень базы, опорные задачи, тренажёр с подсказками и вариант базы с отметкой 2–5.',
++      'ЕГЭ по базовой математике: 21 задание с кратким ответом, разделы открываются по одному. В готовых — теория под уровень базы, опорные задачи и тренажёр с подсказками.',
+   },
+   hero: {
+     eyebrow: 'ЕГЭ · базовая математика',
+-    title: 'Базовая математика. Каждое задание ЕГЭ\u00A0— от теории до тренажёра',
++    title: 'Базовая математика. Задания ЕГЭ\u00A0— от теории до тренажёра',
+     /* Слово, на котором сидит попугай, — то же, что у профиля. */
+     perch: 'математика',
+-    lead: '21 задание с кратким ответом, 180 минут, отметка от 2 до 5. По каждому заданию\u00A0— короткая теория, опорные задачи, тренажёр с подсказками и карточки. Учителю\u00A0— вариант базы с листом ответов и разбором.',
++    lead: '21 задание с кратким ответом, 180 минут, отметка от 2 до 5. В готовых разделах\u00A0— короткая теория, опорные задачи, тренажёр с подсказками и карточки. Разделы открываются по одному.',
+     doors: [
+       {
+         id: 'uchenik',
+         title: 'Я готовлюсь к ЕГЭ',
+-        text: 'Теория, опорные задачи и тренажёр с подсказками по каждому заданию базы',
++        text: 'Теория, опорные задачи и тренажёр с подсказками в готовых разделах базы',
+         action: 'Выбрать задание',
+         href: BAZA.bank,
+       },
+       {
+         id: 'uchitel',
+         title: 'Я преподаю',
+-        text: 'Вариант базы: 21 задание, лист ответов и разбор',
++        text: 'Вариант базы из готовых заданий: лист ответов и разбор',
+         action: 'Собрать вариант',
+         href: BAZA.variant,
+       },
+diff --git a/app/src/content/tarify.ts b/app/src/content/tarify.ts
+index bb387ffc7..e9a36ee6c 100644
+--- a/app/src/content/tarify.ts
++++ b/app/src/content/tarify.ts
+@@ -7,8 +7,13 @@
+ import { ofertaDoc } from '@/content/legal/documents';
+ import { site } from '@/content/site';
+ import { OFERTA_HREF, prodavets, rekvizityVidny } from '@/lib/legal/prodavets';
++import { shortTasksOf } from '@/content/tasks';
+ import { BESPLATNO, PERIOD_DNEY, PROBNYY, TARIFY_HREF, DO_EGE } from '@/lib/tarify/config';
+ 
++/* Сколько разделов базы уже открыто — считается по content/baza/tasks.ts,
++   чтобы ответ про базу не обещал больше, чем есть. */
++const BAZA_GOTOVO = shortTasksOf('base').filter((t) => t.status === 'ready').length;
++
+ /** Связь: тот же Telegram-канал, что в подвале. */
+ export const TELEGRAM_KANAL =
+   site.footer.links.find((link) => link.label === 'Telegram')?.href ??
+@@ -74,7 +79,7 @@ export const TARIFY = {
+       },
+       {
+         nazvanie: 'Оплатите период',
+-        tekst: `${PERIOD_DNEY} дней или сразу до ЕГЭ. Автопродления нет: доступ закончится сам, и мы не спишем деньги без спроса.`,
++        tekst: `${PERIOD_DNEY} дней или сразу до ЕГЭ. Автопродления нет: доступ закончится сам, без спроса ничего не спишется.`,
+       },
+     ],
+   },
+@@ -90,7 +95,7 @@ export const TARIFY = {
+       {
+         vopros: 'Подойдёт, если ребёнок сдаёт базу?',
+         otvet:
+-          'Да. На сайте есть раздел базовой математики: все 21 задание, теория под уровень базы, тренажёр и вариант с отметкой 2–5. Генераторы базы открыты без тарифа. Переключатель «Профиль / База» — в шапке сайта.',
++          `Да. На сайте есть раздел базовой математики: сейчас открыты ${BAZA_GOTOVO} из 21 задания, остальные готовятся. В готовых — теория под уровень базы, опорные задачи и тренажёр. Генераторы базы открыты без тарифа. Переключатель «Профиль / База» — в шапке сайта.`,
+       },
+       {
+         vopros: 'Кто составил задания и подсказки?',
+@@ -105,7 +110,7 @@ export const TARIFY = {
+       },
+       {
+         vopros: 'Будет ли автопродление?',
+-        otvet: `Нет. Вы платите за период — ${PERIOD_DNEY} дней или до ЕГЭ — и доступ заканчивается сам. Карту мы не привязываем и повторно ничего не списываем.`,
++        otvet: `Нет. Вы платите за период — ${PERIOD_DNEY} дней или до ЕГЭ — и доступ заканчивается сам. Карта не привязывается, повторно ничего не списывается.`,
+       },
+       /* С опубликованной офертой — её условия и ссылка на раздел
+          «Возврат денег»; до неё — прежний ответ без ссылки. */
+@@ -155,7 +160,7 @@ export const TARIFY = {
+       },
+       {
+         nazvanie: 'Возврат за оставшиеся дни',
+-        tekst: 'Передумали — вернём деньги за полные дни до конца оплаченного срока.',
++        tekst: 'Передумали — верну деньги за полные дни до конца оплаченного срока.',
+       },
+       {
+         nazvanie: 'Прогресс сохраняется',
+diff --git a/app/src/content/tasks.ts b/app/src/content/tasks.ts
+index 4ab702121..c1a590f25 100644
+--- a/app/src/content/tasks.ts
++++ b/app/src/content/tasks.ts
+@@ -52,6 +52,11 @@ interface RazdelVid {
+    * Когда раздел откроется (status: 'ready'), поле не нужно.
+    */
+   stub?: true;
++  /**
++   * Когда откроется неготовый раздел — одной фразой для страницы-заглушки.
++   * Пишется только честная дата: это обещание покупателю тарифа «до ЕГЭ».
++   */
++  srok?: string;
+   /** Голубые бейджи на плашке: пометка о смене структуры экзамена и т. п. */
+   badges?: readonly string[];
+   /**
+@@ -129,7 +134,7 @@ export function bankPageOf(level: Level) {
+   return {
+     ...tasksPage,
+     title: 'Банк заданий ЕГЭ. Базовая математика',
+-    lead: 'Все 21 задание базового ЕГЭ в одном месте. Выбирайте задание и переходите к изучению.',
++    lead: 'Все 21 задание базового ЕГЭ по номерам. Готовые разделы открыты, остальные помечены «Скоро».',
+     href: levelInfo('base').bank,
+   };
+ }
+@@ -332,6 +337,7 @@ const VID: Record<RazdelKod, RazdelVid> = {
+     shortTitle: 'Олимпиадная',
+     status: 'soon',
+     stub: true,
++    srok: 'Раздел задания №19 откроется в феврале 2027 года.',
+     icon: 'svg',
+   },
+ };
+diff --git a/app/src/styles/site.css b/app/src/styles/site.css
+index e134e56ce..3fff6c78f 100644
+--- a/app/src/styles/site.css
++++ b/app/src/styles/site.css
+@@ -630,15 +630,18 @@ body:has(.site-menu) .help-fab {
+   }
+ }
+ 
+-/* Баннер о cookie (components/CookieNotice.tsx): карточка у нижнего
+-   края, над нижней навигацией кабинета, если она есть. */
++/* Баннер о cookie (components/CookieNotice.tsx): полоса у нижнего
++   края, над нижней навигацией кабинета, если она есть. Ширина — под
++   текст и две кнопки в одну строку: при 560 px кнопки (flex: none)
++   забирали почти всё место, и текст сжимался в колонку в 12 строк
++   посреди экрана. Уже 760 px — текст над кнопками. */
+ .cookie-notice {
+   position: fixed;
+   z-index: 40;
+   left: var(--space-4);
+   right: var(--space-4);
+   bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+-  max-width: 560px;
++  max-width: 880px;
+   margin: 0 auto;
+   display: flex;
+   align-items: center;
+@@ -653,7 +656,9 @@ body:has(.site-menu) .help-fab {
+   color: var(--color-text-secondary);
+ }
+ .cookie-notice__t {
+-  flex: 1;
++  flex: 1 1 auto;
++  min-width: 0;
++  margin: 0;
+ }
+ .cookie-notice__t a {
+   color: var(--color-primary);
+@@ -668,7 +673,7 @@ body:has(.site-menu) .help-fab {
+     bottom: calc(var(--h-bnav) + var(--space-3) + env(safe-area-inset-bottom));
+   }
+ }
+-@media (max-width: 459.98px) {
++@media (max-width: 759.98px) {
+   .cookie-notice {
+     flex-direction: column;
+     align-items: stretch;

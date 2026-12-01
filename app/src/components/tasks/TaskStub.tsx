@@ -70,7 +70,10 @@ export function TaskStub({ task }: { task: ExamTask }) {
               <h2 id="task-stub-title" className="t-h4">
                 {stub.title}
               </h2>
-              <p className="task-stub__lead">{stub.text}</p>
+              <p className="task-stub__lead">
+                {task.srok !== undefined ? `${task.srok} ` : ''}
+                {stub.text}
+              </p>
               <Link className="btn btn--primary task-stub__cta" href={partHref}>
                 {stub.action}
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
