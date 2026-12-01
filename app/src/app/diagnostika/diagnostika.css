@@ -86,3 +86,26 @@
   font-size: 12px;
   white-space: pre-wrap;
 }
+.diag-ink-wrap {
+  position: relative;
+}
+/* Как панели доски: размытие того, что под ними, — его браузер пересчитывает на каждый кадр рисования */
+.diag-glass {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 12px;
+  height: 64px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+.diag-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

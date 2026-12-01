@@ -381,7 +381,10 @@ function InkTest({ onStats }: { onStats: (rows: Row[]) => void }) {
 
 export function Diagnostika() {
   const [sections, setSections] = useState<Section[]>([]);
+  // Два замера рисования: без стекла и со стеклянной панелью поверх (как на доске)
   const [ink, setInk] = useState<Row[] | null>(null);
+  const [inkGlass, setInkGlass] = useState<Row[] | null>(null);
+  const [glass, setGlass] = useState(false);
   const [limit, setLimit] = useState<Row[] | null>(null);
   const [copied, setCopied] = useState('');
   const cubeHost = useRef<HTMLDivElement>(null);
@@ -408,6 +411,7 @@ export function Diagnostika() {
     ...sections,
     ...(limit ? [{ title: 'Лимит WebGL-контекстов', rows: limit }] : []),
     ...(ink ? [{ title: 'Рисование на тестовом холсте', rows: ink }] : []),
+    ...(inkGlass ? [{ title: 'Рисование со стеклянной панелью поверх (как на доске)', rows: inkGlass }] : []),
     {
       title: 'Ошибки страницы',
       rows: [
@@ -461,8 +465,16 @@ export function Diagnostika() {
       </div>
       <div className="diag__tests">
         <figure>
-          <InkTest onStats={setInk} />
-          <figcaption>Проведите пальцем, затем пером — быстро и долго</figcaption>
+          <div className="diag-ink-wrap">
+            <InkTest onStats={glass ? setInkGlass : setInk} />
+            {glass && <div className="diag-glass" aria-hidden="true" />}
+          </div>
+          <figcaption>
+            Проведите пальцем, затем пером — быстро и долго.{' '}
+            <label className="diag-check">
+              <input type="checkbox" checked={glass} onChange={(e) => setGlass(e.target.checked)} /> стеклянная панель поверх холста — порисуйте и так
+            </label>
+          </figcaption>
         </figure>
         <figure>
           <div ref={cubeHost} className="diag-cube" />
