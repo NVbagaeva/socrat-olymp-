@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Generator2 } from '@/components/tasks/vektory/Generator2';
-import { VEKTORY, vektoryTitle } from '@/content/vektory';
-import { razdelBase } from '@/lib/paths';
+import { vektoryTitle } from '@/content/vektory';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { metaRazdela } from '@/lib/seoOpisanie';
+import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(vektoryTitle('Генератор'));
 
@@ -12,7 +12,7 @@ export default function Generator2Page() {
   return (
     <>
       <VariantFromSection />
-      <Generator2 base={`${razdelBase(VEKTORY.slug)}`} />
+      <Generator2 {...dannyeGeneratorov.p2()} />
     </>
   );
 }

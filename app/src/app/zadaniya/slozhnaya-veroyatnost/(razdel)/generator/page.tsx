@@ -1,15 +1,9 @@
 import type { Metadata } from 'next';
 import { Generator45 } from '@/components/tasks/veroyatnost/Generator45';
-import { navykiZadaniya } from '@/components/tasks/veroyatnost/metody';
-import { syuzhetyPrototipov } from '@/components/tasks/veroyatnost/navyki';
 import { VariantFromSection } from '@/components/variant/VariantEntry';
 import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
-import { config45 } from '@/lib/veroyatnost/generator45';
-import { bank5Pool } from '@/lib/veroyatnost/pool';
-import { razdelBase } from '@/lib/paths';
 import { metaRazdela } from '@/lib/seoOpisanie';
-
-const BASE = `${razdelBase(5)}`;
+import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
 
 export const metadata: Metadata = metaRazdela(veroyatnostTitle('5', vkladka('5', 'generator')));
 
@@ -24,11 +18,7 @@ export default function Generator5Tab() {
       {/* Название вкладки — H2 панели; у экрана генератора свой заголовок ниже. */}
       <h2 className="t-h2 vtab__title">{vkladka('5', 'generator')}</h2>
       <VariantFromSection />
-      <Generator45
-        config={config45(5, BASE, navykiZadaniya(5), syuzhetyPrototipov(bank5Pool()))}
-        base={BASE}
-        zadanie={5}
-      />
+      <Generator45 {...dannyeGeneratorov.p5()} />
     </>
   );
 }

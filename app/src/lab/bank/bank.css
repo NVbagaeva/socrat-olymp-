@@ -1,0 +1,522 @@
+/* Задача из банка на доске и окно выбора (lab/tools/draw/bankTask.tsx,
+   lab/ui/BankPicker.tsx). Формулы — HTML KaTeX, чертёж — SVG движка. */
+@import 'katex/dist/katex.min.css';
+
+/* ── Объект на доске ─────────────────────────────────────────── */
+.lab-bank {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  box-sizing: border-box;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.lab-bank__zadacha {
+  box-sizing: border-box;
+  flex: none;
+  padding: 14px 18px 16px;
+  min-width: 0;
+}
+.lab-bank__nomer {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.lab-bank__q {
+  overflow-wrap: anywhere;
+}
+.lab-bank__q p {
+  margin: 0 0 0.5em;
+}
+.lab-bank__q p:last-child {
+  margin-bottom: 0;
+}
+.lab-bank__q img,
+.lab-bank__q svg {
+  max-width: 100%;
+  height: auto;
+}
+.lab-bank .katex-display {
+  margin: 0.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.lab-bank__fig {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 10px;
+}
+.lab-bank__fig svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 340px;
+}
+.lab-bank__fig--3d {
+  pointer-events: none;
+}
+/* Выделенная задача: 3D-фигура крутится пальцем или мышью. */
+.lab-bank__fig--3d[data-zhivoy] {
+  pointer-events: auto;
+  touch-action: none;
+}
+.lab-bank__fig--3d > * {
+  width: 100%;
+  max-width: 360px;
+}
+.lab-bank__metka {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.lab-bank__otvet,
+.lab-bank__podskazka {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+}
+.lab-bank__podskazka {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.lab-bank__reshenie {
+  box-sizing: border-box;
+  flex: none;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.lab-bank__shagi {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lab-bank__shagi > li {
+  padding: 6px 0;
+  border-top: 1px dashed color-mix(in srgb, var(--color-text) 14%, transparent);
+  animation: lab-bank-shag 0.25s ease-out;
+}
+.lab-bank__shagi > li:first-child {
+  border-top: 0;
+}
+.lab-bank__shagi p,
+.lab-bank__shagi ol,
+.lab-bank__shagi ul {
+  margin: 0;
+}
+.lab-bank__shagi ol,
+.lab-bank__shagi ul {
+  padding-left: 1.4em;
+}
+@keyframes lab-bank-shag {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-bank__shagi > li {
+    animation: none;
+  }
+}
+.lab-bank__zhdu {
+  margin: 8px 0;
+  color: var(--color-text-secondary);
+}
+
+/* ── Окно выбора ─────────────────────────────────────────────── */
+.lab-dialog.lab-bk {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(860px, calc(100dvh - 32px));
+  overflow: hidden;
+}
+.lab-dialog.lab-bk[open] {
+  display: flex;
+  flex-direction: column;
+}
+.lab-bk__head {
+  gap: 4px;
+  padding-left: var(--space-4, 16px);
+}
+.lab-bk__head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lab-bk .lab-ibtn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.lab-bk-nazad svg {
+  transform: scaleX(-1);
+}
+.lab-bk__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 12px var(--space-4, 16px) 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.lab-bk__niz {
+  padding: 10px var(--space-4, 16px) calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.lab-bk-tikho {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.lab-bk-oshibka {
+  margin: 0;
+  color: var(--color-danger, #b42318);
+}
+.lab-bk-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lab-bk-podzag {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.lab-bk-tema {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Сегменты: уровень, источник, сложность */
+.lab-bk-segm {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.lab-bk-segm > button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lab-bk-segm > button[aria-checked='true'],
+.lab-bk-segm > button[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+.lab-bk-filtry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-bk-filtry > * {
+  flex: 1 1 220px;
+}
+.lab-bk-filtry select {
+  min-height: 44px;
+}
+
+/* Плитки номеров — как в «Собрать вариант» */
+.lab-bk-plitki {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lab-bk-plitka > button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-bk-plitka > button:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+}
+.lab-bk-plitka > button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.lab-bk-plitka__no {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lab-bk-plitka__name {
+  font-size: 14px;
+  line-height: 18px;
+}
+.lab-bk-plitka[data-zakryt] .lab-bk-plitka__no,
+.lab-bk-plitka[data-zakryt] .lab-bk-plitka__name {
+  opacity: 0.6;
+}
+.lab-bk-plitka__zamok {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* Чипы подтипов и недавних */
+.lab-bk-chipy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-bk-chip {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-bk-chip[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  color: var(--color-primary);
+}
+
+/* Поиск */
+.lab-bk-poisk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+.lab-bk-poisk input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+/* Список задач */
+.lab-bk-spisok {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lab-bk-kartochka {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  /* Предпросмотр вне экрана не рисуется — список не тормозит. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+.lab-bk-kartochka[data-on] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+.lab-bk-otmetka {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lab-bk-otmetka input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+.lab-bk-kartochka__prevyu {
+  min-height: 80px;
+}
+.lab-bank--prevyu {
+  display: block;
+  font-size: 15px;
+}
+.lab-bank--prevyu .lab-bank__fig svg {
+  max-height: 220px;
+}
+.lab-bk-skelet {
+  height: 96px;
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-text) 5%, transparent),
+    color-mix(in srgb, var(--color-text) 10%, transparent),
+    color-mix(in srgb, var(--color-text) 5%, transparent)
+  );
+  background-size: 200% 100%;
+  animation: lab-bk-skelet 1.2s linear infinite;
+}
+@keyframes lab-bk-skelet {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-bk-skelet {
+    animation: none;
+  }
+}
+.lab-bk-kartochka__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-bk-btn {
+  min-height: 44px;
+  padding: 0 16px;
+}
+.lab-bk-kartochka__knopki .lab-bk-btn {
+  flex: 1 1 auto;
+}
+.lab-bk-btn--shiroko {
+  width: 100%;
+}
+.lab-bk-niz {
+  height: 1px;
+}
+
+/* Замок: закрытое задание ведёт на тарифы */
+.lab-bk-zamok {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+  align-items: start;
+  padding: 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+}
+.lab-bk-zamok__z {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+.lab-bk-zamok > a {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Телефон: шторка снизу, всё под большим пальцем */
+@media (max-width: 767.98px) {
+  .lab-dialog.lab-bk {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+  }
+  .lab-dialog.lab-bk[open] {
+    animation: lab-bk-vverh 0.22s ease-out;
+  }
+  .lab-bk-plitki {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
+  .lab-bk-kartochka__knopki .lab-bk-btn {
+    flex: 1 1 100%;
+  }
+  .lab-bk-kartochka__knopki .lab-bk-btn:first-child {
+    order: 3;
+  }
+}
+@keyframes lab-bk-vverh {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-dialog.lab-bk[open] {
+    animation: none;
+  }
+}
+
+.lab-bk-vybran {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+}
+.lab-bk-vybran b {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+/* Телефон: «Задача» — во втором ряду справа, напротив страниц доски:
+   нижняя панель не растёт, окно — в одно нажатие. */
+@media (max-width: 767.98px) {
+  .lab-sheet__toggle.lab-sheet__bank {
+    top: calc(var(--space-2) + var(--lab-touch, 44px) + 8px);
+    right: var(--space-2);
+    left: auto;
+  }
+}

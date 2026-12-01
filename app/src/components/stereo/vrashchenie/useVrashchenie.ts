@@ -78,6 +78,8 @@ export interface VrashchenieOpts {
   el: number;
   /** Новый вид: перерисовать чертёж. Зовётся не чаще раза в кадр. */
   onVid: (vid: Vid) => void;
+  /** Ракурс снаружи (онлайн-доска, vidSnaruzhi.ts): чертёж поворачивается к нему. */
+  vneshniy?: { az: number; el: number } | null;
 }
 
 export interface Vrashchenie {
@@ -96,7 +98,13 @@ export interface Vrashchenie {
   onKeyDown: (e: React.KeyboardEvent) => void;
 }
 
-export function useVrashchenie({ oblast, az, el, onVid }: VrashchenieOpts): Vrashchenie {
+export function useVrashchenie({
+  oblast,
+  az,
+  el,
+  onVid,
+  vneshniy = null,
+}: VrashchenieOpts): Vrashchenie {
   const tek = useRef<Vid>({ az, el, zum: 1 });
   const [vid, setVid] = useState<Vid>({ az, el, zum: 1 });
   /* Повернул раньше (на любом чертеже) — из хранилища; без скриптов и
@@ -161,6 +169,18 @@ export function useVrashchenie({ oblast, az, el, onVid }: VrashchenieOpts): Vras
     },
     [],
   );
+
+  /* Ракурс снаружи: повернуть, если он не совпадает с текущим (своё
+     же эхо с доски совпадает — ничего не происходит). */
+  const vAz = vneshniy?.az;
+  const vEl = vneshniy?.el;
+  useEffect(() => {
+    if (vAz === undefined || vEl === undefined) return;
+    const t = tek.current;
+    if (Math.abs(t.az - vAz) < 0.5 && Math.abs(t.el - vEl) < 0.5) return;
+    ostanovit();
+    postavit({ az: vAz, el: vEl });
+  }, [vAz, vEl, postavit]);
 
   /* Жесты: свои слушатели на узле — нужны passive: false (колесо) и
      захват указателя только после сдвига (иначе касание не дойдёт до

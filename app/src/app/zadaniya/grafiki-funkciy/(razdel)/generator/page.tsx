@@ -4,19 +4,16 @@ import { Generator12 } from '@/components/tasks/generator/Generator12';
 import { razdelyZadaniya } from '@/components/tasks/razdely/razdely12';
 import { findSection } from '@/content/sections';
 import { generatorAllText } from '@/content/ves12';
-import { config12 } from '@/lib/ves12/generator12';
-import { razdelBase } from '@/lib/paths';
 import '../../../grafiki-funkciy/[type]/configurator.css';
 import '../../../komplekt.css';
 import '@/components/tasks/ves12/ves12.css';
 import '@/components/tasks/ves12/zachyot-setup.css';
+import { dannyeGeneratorov } from '@/lib/generator/dannyeGeneratorov';
 
 export const metadata: Metadata = {
   title: `${generatorAllText.pageTitle} — Будет на ЕГЭ`,
   description: generatorAllText.lead,
 };
-
-const BASE = `${razdelBase(12)}/generator`;
 
 /**
  * Вкладка «Генератор» №12 — по всем типам функций: общий генератор
@@ -30,7 +27,7 @@ export default function GeneratorAllPage() {
   return (
     <>
       <VariantFromSection />
-      <Generator12 config={config12(BASE)} base={BASE} ekran={`${BASE}/?`} ikonki={ikonki} />
+      <Generator12 {...dannyeGeneratorov.p12()} ikonki={ikonki} />
     </>
   );
 }

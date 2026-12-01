@@ -11,7 +11,7 @@ import { Tex } from '@/components/ui/Tex';
 import { vkladkaBazy } from '@/content/baza/razdely';
 import { taskBase, tasksOf, type ExamTask } from '@/content/tasks';
 import { bankRazdela } from '@/lib/baza/bank';
-import { configBazy } from '@/lib/baza/generatorBazy';
+import { dannyeGeneratoraBazy, znakiBazy } from '@/lib/generator/dannyeGeneratorov';
 import { razdelBazy } from '@/lib/baza/razdely';
 import { sealText, zapechatat } from '@/lib/baza/secret';
 import type { BlokOpornyh, RazdelBazy, VkladkaBazy } from '@/lib/baza/types';
@@ -220,19 +220,10 @@ function Trenazher({ task, razdel }: { task: ExamTask; razdel: RazdelBazy }) {
 }
 
 /** Генератор листов: темы — группы раздела, подтипы — прототипы, задачи — банк. */
-function GeneratorRazdela({ task, razdel }: { task: ExamTask; razdel: RazdelBazy }) {
-  const base = taskBase(task);
-  const ekran = `${base}/${vkladkaBazy('generator').tail}`;
-  return (
-    <GeneratorBazy
-      config={configBazy(task, razdel, ekran)}
-      base={base}
-      ekran={ekran}
-      znaki={Object.fromEntries(
-        (razdel.gruppy ?? []).map((g) => [g.id, { html: typeset(`$${g.znak}$`), ton: g.ton }]),
-      )}
-    />
-  );
+function GeneratorRazdela({ task }: { task: ExamTask }) {
+  const d = dannyeGeneratoraBazy(task.slug);
+  if (d === null) return null;
+  return <GeneratorBazy {...d} znaki={znakiBazy(task.slug)} />;
 }
 
 /** Содержимое вкладки: наполнение раздела или «Материал готовится». */
@@ -288,7 +279,7 @@ export async function VkladkaBazyPage({ params, tab }: { params: BazaParams; tab
       return razdel?.prototipy === undefined ? (
         pusto
       ) : (
-        <GeneratorRazdela task={task} razdel={razdel} />
+        <GeneratorRazdela task={task} />
       );
   }
 }

@@ -105,7 +105,7 @@ function PenArt({ id, color }: { id: Brush | 'eraser'; color: string }) {
 
 type Pop = null | 'tool' | 'palette' | 'more' | 'image';
 
-export function Dock() {
+export function Dock({ onBank }: { onBank?: () => void } = {}) {
   const store = useStore();
   const mode = useLab((s) => s.mode);
   const shapeKind = useLab((s) => s.shapeKind);
@@ -427,6 +427,12 @@ export function Dock() {
               </button>
             </>
           )}
+          {onBank && (
+            <button type="button" className="lab-brush" onClick={() => { setPop(null); onBank(); }}>
+              <span className="lab-brush__ico"><Icon name="tasks" size={22} /></span>
+              <span>Задача из банка</span>
+            </button>
+          )}
           <button type="button" className="lab-brush" aria-pressed={mode === 'geo'} onClick={() => { store.setGeo(geo); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="geo" size={22} /></span>
             <span>Построения</span>
@@ -524,6 +530,11 @@ export function Dock() {
               }}
             >
               <Icon name="width" size={20} />
+            </button>
+          )}
+          {onBank && !phone && (
+            <button type="button" className="lab-round lab-round--bank" aria-label="Задача из банка" data-tip="Задача из банка: задания профиля и базы" onClick={() => { setPop(null); onBank(); }}>
+              <Icon name="tasks" size={18} />
             </button>
           )}
           <button type="button" className="lab-round" aria-expanded={pop === 'more'} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка" onClick={() => toggle('more')}>
