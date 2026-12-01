@@ -1,14 +1,24 @@
 import type { Metadata } from 'next';
-import { StubPage } from '@/components/layout/StubPage';
-import { ZAGLUSHKA_ROBOTS } from '@/lib/seo';
-
-const TITLE = 'Для учителя';
+import { Posadochnaya } from '@/components/seo/Posadochnaya';
+import { UCHITELYU as T } from '@/content/seo/uchitelyu';
 
 export const metadata: Metadata = {
-  title: `${TITLE} — Будет на ЕГЭ`,
-  robots: ZAGLUSHKA_ROBOTS,
+  title: T.title,
+  description: T.description,
 };
 
+/**
+ * «Материалы для учителя математики к ЕГЭ» — посадочная кластера A6
+ * (SEO-SEMANTIC.md), главная для платящей аудитории. Раньше здесь была
+ * заглушка «Раздел в разработке» под noindex.
+ */
 export default function Page() {
-  return <StubPage title={TITLE} active="teacher" />;
+  return (
+    <Posadochnaya
+      d={T}
+      crumbs={[{ label: 'Главная', href: '/' }, { label: T.crumb }]}
+      active="teacher"
+      id="uch"
+    />
+  );
 }
