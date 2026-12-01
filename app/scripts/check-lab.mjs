@@ -121,7 +121,13 @@ async function section(name, fn) {
     await drawLine(cx, cy - 60, cx, cy + 60, 12);
     its = await items(page);
     ok(its.length === 2 && its.every((i) => i.type === 'stroke'), `точный ластик делит штрих на два куска (вышло ${its.length})`);
+    // Перед отменой сдвинули доску: отмена возвращает штрих, а доску оставляет, где была
+    const v0 = await st(page, () => window.__lab.getState().board.viewport);
+    await st(page, () => window.__lab.setViewport({ ...window.__lab.getState().board.viewport, x: window.__lab.getState().board.viewport.x + 33 }));
     await st(page, () => window.__lab.undo());
+    const v1 = await st(page, () => window.__lab.getState().board.viewport);
+    ok(v1.x === v0.x + 33, 'отмена не двигает доску — вид остаётся, где был');
+    await st(page, () => window.__lab.setViewport({ ...window.__lab.getState().board.viewport, x: window.__lab.getState().board.viewport.x - 33 }));
     ok((await items(page)).length === 1, 'отмена возвращает целый штрих одним шагом');
     // Ластик «объектом» — целиком
     await st(page, () => window.__lab.setEraser('object'));
