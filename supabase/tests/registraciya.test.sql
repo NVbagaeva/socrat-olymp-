@@ -145,6 +145,64 @@ insert into public.variant_works (tutor_id, title, set_code, variants, set_varia
 values (:'t1', 'Вариант', 'ABCDEF', 1, '{1}', 'trening');
 select pg_temp.ok((select count(*) from public.variant_works where tutor_id = :'t1') = 1, 'вариант не выдан');
 
+/* ── 3а. Код из письма вместо ссылки (…_pochta_kod.sql) ─────────── */
+
+set role service_role;
+select kod as s1kod, token as s1token from pisma where user_id = :'s1' \gset
+select kod as t2kod from pisma where user_id = :'t2' \gset
+reset role;
+
+select pg_temp.ok(:'s1kod' ~ '^[0-9]{6}$', 'кода нет в письме или он не из 6 цифр');
+select pg_temp.ok((select kod_hash <> :'s1kod' from public.pochta where user_id = :'s1'), 'код хранится как есть');
+set role anon;
+select pg_temp.fails('select public.pochta_kod(''123456'')', 'permission denied');
+reset role;
+set role authenticated;
+select pg_temp.as_user(:'s1');
+-- Неверный код: попытка засчитана, почта не подтверждена.
+select pg_temp.ok(not (public.pochta_kod(
+  case when :'s1kod' = '000000' then '111111' else '000000' end) ->> 'ok')::boolean,
+  'неверный код подошёл');
+select pg_temp.ok(not public.moya_pochta_podtverzhdena(), 'неверный код подтвердил почту');
+reset role;
+select pg_temp.ok((select kod_popytok from public.pochta where user_id = :'s1') = 1, 'попытка не засчитана');
+-- Чужой код не подходит: у t2 свой.
+set role authenticated;
+select pg_temp.as_user(:'t2');
+select pg_temp.ok(not coalesce((public.pochta_kod(:'s1kod') ->> 'ok')::boolean, false)
+  or :'s1kod' = :'t2kod',
+  'чужой код подтвердил почту');
+reset role;
+-- Пятая неверная попытка — дальше только новое письмо.
+update public.pochta set kod_popytok = 5 where user_id = :'s1';
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.fails(format('select public.pochta_kod(%L)', :'s1kod'), 'too_many_kod');
+reset role;
+update public.pochta set kod_popytok = 0 where user_id = :'s1';
+-- Код старше суток не действует.
+update public.pochta set letter_sent_at = now() - interval '25 hours' where user_id = :'s1';
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.fails(format('select public.pochta_kod(%L)', :'s1kod'), 'kod_ustarel');
+reset role;
+update public.pochta set letter_sent_at = now() where user_id = :'s1';
+-- Верный код (с пробелом посередине — как вставляют из письма) подтверждает.
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.ok((public.pochta_kod(
+  substr(:'s1kod', 1, 3) || ' ' || substr(:'s1kod', 4))
+  ->> 'ok')::boolean, 'верный код не подошёл');
+select pg_temp.ok(public.moya_pochta_podtverzhdena(), 'код не подтвердил почту');
+reset role;
+select pg_temp.ok((select token_hash is null and kod_hash is null from public.pochta where user_id = :'s1'),
+  'после подтверждения остались токен или код');
+-- Ссылка того же письма после кода уже не действует.
+set role service_role;
+select pg_temp.fails(format('select public.pochta_podtverdit(%L)', :'s1token'),
+  'bad_token');
+reset role;
+
 /* ── 4. Смена почты: новую подтверждает служба входа своей ссылкой ── */
 
 update auth.users set email = 'masha.new@gmail.com' where id = :'t1';

@@ -1,5 +1,3 @@
-import { WINTER_MODE } from '@/config/zima';
-
 /**
  * Волнистый попугайчик. Чистый SVG из слоёв-групп: хвост, тело, крыло,
  * голова (отдельно хохолок и глаз). Нарисован клювом вправо; на
@@ -8,8 +6,11 @@ import { WINTER_MODE } from '@/config/zima';
  * Zherdochka через data-zhest. Декоративный — скрыт от скринридеров.
  * Линия лапок — y = 100.
  *
- * Зимой (WINTER_MODE, config/zima.ts) на голове новогодний колпак — он
- * в группе головы и двигается вместе с ней; хохолок прячется под ним.
+ * Наряд по сезону — сам, по дате у посетителя: скрипт в <head>
+ * (config/sezon.ts) ставит <html data-sezon>, а CSS (zherdochka.css)
+ * показывает нужное: зимой новогодний колпак (хохолок прячется под
+ * ним), весной цветок у хохолка, летом солнечные очки, осенью кленовый
+ * лист на макушке. Всё в группе головы и двигается вместе с ней.
  *
  * naKnopke — птица у кнопки «?» (HelpFab.tsx): улыбается, колпак сидит
  * плотнее на голове.
@@ -153,12 +154,10 @@ export function Popugaj({ naKnopke = false }: { naKnopke?: boolean } = {}) {
           {/* Голова: поворачивается, наклоняется, изредка чистит грудку. */}
           <g className="popugaj__chistka">
             <g className="popugaj__golova">
-              {WINTER_MODE ? null : (
-                <g className="popugaj__hoholok" fill="#ffe655">
-                  <path d="M54.5 8C53.5 4.5 55.5 2.6 58.3 3c-1 1.6-1 3.2-.4 5z" />
-                  <path d="M58.3 7.5c0-3 2-4.2 4.2-3.5-1 1.2-1.2 2.4-.9 4z" fill="#f7d443" />
-                </g>
-              )}
+              <g className="popugaj__hoholok" fill="#ffe655">
+                <path d="M54.5 8C53.5 4.5 55.5 2.6 58.3 3c-1 1.6-1 3.2-.4 5z" />
+                <path d="M58.3 7.5c0-3 2-4.2 4.2-3.5-1 1.2-1.2 2.4-.9 4z" fill="#f7d443" />
+              </g>
               <path
                 d="M43 26C43 14 51 6 61 6s17 7 17 17c0 9-4 17-12 20s-18-1-21.5-9c-1-3-1.5-5.5-1.5-8z"
                 fill="url(#pg-golova)"
@@ -228,13 +227,18 @@ export function Popugaj({ naKnopke = false }: { naKnopke?: boolean } = {}) {
                 <circle cx="66" cy="21" r="0.45" fill="#fff" opacity="0.8" />
               </g>
               {naKnopke ? (
-                /* Улыбка: уголок рта у основания клюва и приподнятая щека. */
+                /* Улыбка: уголок рта у основания клюва. */
                 <g className="popugaj__ulybka" fill="none" strokeLinecap="round">
                   <path d="M69.6 29.6q2.2 2.6 5.1 1.3" stroke="#8a4b12" strokeWidth="1.1" />
                   <path d="M68.8 28.6q.4.9 1.2 1.2" stroke="#8a4b12" strokeWidth="0.8" />
                 </g>
               ) : null}
-              {WINTER_MODE ? <Kolpak plotno={naKnopke} /> : null}
+              <g className="sezon sezon--zima">
+                <Kolpak plotno={naKnopke} />
+              </g>
+              <Tsvetok />
+              <Ochki />
+              <List />
             </g>
           </g>
         </g>
@@ -347,6 +351,80 @@ function Kolpak({ plotno = false }: { plotno?: boolean }) {
         cy="-8.2"
         r="0.85"
         fill="#fff"
+      />
+    </g>
+  );
+}
+
+/** Весна: розовый цветок у хохолка, с листиком. */
+function Tsvetok() {
+  return (
+    <g className="sezon sezon--vesna" transform="translate(52.5 8.5) rotate(-20)">
+      <path d="M1 2c3 1 6 0 8-3-3-.6-6 .4-8 3z" fill="#5fbf45" />
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse
+          key={a}
+          cx="0"
+          cy="-3.2"
+          rx="2.3"
+          ry="3.4"
+          fill="#ff9ec4"
+          stroke="#f06d9f"
+          strokeWidth="0.4"
+          transform={`rotate(${a})`}
+        />
+      ))}
+      <circle r="2" fill="#ffd23f" stroke="#e8a317" strokeWidth="0.4" />
+      <circle cx="-0.6" cy="-0.6" r="0.6" fill="#fff6c2" />
+    </g>
+  );
+}
+
+/** Лето: солнечные очки на глазу, дужка уходит к затылку. */
+function Ochki() {
+  return (
+    <g className="sezon sezon--leto">
+      <path d="M62 18.6L49.5 15.6" stroke="#ff6b5a" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M71.9 18.2l3.4-1.2" stroke="#ff6b5a" strokeWidth="1.2" strokeLinecap="round" />
+      <circle
+        cx="67"
+        cy="19.6"
+        r="5"
+        fill="#2c3d8f"
+        fillOpacity="0.72"
+        stroke="#ff6b5a"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M64.2 17.6a3.6 3.6 0 0 1 3-1.9"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+      <circle cx="69.2" cy="22" r="0.6" fill="#fff" opacity="0.6" />
+    </g>
+  );
+}
+
+/** Осень: кленовый лист упал на макушку. */
+function List() {
+  return (
+    <g className="sezon sezon--osen" transform="translate(57 5.5) rotate(18)">
+      <path
+        d="M0 6.5L.4 3.2 4 4.4 3.3 2.6 7 .4 5.3-.2 6.2-3.6 3.4-2.6 2.6-4.6.8-1.8 1.2-7 0-6-1.2-7-.8-1.8-2.6-4.6-3.4-2.6-6.2-3.6-5.3-.2-7 .4-3.3 2.6-4 4.4-.4 3.2z"
+        fill="#ef7d22"
+        stroke="#c2501a"
+        strokeWidth="0.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M0 6.5V-5M0 1.5L4.6 .2M0 1.5L-4.6 .2M0-1L2.4-3.6M0-1L-2.4-3.6"
+        fill="none"
+        stroke="#b3471a"
+        strokeWidth="0.45"
+        strokeLinecap="round"
       />
     </g>
   );

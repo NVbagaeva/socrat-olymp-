@@ -433,6 +433,21 @@
 .help-fab__ptica .kolpak__snezhinka {
   opacity: 0;
 }
+/* Наряд по сезону — те же правила, что у птицы на главной
+   (zherdochka.css): тот файл грузится только на главной, а кнопка «?»
+   есть везде. Сезон ставит скрипт в <head> (config/sezon.ts). */
+.help-fab__ptica .sezon {
+  display: none;
+}
+html[data-sezon='zima'] .help-fab__ptica .sezon--zima,
+html[data-sezon='vesna'] .help-fab__ptica .sezon--vesna,
+html[data-sezon='leto'] .help-fab__ptica .sezon--leto,
+html[data-sezon='osen'] .help-fab__ptica .sezon--osen {
+  display: inline;
+}
+html[data-sezon='zima'] .help-fab__ptica .popugaj__hoholok {
+  display: none;
+}
 /* Пока открыто меню — птица не мешает его читать. */
 .help-fab__button[aria-expanded='true'] ~ .help-fab__ptica,
 .help-fab:has(.help-fab__menu) .help-fab__ptica {
