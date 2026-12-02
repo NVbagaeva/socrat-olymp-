@@ -30,6 +30,7 @@ import { LaserLayer } from './LaserLayer';
 import { lasers, ME as LASER_ME } from '../core/laser';
 import { LC } from '../core/colors';
 import { shapeVertices, type ShapeKind } from '../tools/shapes/shape';
+import { snapToAnchors } from '../tools/anchors';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -78,12 +79,14 @@ type Gesture =
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
   | { kind: 'stretch'; axis: 'x' | 'y'; c: P2; rot: number; d0: number; items: Item[] }
-  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; brush: Brush; shape: Shape | null; hold: number | null; still: P2 }
+  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; edgeOwner?: string; brush: Brush; shape: Shape | null; hold: number | null; still: P2 }
   | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
   | { kind: 'laser' }
   | { kind: 'shapeDrag'; a: P2; b: P2; square: boolean }
+  | { kind: 'compassSet'; id: string; c: P2 }
+  | { kind: 'compassSweep'; id: string; prev: number; sweep: number; from: number }
   | { kind: 'lasso'; pts: P2[] }
   | { kind: 'group'; op: 'scale' | 'rotate'; center: P2; start: P2; items: Map<string, { x: number; y: number; scale: number; rotation: number }> };
 
@@ -518,7 +521,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     if (pointers.current.size > 2) return;
 
-    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso' || s.mode === 'shape';
+    const drawMode = s.mode === 'geo' || s.mode === 'fill' || s.mode === 'pen' || s.mode === 'marker' || s.mode === 'eraser' || s.mode === 'line' || s.mode === 'arrow' || s.mode === 'lasso' || s.mode === 'shape' || s.mode === 'compass';
     const palm = e.pointerType === 'touch' && !s.fingerDraw && drawMode;
     const panLike = space.current || e.button === 1 || s.mode === 'pan' || palm;
     if (panLike) {
@@ -648,15 +651,40 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         startHandle(itemId, handle, world);
         return;
       }
-      const edge = findEdge(store, world);
+      const found = findEdge(store, world);
+      const edge = found?.edge ?? null;
       const p0 = edge ? projectClamp(world, edge) : world;
       const brush: Brush = s.mode === 'marker' ? 'highlighter' : s.brush;
-      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, brush, shape: null, hold: null, still: p0 };
+      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, edgeOwner: found?.owner, brush, shape: null, hold: null, still: p0 };
       if (inkEl.current) {
         ink.current ??= new LiveInk(inkEl.current);
         ink.current.begin({ brush, color: s.color, width: s.width, opacity: s.opacity, zoom: s.board.viewport.zoom });
         if (!edge) ink.current.add(scr, pressure(e));
       }
+      return;
+    }
+    if (s.mode === 'compass') {
+      // Циркуль: касание у окружности — вести дугу; в стороне — новая игла и раствор протяжкой
+      const zoom = s.board.viewport.zoom;
+      const tol = 14 / zoom;
+      const c = s.board.items.find((i) => i.type === 'compass');
+      if (c) {
+        const r = Number(c.props.r) * c.scale;
+        const d = Math.hypot(world.x - c.x, world.y - c.y);
+        if (Math.abs(d - r) * zoom < 36) {
+          const a = Math.atan2(world.y - c.y, world.x - c.x);
+          store.beginGesture();
+          store.updateItem(c.id, { props: { ...c.props, angle: a, sweep: 0, sweepFrom: a } }, false);
+          gesture.current = { kind: 'compassSweep', id: c.id, prev: a, sweep: 0, from: a };
+          return;
+        }
+      }
+      const at = snapToAnchors(store.api, world, tol, c?.id);
+      store.beginGesture();
+      let id = c?.id;
+      if (c) store.updateItem(c.id, { x: at.x, y: at.y, rotation: 0, scale: 1, props: { ...c.props, r: 1, angle: 0, sweep: 0 } }, false);
+      else id = store.addItem({ type: 'compass', x: at.x, y: at.y, props: { r: 1, angle: 0, sweep: 0, sweepFrom: 0, spinOff: 0 } }, { select: false });
+      gesture.current = { kind: 'compassSet', id: id!, c: at };
       return;
     }
     if (s.mode === 'shape') {
@@ -962,6 +990,27 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         }
         return;
       }
+      case 'compassSet': {
+        const zoom = store.getState().board.viewport.zoom;
+        const p = snapToAnchors(store.api, world, 14 / zoom, g.id);
+        const r = Math.hypot(p.x - g.c.x, p.y - g.c.y);
+        const it = store.itemById(g.id);
+        if (it) frame(() => store.updateItem(g.id, { props: { ...it.props, r: Math.max(1, r), angle: Math.atan2(p.y - g.c.y, p.x - g.c.x) } }, false));
+        return;
+      }
+      case 'compassSweep': {
+        const it = store.itemById(g.id);
+        if (!it) return;
+        const a = Math.atan2(world.y - it.y, world.x - it.x);
+        let d = a - g.prev;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        g.prev = a;
+        g.sweep = Math.max(-2 * Math.PI, Math.min(2 * Math.PI, g.sweep + d));
+        const sweep = g.sweep;
+        frame(() => store.updateItem(g.id, { props: { ...it.props, angle: a, sweep, sweepFrom: g.from } }, false));
+        return;
+      }
       case 'shapeDrag': {
         g.b = store.snap(world);
         g.square = e.shiftKey;
@@ -1093,9 +1142,38 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       case 'draw': {
         setPreview(null);
         if (g.hold !== null) window.clearTimeout(g.hold);
+        // Линия вдоль линейки — и линейка убирается сама (одним шагом отмены вместе с линией)
+        const ruler = g.edge && g.edgeOwner && store.itemById(g.edgeOwner)?.type === 'ruler' && g.pts.length > 1 ? g.edgeOwner : null;
+        if (ruler) store.beginGesture();
         finishStroke(store, g.shape ? shapePoints(g.shape) : g.edge ? [g.pts[0]!, g.pts[g.pts.length - 1]!] : g.pts, g.brush, !!g.edge || !!g.shape);
+        if (ruler) {
+          store.removeItems([ruler]);
+          store.endGesture();
+        }
         ink.current?.clear();
         store.live?.({ end: true });
+        break;
+      }
+      case 'compassSet': {
+        const it = store.itemById(g.id);
+        // Касание без протяжки — раствор не задан: циркуль не нужен
+        if (it && Number(it.props.r) * store.getState().board.viewport.zoom < 6) store.removeItems([g.id]);
+        store.endGesture();
+        break;
+      }
+      case 'compassSweep': {
+        const it = store.itemById(g.id);
+        if (it && Math.abs(g.sweep) > 0.02) {
+          const full = Math.abs(g.sweep) >= 2 * Math.PI - 0.05;
+          const a0 = Math.min(g.from, g.from + g.sweep);
+          const st = store.getState();
+          store.addItem(
+            { type: 'arc', x: it.x, y: it.y, z: it.z - 0.5, props: { r: Number(it.props.r) * it.scale, a0: full ? 0 : a0, a1: full ? 2 * Math.PI : a0 + Math.abs(g.sweep), color: st.color, width: st.width } },
+            { select: false },
+          );
+        }
+        if (it) store.updateItem(g.id, { props: { ...it.props, sweep: 0 } }, false);
+        store.endGesture();
         break;
       }
       case 'shapeDrag': {
@@ -1258,10 +1336,10 @@ function projectClamp(p: P2, [a, b]: [P2, P2]): P2 {
 }
 
 /** Ребро линейки/угольника рядом с точкой (перо «прилипает»). */
-function findEdge(store: LabStore, p: P2): [P2, P2] | null {
+function findEdge(store: LabStore, p: P2): { edge: [P2, P2]; owner: string } | null {
   const zoom = store.getState().board.viewport.zoom;
   const tol = 14 / zoom;
-  let best: [P2, P2] | null = null;
+  let best: { edge: [P2, P2]; owner: string } | null = null;
   let bestD = tol;
   for (const it of store.getState().board.items) {
     const tool = getTool(it.type);
@@ -1272,7 +1350,7 @@ function findEdge(store: LabStore, p: P2): [P2, P2] | null {
       const d = distToSegment(p, wa, wb);
       if (d < bestD) {
         bestD = d;
-        best = [wa, wb];
+        best = { edge: [wa, wb], owner: it.id };
       }
     }
   }
