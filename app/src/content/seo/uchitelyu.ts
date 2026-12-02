@@ -10,6 +10,7 @@
 
 import type { SeoTekst } from '@/components/seo/SeoTekst';
 import { howtoHref } from '@/content/howto';
+import { nomeraChasti } from '@/content/struktura';
 import { tasksPage } from '@/content/tasks';
 import { EZH_HREF, POV_HREF } from '@/lib/paths';
 import { TARIFY_HREF } from '@/lib/tarify/href';
@@ -63,7 +64,7 @@ export const UCHITELYU = {
       },
       {
         imya: 'sobrat',
-        alt: 'Экран «Собрать вариант»: выбор уровня экзамена и заданий 1–12 плитками',
+        alt: `Экран «Собрать вариант»: выбор уровня экзамена и заданий ${nomeraChasti(1)} плитками`,
         podpis: '«Собрать вариант» — задания, подтипы, число вариантов',
       },
     ],
