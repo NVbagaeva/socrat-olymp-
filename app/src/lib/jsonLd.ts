@@ -51,3 +51,49 @@ export function glavnayaJsonLd(description: string): string {
   /* «<» внутри <script> экранируем: строка не закроет тег раньше времени. */
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
+
+/**
+ * /dlya-uchitelya/: курс подготовки (генератор вариантов) и его автор.
+ * Person — тот же @id, что на /about/: поисковик склеит в одно лицо.
+ * Цены — из конфига тарифов, как на /tarify/.
+ */
+export function uchitelyuJsonLd(d: {
+  name: string;
+  description: string;
+  url: string;
+  tseny: readonly { price: number; name: string }[];
+}): string {
+  const person = {
+    '@type': 'Person',
+    '@id': `${SITE_URL}/about/#person`,
+    name: 'Багаева Наталия Витальевна',
+    jobTitle: 'учитель математики, эксперт ГИА',
+    url: `${SITE_URL}/about/`,
+  };
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Course',
+        name: d.name,
+        description: d.description,
+        url: `${SITE_URL}${d.url}`,
+        inLanguage: 'ru',
+        educationalLevel: '11 класс, профильный уровень ЕГЭ',
+        about: 'ЕГЭ по профильной математике',
+        provider: { '@id': `${SITE_URL}/about/#person` },
+        author: { '@id': `${SITE_URL}/about/#person` },
+        hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
+        offers: d.tseny.map((t) => ({
+          '@type': 'Offer',
+          name: t.name,
+          price: String(t.price),
+          priceCurrency: 'RUB',
+          category: t.price === 0 ? 'Free' : 'Paid',
+          url: `${SITE_URL}/tarify/`,
+        })),
+      },
+      person,
+    ],
+  }).replace(/</g, '\\u003c');
+}
