@@ -3,6 +3,7 @@
 # по пунктам и выходит с кодом 1, если есть хоть одна проблема.
 #
 #   контейнеры набора запущены и здоровы;
+#   письма «Подтвердите почту» уходят (сводка за сутки, сбои рассыльщика);
 #   API отвечает: Caddy, GoTrue, PostgREST (через HTTPS на 127.0.0.1);
 #   сертификат api.budetege.ru действует ещё 14 дней и больше
 #     (пока A-записи нет, пункт пропускается);
@@ -43,6 +44,36 @@ for service in db auth rest caddy; do
     bad "контейнер $service: ${state:-нет} / ${health:-нет}"
   fi
 done
+
+# ── Рассыльщик и письма «Подтвердите почту» ─────────────────────────
+line=$(printf '%s\n' "$states" | awk '$1 == "notifier"')
+if [ "$(printf '%s' "$line" | awk '{print $2}')" = "running" ] \
+  && [ "$(printf '%s' "$line" | awk '{print $3}')" = "healthy" ]; then
+  ok "контейнер notifier: работает"
+else
+  bad "контейнер notifier: $(printf '%s' "$line" | awk '{print $2" / "$3}') — письма не уходят"
+fi
+if [ "$(psql_db -tAc "select to_regprocedure('public.pochta_svodka()') is not null" 2>/dev/null)" = "t" ]; then
+  svodka=$(psql_db -tAc "select public.pochta_svodka()" 2>/dev/null | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["registracij_24ch"], d["pisem_24ch"], d["zhdut"], d["zhdut_davno"], d["podtverzhdeno_24ch"])
+' 2>/dev/null)
+  if [ -n "$svodka" ]; then
+    read -r reg pisem zhdut davno podtv <<<"$svodka"
+    if [ "$davno" -gt 0 ]; then
+      bad "почта: $davno писем «Подтвердите почту» ждут отправки дольше 10 минут (за сутки регистраций $reg, писем ушло $pisem)"
+    else
+      ok "почта: за сутки регистраций $reg, писем «Подтвердите почту» ушло $pisem, подтвердили $podtv, в очереди $zhdut"
+    fi
+  fi
+fi
+# Последние сбои рассыльщика — адресов в журнале нет (bezAdresov).
+sboi=$(dc logs --no-color --since 24h notifier 2>/dev/null \
+  | grep -E 'не ушло|не удался|со сбоем|не настроена' | tail -n 5 | sed 's/^[^|]*| //')
+if [ -n "$sboi" ]; then
+  printf 'ЗАМЕЧАНИЕ рассыльщик за сутки:\n%s\n' "$(printf '%s\n' "$sboi" | sed 's/^/          /')"
+fi
 
 # ── API через Caddy ─────────────────────────────────────────────────
 api() {
