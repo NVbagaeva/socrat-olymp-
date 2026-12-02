@@ -1062,13 +1062,16 @@
 /* ── Автор и гарантии под плашками ─────────────────────────────── */
 
 .tf-garantii {
+  /* Автор — своей строкой над пунктами; блок не заходит под плашки
+     (раньше отрицательный отступ и автор в одной строке с пунктами
+     давали наложение на ширинах 1024–1440). */
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-5);
   max-width: 1120px;
-  margin: calc(-1 * var(--space-6)) auto 0;
-  padding: 0 var(--space-8) var(--space-6);
+  margin: var(--space-8) auto 0;
+  padding: 0 0 var(--space-6);
 }
 .tf-garantii__spisok {
   display: grid;
@@ -1105,8 +1108,6 @@
 }
 @media (max-width: 1023.98px) {
   .tf-garantii {
-    grid-template-columns: 1fr;
-    justify-items: start;
     padding-inline: var(--space-6);
   }
 }

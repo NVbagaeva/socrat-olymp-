@@ -135,3 +135,24 @@ export const dz2Vernut = (id: string, student: string, comment: string) =>
   rpc<null>('dz2_vernut', { p_id: id, p_student: student, p_comment: comment });
 export const dz2Comment = (id: string, student: string, comment: string) =>
   rpc<null>('dz2_comment', { p_id: id, p_student: student, p_comment: comment });
+
+/** Состав ДЗ для списка учителя: вариант ли это и какие разделы внутри.
+ *  Одним запросом по строкам homework2_items (учитель читает свои). */
+export interface Dz2Sostav {
+  variant: boolean;
+  razdely: number[];
+}
+export async function dz2SostavSpiska(ids: string[]): Promise<Record<string, Dz2Sostav>> {
+  const out: Record<string, Dz2Sostav> = {};
+  if (ids.length === 0) return out;
+  const supabase = await getClient();
+  const r = await supabase.from('homework2_items').select('homework_id, kind, task_no, spec').in('homework_id', ids);
+  if (r.error !== null) throw new Dz2Error('unknown', r.error.message);
+  for (const row of r.data as { homework_id: string; kind: string; task_no: number; spec: Record<string, unknown> | null }[]) {
+    const s = (out[row.homework_id] ??= { variant: false, razdely: [] });
+    if (row.kind === 'variant' || (row.spec !== null && row.spec.variant !== undefined)) s.variant = true;
+    else if (!s.razdely.includes(row.task_no)) s.razdely.push(row.task_no);
+  }
+  for (const s of Object.values(out)) s.razdely.sort((a, b) => a - b);
+  return out;
+}

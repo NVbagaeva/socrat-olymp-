@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { ChunkReloadGuard } from '@/components/ChunkReloadGuard';
 import { CookieNotice } from '@/components/CookieNotice';
+import { V_KABINETE_SCRIPT } from '@/lib/dz2/vKabinete';
+import { SEZON_SCRIPT } from '@/config/sezon';
 import { YandexMetrika } from '@/components/YandexMetrika';
 import { Voronka } from '@/components/Voronka';
 import { FormulyPoShirine } from '@/components/FormulyPoShirine';
@@ -74,6 +76,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: TEMA_SCRIPT }} />
         {/* Баннер cookie в HTML: уже ответившим — спрятан до отрисовки. */}
         <script dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_SCRIPT }} />
+        {/* Банк во фрейме мастера выдачи ДЗ — без шапки и меню (lib/dz2/vKabinete.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: V_KABINETE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SEZON_SCRIPT }} />
       </head>
       <body>
         <ChunkReloadGuard />

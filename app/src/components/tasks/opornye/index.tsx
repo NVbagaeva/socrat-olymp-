@@ -2,6 +2,7 @@
 
 import { clsx } from 'clsx';
 import { NaDosku } from '@/components/lab/NaDosku';
+import { VDomashkuZadacha } from '@/components/dz2/VDomashkuZadacha';
 import '@/components/lab/na-dosku.css';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { PrepCardLink } from '@/components/tasks/prep/PrepScroll';
@@ -143,6 +144,8 @@ export interface OpornayaZadachaLabels {
 export interface OpornayaZadachaProps {
   /** Номер текущей задачи (с нуля) и исходы всех задач блока. */
   index: number;
+  /** id задачи блока — для «В домашку» на задаче (учителю). */
+  zadachaId?: string;
   ishody: OpornyyIshod[];
   onOpen: (index: number) => void;
   uslovieHtml: string;
@@ -189,6 +192,7 @@ export interface OpornayaZadachaProps {
  */
 export function OpornayaZadacha({
   index,
+  zadachaId,
   ishody,
   onOpen,
   uslovieHtml,
@@ -232,6 +236,7 @@ export function OpornayaZadacha({
         <div className="op-zad__verh">
           <p className="op-plashka">{labels.zadacha(index + 1, total)}</p>
           <NaDosku className="op-na-dosku" />
+          {zadachaId === undefined ? null : <VDomashkuZadacha zadachaId={zadachaId} />}
           <span className="op-zad__strelki">
             <button
               type="button"

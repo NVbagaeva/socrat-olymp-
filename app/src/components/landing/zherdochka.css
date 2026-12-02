@@ -441,3 +441,18 @@
     transform: scale(0.3);
   }
 }
+
+/* Наряд по сезону (config/sezon.ts ставит html[data-sezon]). */
+.popugaj .sezon {
+  display: none;
+}
+html[data-sezon='zima'] .popugaj .sezon--zima,
+html[data-sezon='vesna'] .popugaj .sezon--vesna,
+html[data-sezon='leto'] .popugaj .sezon--leto,
+html[data-sezon='osen'] .popugaj .sezon--osen {
+  display: inline;
+}
+/* Зимой хохолок под колпаком. */
+html[data-sezon='zima'] .popugaj__hoholok {
+  display: none;
+}
