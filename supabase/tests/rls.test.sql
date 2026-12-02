@@ -10,7 +10,7 @@ insert into public.legal_editions (version) values ('2026-10-11');
 
 create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
   select jsonb_build_object('role', 'tutor', 'name', 'Тест', 'documents_version', '2026-10-11',
-    'accept_soglashenie', true, 'accept_soglasie', true) || extra
+    'accept_soglashenie', true, 'accept_soglasie', true, 'accept_vozrast_14', true) || extra
 $$;
 
 create function pg_temp.fails(sql text, needle text) returns void language plpgsql as $$
@@ -85,10 +85,9 @@ select pg_temp.fails($q$insert into auth.users (email, raw_user_meta_data)
 -- Роль — только ученик или репетитор.
 select pg_temp.fails($q$insert into auth.users (email, raw_user_meta_data)
   values ('t1@x.ru', pg_temp.meta('{"role":"admin"}'))$q$, 'bad_role');
+-- Без галочки «Мне есть 14 лет…» — нет (миграция …_registraciya.sql).
 select pg_temp.fails($q$insert into auth.users (email, raw_user_meta_data)
-  values ('s1@x.ru', pg_temp.meta('{"role":"student"}'))$q$, 'birth_year_required');
-select pg_temp.fails($q$insert into auth.users (email, raw_user_meta_data)
-  values ('kid@x.ru', pg_temp.meta('{"role":"student","birth_year":2012}'))$q$, 'parent_email_required');
+  values ('s1@x.ru', pg_temp.meta('{"role":"student","accept_vozrast_14":false}'))$q$, 'vozrast_required');
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('b1000000-0000-0000-0000-000000000000', 't1@x.ru', pg_temp.meta('{"name":"Репетитор 1","signup_ip":"198.51.100.99"}')),
@@ -97,6 +96,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('c1000000-0000-0000-0000-000000000000', 's1@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 1","birth_year":2000,"grade":11}')),
   ('c2000000-0000-0000-0000-000000000000', 's2@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 2","birth_year":2000}')),
   ('c3000000-0000-0000-0000-000000000000', 'kid@x.ru', pg_temp.meta('{"role":"student","name":"Школьник","birth_year":2012,"parent_email":"mama@x.ru"}'));
+-- Ученик младше 18, зарегистрированный до снятия письма родителю
+-- (миграция …_registraciya.sql): строка согласия родителя — как у старых аккаунтов.
+insert into public.parent_consents (user_id, birth_year, parent_email) values ('c3000000-0000-0000-0000-000000000000', 2012, 'mama@x.ru');
 
 do $$ begin
   perform pg_temp.ok((select count(*) from public.profiles) = 6, 'профилей не шесть');
@@ -107,7 +109,7 @@ do $$ begin
     'в журнале согласий не IP от службы входа (поле signup_ip из формы читаться не должно)');
   perform pg_temp.ok((select ip from public.consents
     where user_id = 'b3000000-0000-0000-0000-000000000000' limit 1) is null, 'IP без хука должен быть пустым');
-  perform pg_temp.ok((select count(*) from public.consents) = 12, 'согласий не по два на человека');
+  perform pg_temp.ok((select count(*) from public.consents) = 18, 'согласий не по три на человека (два документа и 14+)');
   raise notice 'ok 1: регистрация по списку — те же галочки, роль из формы, IP от службы входа';
 end $$;
 
@@ -240,7 +242,7 @@ begin
     and pg_temp.n('select 1 from public.task_progress') = 1, 'ученик 2 видит чужие попытки');
   perform pg_temp.ok(pg_temp.n('select 1 from public.trainer_sessions') = 1, 'ученик 2 видит чужие тренировки');
   perform pg_temp.ok(pg_temp.n('select 1 from public.user_storage') = 1, 'ученик 2 видит чужой перенесённый прогресс');
-  perform pg_temp.ok(pg_temp.n('select 1 from public.consents') = 2, 'ученик 2 видит чужие согласия');
+  perform pg_temp.ok(pg_temp.n('select 1 from public.consents') = 3, 'ученик 2 видит чужие согласия');
   perform pg_temp.ok(pg_temp.n('select 1 from public.parent_consents') = 0, 'ученик 2 видит чужого родителя');
   perform pg_temp.ok(pg_temp.n('select 1 from public.kits') = 0, 'ученик 2 видит комплекты репетиторов');
   perform pg_temp.ok(pg_temp.n('select 1 from public.classes') = 1
@@ -308,7 +310,7 @@ begin
   -- Прогресс в браузере и тренировки — личное ученика, даже своего.
   perform pg_temp.ok(pg_temp.n('select 1 from public.user_storage') = 0, 'репетитор видит перенесённый прогресс ученика');
   perform pg_temp.ok(pg_temp.n('select 1 from public.trainer_sessions') = 0, 'репетитор видит тренировки ученика');
-  perform pg_temp.ok(pg_temp.n('select 1 from public.consents') = 2, 'репетитор видит чужие согласия');
+  perform pg_temp.ok(pg_temp.n('select 1 from public.consents') = 3, 'репетитор видит чужие согласия');
 
   perform pg_temp.ok(pg_temp.touched($q$update public.classes set name = 'взлом'
     where id = 'd1000000-0000-0000-0000-000000000000'$q$) = 0, 'репетитор 2 переименовал чужой класс');
@@ -429,7 +431,7 @@ do $$ begin
     and not exists (select 1 from public.profiles where user_id = 'c2000000-0000-0000-0000-000000000000'),
     'после удаления остались данные');
   perform pg_temp.ok((select count(*) from public.consents
-    where user_id = 'c2000000-0000-0000-0000-000000000000' and account_deleted_at is not null) = 2,
+    where user_id = 'c2000000-0000-0000-0000-000000000000' and account_deleted_at is not null) = 3,
     'журнал согласий удалённого аккаунта не помечен');
   raise notice 'ok 9: предел записей, выгрузка и удаление каскадом';
 end $$;

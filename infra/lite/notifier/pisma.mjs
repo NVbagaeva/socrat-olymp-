@@ -290,6 +290,35 @@ export function pismoRoditelyu(r, cfg) {
   return mime(s, pv, { to: r.parent_email, id: `roditel-${r.user_id}`, otpiska: null }, cfg);
 }
 
+/** Ссылка подтверждения почты: страница рассыльщика (notifier.mjs). */
+export function pochtaHref(apiDomain, token) {
+  return `https://${apiDomain}/pochta/podtverdit?t=${encodeURIComponent(token)}`;
+}
+
+/**
+ * Письмо «Подтвердите почту» (миграция …_registraciya.sql,
+ * docs/registraciya.md). Вход на сайт уже открыт — письмо нужно для
+ * оплаты, выдачи ДЗ и писем с вариантами. Голос автора, без «мы».
+ */
+export function pismoPochta(r, cfg) {
+  const s = {
+    tema: 'Подтвердите почту — Будет на ЕГЭ',
+    abzacy: [
+      'Здравствуйте! Это Наталия Багаева, автор сайта budetege.ru. Вы только что зарегистрировались — спасибо, что заглянули.',
+      'Подтвердите, пожалуйста, что этот адрес ваш: без этого не получится оплатить доступ и выдать ДЗ ученикам. Всё остальное на сайте уже открыто.',
+      'Ссылка действует 7 дней.',
+    ],
+    knopka: { tekst: 'Подтвердить почту', href: pochtaHref(cfg.apiDomain, r.token) },
+  };
+  const pv = {
+    pochemu:
+      'Письмо пришло, потому что этот адрес указали при регистрации на budetege.ru. Если это были не вы, просто удалите письмо: без подтверждения адрес ни к чему не привяжется.',
+    nastroyki: null,
+    otpiska: null,
+  };
+  return mime(s, pv, { to: r.email, id: `pochta-${r.user_id}`, otpiska: null }, cfg);
+}
+
 function mime(s, pv, { to, id, otpiska }, cfg) {
   const tekst = tekstPisma(s, pv);
   const html = htmlPisma(s, pv);

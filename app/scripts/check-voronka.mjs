@@ -14,9 +14,9 @@
        адресом страницы; cookie посетителя и первого касания поставлены;
      — переход на тарифы без перезагрузки: page_view и pricing_view,
        тот же посетитель, те же метки;
-     — закрытый генератор: generator_open и paywall_shown с номером ЕГЭ;
-     — открытый генератор: generator_open, после «Сгенерировать» —
-       generation_trial_used, вторая попытка — paywall_shown;
+     — платный генератор: generator_open, после «Сгенерировать» —
+       generation_trial_used, вторая попытка — paywall_shown, номер —
+       ЕГЭ; бесплатный (№1) пробную не тратит;
      — повторный визит с другой меткой первое касание не затирает;
        визит «с улицы», а потом по ссылке с меткой — метка записывается;
      — событие уходит и тем, кто нажал «Только необходимые», а счётчик
@@ -172,22 +172,10 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
   check(pr?.p_anon === pv?.p_anon, 'тарифы: другой посетитель');
   check(pr?.p_utm?.source === 'telegram' && pr?.p_url === '/tarify/', 'тарифы: метка или адрес');
 
-  /* Закрытый генератор. */
-  await page.goto(`${BASE}/zadaniya/${kod('13')}/generator/`, { waitUntil: 'networkidle' });
-  check(await zhdat('paywall_shown'), 'закрытый генератор: нет paywall_shown');
-  const pw = sobytiya.find((s) => s.p_event === 'paywall_shown');
+  /* Платный генератор (№13 хранения): открыт, одна пробная генерация,
+     вторая — окно тарифов. Номер в событиях — номер ЕГЭ. */
   const ege13 = String(nomerRazdela(13));
-  check(
-    pw?.p_props?.nomer === ege13 && pw?.p_props?.vid === 'zakryt',
-    `закрытый генератор: ${JSON.stringify(pw?.p_props)}, ждали номер ${ege13}`,
-  );
-  check(
-    sobytiya.some((s) => s.p_event === 'generator_open' && s.p_props?.nomer === ege13),
-    'закрытый генератор: нет generator_open',
-  );
-
-  /* Открытый генератор: пробная генерация и окно после неё. */
-  await page.goto(`${BASE}/zadaniya/${kod('1')}/generator/`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/zadaniya/${kod('13')}/generator/`, { waitUntil: 'networkidle' });
   check(
     await page
       .waitForFunction(() => document.querySelector('section.gen') !== null, null, {
@@ -197,32 +185,38 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
         () => true,
         () => false,
       ),
-    'открытый генератор не показан',
+    'платный генератор не показан',
+  );
+  check(await zhdat('generator_open'), 'платный генератор: нет generator_open');
+  check(
+    sobytiya.some((s) => s.p_event === 'generator_open' && s.p_props?.nomer === ege13),
+    `платный генератор: generator_open не с номером ${ege13}`,
+  );
+  await page.locator('.gen-go').first().click();
+  check(await zhdat('generation_trial_used'), 'нет generation_trial_used');
+  const tu = sobytiya.find((s) => s.p_event === 'generation_trial_used');
+  check(tu?.p_props?.nomer === ege13, `пробная генерация: ${JSON.stringify(tu?.p_props)}`);
+  await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });
+  await page.locator('.gen-go').first().click();
+  check(await zhdat('paywall_shown'), 'вторая генерация: нет paywall_shown');
+  const pw = sobytiya.find((s) => s.p_event === 'paywall_shown');
+  check(
+    pw?.p_props?.nomer === ege13 && pw?.p_props?.vid === 'probnaya',
+    `вторая генерация: ${JSON.stringify(pw?.p_props)}`,
+  );
+
+  /* Бесплатный генератор (№1): без счётчика — пробная не тратится. */
+  const bylo = sobytiya.filter((s) => s.p_event === 'generation_trial_used').length;
+  await page.goto(`${BASE}/zadaniya/${kod('1')}/generator/`, { waitUntil: 'networkidle' });
+  await page.locator('.gen-go').first().click();
+  await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });
+  check(
+    sobytiya.filter((s) => s.p_event === 'generation_trial_used').length === bylo,
+    'бесплатный генератор потратил пробную',
   );
   check(
     sobytiya.some((s) => s.p_event === 'generator_open' && s.p_props?.nomer === '1'),
-    'открытый генератор: нет generator_open',
-  );
-  const knopka = page
-    .locator('[data-testid="gen-generate"], .gen__go, button:has-text("Сгенерировать")')
-    .first();
-  await knopka.click();
-  check(await zhdat('generation_trial_used'), 'нет generation_trial_used');
-  const tu = sobytiya.find((s) => s.p_event === 'generation_trial_used');
-  check(tu?.p_props?.nomer === '1', `пробная генерация: ${JSON.stringify(tu?.p_props)}`);
-  await page.waitForTimeout(1500);
-  const bylo = sobytiya.filter((s) => s.p_event === 'paywall_shown').length;
-  await page
-    .locator(
-      'button:has-text("Новые задачи"), button:has-text("Перегенерировать"), button:has-text("Сгенерировать")',
-    )
-    .first()
-    .click();
-  check(await zhdat('paywall_shown', bylo + 1), 'вторая генерация: нет paywall_shown');
-  const pw2 = sobytiya.filter((s) => s.p_event === 'paywall_shown').at(-1);
-  check(
-    pw2?.p_props?.nomer === '1' && pw2?.p_props?.vid === 'probnaya',
-    `вторая генерация: ${JSON.stringify(pw2?.p_props)}`,
+    'бесплатный генератор: нет generator_open',
   );
 
   /* Повторный визит с другой меткой первое касание не затирает. */

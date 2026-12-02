@@ -13,7 +13,7 @@ insert into public.legal_editions (version) values ('2026-10-11');
 
 create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
   select jsonb_build_object('role', 'student', 'name', 'Тест', 'documents_version', '2026-10-11',
-    'accept_soglashenie', true, 'accept_soglasie', true, 'birth_year', 2000) || extra
+    'accept_soglashenie', true, 'accept_soglasie', true, 'accept_vozrast_14', true, 'birth_year', 2000) || extra
 $$;
 
 create function pg_temp.fails(sql text, needle text) returns void language plpgsql as $$
@@ -58,6 +58,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('e2000000-0000-0000-0000-000000000000', 't2@x.ru', pg_temp.meta('{"role":"tutor","name":"Репетитор 2"}')),
   ('e3000000-0000-0000-0000-000000000000', 'adm@x.ru', pg_temp.meta('{"role":"tutor","name":"Админ"}'));
 select public.grant_admin('adm@x.ru');
+-- Ученик младше 18, зарегистрированный до снятия письма родителю
+-- (миграция …_registraciya.sql): строка согласия родителя — как у старых аккаунтов.
+insert into public.parent_consents (user_id, birth_year, parent_email)
+values ('a5000000-0000-0000-0000-000000000000', 2012, 'mama@x.ru');
 
 insert into public.tutor_students (tutor_id, user_id) values
   ('e1000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000'),

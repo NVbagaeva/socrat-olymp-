@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /* scripts/check-dostup-generatorov.mjs — генераторы без тарифа
    (lib/tarify/dostup.ts) в браузере, на собранном сайте (out/).
+   Правило владельца от 02.12.2026:
 
-     • Закрытое задание (№3, №13): вместо генератора — карточка «в
-       пробном доступе и на платных тарифах», ссылка на тарифы и на
-       открытые генераторы.
-     • Открытое (№1, №10): первая генерация проходит, вторая — окно
-       «Лист готов…» (раньше — «Пробная генерация использована»), лист остаётся. У каждого
-       задания свой счётчик.
-     • «Собрать вариант»: то же — одна пробная генерация.
-     • Генераторы базы (№5, №12) открыты без тарифа и без счётчика:
-       вторая генерация проходит без окна тарифов.
+     • Бесплатные навсегда — №1, 3, 4, 10 по ЕГЭ (хранение 1, 3, 4, 11):
+       вторая генерация проходит без окна тарифов, у кнопки — подпись
+       «Этот генератор бесплатный».
+     • Остальные (№2, №13 хранения): до клика у кнопки «Осталось пробных
+       генераций: 1», первая генерация проходит, потом «…: 0», вторая —
+       окно «Лист готов…» со снимком листа учителя этого задания и
+       двумя кнопками с ценой (оплата включена в сборке —
+       NEXT_PUBLIC_PAYMENTS_ENABLED; без неё — «Посмотреть тарифы»).
+       Закрытых целиком генераторов нет.
+     • «Собрать вариант»: одна пробная генерация, счётчик виден до клика.
+     • Генераторы базы (№5, №12) открыты без тарифа и без счётчика.
      • Ключ проверок budetege:dostup:proverka открывает всё.
 
    Браузер здесь — посетитель без ключа проверок: общий помощник
@@ -75,7 +78,10 @@ async function posetitel({ proverka = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript((klyuch) => {
     try {
-      localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
+      localStorage.setItem(
+        'budetege:cookie-notice:v1',
+        JSON.stringify({ seen: true, analytics: false }),
+      );
       localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
       if (klyuch) localStorage.setItem('budetege:dostup:proverka', 'true');
     } catch {
@@ -91,59 +97,94 @@ const OKNO = '.gen-sheet__title';
 const okno = async (page) =>
   (await page.locator(OKNO).count()) > 0 ? await page.locator(OKNO).first().innerText() : null;
 
-/* ── Закрытые задания ─────────────────────────────────────────── */
+/* ── Бесплатные навсегда: без счётчика ─────────────────────────── */
 {
   const { ctx, page } = await posetitel();
-  for (const no of ['3', '13']) {
+  for (const no of ['1', '11']) {
     await page.goto(`${BASE}/zadaniya/${kod(no)}/generator/`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(500);
-    check(
-      (await page.locator('.gen-zamok').count()) === 1,
-      `№${no}: нет карточки закрытого генератора`,
-    );
-    check((await page.locator('section.gen').count()) === 0, `№${no}: генератор открыт без тарифа`);
-    check(
-      (await page.locator('.gen-zamok a[href="/tarify/"]').count()) === 1,
-      `№${no}: нет ссылки на тарифы`,
-    );
-    const zagolovok = await page.locator('.gen-zamok__zagolovok').innerText();
-    check(
-      zagolovok.includes(`№${ege(no)} `),
-      `№${no}: в заголовке карточки не номер ЕГЭ №${ege(no)}: «${zagolovok}»`,
-    );
-    for (const otkr of ['1', '2', '10', '11']) {
-      const ssylka = page.locator(`.gen-zamok a[href="/zadaniya/${kod(otkr)}/generator/"]`);
-      check((await ssylka.count()) === 1, `№${no}: нет ссылки на открытый генератор №${otkr}`);
-      if ((await ssylka.count()) === 1) {
-        const tekst = (await ssylka.innerText()).trim();
-        check(
-          tekst === `№${ege(otkr)}`,
-          `№${no}: ссылка на генератор ${otkr} подписана «${tekst}»`,
-        );
-      }
-    }
+    const go = page.locator('.gen-strip .gen-go');
+    await go.waitFor();
+    const podpis = (await page.locator('[data-testid="gen-probnye"]').innerText()).trim();
+    check(podpis === 'Этот генератор бесплатный — без ограничений', `№${no}: подпись «${podpis}»`);
+    await go.click();
+    await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });
+    await go.click();
+    await page.waitForTimeout(400);
+    check((await okno(page)) === null, `№${no} (бесплатный): вторая генерация с окном тарифов`);
   }
   await ctx.close();
 }
 
-/* ── Открытые задания: одна пробная генерация ─────────────────── */
+/* ── Платные задания: одна пробная, окно со снимком и ценами ─────── */
+const OPLATA = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === '1';
 {
   const { ctx, page } = await posetitel();
-  for (const no of ['1', '10']) {
+  for (const no of ['2', '13']) {
     await page.goto(`${BASE}/zadaniya/${kod(no)}/generator/`, { waitUntil: 'networkidle' });
+    check(
+      (await page.locator('.gen-zamok').count()) === 0,
+      `№${no}: закрытая карточка вместо генератора`,
+    );
     const go = page.locator('.gen-strip .gen-go');
     await go.waitFor();
+    const schyotchik = page.locator('[data-testid="gen-probnye"]');
+    check(
+      (await schyotchik.innerText()).trim() === 'Осталось пробных генераций: 1',
+      `№${no}: до клика счётчик «${await schyotchik.innerText()}»`,
+    );
     await go.click();
     await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });
     check((await okno(page)) === null, `№${no}: первая генерация не прошла`);
+    check(
+      (await schyotchik.innerText()).trim() === 'Осталось пробных генераций: 0',
+      `№${no}: после первой счётчик «${await schyotchik.innerText()}»`,
+    );
     await go.click();
     await page.waitForTimeout(400);
     check((await okno(page)) === OKNO_TEKST, `№${no}: вторая генерация без окна тарифов`);
-    const tekstOkna = await page.locator('.gen-zamok__okno p').innerText();
+    const paywall = page.locator('[data-testid="paywall"]');
+    const tekstOkna = await paywall.innerText();
     check(
       tekstOkna.includes(`№${ege(no)} `),
       `№${no}: в окне не номер ЕГЭ №${ege(no)}: «${tekstOkna}»`,
     );
+    const img = paywall.locator('img');
+    const src = (await img.getAttribute('src')) ?? '';
+    const zagruzhena = await img.evaluate((el) => el.complete && el.naturalWidth > 0);
+    check(zagruzhena, `№${no}: снимок листа учителя не загрузился (${src})`);
+    check(
+      src.includes(`list-uchitelya-${no}.webp`) || src.includes('tri-lista'),
+      `№${no}: снимок не того листа: ${src}`,
+    );
+    if (OPLATA) {
+      const ege_ = page.locator('[data-testid="paywall-ege"]');
+      const mes = page.locator('[data-testid="paywall-mesyac"]');
+      check(
+        /^Открыть за [\d\s]+\s₽ до ЕГЭ$/u.test((await ege_.innerText()).trim()),
+        `№${no}: кнопка «до ЕГЭ»: «${await ege_.innerText()}»`,
+      );
+      check(
+        /^Попробовать за [\d\s]+\s₽$/u.test((await mes.innerText()).trim()),
+        `№${no}: кнопка «месяц»: «${await mes.innerText()}»`,
+      );
+      check(
+        (await ege_.getAttribute('href')) === '/oplata/?srok=ege',
+        `№${no}: «до ЕГЭ» ведёт не на оплату`,
+      );
+      check(
+        (await mes.getAttribute('href')) === '/oplata/?srok=d30',
+        `№${no}: месяц ведёт не на оплату`,
+      );
+      check(
+        tekstOkna.includes('Возврат 100% стоимости в течение 7 календарных дней'),
+        `№${no}: нет условия возврата`,
+      );
+    } else {
+      check(
+        (await page.locator('.gen-zamok__knopki a[href="/tarify/"]').count()) === 1,
+        `№${no}: без оплаты нет ссылки на тарифы`,
+      );
+    }
     await page.keyboard.press('Escape');
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });
@@ -175,6 +216,11 @@ const okno = async (page) =>
   await page.goto(`${BASE}/variant/`, { waitUntil: 'networkidle' });
   const go = page.locator('button.var-btn--tyoplyy', { hasText: /Сформировать|Перегенерировать/ });
   await go.first().waitFor();
+  check(
+    (await page.locator('[data-testid="var-probnye"]').innerText()).trim() ===
+      'Осталось пробных генераций: 1',
+    '«Собрать вариант»: счётчик не виден до клика',
+  );
   await go.first().click();
   await page.locator('button.var-btn--tyoplyy', { hasText: 'Перегенерировать' }).waitFor({
     timeout: 60000,
@@ -189,9 +235,16 @@ const okno = async (page) =>
 /* ── Ключ проверок открывает всё ─────────────────────────────── */
 {
   const { ctx, page } = await posetitel({ proverka: true });
-  await page.goto(`${BASE}/zadaniya/stereometriya/generator/`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/zadaniya/${kod('13')}/generator/`, { waitUntil: 'networkidle' });
   await page.locator('section.gen').waitFor();
-  check((await page.locator('.gen-zamok').count()) === 0, 'ключ проверок: №3 закрыт');
+  check(
+    (await page.locator('.gen-zamok').count()) === 0,
+    'ключ проверок: платный генератор закрыт',
+  );
+  check(
+    (await page.locator('[data-testid="gen-probnye"]').count()) === 0,
+    'ключ проверок: счётчик пробных у полного доступа',
+  );
   const go = page.locator('.gen-strip .gen-go');
   await go.click();
   await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });

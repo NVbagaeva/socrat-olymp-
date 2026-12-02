@@ -43,3 +43,5 @@ supabase/migrations/20261130120000_tarify.sql
 supabase/migrations/20261201120000_lab_doski.sql
 supabase/migrations/20261201130000_lab_ssylki.sql
 supabase/migrations/20261202120000_events.sql
+supabase/migrations/20261203110000_vozrast_14.sql
+supabase/migrations/20261203120000_registraciya.sql

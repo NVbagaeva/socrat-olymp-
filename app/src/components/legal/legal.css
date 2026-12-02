@@ -164,3 +164,11 @@
     display: none;
   }
 }
+
+/* /oferta/arhiv/ — список редакций. */
+.legal__arhiv {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding-left: 1.2em;
+}

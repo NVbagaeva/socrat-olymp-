@@ -37,17 +37,17 @@
      • после входа на 320 и 375: кружок с инициалами 44×44 вместо
        «Войти»; меню аккаунта с клавиатуры (фокус, стрелки, Esc
        возвращает фокус) и закрывается нажатием вне меню;
-     • регистрация без галочек согласий → просьба отметить, запрос не уходит;
-       ученику — год рождения, младше 18 — почта родителя;
+     • регистрация в один экран (docs/registraciya.md): почта, пароль,
+       роль, две галочки — документы и 14+; ни имени, ни года рождения,
+       ни почты родителя; без галочек запрос не уходит;
      • регистрация чужой почтой → «Регистрация пока по приглашению»,
        ошибок в консоли нет;
-     • почта не российского сервиса (gmail.com, заглавными, с пробелами,
-       поддомен) → спокойная подсказка со ссылкой на почту, запрос не
-       уходит; «Мой адрес уже добавили» → решает сервер: отказ — та же
-       подсказка, школьная почта из ручного списка — аккаунт создан;
-     • старый пользователь с gmail.com входит как раньше;
-     • регистрация разрешённой почтой → письмо → ссылка → подтверждение
-       → кабинет; в шапке кружок с инициалами;
+     • опечатка в домене (gmial.com) → подсказка, запрос не уходит;
+       заполненное скрытое поле → аккаунт не создан; gmail.com →
+       аккаунт создан, сразу «Что делать первым», плашка «Подтвердите
+       почту» и повторное письмо; оплата без подтверждения — неактивна;
+     • регистрация разрешённой почтой → сразу внутри → письмо → ссылка
+       → подтверждение → кабинет; в шапке кружок с инициалами;
      • кабинет репетитора: «Мои классы», «Домашние задания», коды
        комплектов; вкладка «Профиль»: имя, почта, роль (не меняется),
        согласие, выгрузка данных;
@@ -56,7 +56,7 @@
      • кабинет ученика: «Прогресс», «Мои ошибки», «Отложенные»,
        «Домашние задания» — пустые состояния; класс от репетитора;
      • выход из меню шапки; неверный пароль; вход без подтверждения
-       почты → «Подтвердите почту…» и повторная отправка;
+       почты проходит — в кабинете плашка «Подтвердите почту»;
      • «Запомнить меня» выключено → сессия в sessionStorage;
      • сброс пароля: письмо → новый пароль → вход новым паролем;
      • два устройства: тренировка №8, начатая на компьютере, продолжается
@@ -95,7 +95,6 @@ import { welcomeSeen } from './lib/onboarding.mjs';
 import { applyFilters, createDzMock } from './lib/dz-mock.mjs';
 
 const { generate } = requireSrc('lib/vychisleniya/generate.ts');
-const { emailDomainAllowed } = requireSrc('lib/auth/allowed-domains.ts');
 const { parseTaskId } = requireSrc('lib/vychisleniya/ids.ts');
 const { ru } = requireSrc('lib/vychisleniya/numbers.ts');
 /* Областей на «Карте ЕГЭ» — по действующей структуре экзамена. */
@@ -236,13 +235,14 @@ const ALLOWED = new Set([
   /* Этап 4б: ученик тренажёра по банку. */
   'zhurnal-bank@yandex.ru',
   'zhurnal-bank2@yandex.ru',
-  /* Почта не российского сервиса: приглашена, но база откажет по домену. */
+  /* Почта gmail.com — с 02.12.2026 регистрируется, как любая. */
   'zarubezh@gmail.com',
   /* Школьная почта, добавленная владельцем вручную (SIGNUP_EXTRA). */
   'shkola@school.example',
 ]);
 /** Добавленное вручную: домены и адреса (как auth_hooks.signup_extra). */
-const EXTRA = new Set(['school.example']);
+/** Домены, которые точно не принимают почту (опечатки). */
+const NET_POCHTY = new Set(['gmial.com']);
 
 /** Данные формы регистрации, как их шлёт сайт. */
 function signupData(name, role, extra = {}) {
@@ -252,7 +252,7 @@ function signupData(name, role, extra = {}) {
     documents_version: DOCUMENTS_VERSION,
     accept_soglashenie: true,
     accept_soglasie: true,
-    ...(role === 'student' ? { birth_year: 2000 } : {}),
+    accept_vozrast_14: true,
     ...extra,
   };
 }
@@ -351,6 +351,15 @@ function makeMock() {
     mailbox.push({ to: u.email, type, link });
   };
 
+  /* Подтверждение почты (…_registraciya.sql): одноразовая ссылка рассыльщика. */
+  const pochtaTokeny = new Map();
+  const pismoPochta = (u) => {
+    for (const [t, e] of pochtaTokeny) if (e === u.email) pochtaTokeny.delete(t);
+    const token = String(++counter).padStart(64, 'a');
+    pochtaTokeny.set(token, u.email);
+    mailbox.push({ to: u.email, type: 'pochta', link: `${SUPABASE}/pochta/podtverdit?t=${token}` });
+  };
+
   const bearer = (headers) => {
     const h = headers.authorization ?? '';
     const token = h.replace(/^Bearer\s+/i, '');
@@ -368,31 +377,26 @@ function makeMock() {
     /* GoTrue */
     if (p === '/auth/v1/signup' && method === 'POST') {
       const email = String(body.email ?? '').toLowerCase();
-      /* Хук базы: сначала почтовый домен, потом приглашение. */
-      if (!emailDomainAllowed(email) && !EXTRA.has(email) && !EXTRA.has(email.split('@')[1])) {
-        return err(403, null, 'domain_not_allowed');
-      }
-      if (!ALLOWED.has(email)) return err(403, null, 'invite_only');
-      /* Триггеры базы: без галочек согласий, со старой редакцией, без
-         года рождения ученика аккаунт не создаётся. Служба входа отдаёт
-         отказ базы как есть, с кодом 500. */
       const data = body.data ?? {};
+      /* Хук базы (миграция …_registraciya.sql): скрытое поле формы
+         заполнено — отказ; потом приглашение. Почтовый домен — любой. */
+      if (typeof data.hp === 'string' && data.hp !== '') return err(400, null, 'signup_rejected');
+      if (!ALLOWED.has(email)) return err(403, null, 'invite_only');
+      /* Триггеры базы: без галочек согласий (и 14+), со старой редакцией
+         аккаунт не создаётся. Служба входа отдаёт отказ базы как есть,
+         с кодом 500. */
       const reject = (reason) => ({ status: 500, body: { code: '23514', message: reason } });
       if (data.accept_soglashenie !== true || data.accept_soglasie !== true) {
         return reject('consents_required: без согласия регистрация невозможна');
+      }
+      if (data.accept_vozrast_14 !== true) {
+        return reject('vozrast_required: регистрация — с 14 лет или с согласия родителя');
       }
       if (data.documents_version !== edition.version) {
         return reject('outdated_documents: редакция документов сменилась');
       }
       if (data.role !== 'student' && data.role !== 'tutor') {
         return reject('bad_role: при регистрации выбирают «ученик» или «репетитор»');
-      }
-      if (data.role === 'student' && !/^\d{4}$/.test(String(data.birth_year ?? ''))) {
-        return reject('birth_year_required: ученик указывает год рождения');
-      }
-      const minor = data.role === 'student' && new Date().getFullYear() - data.birth_year <= 18;
-      if (minor && !data.parent_email) {
-        return reject('parent_email_required: ученику младше 18 нужна почта родителя');
       }
       if (users.has(email)) {
         /* Существующий адрес: сервис отвечает «как будто создал», без письма. */
@@ -403,14 +407,18 @@ function makeMock() {
         id: `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
         email,
         password: body.password,
-        confirmed: false,
+        /* GOTRUE_MAILER_AUTOCONFIRM: служба входа подтверждает почту сама;
+           настоящее подтверждение — pochtaOk (таблица pochta в базе). */
+        confirmed: true,
+        pochtaOk: false,
         meta: body.data ?? {},
         createdAt: new Date().toISOString(),
       };
       users.set(email, user);
       profiles.set(user.id, {
         user_id: user.id,
-        display_name: String(user.meta.name ?? '').slice(0, 80),
+        /* Имени в форме нет — база берёт его из почты. */
+        display_name: (String(user.meta.name ?? '').trim() || email.split('@')[0]).slice(0, 80),
         role: user.meta.role,
         grade: null,
         welcome_seen_at: null,
@@ -418,7 +426,7 @@ function makeMock() {
         tour_done: false,
         created_at: user.createdAt,
       });
-      for (const kind of ['soglashenie', 'soglasie']) {
+      for (const kind of ['soglashenie', 'soglasie', 'vozrast_14']) {
         consents.push({
           user_id: user.id,
           kind,
@@ -426,9 +434,9 @@ function makeMock() {
           accepted_at: user.createdAt,
         });
       }
-      if (minor) parents.set(user.id, { parent_email: data.parent_email, confirmed_at: null });
-      mail(user, 'signup', body.email_redirect_to ?? `${SITE}/voyti/podtverzhdenie/`);
-      return { status: 200, body: publicUser(user) };
+      /* Письмо «Подтвердите почту» шлёт рассыльщик — сразу кладём его в ящик. */
+      pismoPochta(user);
+      return { status: 200, body: session(user) };
     }
     if (p === '/auth/v1/token' && method === 'POST') {
       const grant = u.searchParams.get('grant_type');
@@ -437,7 +445,7 @@ function makeMock() {
         if (!user || user.password !== body.password) {
           return err(400, 'invalid_credentials', 'Invalid login credentials');
         }
-        if (!user.confirmed) return err(400, 'email_not_confirmed', 'Email not confirmed');
+        /* Вход до подтверждения почты разрешён (…_registraciya.sql). */
         return { status: 200, body: session(user) };
       }
       if (grant === 'refresh_token') {
@@ -515,11 +523,50 @@ function makeMock() {
       return { status: 303, headers: { location: `${redirect}#${hash}` }, body: null };
     }
 
+    /* Ссылка «Подтвердите почту» (notifier.mjs): GET — кнопка, POST — отметка. */
+    if (p === '/pochta/podtverdit') {
+      const email = pochtaTokeny.get(u.searchParams.get('t') ?? '');
+      const html = (t) => ({
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+        body: t,
+      });
+      if (email === undefined) return { ...html('<h1>Ссылка не подошла</h1>'), status: 400 };
+      if (method === 'GET') {
+        return html(
+          `<h1>Подтвердите почту</h1><form method="post" action="${p}?t=${u.searchParams.get('t')}"><button type="submit">Подтвердить почту</button></form>`,
+        );
+      }
+      users.get(email).pochtaOk = true;
+      pochtaTokeny.delete(u.searchParams.get('t'));
+      return html(`<h1>Почта подтверждена</h1><a href="${SITE}/kabinet/">Открыть кабинет</a>`);
+    }
+
+    /* Мягкая проверка почтового домена (infra/lite/notifier/mx.mjs):
+       «нет» — только у доменов из NET_POCHTY. */
+    if (p === '/pochta/mx' && method === 'GET') {
+      const domen = (u.searchParams.get('domen') ?? '').toLowerCase();
+      return { status: 200, body: { ok: !NET_POCHTY.has(domen) } };
+    }
+
     /* PostgREST */
     const me = bearer(headers);
+    if (p === '/rest/v1/rpc/moya_pochta_podtverzhdena' && method === 'POST') {
+      if (!me) return { status: 401, body: { message: 'JWT expired' } };
+      return { status: 200, body: me.pochtaOk === true };
+    }
+    if (p === '/rest/v1/rpc/pochta_snova' && method === 'POST') {
+      if (!me) return { status: 401, body: { message: 'JWT expired' } };
+      if (me.pochtaOk)
+        return { status: 400, body: { message: 'already_confirmed: почта уже подтверждена' } };
+      pismoPochta(me);
+      return { status: 200, body: { ok: true } };
+    }
     /* Сервер оплаты (infra/lite/notifier/oplata.mjs): счёт токеном вошедшего. */
     if (p === '/oplata/sozdat' && method === 'POST') {
       if (!me) return { status: 401, body: { error: 'not_signed_in' } };
+      /* Без подтверждённой почты счёт не создаётся (…_registraciya.sql). */
+      if (me.pochtaOk !== true) return { status: 400, body: { error: 'pochta_ne_podtverzhdena' } };
       const rol = profiles.get(me.id)?.role === 'tutor' ? 'repetitor' : 'uchenik';
       const inv = ++tarif.inv;
       const summa =
@@ -1733,10 +1780,21 @@ async function installMock(context, mock) {
     } catch (e) {
       out = { status: 500, body: { msg: `мок упал: ${e.message}` } };
     }
+    /* Страницы рассыльщика (ссылка «Подтвердите почту») — HTML как есть. */
+    const html = String(out.headers?.['content-type'] ?? '').startsWith('text/html');
     await route.fulfill({
       status: out.status,
-      headers: { ...CORS, ...(out.headers ?? {}), 'content-type': 'application/json' },
-      body: out.body === null || out.body === undefined ? '' : JSON.stringify(out.body),
+      headers: {
+        ...CORS,
+        ...(out.headers ?? {}),
+        'content-type': html ? 'text/html; charset=utf-8' : 'application/json',
+      },
+      body:
+        out.body === null || out.body === undefined
+          ? ''
+          : html
+            ? out.body
+            : JSON.stringify(out.body),
     });
   });
 }
@@ -1909,10 +1967,10 @@ const PROGRESS_8 = 'budetege:vychisleniya-8:v1';
 const LOG_8 = 'budetege:vychisleniya-8:log:v1';
 const PREP_8 = 'budetege:vychisleniya-8:prep:v1';
 
-/** Отметить обе галочки согласий в форме регистрации. */
+/** Отметить обе галочки регистрации: документы и 14+. */
 async function tickConsents(page) {
-  await page.check('input[name="accept-soglashenie"]');
-  await page.check('input[name="accept-soglasie"]');
+  await page.check('input[name="accept-dokumenty"]');
+  await page.check('input[name="accept-vozrast"]');
 }
 
 /** Вкладка кабинета «Профиль». */
@@ -1939,6 +1997,12 @@ function registerInMock(mock, email, password, name, role, extra = {}) {
     JSON.stringify({ email, password, data: signupData(name, role, extra) }),
   );
   mock.users.get(email).confirmed = true;
+  mock.users.get(email).pochtaOk = true;
+  /* Письмо «Подтвердите почту» этому аккаунту больше не нужно. */
+  for (let i = mock.mailbox.length - 1; i >= 0; i -= 1) {
+    if (mock.mailbox[i].to === email && mock.mailbox[i].type === 'pochta')
+      mock.mailbox.splice(i, 1);
+  }
 }
 
 async function runEnabled() {
@@ -2052,20 +2116,29 @@ async function runEnabled() {
     await context.close();
   }
 
-  /* 2. Страница входа; галочки согласий; регистрация чужой почтой. */
+  /* 2. Страница входа; регистрация в один экран: почта, пароль, роль и
+        две галочки, подсказки под полями; без галочек запрос не уходит;
+        чужая почта — «по приглашению». */
   {
     const { context, page } = await newPage(mock, 1440, errors);
     await page.goto(`${SITE}/voyti/`, { waitUntil: 'networkidle' });
     check((await page.locator('h1').innerText()) === 'Вход', '/voyti/: заголовок «Вход»');
     await shot(page, 'vhod-1440');
     await page.click('[role="tab"]:has-text("Зарегистрироваться")');
-    await page.fill('input[name="name"]', 'Чужой Человек');
+    for (const lishnee of ['name', 'birth-year', 'parent-email']) {
+      check(
+        (await page.locator(`input[name="${lishnee}"]`).count()) === 0,
+        `в форме регистрации нет поля ${lishnee}`,
+      );
+    }
+    check(
+      (await page.locator('.auth-form input[name="email"] ~ .field__msg').innerText()).includes(
+        'Gmail',
+      ),
+      'подсказка под почтой: подойдёт любая, в том числе Gmail',
+    );
     await page.fill('input[name="email"]', 'chuzhoy@yandex.ru');
     await page.fill('input[name="password"]', 'parol-dlinnyy-1');
-    check(
-      (await page.locator('input[name="birth-year"]').count()) === 0,
-      'пока роль не выбрана, года рождения в форме нет',
-    );
     {
       const roleCards = await page.locator('.role-card').allInnerTexts();
       check(
@@ -2077,41 +2150,30 @@ async function runEnabled() {
     }
     await page.click('.role-card[data-role="student"]');
     check(
-      (await page.locator('input[name="birth-year"]').count()) === 1,
-      'ученику — поле «Год рождения»',
-    );
-    check(
-      (await page.locator('input[name="parent-email"]').count()) === 0,
-      'без года рождения почты родителя в форме нет',
-    );
-    await page.fill('input[name="birth-year"]', String(new Date().getFullYear() - 16));
-    check(
-      (await page.locator('input[name="parent-email"]').count()) === 1,
-      'ученику младше 18 — поле «Почта родителя»',
-    );
-    await shot(page, 'registraciya-uchenik-1440');
-    await page.fill('input[name="birth-year"]', '2000');
-    check(
-      (await page.locator('input[name="parent-email"]').count()) === 0,
-      'взрослому ученику почта родителя не нужна',
+      (await page.locator('input[name="birth-year"]').count()) === 0,
+      'ученику год рождения не нужен',
     );
     await page.click('.role-card[data-role="tutor"]');
     check(
-      (await page.locator('input[name="birth-year"]').count()) === 0,
-      'учителю год рождения не нужен',
+      (await page.locator('.consent-checks input[type="checkbox"]').count()) === 2,
+      'галочек две: документы и 14+',
     );
     const docLinks = await page
       .locator('.consent-checks a')
       .evaluateAll((list) => list.map((a) => a.getAttribute('href')));
     check(
-      docLinks.includes('/soglashenie/') && docLinks.includes('/soglasie/'),
-      'галочки согласий со ссылками на соглашение и согласие',
+      docLinks.includes('/soglashenie/') &&
+        docLinks.includes('/soglasie/') &&
+        docLinks.includes('/politika/'),
+      'галочка документов со ссылками на соглашение, согласие и политику',
     );
     check(
-      (await page.locator('.auth-form a[href="/politika/"]').count()) >= 1,
-      'в форме есть ссылка на политику обработки данных',
+      (await page.locator('label:has(input[name="accept-vozrast"])').innerText()).includes(
+        'Мне есть 14 лет',
+      ),
+      'вторая галочка: «Мне есть 14 лет, либо регистрация согласована с родителем…»',
     );
-    await shot(page, 'registraciya-repetitor-1440');
+    await shot(page, 'registraciya-1440');
 
     /* Без галочек запрос не уходит. */
     const before = mock.users.size;
@@ -2147,110 +2209,115 @@ async function runEnabled() {
     await context.close();
   }
 
-  /* 2а. Почта не российского сервиса: спокойная подсказка со ссылкой на
-        почту, запрос не уходит; «Мой адрес уже добавили» — решает сервер. */
+  /* 2а. Gmail регистрируется; опечатка в домене ловится до отправки;
+        скрытое поле отсекает бота. */
   {
     const { context, page } = await newPage(mock, 1440, errors);
-    await page.goto(`${SITE}/voyti/?vkladka=registraciya`, { waitUntil: 'networkidle' });
-    const note = page.locator('.auth-form__domain');
-    const email = page.locator('input[name="email"]');
-    const blur = () => page.locator('input[name="name"]').click();
     let asked = 0;
     page.on('request', (r) => {
       if (r.url().includes('/auth/v1/signup')) asked += 1;
     });
+    await page.goto(`${SITE}/voyti/?vkladka=registraciya`, { waitUntil: 'networkidle' });
+    const email = page.locator('input[name="email"]');
 
-    for (const value of [
-      'zarubezh@gmail.com',
-      'ZARUBEZH@GMAIL.COM',
-      '  zarubezh@gmail.com  ',
-      'ivan@mail.yandex.ru',
-      'ivan@mail.ru.example.com',
-    ]) {
-      await email.fill(value);
-      await blur();
-      check((await note.count()) === 1, `«${value}»: подсказка о российских почтовых сервисах`);
-    }
-    const text = await note.innerText();
-    check(
-      text.startsWith(
-        'Регистрация доступна с адресами российских почтовых сервисов: Яндекс, Mail.ru, Рамблер. Если у вас школьная или рабочая почта — напишите нам, добавим вручную.',
-      ),
-      `текст подсказки: ${text.slice(0, 120)}`,
+    /* Опечатка: домен не принимает почту — подсказка, запрос не уходит. */
+    await email.fill('ivan@gmial.com');
+    await page.locator('input[name="password"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('.auth-form .field__msg--error')?.textContent?.includes('опечатка'),
     );
-    check(
-      ((await note.locator('a').getAttribute('href')) ?? '').startsWith('mailto:'),
-      '«напишите нам» — ссылка на почту',
-    );
-    check(
-      (await page.locator('.field__msg--error').count()) === 0,
-      'подсказка спокойная: не красная ошибка',
-    );
-
-    /* Российская почта — заглавными и с пробелами — подсказку убирает. */
-    await email.fill('  Novyy@Yandex.RU ');
-    check((await note.count()) === 0, 'Novyy@Yandex.RU с пробелами: подсказки нет');
-
-    /* Отправка с иностранной почтой: запрос не уходит. */
-    await email.fill('zarubezh@gmail.com');
-    await page.fill('input[name="name"]', 'Иван Зарубежный');
+    check(true, 'gmial.com: подсказка об опечатке после ухода с поля');
     await page.fill('input[name="password"]', 'parol-dlinnyy-1');
     await page.click('.role-card[data-role="tutor"]');
     await tickConsents(page);
     await page.click('button[type="submit"]');
-    check(
-      (await note.count()) === 1 && asked === 0,
-      'иностранная почта: запрос на сервер не уходит',
-    );
+    await page.waitForTimeout(300);
+    check(asked === 0, 'gmial.com: запрос регистрации не уходит');
 
-    /* «Уже добавили», а на деле нет: сервер отказывает, снова подсказка. */
-    await page.click('.auth-form__domain button');
-    await page.waitForFunction(() => document.querySelector('.auth-form__domain') !== null);
-    check(asked === 1, '«Мой адрес уже добавили»: запрос уходит на сервер');
-    check(
-      (await note.count()) === 1 && (await page.locator('.field__msg--error').count()) === 0,
-      'сервер отказал по домену: та же спокойная подсказка, не ошибка',
-    );
-    check(
-      !(await page.content()).includes('domain_not_allowed'),
-      'технического слова domain_not_allowed на экране нет',
-    );
-    check(!mock.users.has('zarubezh@gmail.com'), 'иностранная почта: аккаунт не создан');
-
-    /* Школьная почта, добавленная вручную: аккаунт создаётся. */
-    await email.fill('shkola@school.example');
+    /* Бот заполнил скрытое поле — база отказывает, аккаунта нет. */
+    await email.fill('zarubezh@gmail.com');
+    await page.evaluate(() => {
+      const hp = document.querySelector('input[name="website"]');
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(hp, 'http://spam.example');
+      hp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     await page.click('button[type="submit"]');
-    await page.waitForSelector('.auth-form__domain');
-    await page.click('.auth-form__domain button');
-    await page.waitForSelector('.state');
+    await page.waitForSelector('.field__msg--error');
+    check(!mock.users.has('zarubezh@gmail.com'), 'скрытое поле заполнено: аккаунт не создан');
     check(
-      mock.users.has('shkola@school.example'),
-      'школьная почта из ручного списка: аккаунт создан',
+      !(await page.content()).includes('signup_rejected'),
+      'скрытое поле: технического слова на экране нет',
     );
-    check(errors.length === 0, `почтовые домены: ошибок в консоли нет (${errors.join(' | ')})`);
-    await shot(page, 'registraciya-domen-1440');
     await context.close();
-    /* Дальше сценарий ждёт пустой почтовый ящик и одного нового
-       пользователя — убираем школьный аккаунт и его письмо. */
-    const shkola = mock.users.get('shkola@school.example');
-    mock.users.delete(shkola.email);
-    mock.profiles.delete(shkola.id);
-    for (let i = mock.consents.length - 1; i >= 0; i -= 1) {
-      if (mock.consents[i].user_id === shkola.id) mock.consents.splice(i, 1);
-    }
-    mock.mailbox.splice(0);
   }
   {
-    const { context, page } = await newPage(mock, 390, errors);
+    const { context, page } = await newPage(mock, 1440, errors);
     await page.goto(`${SITE}/voyti/?vkladka=registraciya`, { waitUntil: 'networkidle' });
     await page.fill('input[name="email"]', 'zarubezh@gmail.com');
-    await page.locator('input[name="name"]').click();
-    await page.waitForSelector('.auth-form__domain');
-    check(await noHorizontalScroll(page), 'подсказка о почте 390: горизонтальной прокрутки нет');
-    const button = await page.locator('.auth-form__domain button').boundingBox();
-    check((button?.height ?? 0) >= 44, '«Мой адрес уже добавили» 390: высота кнопки не меньше 44');
-    await shot(page, 'registraciya-domen-390');
+    await page.fill('input[name="password"]', 'parol-dlinnyy-1');
+    await page.click('.role-card[data-role="tutor"]');
+    await tickConsents(page);
+    await page.click('button[type="submit"]');
+    await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
+    await page.waitForSelector('.ps__kartochka');
+    check(mock.users.has('zarubezh@gmail.com'), 'gmail.com: аккаунт создан');
+    {
+      const me = mock.users.get('zarubezh@gmail.com');
+      const kinds = mock.consents
+        .filter((c) => c.user_id === me.id)
+        .map((c) => c.kind)
+        .sort();
+      check(
+        JSON.stringify(kinds) === JSON.stringify(['soglashenie', 'soglasie', 'vozrast_14'].sort()),
+        `согласия: два документа и 14+ (${kinds.join(', ')})`,
+      );
+    }
+    const kartochki = await page.locator('.ps__nazvanie').allInnerTexts();
+    check(
+      kartochki.length === 3 &&
+        kartochki[0].includes('вариант') &&
+        kartochki[1].includes('ДЗ') &&
+        kartochki[2].includes('лист учителя'),
+      `первые шаги учителя: собрать вариант → выдать ДЗ → лист учителя (${kartochki.join(' | ')})`,
+    );
+    check(
+      (await page.locator('[data-testid="pochta-plashka"]').count()) === 1,
+      'почта не подтверждена: мягкая плашка на месте',
+    );
+    check(await noHorizontalScroll(page), 'первые шаги 1440: горизонтальной прокрутки нет');
+    await shot(page, 'pervye-shagi-1440');
+
+    /* «Отправить письмо ещё раз» — второе письмо, потом пауза. */
+    const pisem = mock.mailbox.length;
+    await page.click('[data-testid="pochta-eshche-raz"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="pochta-plashka"]')?.textContent?.includes('через'),
+    );
+    check(mock.mailbox.length === pisem + 1, 'повторное письмо ушло');
+
+    /* Оплата без подтверждения: кнопка неактивна, плашка объясняет. */
+    await page.goto(`${SITE}/oplata/?srok=d30`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="oplata-knopka"]');
+    check(
+      await page.locator('[data-testid="oplata-knopka"]').isDisabled(),
+      'оплата без подтверждения почты: кнопка неактивна',
+    );
+    check(
+      (await page.locator('[data-testid="pochta-plashka"]').innerText()).includes('чек'),
+      'оплата без подтверждения: плашка объясняет, зачем почта',
+    );
+    check(errors.length === 0, `gmail и первые шаги: ошибок в консоли нет (${errors.join(' | ')})`);
     await context.close();
+    /* Дальше сценарий ждёт пустой почтовый ящик и одного нового
+       пользователя — убираем этот аккаунт и его письма. */
+    const gm = mock.users.get('zarubezh@gmail.com');
+    mock.users.delete(gm.email);
+    mock.profiles.delete(gm.id);
+    for (let i = mock.consents.length - 1; i >= 0; i -= 1) {
+      if (mock.consents[i].user_id === gm.id) mock.consents.splice(i, 1);
+    }
+    mock.mailbox.splice(0);
   }
   {
     const { context, page } = await newPage(mock, 390, errors);
@@ -2259,14 +2326,15 @@ async function runEnabled() {
     await shot(page, 'vhod-390');
     await page.click('[role="tab"]:has-text("Зарегистрироваться")');
     await page.click('.role-card[data-role="student"]');
-    await page.fill('input[name="birth-year"]', String(new Date().getFullYear() - 16));
     check(await noHorizontalScroll(page), 'регистрация 390: горизонтальной прокрутки нет');
+    const knopka = await page.locator('[data-testid="registraciya-knopka"]').boundingBox();
+    check((knopka?.height ?? 0) >= 48, 'регистрация 390: главная кнопка не ниже 48 px');
     await shot(page, 'registraciya-390');
     await context.close();
   }
 
-  /* 3. Регистрация разрешённой почтой → письмо → подтверждение → кабинет
-        репетитора; перенос прогресса «Да». */
+  /* 3. Регистрация разрешённой почтой → сразу внутри → письмо →
+        подтверждение → кабинет репетитора; перенос прогресса «Да». */
   {
     const { context, page } = await newPage(mock, 1440, errors);
     /* Онбординг уже прошёл в этом браузере, и в тренажёре №8 есть прогресс. */
@@ -2295,7 +2363,6 @@ async function runEnabled() {
       ),
       '?vkladka=registraciya открывает вкладку регистрации',
     );
-    await page.fill('input[name="name"]', 'Наталия Багаева');
     await page.fill('input[name="email"]', 'svoy@yandex.ru');
     await page.fill('input[name="password"]', 'kor');
     check(
@@ -2306,46 +2373,49 @@ async function runEnabled() {
     await page.click('.role-card[data-role="tutor"]');
     await tickConsents(page);
     await page.click('button[type="submit"]');
-    await page.waitForSelector('.state');
+    await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
+    check(true, 'разрешённая почта: сразу внутри, экран «Что делать первым»');
     check(
-      (await page.locator('.state').innerText()).includes('svoy@yandex.ru'),
-      'разрешённая почта: экран «Подтвердите почту» с адресом',
-    );
-    check(
-      mock.mailbox.length === 1 && mock.mailbox[0].type === 'signup',
-      'письмо подтверждения отправлено',
+      mock.mailbox.length === 1 && mock.mailbox[0].type === 'pochta',
+      'письмо «Подтвердите почту» отправлено в фоне',
     );
     {
       const me = mock.users.get('svoy@yandex.ru');
       const mine = mock.consents.filter((c) => c.user_id === me.id);
       check(
-        mine.length === 2 && me.meta.documents_version === mock.edition.version,
-        'согласия записаны: два документа текущей редакции',
+        mine.length === 3 && me.meta.documents_version === mock.edition.version,
+        'согласия записаны: два документа и 14+ текущей редакции',
       );
       check(
-        !('signup_ip' in me.meta) && !('bootstrap_admin' in me.meta),
-        'форма не шлёт ни IP, ни отметок администратора',
+        !('signup_ip' in me.meta) && !('bootstrap_admin' in me.meta) && !('name' in me.meta),
+        'форма не шлёт ни IP, ни отметок администратора, ни имени',
       );
     }
-    await shot(page, 'pismo-otpravleno-1440');
+    await shot(page, 'pervye-shagi-uchitel-1440');
 
-    await page.goto(mock.mailbox[0].link, { waitUntil: 'networkidle' });
-    await page.waitForSelector('.state');
-    check(
-      page.url().startsWith(`${SITE}/voyti/podtverzhdenie/`),
-      'ссылка из письма вернула на сайт',
-    );
-    check(
-      (await page.locator('.state h4').innerText()) === 'Почта подтверждена',
-      'подтверждение: «Почта подтверждена»',
-    );
-    check(!page.url().includes('access_token'), 'токены убраны из адреса после входа');
     await page.waitForSelector(AVATAR);
-    check((await page.locator(AVATAR).innerText()).trim() === 'НБ', 'в шапке кружок «НБ»');
-    await shot(page, 'podtverzhdenie-1440');
+    check((await page.locator(AVATAR).innerText()).trim() === 'S', 'в шапке кружок по почте: «S»');
+    check(
+      (await page.locator('[data-testid="pochta-plashka"]').count()) === 1,
+      'до подтверждения: плашка «Подтвердите почту»',
+    );
 
-    await page.click('.state a[href="/kabinet/"]');
+    /* Ссылка из письма: страница с кнопкой (GET ничего не меняет), потом отметка. */
+    await page.goto(mock.mailbox[0].link, { waitUntil: 'networkidle' });
+    check(!mock.users.get('svoy@yandex.ru').pochtaOk, 'открыть ссылку — ещё не подтверждение');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('text=Почта подтверждена');
+    check(
+      mock.users.get('svoy@yandex.ru').pochtaOk,
+      'кнопка на странице из письма подтвердила почту',
+    );
+
+    await page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.kabinet[data-role="tutor"]');
+    check(
+      (await page.locator('[data-testid="pochta-plashka"]').count()) === 0,
+      'после подтверждения плашки нет',
+    );
 
     /* Первый вход: вопрос о переносе прогресса. */
     await page.waitForSelector('[role="dialog"]');
@@ -2415,10 +2485,7 @@ async function runEnabled() {
     /* Вкладка «Профиль». */
     await openProfile(page);
     check(page.url().endsWith('/kabinet/?vkladka=profil'), 'вкладка «Профиль» — в адресе');
-    check(
-      (await page.locator('dd[data-field="name"]').innerText()) === 'Наталия Багаева',
-      'профиль: имя',
-    );
+    check((await page.locator('dd[data-field="name"]').innerText()) === 'svoy', 'профиль: имя');
     check(
       (await page.locator('dd[data-field="email"]').innerText()) === 'svoy@yandex.ru',
       'профиль: почта',
@@ -2631,20 +2698,21 @@ async function runEnabled() {
     await page.fill('input[name="email"]', 'vtoroy@yandex.ru');
     await page.fill('input[name="password"]', 'vtoroy-parol-123');
     await page.click('button[type="submit"]');
-    await page.waitForSelector('.field__msg--error');
+    /* Вход до подтверждения почты разрешён: в кабинете — мягкая плашка. */
+    await page.waitForURL(`${SITE}/kabinet/`);
+    await page.waitForSelector('[data-testid="pochta-plashka"]');
     check(
-      (await page.locator('.field__msg--error').innerText()) ===
-        'Подтвердите почту: письмо отправлено на vtoroy@yandex.ru.',
-      'без подтверждения: «Подтвердите почту: письмо отправлено на …»',
+      (await page.locator('[data-testid="pochta-plashka"]').innerText()).includes(
+        'vtoroy@yandex.ru',
+      ),
+      'без подтверждения: вход проходит, в кабинете плашка «Подтвердите почту» с адресом',
     );
-    const before = mock.mailbox.length;
-    await page.click('.auth-form__resend button');
-    await page.waitForSelector('.auth-form__ok');
-    check(mock.mailbox.length === before + 1, 'повторное письмо отправлено');
-    check(
-      (await page.locator('.auth-form__resend').innerText()).includes('Письмо отправлено.'),
-      'после повтора кнопки нет — отсчёт минуты',
-    );
+    await shot(page, 'pochta-plashka-1440');
+    await page.evaluate(() => {
+      localStorage.removeItem('budetege-auth');
+      sessionStorage.removeItem('budetege-auth');
+    });
+    await page.goto(`${SITE}/voyti/`, { waitUntil: 'networkidle' });
 
     /* Вход без «Запомнить меня». */
     await page.fill('input[name="email"]', 'svoy@yandex.ru');
@@ -2814,10 +2882,14 @@ async function runEnabled() {
     await context.close();
   }
   {
-    /* Школьник: до согласия родителя вопроса о переносе нет, есть плашка. */
-    registerInMock(mock, 'shkolnik@yandex.ru', 'shkolnik-parol-1', 'Школьник', 'student', {
-      birth_year: new Date().getFullYear() - 15,
+    /* Школьник, зарегистрированный до 02.12.2026 (тогда ученик младше 18
+       указывал почту родителя): до согласия родителя вопроса о переносе
+       нет, есть плашка. Новая регистрация такой строки не создаёт —
+       заводим её в макете, как она лежит у старых аккаунтов. */
+    registerInMock(mock, 'shkolnik@yandex.ru', 'shkolnik-parol-1', 'Школьник', 'student');
+    mock.parents.set(mock.users.get('shkolnik@yandex.ru').id, {
       parent_email: 'mama@yandex.ru',
+      confirmed_at: null,
     });
     const { context, page } = await newPage(mock, 1440, errors);
     await page.goto(`${SITE}/voyti/`, { waitUntil: 'networkidle' });
@@ -3414,8 +3486,8 @@ async function runEnabled() {
       'перенесённый прогресс удалён каскадом',
     );
     check(
-      mock.consents.filter((c) => c.user_id === id && c.account_deleted_at).length === 2,
-      'запись о согласии осталась с отметкой об удалении',
+      mock.consents.filter((c) => c.user_id === id && c.account_deleted_at).length === 3,
+      'записи о согласии (два документа и 14+) остались с отметкой об удалении',
     );
     await page.waitForSelector(LOGIN);
     check(

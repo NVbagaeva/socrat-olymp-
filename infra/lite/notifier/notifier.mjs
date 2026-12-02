@@ -18,6 +18,8 @@
  *   POST /otpiska?u=&t= — отписка (кнопка и «в один клик» из почтовика,
  *        RFC 8058); подпись t проверяет база (notify_otpiska);
  *   POST /oplata/sozdat, /oplata/result — оплата Robokassa (oplata.mjs);
+ *   GET /pochta/mx?domen=… — принимает ли домен почту, мягко (mx.mjs);
+ *   GET, POST /pochta/podtverdit?t=… — ссылка «Подтвердите почту»;
  *   GET  /roditel?t= — страница «Даю согласие» для родителя ученика младше 18;
  *   POST /roditel?t= — согласие (confirm_parent_consent), IP — из X-Forwarded-For;
  *   GET  /health — жив ли цикл.
@@ -31,9 +33,10 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
-import { ekran, pismo, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
+import { ekran, pismo, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { nastroykiOplaty, oplata } from './oplata.mjs';
+import { pochtaMx } from './mx.mjs';
 
 export function nastroyki(env = process.env) {
   const port = Number(env.SMTP_PORT || 465);
@@ -137,6 +140,41 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   }
   itog.push = await prohodPush(cfg, fetchPush);
   itog.roditeli = pochtaEst(cfg) ? await prohodRoditeli(cfg, smtp) : null;
+  itog.podtverzhdeniya = pochtaEst(cfg) ? await prohodPochta(cfg, smtp) : null;
+  return itog;
+}
+
+/* ── Подтверждение почты (миграция …_registraciya.sql) ─────────────── */
+
+/** Письма «Подтвердите почту» новым аккаунтам и по кнопке «ещё раз». */
+export async function prohodPochta(cfg, smtp = otpravit) {
+  const itog = { sent: 0, povtor: 0, failed: 0 };
+  let pachka;
+  try {
+    pachka = (await rpc(cfg, 'pochta_zabrat', { p_limit: cfg.pachka })) ?? [];
+  } catch (e) {
+    // До миграции функции нет — тихо пропускаем.
+    if (e.status === 404) return itog;
+    throw e;
+  }
+  for (const r of pachka) {
+    let povtor = false;
+    let ok = false;
+    if (ADRES_POCHTY.test(String(r.email ?? ''))) {
+      try {
+        await smtp(cfg.smtp, { from: cfg.from, to: r.email, raw: pismoPochta(r, cfg).raw });
+        ok = true;
+      } catch (e) {
+        povtor = !(e instanceof SmtpError && !e.vremennaya);
+        log('письмо «Подтвердите почту» не ушло:', bezAdresov(e?.message ?? e));
+      }
+    }
+    if (ok) itog.sent += 1;
+    else if (povtor) itog.povtor += 1;
+    else itog.failed += 1;
+    if (!ok) await rpc(cfg, 'pochta_itog', { p_user: r.user_id, p_povtor: povtor });
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+  }
   return itog;
 }
 
@@ -329,6 +367,52 @@ async function roditel(req, url, otvet, cfg) {
   }
 }
 
+/* ── Подтверждение почты: страница из письма ───────────────────── */
+
+async function podtverditPochtu(req, url, otvet, cfg) {
+  const t = url.searchParams.get('t') ?? '';
+  const vKabinet = `<a href="${ekran(cfg.sayt + '/kabinet/')}">Открыть кабинет</a>`;
+  const plohaya = () =>
+    otvet(
+      400,
+      stranica('Ссылка не подошла', [
+        'Ссылка неполная, устарела (она действует 7 дней) или уже использована.',
+        `В кабинете можно нажать «Отправить письмо ещё раз». ${vKabinet}`,
+      ]),
+    );
+  if (!/^[0-9a-f]{64}$/.test(t)) return plohaya();
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    // GET ничего не меняет: почтовые сканеры открывают ссылки сами.
+    return otvet(
+      200,
+      stranica(
+        'Подтвердите почту',
+        ['Остался один шаг — нажмите кнопку.'],
+        `<form method="post" action="/pochta/podtverdit?t=${encodeURIComponent(t)}"><button type="submit">Подтвердить почту</button></form>`,
+      ),
+    );
+  }
+  if (req.method !== 'POST') return otvet(405, 'method not allowed', 'text/plain');
+  for await (const _ of req) {
+    /* пропускаем */
+  }
+  try {
+    await rpc(cfg, 'pochta_podtverdit', { p_token: t });
+    log('почта подтверждена');
+    return otvet(
+      200,
+      stranica('Почта подтверждена', [
+        'Готово. Теперь открыты оплата и выдача ДЗ ученикам.',
+        vKabinet,
+      ]),
+    );
+  } catch (e) {
+    if (e.status === 400 && /bad_token/.test(e.message)) return plohaya();
+    log('почта не подтверждена:', e.message);
+    return otvet(503, stranica('Не получилось', ['Сервер не ответил. Попробуйте ещё раз через минуту.']));
+  }
+}
+
 export function obrabotchik(cfg, sostoyanie) {
   const nastr = `${cfg.sayt}${ADRESA.nastroyki}`;
   return async (req, res) => {
@@ -347,6 +431,8 @@ export function obrabotchik(cfg, sostoyanie) {
       return otvet(zhiv ? 200 : 503, zhiv ? 'ok' : 'stale', 'text/plain; charset=utf-8');
     }
     if (await oplata(req, res, url, cfg, rpc, log, cfg.oplata)) return undefined;
+    if (await pochtaMx(req, res, url)) return undefined;
+    if (url.pathname === '/pochta/podtverdit') return podtverditPochtu(req, url, otvet, cfg);
     if (url.pathname === '/roditel' || url.pathname === '/roditel/') return roditel(req, url, otvet, cfg);
     if (url.pathname !== '/otpiska' && url.pathname !== '/otpiska/') return otvet(404, 'not found', 'text/plain');
     const u = url.searchParams.get('u') ?? '';

@@ -54,7 +54,7 @@ jobs:
 
       # Письма, SMTP, цикл и «Отписаться» — с поддельными SMTP и PostgREST.
       - name: Рассыльщик без базы и почты
-        run: node infra/lite/notifier/check.mjs && node infra/lite/notifier/check-oplata.mjs
+        run: node infra/lite/notifier/check.mjs && node infra/lite/notifier/check-oplata.mjs && node infra/lite/notifier/check-mx.mjs
 
       - name: Проверить скрипты
         run: |
@@ -183,9 +183,9 @@ jobs:
 
       - name: Миграции и список приглашённых
         env:
-          # gleb@gmail.com — в списке, но не российский сервис: сценарий
-          # ждёт отказ domain_not_allowed. example.test добавлен вручную,
-          # как добавляют школьную почту.
+          # gleb@gmail.com — в списке: иностранная почта теперь
+          # регистрируется (миграция …_registraciya.sql). SIGNUP_EXTRA
+          # остался от прежнего запрета доменов и больше ни на что не влияет.
           ALLOWED_EMAILS: anna@example.test, Boris@Example.test, vera@example.test, seed1@example.test, seed2@example.test, seed3@example.test, gleb@gmail.com
           SIGNUP_EXTRA: example.test
         run: |

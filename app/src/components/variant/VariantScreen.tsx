@@ -608,6 +608,11 @@ export function VariantScreen({
         <div className="var-bar__row">
           <p className="var-bar__summary" aria-live="polite">
             {summary}
+            {polnyy || ostalos === null ? null : (
+              <small className="var-bar__probnye" data-testid="var-probnye">
+                {GEN_UI.dostup.ostalos(ostalos)}
+              </small>
+            )}
           </p>
           <button
             type="button"

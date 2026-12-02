@@ -106,12 +106,19 @@ services:
 
       # Только почта и пароль; регистрацию пропускает хук по списку
       # приглашённых (supabase/migrations/…_probnyy_vhod.sql,
-      # bin/migrate.sh), и тот же отбор повторяет триггер базы.
+      # bin/migrate.sh; «*» — открыто всем), он же держит предел
+      # регистраций с одного IP (…_registraciya.sql).
       GOTRUE_DISABLE_SIGNUP: 'false'
       GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
       GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: 'false'
-      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      # Вход сразу после регистрации (docs/registraciya.md): служба входа
+      # считает почту подтверждённой и отдаёт сессию. Настоящее
+      # подтверждение ведёт база — своё письмо со ссылкой шлёт рассыльщик
+      # (таблица pochta, миграция …_registraciya.sql); без него нельзя
+      # оплатить и выдать ДЗ. GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS
+      # в v2.196.0 ни регистрацию, ни вход не меняет — не подходит.
+      GOTRUE_MAILER_AUTOCONFIRM: 'true'
       GOTRUE_PASSWORD_MIN_LENGTH: '8'
       GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: 'true'
       # Срок входа: «Запомнить меня» живёт не дольше 90 дней, а без
@@ -134,7 +141,8 @@ services:
 
       # Ограничения частоты. Одно письмо человеку не чаще раза в минуту
       # (на сайте та же минута до «Отправить ещё раз»), всего не больше
-      # 30 писем в час. Входы с одного адреса: 450 за 5 минут — класс за
+      # 30 писем в час: служба входа шлёт только сброс пароля и смену
+      # почты, письмо «Подтвердите почту» — рассыльщик. Входы с одного адреса: 450 за 5 минут — класс за
       # одним школьным IP входит разом, а подбор пароля всё равно
       # упирается в предел. Адрес человека Caddy кладёт в X-Forwarded-For
       # сам, подделанный клиентом заголовок заменяется.

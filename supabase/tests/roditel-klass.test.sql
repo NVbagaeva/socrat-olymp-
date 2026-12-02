@@ -10,7 +10,7 @@ insert into public.legal_editions (version) values ('2026-11-11');
 
 create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
   select jsonb_build_object('role', 'tutor', 'name', 'Тест', 'documents_version', '2026-11-11',
-    'accept_soglashenie', true, 'accept_soglasie', true) || extra
+    'accept_soglashenie', true, 'accept_soglasie', true, 'accept_vozrast_14', true) || extra
 $$;
 create function pg_temp.ok(cond boolean, what text) returns void language plpgsql as $$
 begin
@@ -43,6 +43,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   (:'s1', 's1@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 1","birth_year":2000}')),
   (:'s2', 's2@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 2","birth_year":2000}')),
   (:'kid', 'kid@x.ru', pg_temp.meta('{"role":"student","name":"Школьник","birth_year":2012,"parent_email":"mama@x.ru"}'));
+-- Ученик младше 18, зарегистрированный до снятия письма родителю
+-- (миграция …_registraciya.sql): строка согласия родителя — как у старых аккаунтов.
+insert into public.parent_consents (user_id, birth_year, parent_email) values (:'kid', 2012, 'mama@x.ru');
 
 /* ── 1. Письмо родителю ────────────────────────────────────────── */
 

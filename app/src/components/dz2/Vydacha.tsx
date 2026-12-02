@@ -22,6 +22,7 @@ import { useSessionUser } from '@/lib/auth/session';
 import type { TutorClass } from '@/lib/dz/api';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { DZ2_HREF } from '@/lib/dz2/links';
+import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import {
   NASTROYKI_PO_UMOLCHANIYU,
   kontrolnaya,
@@ -170,6 +171,7 @@ export function Vydacha() {
           <h1 className="t-h2">{id === null ? t.zagolovok : t.chernovikZag}</h1>
         </div>
       </div>
+      <PochtaPlashka dlya="dz" />
 
       {note === null ? null : (
         <p className="dz2-uspeh" role="status">

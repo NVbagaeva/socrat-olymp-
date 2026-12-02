@@ -11,7 +11,7 @@ insert into public.legal_editions (version) values ('2026-10-15');
 -- Метаданные регистрации, которые кладёт сервер сайта: галочки согласий + код.
 create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
   select jsonb_build_object('role', 'tutor', 'name', 'Тест', 'documents_version', '2026-10-15',
-    'accept_soglashenie', true, 'accept_soglasie', true, 'signup_ip', '203.0.113.7') || extra
+    'accept_soglashenie', true, 'accept_soglasie', true, 'accept_vozrast_14', true, 'signup_ip', '203.0.113.7') || extra
 $$;
 
 -- Ожидаемая ошибка: выполнить запрос и убедиться, что он упал с текстом.
@@ -121,6 +121,9 @@ insert into auth.users (id, email, raw_user_meta_data)
 values ('c3000000-0000-0000-0000-000000000000', 'kid@x.ru',
         pg_temp.meta(jsonb_build_object('role','student','name','Школьник','birth_year',2011,
                                         'parent_email','mama@x.ru','invite_code',:'kid_code')));
+-- Ученик младше 18, зарегистрированный до снятия письма родителю
+-- (миграция …_registraciya.sql): строка согласия родителя — как у старых аккаунтов.
+insert into public.parent_consents (user_id, birth_year, parent_email) values ('c3000000-0000-0000-0000-000000000000', 2011, 'mama@x.ru');
 do $$ begin
   if not exists (select 1 from public.tutor_students
                  where tutor_id = 'b1000000-0000-0000-0000-000000000000' and user_id = 'c1000000-0000-0000-0000-000000000000') then

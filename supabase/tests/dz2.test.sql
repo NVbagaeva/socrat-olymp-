@@ -13,7 +13,7 @@ insert into public.legal_editions (version) values ('2026-11-11');
 
 create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
   select jsonb_build_object('role', 'tutor', 'name', 'Тест', 'documents_version', '2026-11-11',
-    'accept_soglashenie', true, 'accept_soglasie', true) || extra
+    'accept_soglashenie', true, 'accept_soglasie', true, 'accept_vozrast_14', true) || extra
 $$;
 create function pg_temp.fails(sql text, needle text) returns void language plpgsql as $$
 begin
@@ -64,6 +64,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   (:'s2', 's2@x.ru', pg_temp.meta('{"role":"student","name":"Борис","birth_year":2000}')),
   (:'s3', 's3@x.ru', pg_temp.meta('{"role":"student","name":"Чужой","birth_year":2000}')),
   (:'kid', 'kid@x.ru', pg_temp.meta('{"role":"student","name":"Школьник","birth_year":2012,"parent_email":"m@x.ru"}'));
+-- Ученик младше 18, зарегистрированный до снятия письма родителю
+-- (миграция …_registraciya.sql): строка согласия родителя — как у старых аккаунтов.
+insert into public.parent_consents (user_id, birth_year, parent_email) values (:'kid', 2012, 'm@x.ru');
 insert into public.classes (tutor_id, name) values (:'t1', '11 «А»') returning id as class_a \gset
 insert into public.classes (tutor_id, name) values (:'t1', '11 «Б»') returning id as class_b \gset
 insert into public.classes (tutor_id, name) values (:'t2', 'Чужой') returning id as class_c \gset

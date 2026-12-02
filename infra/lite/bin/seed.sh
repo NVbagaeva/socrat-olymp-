@@ -111,8 +111,9 @@ print(json.dumps({
     "password": secrets.token_urlsafe(24),
     "email_confirm": True,
     "user_metadata": {
-        "name": f"Тестовый ученик {number}", "role": "student", "birth_year": 2000,
+        "name": f"Тестовый ученик {number}", "role": "student",
         "documents_version": version, "accept_soglashenie": True, "accept_soglasie": True,
+        "accept_vozrast_14": True,
         "seed": True,
     },
 }))' "$email" "$number" "$version")
@@ -133,6 +134,11 @@ done
 list=$(printf '%s,' "${students[@]}")
 sql -v tutor="$tutor_id" -v name="$CLASS_NAME" -v emails="${list%,}" <<'SQL' >/dev/null
 begin;
+-- Тестовые ученики — с подтверждённой почтой: письмо «Подтвердите
+-- почту» (миграция …_registraciya.sql) на тестовые адреса не уходит.
+update public.pochta p set podtverzhdena_at = coalesce(p.podtverzhdena_at, now()), pismo_nuzhno_s = null
+  from auth.users u
+ where p.user_id = u.id and lower(u.email) = any (string_to_array(:'emails', ','));
 insert into public.tutor_students (tutor_id, user_id)
 select :'tutor', u.id from auth.users u where lower(u.email) = any (string_to_array(:'emails', ','))
 on conflict (tutor_id, user_id) do update set ended_at = null;

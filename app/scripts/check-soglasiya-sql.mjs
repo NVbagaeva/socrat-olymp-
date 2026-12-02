@@ -126,6 +126,8 @@ const migrations = fs
   .sort();
 const migration = (f) => [f, path.join(SUPA, 'migrations', f)];
 const stub = ['supabase-stub.sql', path.join(SUPA, 'tests', 'supabase-stub.sql')];
+/* Почта новых аккаунтов сразу подтверждена — во всех наборах, кроме «Регистрации». */
+const pochtaOk = ['pochta-podtverzhdena.sql', path.join(SUPA, 'tests', 'pochta-podtverzhdena.sql')];
 
 /* Каждый набор проверок — в своей базе: тест согласий создаёт
    пользователей без приглашения, и на полной схеме (с регистрацией
@@ -181,6 +183,7 @@ const SUITES = [
     files: [
       stub,
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['kabinet.test.sql', path.join(SUPA, 'tests', 'kabinet.test.sql')],
@@ -196,6 +199,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['rls.test.sql', path.join(SUPA, 'tests', 'rls.test.sql')],
@@ -210,6 +214,7 @@ const SUITES = [
     files: [
       stub,
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['variant.test.sql', path.join(SUPA, 'tests', 'variant.test.sql'), normalizeCasesSql],
     ],
@@ -225,6 +230,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['dz.test.sql', path.join(SUPA, 'tests', 'dz.test.sql')],
@@ -242,6 +248,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['zhurnal-prava.test.sql', path.join(SUPA, 'tests', 'zhurnal-prava.test.sql')],
@@ -258,6 +265,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['zhurnal-uslovie.test.sql', path.join(SUPA, 'tests', 'zhurnal-uslovie.test.sql')],
@@ -272,6 +280,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['roditel-klass.test.sql', path.join(SUPA, 'tests', 'roditel-klass.test.sql')],
@@ -289,6 +298,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['dz2.test.sql', path.join(SUPA, 'tests', 'dz2.test.sql')],
@@ -304,8 +314,22 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['tarify.test.sql', path.join(SUPA, 'tests', 'tarify.test.sql')],
+    ],
+  },
+  {
+    /* Регистрация в один экран (docs/registraciya.md): галочка 14+
+       вместо года рождения и почты родителя; без подтверждённой почты
+       нельзя платить и выдавать ДЗ и варианты. */
+    name: 'Регистрация',
+    db: 'registraciya',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      ['registraciya.test.sql', path.join(SUPA, 'tests', 'registraciya.test.sql')],
     ],
   },
   {
@@ -318,6 +342,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['events.test.sql', path.join(SUPA, 'tests', 'events.test.sql')],
     ],
@@ -332,6 +357,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['lab-doski.test.sql', path.join(SUPA, 'tests', 'lab-doski.test.sql')],
     ],
@@ -346,6 +372,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['lab-ssylki.test.sql', path.join(SUPA, 'tests', 'lab-ssylki.test.sql')],
     ],
@@ -362,6 +389,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['uvedomleniya.test.sql', path.join(SUPA, 'tests', 'uvedomleniya.test.sql')],
@@ -378,6 +406,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['uvedomleniya-pochta.test.sql', path.join(SUPA, 'tests', 'uvedomleniya-pochta.test.sql')],
@@ -394,21 +423,23 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['uvedomleniya-push.test.sql', path.join(SUPA, 'tests', 'uvedomleniya-push.test.sql')],
     ],
   },
   {
-    /* Регистрация только с почтой российских почтовых сервисов: хук,
-       триггер, смена почты, ручной список, старые пользователи
-       (supabase/tests/domeny.test.sql). Без добавленного x.ru. */
+    /* Регистрация на любую почту: хук, смена почты, скрытое поле
+       формы, предел регистраций с одного IP, «*» в списке
+       (supabase/tests/domeny.test.sql). */
     name: 'Почтовые домены',
     db: 'domeny',
     files: [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny.test.sql', path.join(SUPA, 'tests', 'domeny.test.sql')],
     ],
   },
@@ -423,6 +454,7 @@ const SUITES = [
       stub,
       ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
       ...migrations.map(migration),
+      pochtaOk,
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['ustnyy-schet.test.sql', path.join(SUPA, 'tests', 'ustnyy-schet.test.sql'), formatyCasesSql],
     ],
