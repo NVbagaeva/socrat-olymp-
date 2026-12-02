@@ -18,6 +18,9 @@ create table auth.users (
   -- их меняют смена почты и смена пароля (domeny.test.sql).
   email_change text default '',
   encrypted_password text,
+  -- Подтверждение почты ссылкой из письма. В заглушке по умолчанию —
+  -- подтверждена: проверки, которым нужна неподтверждённая, ставят null.
+  email_confirmed_at timestamptz default now(),
   raw_user_meta_data jsonb,
   created_at timestamptz not null default now()
 );

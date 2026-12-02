@@ -18,6 +18,7 @@
  *   POST /otpiska?u=&t= — отписка (кнопка и «в один клик» из почтовика,
  *        RFC 8058); подпись t проверяет база (notify_otpiska);
  *   POST /oplata/sozdat, /oplata/result — оплата Robokassa (oplata.mjs);
+ *   GET /pochta/mx?domen=… — принимает ли домен почту, мягко (mx.mjs);
  *   GET  /roditel?t= — страница «Даю согласие» для родителя ученика младше 18;
  *   POST /roditel?t= — согласие (confirm_parent_consent), IP — из X-Forwarded-For;
  *   GET  /health — жив ли цикл.
@@ -34,6 +35,7 @@ import { otpravit, SmtpError } from './smtp.mjs';
 import { ekran, pismo, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { nastroykiOplaty, oplata } from './oplata.mjs';
+import { pochtaMx } from './mx.mjs';
 
 export function nastroyki(env = process.env) {
   const port = Number(env.SMTP_PORT || 465);
@@ -347,6 +349,7 @@ export function obrabotchik(cfg, sostoyanie) {
       return otvet(zhiv ? 200 : 503, zhiv ? 'ok' : 'stale', 'text/plain; charset=utf-8');
     }
     if (await oplata(req, res, url, cfg, rpc, log, cfg.oplata)) return undefined;
+    if (await pochtaMx(req, res, url)) return undefined;
     if (url.pathname === '/roditel' || url.pathname === '/roditel/') return roditel(req, url, otvet, cfg);
     if (url.pathname !== '/otpiska' && url.pathname !== '/otpiska/') return otvet(404, 'not found', 'text/plain');
     const u = url.searchParams.get('u') ?? '';

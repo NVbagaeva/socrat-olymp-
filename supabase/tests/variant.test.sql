@@ -12,7 +12,7 @@ insert into public.legal_editions (version) values ('2026-10-15');
 
 create function pg_temp.meta(extra jsonb) returns jsonb language sql as $$
   select jsonb_build_object('role', 'tutor', 'name', 'Тест', 'documents_version', '2026-10-15',
-    'accept_soglashenie', true, 'accept_soglasie', true, 'signup_ip', '203.0.113.7') || extra
+    'accept_soglashenie', true, 'accept_soglasie', true, 'accept_vozrast_14', true, 'signup_ip', '203.0.113.7') || extra
 $$;
 
 create function pg_temp.fails(sql text, needle text) returns void language plpgsql as $$

@@ -8,11 +8,12 @@
  * адреса страницы — ровно как на /voyti/podtverzhdenie/ и
  * /voyti/novyy-parol/.
  *
- * Шаги: регистрация не по списку (отказ) → почта не российского
- * сервиса (отказ domain_not_allowed) → по списку без галочек
- * согласий (отказ) → регистрация по списку с согласиями → письмо →
- * повторное письмо раньше минуты (отказ) → вход до подтверждения
- * (отказ) → ссылка из письма → вход → кабинет → роль сама не меняется →
+ * Шаги: регистрация не по списку (отказ) → почта gmail.com (можно) и
+ * заполненное скрытое поле (отказ) → по списку без галочек
+ * согласий (отказ) → регистрация по списку с согласиями: сессия сразу
+ * → письмо → повторное письмо раньше минуты (отказ) → вход до
+ * подтверждения (можно), но счёт на оплату — нет → ссылка из письма →
+ * вход → кабинет → роль сама не меняется →
  * перенос прогресса из браузера → репетитор и код комплекта → второй
  * ученик и правила RLS «не вижу чужое» → аноним → сброс пароля →
  * обновление токена → удаление аккаунта → нагрузка.
@@ -79,7 +80,7 @@ const ANNA = "anna@example.test";
 const BORIS = "boris@example.test";
 const VERA = "vera@example.test";
 const STRANGER = "stranger@example.test";
-/* В списке приглашённых, но почта не российского сервиса. */
+/* В списке приглашённых, почта не российского сервиса — теперь можно. */
 const FOREIGN = "gleb@gmail.com";
 const PASSWORD = "probe-Passw0rd-1"; // не секрет: проверочный аккаунт в CI
 const NEW_PASSWORD = "probe-Passw0rd-2"; // не секрет: проверочный аккаунт в CI
@@ -267,7 +268,7 @@ function signUpData(name, role, extra = {}) {
     documents_version: DOCUMENTS_VERSION,
     accept_soglashenie: true,
     accept_soglasie: true,
-    ...(role === "student" ? { birth_year: 2000 } : {}),
+    accept_vozrast_14: true,
     ...extra,
   };
 }
@@ -297,8 +298,8 @@ async function signUpAndConfirm(email, name, role) {
     },
   );
   check(
-    `${name}: регистрация по списку принята, сессии до подтверждения нет`,
-    signUp.user && !signUp.session,
+    `${name}: регистрация по списку принята, сессия — сразу, до подтверждения почты`,
+    signUp.user && signUp.session,
     JSON.stringify(signUp),
   );
 
@@ -355,20 +356,22 @@ try {
     );
   }
 
-  /* 1а. Почта не российского сервиса — отказ domain_not_allowed, даже
-     если адрес в списке приглашённых (gleb@gmail.com там есть). */
+  /* 1а. Почта gmail.com из списка приглашённых — регистрируется
+     (запрет иностранной почты снят, миграция …_registraciya.sql).
+     Заполненное скрытое поле формы — отказ signup_rejected. */
   {
     const { tab, errors } = await freshPage("/voyti/");
     const results = await run(
       tab,
-      async ({ emails, password, meta }) => {
+      async ({ cases, password }) => {
         const out = [];
-        for (const email of emails) {
+        for (const { email, meta } of cases) {
           const { data, error } = await window.sb.auth.signUp({
             email,
             password,
             options: { data: meta },
           });
+          await window.sb.auth.signOut({ scope: "local" });
           out.push({
             email,
             user: data?.user?.id ?? null,
@@ -379,23 +382,25 @@ try {
         return out;
       },
       {
-        emails: [FOREIGN, FOREIGN.toUpperCase(), "gleb@sub.mail.ru"],
+        cases: [
+          { email: STRANGER, meta: signUpData("Бот", "tutor", { hp: "http://spam.example" }) },
+          { email: FOREIGN, meta: signUpData("Глеб", "tutor") },
+        ],
         password: PASSWORD,
-        meta: signUpData("Глеб", "tutor"),
       },
     );
     check(
-      "Почта gmail.com (и ЗАГЛАВНЫМИ), поддомен mail.ru — отказ 403 domain_not_allowed, аккаунт не создан",
-      results.every(
-        (r) =>
-          r.user === null &&
-          r.status === 403 &&
-          r.message?.includes("domain_not_allowed"),
-      ),
-      JSON.stringify(results),
+      "Заполненное скрытое поле — отказ signup_rejected, аккаунт не создан",
+      results[0].user === null && results[0].message?.includes("signup_rejected"),
+      JSON.stringify(results[0]),
     );
     check(
-      "Отказ по домену — без ошибок CORS",
+      "Почта gmail.com из списка — аккаунт создан",
+      results[1].user !== null && results[1].status === null,
+      JSON.stringify(results[1]),
+    );
+    check(
+      "Регистрация на gmail.com — без ошибок CORS",
       errors.length === 0,
       errors.join(" | "),
     );
@@ -431,16 +436,16 @@ try {
           signUpData("Анна", "student", { accept_soglasie: false }),
           signUpData("Анна", "student", { documents_version: "2020-01-01" }),
           signUpData("Анна", "admin"),
-          signUpData("Анна", "student", { birth_year: "" }),
+          signUpData("Анна", "student", { accept_vozrast_14: false }),
           signUpData("Анна", "tutor", { bootstrap_admin: true, role: "admin" }),
         ],
       },
     );
     const users = dc(
-      `exec -T db psql -U postgres -tAc "select count(*) from auth.users"`,
+      `exec -T db psql -U postgres -tAc "select count(*) from auth.users where email <> '${FOREIGN}'"`,
     ).trim();
     check(
-      "Без галочек согласий, со старой редакцией, без года рождения и с ролью «администратор» аккаунт не создаётся",
+      "Без галочек согласий (и 14+), со старой редакцией и с ролью «администратор» аккаунт не создаётся",
       tries.every((item) => item.user === null && item.status >= 400) &&
         users === "0",
       JSON.stringify({ tries, users }),
@@ -454,8 +459,8 @@ try {
       `exec -T db psql -U postgres -tAc "select count(*) || ' ' || count(ip) || ' ' || count(distinct version) from public.consents where user_id = '${anna.userId}'"`,
     ).trim();
     check(
-      "Журнал согласий: две записи текущей редакции, IP записан службой входа (не из формы)",
-      journal === "2 2 1",
+      "Журнал согласий: три записи текущей редакции (два документа и 14+), IP записан службой входа",
+      journal === "3 3 1",
       journal,
     );
   }
@@ -485,13 +490,24 @@ try {
           email,
           password,
         });
-        return { code: error?.code ?? null };
+        const pochta = await window.sb.rpc("moya_pochta_podtverzhdena");
+        const schet = await window.sb.rpc("oplata_sozdat", { p_srok: "d30" });
+        return {
+          code: error?.code ?? null,
+          podtverzhdena: pochta.data,
+          schet: schet.error?.message ?? "создан",
+        };
       },
       { email: ANNA, password: PASSWORD },
     );
     check(
-      "Вход до подтверждения почты — отказ email_not_confirmed",
-      early.code === "email_not_confirmed",
+      "Вход до подтверждения почты — можно (GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS)",
+      early.code === null && early.podtverzhdena === false,
+      JSON.stringify(early),
+    );
+    check(
+      "Счёт на оплату до подтверждения почты — отказ pochta_ne_podtverzhdena",
+      early.schet.includes("pochta_ne_podtverzhdena"),
       JSON.stringify(early),
     );
 
@@ -860,43 +876,7 @@ try {
     );
   }
 
-  /* Старые пользователи. Убираем example.test из ручного списка —
-     Анна становится пользователем с почтой, на которую новый аккаунт
-     уже не создать. Сброс пароля, вход и обновление токена ниже
-     обязаны работать как прежде. Домен возвращается после шага 14. */
-  dc(
-    `exec -T db psql -U postgres -tAc "delete from auth_hooks.signup_extra where value = 'example.test'"`,
-  );
-  {
-    const { tab } = await freshPage("/voyti/");
-    const closed = await run(
-      tab,
-      async ({ email, password, meta }) => {
-        const { error } = await window.sb.auth.signUp({
-          email,
-          password,
-          options: { data: meta },
-        });
-        return {
-          status: error?.status ?? null,
-          message: error?.message ?? null,
-        };
-      },
-      {
-        email: "newcomer@example.test",
-        password: PASSWORD,
-        meta: signUpData("Новый", "tutor"),
-      },
-    );
-    check(
-      "Домен убран из ручного списка — новый аккаунт на нём не создаётся (domain_not_allowed)",
-      closed.status === 403 && closed.message?.includes("domain_not_allowed"),
-      JSON.stringify(closed),
-    );
-  }
-
-  /* 13–14. Сброс пароля и обновление токена — у Анны, чей домен уже
-     не в списке. */
+  /* 13–14. Сброс пароля и обновление токена — у Анны. */
   {
     const { tab } = await freshPage("/voyti/");
     const sent = Date.now() - 1000;
@@ -971,10 +951,6 @@ try {
       JSON.stringify(logins),
     );
   }
-  dc(
-    `exec -T db psql -U postgres -tAc "insert into auth_hooks.signup_extra (value, kind) values ('example.test', 'domain')"`,
-  );
-
   /* 15. Удаление аккаунта. */
   {
     const gone = await run(
