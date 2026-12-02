@@ -23,7 +23,7 @@ import './zamok.css';
 const T = GEN_UI.dostup;
 
 /** Общий снимок трёх листов — если у генератора нет своего снимка. */
-const OBSHCHIY = { src: '/variant/tri-lista-720.webp', w: 720, h: 540 };
+const OBSHCHIY = { src: assetUrl('/variant/tri-lista-720.webp'), w: 720, h: 540 };
 
 const oplataHref = (srok: Srok) => `${OPLATA_HREF.oplata}?srok=${srok}`;
 
@@ -55,7 +55,9 @@ export function ProbnayaPotrachena({
   const mesyac = tsena(rol, 'd30');
   const svoy = scope === undefined ? null : listUchitelyaSrc(scope);
   const kartinka =
-    svoy !== null && scope !== undefined ? { src: svoy, ...LISTY_UCHITELYA[scope]! } : OBSHCHIY;
+    svoy !== null && scope !== undefined
+      ? { src: assetUrl(svoy), ...LISTY_UCHITELYA[scope]! }
+      : OBSHCHIY;
 
   return (
     <GenSheet
@@ -98,7 +100,7 @@ export function ProbnayaPotrachena({
       <div className="gen-zamok__paywall" data-testid="paywall">
         <figure className="gen-zamok__list">
           <img
-            src={assetUrl(kartinka.src)}
+            src={kartinka.src}
             alt={T.potrachena.kartinkaAlt}
             width={kartinka.w}
             height={kartinka.h}

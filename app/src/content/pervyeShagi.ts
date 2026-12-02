@@ -55,7 +55,7 @@ export const KARTOCHKI_UCHITELYA = (dz2: boolean): readonly Kartochka[] => [
     nazvanie: 'Посмотрите лист учителя',
     tekst:
       'Ответы и пошаговые решения к каждому листу. Нажмите «Сгенерировать», затем вкладку «Учитель».',
-    knopka: 'Открыть генератор №1',
+    knopka: 'Открыть бесплатный генератор',
     href: href(ZADANIYA, '1', 'generator'),
   },
 ];
