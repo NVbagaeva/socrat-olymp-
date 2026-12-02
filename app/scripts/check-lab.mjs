@@ -342,6 +342,111 @@ async function section(name, fn) {
     ok(!(await cur.count()), 'шторку можно убрать');
   });
 
+  await section('линейка, циркуль, тригонометрическая окружность', async () => {
+    // Доску этого раздела потом вернём как была: следующие разделы на неё рассчитывают
+    await st(page, () => {
+      const l = window.__lab;
+      window.__before = structuredClone(l.getState().board);
+      l.clearBoard();
+      const s = l.getState().screen;
+      l.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+      l.setMode('pen');
+    });
+    const c = await page.locator('.lab-canvas').boundingBox();
+    // Открыть «Ещё», только если оно закрыто (повторный клик закрывает)
+    const more = async () => {
+      if (!(await page.locator('.lab-more').count())) await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
+      await page.locator('.lab-more').waitFor({ timeout: 3000 });
+    };
+    const count = (t) => st(page, (t) => window.__lab.getState().board.items.filter((i) => i.type === t).length, t);
+    // Линейка — переключатель; перо остаётся в руке
+    await more();
+    await page.getByRole('button', { name: /^Линейка/ }).click();
+    ok((await count('ruler')) === 1 && (await st(page, () => window.__lab.getState().mode)) === 'pen', '«Линейка» ставит линейку, перо остаётся в руке');
+    await more();
+    await page.getByRole('button', { name: /^Линейка/ }).click();
+    ok((await count('ruler')) === 0, 'ещё раз «Линейка» — линейка убрана');
+    await more();
+    await page.getByRole('button', { name: /^Линейка/ }).click();
+    // Линия вдоль верхнего ребра — и линейка убирается сама
+    const r = await st(page, () => { const it = window.__lab.getState().board.items.find((i) => i.type === 'ruler'); const v = window.__lab.getState().board.viewport; return { x: it.x * v.zoom + v.x, y: it.y * v.zoom + v.y, h: 72 * v.zoom }; });
+    const y0 = c.y + r.y - r.h / 2 - 3;
+    await page.mouse.move(c.x + r.x - 120, y0);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) await page.mouse.move(c.x + r.x - 120 + i * 20, y0 + (i % 2 ? 4 : -2));
+    await page.mouse.up();
+    const strokes = await st(page, () => window.__lab.getState().board.items.filter((i) => i.type === 'stroke').map((i) => i.props.points.length));
+    ok(strokes.length === 1 && strokes[0] === 2, 'вдоль линейки — ровная линия');
+    ok((await count('ruler')) === 0, 'провели линию — линейка убралась сама');
+    await st(page, () => window.__lab.undo());
+    ok((await count('ruler')) === 1 && (await count('stroke')) === 0, 'одна отмена возвращает линейку и убирает линию');
+    await st(page, () => window.__lab.removeItems(window.__lab.getState().board.items.map((i) => i.id)));
+    // Циркуль: игла касанием, раствор протяжкой, дуга — ведём у окружности
+    await more();
+    await page.getByRole('button', { name: /^Циркуль/ }).click();
+    ok((await st(page, () => window.__lab.getState().mode)) === 'compass', '«Циркуль» включает режим циркуля');
+    const cx = c.x + c.width / 2;
+    const cy = c.y + c.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(cx + i * 15, cy);
+    await page.mouse.up();
+    const comp = await st(page, () => window.__lab.getState().board.items.find((i) => i.type === 'compass')?.props);
+    ok(comp && Math.abs(comp.r - 120) < 3, `протяжка от иглы задала раствор (${Math.round(comp?.r ?? 0)})`);
+    ok(await page.locator('.lab-label', { hasText: 'r = 3 см' }).count() > 0, 'раствор подписан в сантиметрах');
+    // Дуга на четверть оборота
+    await page.mouse.move(cx + 120, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { const a = (-i / 12) * (Math.PI / 2); await page.mouse.move(cx + 120 * Math.cos(a), cy + 120 * Math.sin(a)); }
+    await page.mouse.up();
+    let arcs = await st(page, () => window.__lab.getState().board.items.filter((i) => i.type === 'arc').map((i) => ({ r: i.props.r, span: i.props.a1 - i.props.a0 })));
+    ok(arcs.length === 1 && Math.abs(arcs[0].r - 120) < 3 && Math.abs(arcs[0].span - Math.PI / 2) < 0.15, `ведём у окружности — дуга того же радиуса, четверть (${arcs[0]?.span.toFixed(2)})`);
+    // Полный оборот — окружность
+    await page.mouse.move(cx + 120, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 40; i++) { const a = (i / 40) * 2.05 * Math.PI; await page.mouse.move(cx + 120 * Math.cos(a), cy + 120 * Math.sin(a)); }
+    await page.mouse.up();
+    arcs = await st(page, () => window.__lab.getState().board.items.filter((i) => i.type === 'arc').map((i) => i.props.a1 - i.props.a0));
+    ok(arcs.length === 2 && Math.abs(arcs[1] - 2 * Math.PI) < 0.01, 'полный оборот — окружность');
+    await more();
+    await page.getByRole('button', { name: /^Циркуль/ }).click();
+    ok((await count('compass')) === 0 && (await st(page, () => window.__lab.getState().mode)) === 'select', 'ещё раз «Циркуль» — циркуль убран, дуги остались');
+    ok((await count('arc')) === 2, 'дуги на месте');
+    // Тригонометрические окружности
+    await st(page, () => {
+      const l = window.__lab;
+      l.removeItems(l.getState().board.items.map((i) => i.id));
+      l.addTool('trigCircle', { x: -400, y: 0 });
+      l.addTool('trigCircle:tan', { x: 0, y: 0 });
+      l.addTool('trigCircle:cot', { x: 450, y: 0 });
+    });
+    const trig = await st(page, () => window.__lab.getState().board.items.map((i) => `${i.type}:${i.props.variant}`).join());
+    ok(trig === 'trigCircle:sincos,trigCircle:tan,trigCircle:cot', `три окружности: оси sin/cos, тангенсов, котангенсов (${trig})`);
+    const texts = () => page.evaluate(() => [...document.querySelectorAll('[data-layer="items"] text')].map((t) => t.textContent));
+    let tx = await texts();
+    for (const t of ['sin', 'cos', 'tg', 'ctg', '√3/2', '√3/3']) ok(tx.includes(t), `на окружностях есть подпись «${t}»`);
+    ok(!tx.includes('π/6') && !tx.includes('5π/4'), 'углы по умолчанию скрыты');
+    // «Показать углы» в панели действий окружности
+    // Средняя окружность — в центре экрана, её панель действий не уходит под край
+    const first = await st(page, () => window.__lab.getState().board.items[1].id);
+    await st(page, (id) => window.__lab.select([id]), first);
+    await page.getByRole('button', { name: 'Показать углы' }).click();
+    tx = await texts();
+    ok(tx.includes('π/6') && tx.includes('5π/4'), '«Показать углы» — точки и подписи углов на месте');
+    ok(await page.getByRole('button', { name: 'Скрыть углы' }).isVisible(), 'кнопка стала «Скрыть углы»');
+    await st(page, () => {
+      const l = window.__lab;
+      const id = l.getState().board.items[1].id;
+      l.updateProps(id, { labels: 'deg' });
+    });
+    ok(await page.evaluate(() => [...document.querySelectorAll('[data-layer="items"] text')].some((t) => t.textContent === '210°')), 'подписи углов переключаются на градусы');
+    await st(page, () => {
+      const l = window.__lab;
+      l.loadBoard(window.__before);
+      l.setMode('select');
+    });
+  });
+
   await section('фигура протяжкой', async () => {
     const n0 = (await items(page)).length;
     await page.locator('.lab-round[aria-label="Ещё инструменты"]').click();
@@ -1176,6 +1281,16 @@ async function section(name, fn) {
     }
     await page.evaluate(() => window.__lab.setDock('bottom'));
   });
+  // Меню шапки на телефоне: панель снизу поверх холста, пункты доступны (раньше их обрезала стеклянная шапка)
+  for (const [btn, item] of [['.lab-hbtn[aria-label="Ещё"]', 'Мои доски'], ['.lab-hbtn:has-text("Экспорт"), .lab-hbtn[aria-label="Экспорт"]', 'Файл доски (JSON)']]) {
+    await page.locator(btn).first().tap();
+    const it = page.getByRole('menuitem', { name: item, exact: true });
+    await it.waitFor({ timeout: 3000 }).catch(() => {});
+    const top = await it.evaluate((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[role="menuitem"]') === el; }).catch(() => false);
+    ok(top, `меню шапки на телефоне: «${item}» видно и нажимается`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+  }
   ok(errors.length === 0, 'нет ошибок страницы (телефон): ' + errors.slice(0, 2).join(' | '));
   await context.close();
 }

@@ -1,0 +1,111 @@
+/* Диагностика устройства (/diagnostika/) — техническая страница. */
+.diag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 900px;
+}
+.diag__lead {
+  color: var(--color-text-secondary);
+}
+.diag__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.diag__done {
+  color: var(--color-success, var(--color-primary));
+  font-weight: 600;
+}
+.diag__tests {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: var(--space-4);
+}
+@media (max-width: 640px) {
+  .diag__tests {
+    grid-template-columns: 1fr;
+  }
+}
+.diag__tests figure {
+  margin: 0;
+}
+.diag__tests figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.diag-ink {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.diag-cube {
+  width: 160px;
+  height: 160px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.diag__section h2 {
+  margin-bottom: var(--space-2);
+}
+.diag__section dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.diag__section dl > div {
+  display: grid;
+  grid-template-columns: minmax(180px, 38%) 1fr;
+  gap: var(--space-3);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.diag__section dt {
+  color: var(--color-text-secondary);
+}
+.diag__section dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.diag__raw pre {
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.diag-ink-wrap {
+  position: relative;
+}
+/* Как панели доски: размытие того, что под ними, — его браузер пересчитывает на каждый кадр рисования */
+.diag-glass {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 12px;
+  height: 64px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+.diag-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

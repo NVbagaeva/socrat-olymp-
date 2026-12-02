@@ -3762,3 +3762,73 @@
   margin: 0;
   color: var(--color-text-secondary);
 }
+
+/* ── Меню шапки: в корне доски, не внутри стеклянной шапки ─────────── */
+.lab-menu__list {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.lab-menu__list[data-sheet] {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  min-width: 0;
+  max-height: 75dvh;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  animation: lab-pop 0.18s ease-out;
+}
+.lab-menu__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: color-mix(in srgb, var(--color-text) 25%, transparent);
+}
+.lab-canvas[data-mode='compass'] {
+  cursor: crosshair;
+}
+
+/* ── Тригонометрическая окружность ─────────────────────────────────── */
+.lab-trig__circle {
+  stroke: var(--color-text);
+  stroke-width: 1.8;
+}
+.lab-trig__axis line,
+.lab-trig__axis path {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.3;
+}
+.lab-trig__axis--extra line,
+.lab-trig__axis--extra path {
+  stroke: var(--color-primary);
+  stroke-width: 1.8;
+}
+.lab-trig__axis-name {
+  fill: var(--color-text);
+  font-style: italic;
+  font-weight: 600;
+}
+.lab-trig__axis--extra .lab-trig__axis-name,
+.lab-trig__value--extra {
+  fill: var(--color-primary);
+}
+.lab-trig__tick {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.2;
+}
+.lab-trig__tick--extra {
+  stroke: var(--color-primary);
+}
+.lab-trig__value {
+  fill: var(--color-text-secondary);
+}
+.lab-trig__dot,
+.lab-trig__origin {
+  fill: var(--color-text);
+}
+.lab-trig__angle {
+  fill: var(--color-text);
+}

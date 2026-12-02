@@ -775,7 +775,9 @@ thead .pu-zh__itog {
   .pu-mkarty {
     display: grid;
   }
-  .pu-karta-wrap {
+  /* Прячется только таблица, у которой есть карточки-замена (они стоят
+     прямо перед ней): таблицы ученика и варианта на телефоне остаются. */
+  .pu-mkarty + .pu-karta-wrap {
     display: none;
   }
 }

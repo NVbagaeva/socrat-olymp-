@@ -105,10 +105,11 @@ function PenArt({ id, color }: { id: Brush | 'eraser'; color: string }) {
 
 type Pop = null | 'tool' | 'palette' | 'more' | 'image';
 
-export function Dock() {
+export function Dock({ onBank }: { onBank?: () => void } = {}) {
   const store = useStore();
   const mode = useLab((s) => s.mode);
   const shapeKind = useLab((s) => s.shapeKind);
+  const hasRuler = useLab((s) => s.board.items.some((i) => i.type === 'ruler'));
   const color = useLab((s) => s.color);
   const brush = useLab((s) => s.brush);
   const width = useLab((s) => s.width);
@@ -427,6 +428,12 @@ export function Dock() {
               </button>
             </>
           )}
+          {onBank && (
+            <button type="button" className="lab-brush" onClick={() => { setPop(null); onBank(); }}>
+              <span className="lab-brush__ico"><Icon name="tasks" size={22} /></span>
+              <span>Задача из банка</span>
+            </button>
+          )}
           <button type="button" className="lab-brush" aria-pressed={mode === 'geo'} onClick={() => { store.setGeo(geo); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="geo" size={22} /></span>
             <span>Построения</span>
@@ -449,9 +456,13 @@ export function Dock() {
               ))}
             </div>
           </div>
-          <button type="button" className="lab-brush" onClick={() => { store.addTool('ruler'); setPop(null); }}>
+          <button type="button" className="lab-brush" aria-pressed={hasRuler} data-tip="Нажали — появилась, ещё раз — убрали. Провели линию вдоль неё — убирается сама" onClick={() => { store.toggleTool('ruler'); setPop(null); }}>
             <span className="lab-brush__ico"><Icon name="ruler" size={22} /></span>
             <span>Линейка</span>
+          </button>
+          <button type="button" className="lab-brush" aria-pressed={mode === 'compass'} data-tip="Коснитесь — игла, тяните — раствор; ведите у окружности — дуга. Ещё раз — убрать циркуль" onClick={() => { store.toggleCompass(); setPop(null); }}>
+            <span className="lab-brush__ico"><Icon name="compass" size={22} /></span>
+            <span>Циркуль</span>
           </button>
           <button type="button" className="lab-brush" aria-pressed={fingerDraw} data-tip="Выключено — палец только двигает доску, рисует стилус" onClick={() => store.setFingerDraw(!fingerDraw)}>
             <span className="lab-brush__ico"><Icon name="finger" size={22} /></span>
@@ -524,6 +535,11 @@ export function Dock() {
               }}
             >
               <Icon name="width" size={20} />
+            </button>
+          )}
+          {onBank && !phone && (
+            <button type="button" className="lab-round lab-round--bank" aria-label="Задача из банка" data-tip="Задача из банка: задания профиля и базы" onClick={() => { setPop(null); onBank(); }}>
+              <Icon name="tasks" size={18} />
             </button>
           )}
           <button type="button" className="lab-round" aria-expanded={pop === 'more'} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка" onClick={() => toggle('more')}>

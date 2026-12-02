@@ -1,10 +1,13 @@
 'use client';
 
+import { useLayoutEffect, useRef, useState } from 'react';
+
 import { getTool } from '../core/registry';
 import { itemBounds, unionRect, worldToScreen } from '../core/transform';
 import type { ContextAction, Item } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import { Icon } from './icons';
+import { useSostoyanieDoski } from '../bank/rol';
 
 function Btn({ icon, label, onClick, pressed }: { icon: string; label: string; onClick: () => void; pressed?: boolean }) {
   return (
@@ -108,14 +111,34 @@ function ActionControl({ a, item }: { a: ContextAction<Record<string, unknown>>;
 
 /** Контекстная панель над выделенным: общие действия + действия инструмента. */
 export function ContextBar() {
+  const selection = useLab((s) => s.selection);
+  const readOnly = useLab((s) => s.readOnly);
+  if (readOnly || !selection.length) return null;
+  return <ContextBarIn />;
+}
+
+function ContextBarIn() {
   const store = useStore();
+  // Роль учителя меняет действия задачи из банка (bank/rol.ts)
+  useSostoyanieDoski();
   const selection = useLab((s) => s.selection);
   const items = useLab((s) => s.board.items);
   const vp = useLab((s) => s.board.viewport);
   const screen = useLab((s) => s.screen);
-  const readOnly = useLab((s) => s.readOnly);
   const editing = useLab((s) => s.editing);
-  if (readOnly || !selection.length) return null;
+  /* Высота панели: у задачи из банка она в несколько строк. */
+  const bar = useRef<HTMLDivElement>(null);
+  const [barH, setBarH] = useState(96);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      const h = el.offsetHeight;
+      if (h > 0) setBarH((was) => (Math.abs(h - was) > 4 ? h : was));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const sel = items.filter((i) => selection.includes(i.id));
   if (!sel.length) return null;
   const r = unionRect(sel.map(itemBounds))!;
@@ -125,16 +148,20 @@ export function ContextBar() {
   const tool = single ? getTool(single.type) : undefined;
   const actions = single && tool?.contextActions ? tool.contextActions(single) : [];
   const locked = sel.every((i) => i.locked);
-  // Над объектом, если есть место; иначе — под ним.
-  const above = top.y > 140;
-  const y = above ? Math.max(8, top.y - 44) : Math.min(screen.h - 60, bottom.y + 44);
+  // Над объектом, если есть место (по настоящей высоте панели); иначе — под ним.
+  const above = top.y > barH + 56;
+  // Ни над, ни под объектом не помещается (высокий объект) — у верхнего края холста
+  const below = bottom.y + 44 + barH < screen.h - 96;
+  const pinned = !above && !below;
+  const y = above ? Math.max(8, top.y - 44) : pinned ? 8 : Math.min(screen.h - 60, bottom.y + 44);
   const x = Math.max(8, Math.min(screen.w - 8, top.x));
   return (
     <div
+      ref={bar}
       className="lab-ctx"
       role="toolbar"
       aria-label="Действия с объектом"
-      style={{ left: x, top: y, transform: `translate(-50%, ${above ? '-100%' : '0'})` }}
+      style={{ left: x, top: y, transform: `translate(-50%, ${above && !pinned ? '-100%' : '0'})` }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="lab-ctx__row">
