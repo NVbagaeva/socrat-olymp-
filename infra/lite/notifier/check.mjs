@@ -20,6 +20,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pismaOtpiskaHref, pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
+import { gotovoDo, PRIVETSTVIE } from './privetstvie.mjs';
 import { ADRESA, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
@@ -347,7 +348,10 @@ function restServer() {
     }
     if (imya === 'roditel_zabrat') return json(200, st.roditeli.splice(0, args.p_limit));
     if (imya === 'pochta_zabrat') return json(200, st.podtverzhdeniya.splice(0, args.p_limit));
-    if (imya === 'lead_seriya_zabrat') return json(200, st.seriya.splice(0, args.p_limit));
+    if (imya === 'lead_seriya_zabrat') {
+      st.seriyaArgs?.push(args);
+      return json(200, st.seriya.splice(0, args.p_limit));
+    }
     if (['oplata_napominaniya2_zabrat', 'probnaya_zabrat', 'konets_zabrat'].includes(imya))
       return json(200, st.razovye.filter((r) => r.ochered === imya).splice(0, args.p_limit));
     if (imya === 'lead_seriya_itog' || imya === 'pisma_razovoe_itog') {
@@ -872,29 +876,44 @@ await ok('лид-магнит: отписка — GET только страни�
 const MY_PISMA = /(^|[^а-яё])(мы|нас|наш[а-яё]*)([^а-яё]|$)/i;
 const cfgS = { sayt: 'https://budetege.ru', apiDomain: 'api.budetege.ru', from: 'noreply@budetege.ru' };
 
-await ok('серия: письма 2–7 — тема, одна кнопка с метками, отписка, без «мы»', async () => {
+await ok('цепочка: письма 2–4 — тема, одна кнопка с метками, отписка, без «мы»; неготовое не уходит', async () => {
   const temy = new Set();
-  for (let n = 2; n <= 7; n++) {
+  for (const n of [1, 2, 3, 4]) assert.ok(PRIVETSTVIE[n], `нет шаблона письма ${n}`);
+  assert.equal(PRIVETSTVIE[1].gotovo, true, 'письмо 1 (вариант) должно быть готово всегда');
+  for (let n = 2; n <= 4; n++) {
     for (const rol of ['uchitel', 'uchenik']) {
       const p = pismoSerii({ id: 5, email: 'a@b.ru', rol, nomer: n, otpiska_t: 'f'.repeat(32) }, cfgS);
+      if (PRIVETSTVIE[n].gotovo !== true) {
+        assert.equal(p, null, `письмо ${n} без текста ушло бы`);
+        continue;
+      }
       assert.ok(p, `письмо ${n} пустое`);
       temy.add(p.tema);
       const knopki = p.html.match(/display:inline-block;padding:12px 22px/g) ?? [];
       assert.equal(knopki.length, 1, `письмо ${n}: кнопок ${knopki.length}`);
       assert.match(p.tekst, new RegExp(`utm_source=email&utm_medium=seriya&utm_campaign=${n}&utm_content=knopka`));
       assert.ok(p.raw.includes(`List-Unsubscribe: <https://api.budetege.ru/lead/otpiska?i=5&t=${'f'.repeat(32)}>`));
+      assert.ok(p.raw.includes('List-Unsubscribe-Post: List-Unsubscribe=One-Click'));
       assert.ok(!MY_PISMA.test(p.tekst), `письмо ${n} (${rol}): «мы»`);
+      assert.ok(!/\[Здесь будет/.test(p.tekst), `письмо ${n}: заглушка вместо текста`);
     }
   }
-  assert.ok(temy.size >= 6, 'темы писем повторяются');
-  assert.equal(pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 8, otpiska_t: 'f'.repeat(32) }, cfgS), null);
-  const p5 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 5, otpiska_t: 'f'.repeat(32) }, cfgS);
-  assert.ok(p5.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'), 'в письме 5 нет возврата');
-  assert.ok(p5.tekst.includes('/tarify/?'), 'письмо 5 — не на тарифы');
-  const p6 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 6, otpiska_t: 'f'.repeat(32) }, cfgS);
-  for (const v of ['«Дорого»', '«Сам сделаю»', '«А базовая?»']) assert.ok(p6.tekst.includes(v), `в письме 6 нет ${v}`);
-  const p7 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 7, otpiska_t: 'f'.repeat(32) }, cfgS);
-  assert.ok(p7.tekst.includes('https://t.me/budet_na_ege_math'));
+  assert.equal(pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 5, otpiska_t: 'f'.repeat(32) }, cfgS), null);
+  // Готовность подряд: неготовое письмо останавливает всё, что после него.
+  assert.equal(gotovoDo({ 1: { gotovo: true }, 2: { gotovo: true }, 3: { gotovo: false }, 4: { gotovo: true } }), 2);
+  assert.equal(gotovoDo({ 1: { gotovo: true }, 2: { gotovo: true }, 3: { gotovo: true }, 4: { gotovo: true } }), 4);
+  if (PRIVETSTVIE[4].gotovo) {
+    const p4 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 4, otpiska_t: 'f'.repeat(32) }, cfgS);
+    assert.ok(p4.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'), 'в письме 4 нет возврата');
+    assert.ok(p4.tekst.includes('/tarify/?'), 'письмо 4 — не на тарифы');
+  }
+});
+
+await ok('цепочка: рассыльщик сообщает базе, до какого письма готовы тексты', async () => {
+  rs.st.seriyaArgs = [];
+  await prohodPisma(cfg);
+  assert.ok(rs.st.seriyaArgs.length > 0, 'lead_seriya_zabrat не вызвана');
+  assert.equal(rs.st.seriyaArgs.at(-1).p_do, gotovoDo());
 });
 
 await ok('разовые письма: чекаут через сутки, пробная, конец тарифа', async () => {
@@ -924,7 +943,7 @@ await ok('разовые письма: чекаут через сутки, пр�
 await ok('письма по расписанию: проход по очередям, сбой — назад в очередь', async () => {
   const do_ = fs1.pisma.length;
   rs.st.seriya.push(
-    { id: 1, email: 'masha@example.test', rol: 'uchitel', nomer: 3, otpiska_t: 'f'.repeat(32) },
+    { id: 1, email: 'masha@example.test', rol: 'uchitel', nomer: 2, otpiska_t: 'f'.repeat(32) },
     { id: 2, email: 'ne adres', rol: 'uchitel', nomer: 4, otpiska_t: 'f'.repeat(32) },
   );
   rs.st.razovye.push(

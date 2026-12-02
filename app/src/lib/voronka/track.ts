@@ -13,6 +13,7 @@ export type Sobytie =
   | 'page_view'
   | 'pricing_view'
   | 'lead_magnet_open'
+  | 'lead_telegram'
   | 'signup_start'
   | 'login'
   | 'generator_open'

@@ -394,6 +394,93 @@ const naVyhod = (page) =>
   await ctx.close();
 }
 
+/* ── /besplatnyy-variant/: превью, почта → PDF, Telegram → PDF ─── */
+for (const width of [360, 390, 430, 1280]) {
+  const { ctx, page, lidy } = await posetitel({ width, coarse: width < 500 });
+  const sobytiya = [];
+  await page.route('**/rest/v1/rpc/track', (route) => {
+    const req = route.request();
+    if (req.method() === 'POST') sobytiya.push(JSON.parse(req.postData() ?? '{}'));
+    return route.fulfill({ status: 204, headers: CORS });
+  });
+  await page.addInitScript(() => localStorage.setItem('budetege:voronka:proverka', '1'));
+  await page.goto(`${BASE}/besplatnyy-variant/`, { waitUntil: 'networkidle' });
+  const stranica = page.locator('[data-testid="besplatnyy-variant"]');
+  check(
+    (await page.locator('h1').textContent())?.includes('Бесплатный вариант с ответами и решениями'),
+    `/besplatnyy-variant/ ${width}: нет заголовка`,
+  );
+  const prevyu = stranica.locator('.bv__list img');
+  check((await prevyu.count()) === 2, `${width}: нет двух превью листа`);
+  for (const img of await prevyu.all()) {
+    check(
+      await img.evaluate((i) => i.complete && i.naturalWidth > 0),
+      `${width}: превью не загрузилось`,
+    );
+  }
+  check(await bezProkrutki(page), `/besplatnyy-variant/ ${width}: горизонтальная прокрутка`);
+  if (width <= 430)
+    await page.screenshot({ path: SHOTS ? path.join(SHOTS, `bv-verh-${width}.png`) : undefined });
+
+  /* Почта: согласие обязательно, после отправки — сразу кнопка на PDF. */
+  const forma = page.locator('[data-lid="stranica"]');
+  check((await forma.count()) === 1, `${width}: нет формы почты`);
+  const politika = forma.locator('a[href*="politika"]');
+  check((await politika.count()) >= 1, `${width}: у галочки нет ссылки на политику`);
+  await forma.locator('input[name="email"]').fill('uchenik@example.ru');
+  await forma.locator('input[type="radio"][value="uchenik"]').check({ force: true });
+  const knopka = forma.locator('[data-testid="lid-knopka"]');
+  await knopka.click();
+  check(lidy.length === 0, `${width}: без галочки запрос ушёл`);
+  await forma.locator('input[name="lid-soglasie"]').check();
+  await knopka.click();
+  const pdf = forma.locator('[data-testid="lid-pdf"]');
+  await pdf.waitFor({ timeout: 5000 }).catch(() => {});
+  check(
+    /^\/materials\/variant\/variant-ege-bagaeva\.pdf\?v=\w+$/.test(
+      (await pdf.getAttribute('href')) ?? '',
+    ),
+    `${width}: после почты нет кнопки «Открыть вариант (PDF)»`,
+  );
+  check((lidy[0] ?? {}).p_mesto === 'stranica', `${width}: место формы не stranica`);
+  check(await bezProkrutki(page), `${width}: после отправки горизонтальная прокрутка`);
+  await snimok(page, page.locator('[data-testid="bv-pochta"]'), `bv-pochta-gotovo-${width}`);
+
+  /* Telegram: без личных данных, канал в новой вкладке, PDF здесь. */
+  const tgKnopka = page.locator('[data-testid="lid-telegram"]');
+  check(
+    (await tgKnopka.getAttribute('href')) === 'https://t.me/budet_na_ege_math' &&
+      (await tgKnopka.getAttribute('target')) === '_blank',
+    `${width}: кнопка Telegram не на канал в новой вкладке`,
+  );
+  const [vkladka] = await Promise.all([
+    ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null),
+    tgKnopka.click(),
+  ]);
+  await vkladka?.close();
+  const tgPdf = page.locator('[data-testid="lid-telegram-gotovo"] [data-testid="lid-pdf"]');
+  await tgPdf.waitFor({ timeout: 3000 }).catch(() => {});
+  check(
+    /^\/materials\/variant\/variant-ege-bagaeva\.pdf\?v=\w+$/.test(
+      (await tgPdf.getAttribute('href')) ?? '',
+    ),
+    `${width}: после Telegram нет кнопки на PDF`,
+  );
+  await page.waitForTimeout(800);
+  check(
+    sobytiya.some((e) => e.p_event === 'lead_telegram'),
+    `${width}: нет события lead_telegram (${sobytiya.map((e) => e.p_event).join(',')})`,
+  );
+  await snimok(page, page.locator('[data-testid="bv-telegram"]'), `bv-telegram-${width}`);
+  await ctx.close();
+}
+
+/* В подвале — ссылка на страницу варианта. */
+{
+  const html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
+  check(html.includes('href="/besplatnyy-variant/"'), 'в подвале нет ссылки «Бесплатный вариант»');
+}
+
 await browser.close();
 server.close();
 
