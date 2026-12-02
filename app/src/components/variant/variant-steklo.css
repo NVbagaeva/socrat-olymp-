@@ -988,3 +988,11 @@ body:has(.var-stranica .var-bar) .cookie-notice {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Счётчик пробных генераций — виден до «Сформировать» (lib/tarify/dostup.ts). */
+.var-bar__probnye {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-accent);
+}

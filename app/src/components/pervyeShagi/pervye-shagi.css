@@ -1,0 +1,106 @@
+/* «Что делать первым»: три стеклянные карточки, на телефоне — столбиком.
+   Цвета шагов — синий, оранжевый, терракота «Стеклянной сцены». */
+.ps {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-10);
+}
+
+.ps__zagolovok {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.ps__lid {
+  max-width: 60ch;
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-secondary);
+}
+
+.ps__ryad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.ps__kartochka {
+  --ps-ton: var(--color-primary);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 3px 0 var(--ps-ton),
+    var(--glass-shadow);
+}
+
+.ps__kartochka:nth-child(2) {
+  --ps-ton: var(--color-warning);
+}
+
+.ps__kartochka:nth-child(3) {
+  --ps-ton: var(--color-accent);
+}
+
+.ps__nomer {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--ps-ton);
+  background: color-mix(in srgb, var(--ps-ton) 14%, transparent);
+}
+
+.ps__shag {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ps-ton);
+}
+
+.ps__nazvanie {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.ps__tekst {
+  flex: 1;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ps__kartochka .btn {
+  align-self: flex-start;
+}
+
+.ps__dalshe {
+  margin: var(--space-8) 0 0;
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .ps__ryad {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ps__kartochka .btn {
+    align-self: stretch;
+  }
+}

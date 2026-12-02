@@ -225,6 +225,7 @@
     "test:dev-pages": "node scripts/check-dev-pages.mjs",
     "test:tarify": "node scripts/check-tarify.mjs",
     "test:voronka": "node scripts/check-voronka.mjs",
+    "build:paywall-listy": "node scripts/build-paywall-listy.mjs",
     "test:dostup-generatorov": "node scripts/check-dostup-generatorov.mjs",
     "build:tarify-teksty": "node scripts/build-tarify-teksty.mjs",
     "test:trailing-slash": "node scripts/check-trailing-slash.mjs",

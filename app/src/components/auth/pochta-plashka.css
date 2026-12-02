@@ -1,0 +1,32 @@
+/* Плашка «Подтвердите почту» (components/auth/PochtaPlashka.tsx):
+   спокойная, не модальная — работать с ней можно. */
+.pochta-plashka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+}
+
+.pochta-plashka__t {
+  flex: 1 1 280px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.pochta-plashka__muted {
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+.pochta-plashka__oshibka {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-error);
+}

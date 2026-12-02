@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { SiteFooter, SiteHeader } from '@/components/layout';
+import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import { NavIcon, type NavIconName } from '@/components/ui/NavIcons';
 import { tasksPage } from '@/content/tasks';
 import { VARIANT_HREF } from '@/content/variant';
@@ -102,7 +103,10 @@ export function KabinetRaskladka({ children }: { children: ReactNode }) {
             </Link>
           </nav>
         </aside>
-        <div className="kab-telo">{children}</div>
+        <div className="kab-telo">
+          <PochtaPlashka />
+          {children}
+        </div>
       </div>
       <SiteFooter />
     </>

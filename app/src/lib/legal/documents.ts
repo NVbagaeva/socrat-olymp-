@@ -30,3 +30,10 @@ export function parentConsentText(): string {
 export function ofertaBlocks(): LegalBlock[] {
   return parseLegal(zapolnitOfertu(fs.readFileSync(path.join(DIR, 'oferta.md'), 'utf8')));
 }
+
+/** Прежняя редакция оферты — замороженный текст (content/legal/arhiv.ts). */
+export function arhivOfertyBlocks(slug: string): LegalBlock[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(slug)) throw new Error(`плохая редакция: ${slug}`);
+  return parseLegal(fs.readFileSync(path.join(DIR, 'arhiv', `oferta-${slug}.md`), 'utf8'));
+}
+

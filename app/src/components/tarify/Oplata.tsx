@@ -11,6 +11,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Button, Card, EmptyState, FieldMessage } from '@/components/ui';
 import { OPLATA as T } from '@/content/oplata';
+import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
 import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
@@ -112,6 +113,7 @@ export function Oplata() {
 
   return (
     <Card title={T.zagolovok} data-section="oplata">
+      <PochtaPlashka dlya="oplata" />
       {summa === null ? (
         <p>{T.nesprodaetsya}</p>
       ) : (
@@ -129,7 +131,12 @@ export function Oplata() {
           </p>
           {problem ? <FieldMessage tone="error">{T.oshibka}</FieldMessage> : null}
           <div className="auth-form__actions">
-            <Button onClick={oplatit} loading={busy} data-testid="oplata-knopka">
+            <Button
+              onClick={oplatit}
+              loading={busy}
+              disabled={!user.pochtaPodtverzhdena}
+              data-testid="oplata-knopka"
+            >
               {T.knopka}
             </Button>
           </div>

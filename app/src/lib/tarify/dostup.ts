@@ -3,13 +3,12 @@
 /**
  * Доступ к генераторам, пока нет оплаты и тарифов в аккаунте.
  *
- *   — Генераторы заданий из BESPLATNO.generatorNomera и «Собрать
- *     вариант» открыты: в каждом одна пробная генерация
- *     (BESPLATNO.generatorProbnyh). Потом — окно «в пробном доступе и на
- *     платных тарифах». Собранный лист остаётся: его можно печатать.
- *   — Генераторы базы (BESPLATNO.generatorBazy) открыты целиком, без
- *     счётчика.
- *   — Генераторы остальных заданий закрыты целиком.
+ *   — Генераторы заданий из BESPLATNO.generatorNomera (№1, 3, 4, 10 по
+ *     ЕГЭ) и генераторы базы открыты целиком, без счётчика.
+ *   — Остальные генераторы и «Собрать вариант» открыты с одной пробной
+ *     генерацией (BESPLATNO.generatorProbnyh). Потом — окно тарифов со
+ *     снимком листа учителя этого задания (GenZamok.tsx). Собранный лист
+ *     остаётся: его можно печатать.
  *   — Полный доступ — по действующему тарифу из базы (пробный, свой
  *     или от учителя, lib/tarify/moyDostup.ts) и у аккаунтов из
  *     POLNYY_DOSTUP_SHA256: всё открыто, без счётчика.
@@ -44,19 +43,27 @@ export const POLNYY_DOSTUP_SHA256: readonly string[] = [
   'b21ee108e9ab541ad8f914fe9e391942afc13890f6d98b5a97e8c02351acf937',
 ];
 
-/** Открыт ли генератор задания без тарифа (с пробной генерацией). */
-export function generatorOtkryt(scope: string): boolean {
-  return (
-    scope === SOBRAT_VARIANT || (BESPLATNO.generatorNomera as readonly string[]).includes(scope)
-  );
+/**
+ * Открыт ли генератор без тарифа. Решение владельца от 02.12.2026: все
+ * генераторы открыты — бесплатные без счётчика (generatorBezLimita),
+ * остальные с пробной генерацией, после неё окно тарифов. Закрытых
+ * целиком больше нет; функция остаётся, чтобы правило читалось в одном
+ * месте (её зовут генератор и лаборатория, src/lab/bank/rol.ts).
+ */
+export function generatorOtkryt(_scope: string): boolean {
+  return true;
 }
 
 /**
- * Генератор открыт целиком, без счётчика пробных генераций: генераторы
- * базы (BESPLATNO.generatorBazy).
+ * Генератор открыт целиком, без счётчика пробных генераций: бесплатные
+ * задания профиля (BESPLATNO.generatorNomera — №1, 3, 4, 10 по ЕГЭ) и
+ * генераторы базы (BESPLATNO.generatorBazy).
  */
 export function generatorBezLimita(scope: string): boolean {
-  return BESPLATNO.generatorBazy && scope.startsWith('baza-');
+  return (
+    (BESPLATNO.generatorNomera as readonly string[]).includes(scope) ||
+    (BESPLATNO.generatorBazy && scope.startsWith('baza-'))
+  );
 }
 
 /* ── Полный доступ ─────────────────────────────────────────────── */

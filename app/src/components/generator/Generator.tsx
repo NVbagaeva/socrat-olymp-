@@ -72,7 +72,6 @@ import { SpaceOption } from '@/components/tasks/space/SpaceOption';
 import { useSheetSpace } from '@/components/tasks/space/useSheetSpace';
 import {
   generatorBezLimita,
-  generatorOtkryt,
   nomerDlyaStatistiki,
   potratitProbnuyu,
   usePolnyyDostup,
@@ -83,7 +82,7 @@ import { GenIcon } from './GenIcons';
 import { GenKits } from './GenKits';
 import { GenToast, GenSheet as GenWindow } from './GenOverlay';
 import { GenSheetView, type TaskAction } from './GenSheetView';
-import { GenZakryt, ProbnayaPotrachena } from './GenZamok';
+import { ProbnayaPotrachena } from './GenZamok';
 import { track } from '@/lib/voronka/track';
 import './generator.css';
 
@@ -224,20 +223,12 @@ function Podpis({ text, html }: { text: string; html?: string }) {
 }
 
 /**
- * Генератор с доступом без тарифа (lib/tarify/dostup.ts): закрытое
- * задание — карточка тарифов вместо экрана; открытое — экран с одной
- * пробной генерацией; аккаунт с полным доступом — всё без ограничений.
+ * Генератор с доступом без тарифа (lib/tarify/dostup.ts): бесплатное
+ * задание и база — без ограничений; остальные — экран с одной пробной
+ * генерацией, потом окно тарифов; аккаунт с полным доступом — всё.
  */
 export function Generator(props: GeneratorProps) {
   const polnyy = usePolnyyDostup() || generatorBezLimita(props.config.scope);
-  if (!polnyy && !generatorOtkryt(props.config.scope)) {
-    return (
-      <GenZakryt
-        nomer={nomerGeneratora(props.config.scope)}
-        statistika={nomerDlyaStatistiki(props.config.scope)}
-      />
-    );
-  }
   return <GeneratorEkran {...props} polnyy={polnyy} />;
 }
 
@@ -302,6 +293,8 @@ function GeneratorEkran({
   /* Пробная генерация (lib/tarify/dostup.ts). null — ещё не прочитано
      из браузера: ничего не закрыто. */
   const ostalos = useProbnyhOstalos(config.scope);
+  /* Бесплатный навсегда (№1, 3, 4, 10 и база) — подпись вместо счётчика. */
+  const besplatnyy = generatorBezLimita(config.scope);
   const probnayaPotrachena = !polnyy && ostalos !== null && ostalos <= 0;
   /**
    * Новые задачи без тарифа: пробная генерация потрачена — окно тарифов
@@ -690,7 +683,7 @@ function GeneratorEkran({
       type="button"
       className={clsx('btn btn--primary btn--lg gen-go', busy && 'is-busy')}
       aria-busy={busy || undefined}
-      title={probnayaPotrachena ? GEN_UI.dostup.netProbnoy : undefined}
+      title={probnayaPotrachena ? GEN_UI.dostup.ostalos(0) : undefined}
       onClick={generate}
     >
       <GenIcon name={probnayaPotrachena ? 'lock' : generated ? 'refresh' : 'play'} />
@@ -1019,9 +1012,9 @@ function GeneratorEkran({
           <span className="gen-sum" title={sum.full}>
             <b>{sum.main}</b>
             <small>{sum.rest}</small>
-            {polnyy || ostalos === null ? null : (
-              <small className="gen-sum__probnaya">
-                {ostalos > 0 ? GEN_UI.dostup.ostalos : GEN_UI.dostup.netProbnoy}
+            {ostalos === null || (polnyy && !besplatnyy) ? null : (
+              <small className="gen-sum__probnaya" data-testid="gen-probnye">
+                {besplatnyy ? GEN_UI.dostup.besplatno : GEN_UI.dostup.ostalos(ostalos)}
               </small>
             )}
           </span>
@@ -1555,6 +1548,7 @@ function GeneratorEkran({
         <ProbnayaPotrachena
           tekst={GEN_UI.dostup.potrachena.generator(nomerGeneratora(config.scope))}
           nomer={nomerDlyaStatistiki(config.scope)}
+          scope={config.scope}
           onClose={closeOverlay}
         />
       ) : null}

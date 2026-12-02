@@ -36,6 +36,9 @@ export const AUTH_ERRORS = {
   documentsChanged:
     'Правовые документы обновились, пока форма была открыта. Обновите страницу и отметьте галочки заново.',
   signupRejected: 'Аккаунт не создан. Обновите страницу, проверьте форму и попробуйте ещё раз.',
+  /* Предел регистраций с одного IP (миграция …_registraciya.sql). */
+  tooManySignups:
+    'С этой сети за час зарегистрировалось слишком много аккаунтов. Попробуйте через час или с другой сети.',
   network: 'Нет связи с сервисом входа. Проверьте интернет и попробуйте снова.',
   unknown: 'Что-то пошло не так. Попробуйте ещё раз через минуту.',
 } as const;
@@ -88,6 +91,8 @@ export function describeAuthError(error: AuthFailure, email = ''): string {
     default:
       break;
   }
+  if (error.message?.includes('too_many_signups') === true) return AUTH_ERRORS.tooManySignups;
+  if (error.message?.includes('signup_rejected') === true) return AUTH_ERRORS.signupRejected;
   if (error.status === 429) return AUTH_ERRORS.tooManyRequests;
   /* Отказ базы при регистрации (триггеры согласий и приглашений): служба
      входа передаёт его текст как есть, он начинается с кода причины. */
@@ -95,6 +100,7 @@ export function describeAuthError(error: AuthFailure, email = ''): string {
   if (reason === 'outdated_documents') return AUTH_ERRORS.documentsChanged;
   if (
     reason === 'consents_required' ||
+    reason === 'vozrast_required' ||
     reason === 'birth_year_required' ||
     reason === 'parent_email_required' ||
     reason === 'bad_role' ||

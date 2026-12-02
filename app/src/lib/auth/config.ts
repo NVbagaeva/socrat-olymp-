@@ -65,4 +65,6 @@ export const AUTH_HREF = {
   podtverzhdenie: '/voyti/podtverzhdenie/',
   novyyParol: '/voyti/novyy-parol/',
   kabinet: '/kabinet/',
+  /** Сразу после регистрации: «что делать первым» (docs/registraciya.md). */
+  pervyeShagi: '/kabinet/pervye-shagi/',
 } as const;

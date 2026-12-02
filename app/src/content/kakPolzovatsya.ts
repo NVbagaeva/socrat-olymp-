@@ -155,11 +155,11 @@ const registraciya = AUTH_ENABLED
     'сохранялся на сервере, а для учителя — для классов и домашних заданий.'
   : 'Нет: входа на сайте пока нет, всё открытое работает без аккаунта.';
 
-/** Генераторы, открытые без тарифа: «№1, 2, 9, 10». */
+/** Бесплатные генераторы: «№1, 3, 4, 10». */
 const generatory =
-  `Без тарифа открыты генераторы ${nomeraGeneratorov()}: в каждом ` +
-  `${BESPLATNO.generatorProbnyh === 1 ? 'одна пробная генерация' : `${BESPLATNO.generatorProbnyh} пробные генерации`}. ` +
-  `Генераторы остальных заданий — в пробном доступе и тарифе «${PLATNYE.repetitor.nazvanie}».`;
+  `Генераторы ${nomeraGeneratorov()} — бесплатно и без ограничений. В остальных заданиях ` +
+  `${BESPLATNO.generatorProbnyh === 1 ? 'одна пробная генерация' : `${BESPLATNO.generatorProbnyh} пробные генерации`}, ` +
+  `дальше — тариф «${PLATNYE.repetitor.nazvanie}».`;
 
 const progressUchenikov = AUTH_ENABLED
   ? `Да, в кабинете учителя: классы до ${KLASS_MAKS} учеников, домашние задания и таблица ` +
@@ -388,7 +388,7 @@ export const HOWTO = {
       title: 'Готовы попробовать?',
       text: 'Соберите первый вариант — без регистрации.',
       primary: { label: 'Открыть генератор', href: GENERATOR_HREF },
-      note: `Без тарифа — пробная генерация в ${nomeraGeneratorov()}, вкладка «Генератор».`,
+      note: `Без тарифа — генераторы ${nomeraGeneratorov()} целиком, в остальных — пробная генерация.`,
       tour: 'Пройти тур',
     },
   } satisfies HowtoTabContent,

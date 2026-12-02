@@ -26,6 +26,8 @@ export interface SessionUser {
   email: string;
   name: string;
   role: UserRole;
+  /** Почта подтверждена ссылкой из письма (docs/registraciya.md). */
+  pochtaPodtverzhdena: boolean;
 }
 
 interface StoredSession {
@@ -33,6 +35,7 @@ interface StoredSession {
   user?: {
     id?: string;
     email?: string;
+    email_confirmed_at?: unknown;
     user_metadata?: { name?: unknown; role?: unknown };
   };
 }
@@ -108,6 +111,8 @@ function parse(raw: string | null): SessionUser | null {
       email: user.email ?? '',
       name: typeof meta.name === 'string' ? meta.name : '',
       role: roleOf(meta.role),
+      pochtaPodtverzhdena:
+        typeof user.email_confirmed_at === 'string' && user.email_confirmed_at !== '',
     };
   } catch {
     return null;

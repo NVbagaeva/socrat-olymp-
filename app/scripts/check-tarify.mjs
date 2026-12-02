@@ -81,8 +81,9 @@ if (
 ) {
   fail('лимиты бесплатного доступа не совпадают с утверждёнными (10 / 1 / 1)');
 }
-if (JSON.stringify(BESPLATNO.generatorNomera) !== JSON.stringify(['1', '2', '10', '11'])) {
-  fail(`генераторы без тарифа: ${BESPLATNO.generatorNomera.join(', ')}, утверждено №1, 2, 10, 11`);
+/* Бесплатные навсегда (номера хранения): №1, 3, 4, 10 по ЕГЭ — решение владельца от 02.12.2026. */
+if (JSON.stringify(BESPLATNO.generatorNomera) !== JSON.stringify(['1', '3', '4', '11'])) {
+  fail(`бесплатные генераторы: ${BESPLATNO.generatorNomera.join(', ')}, утверждено хранение 1, 3, 4, 11 (ЕГЭ №1, 3, 4, 10)`);
 }
 if (PROBNYY.dney !== 7 || PROBNYY.raz !== 1) fail('пробный доступ — 7 дней, один раз');
 if (KLASS_MAKS !== 30) fail('класс репетитора — до 30 учеников');

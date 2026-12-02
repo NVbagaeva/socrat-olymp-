@@ -523,3 +523,21 @@
 .moy-tarif .auth-form__actions {
   margin-top: var(--space-4);
 }
+
+/* Регистрация: ловушка для ботов — за пределами экрана, не display:none
+   (часть ботов такие поля пропускает). */
+.auth-form__lovushka {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Главная кнопка регистрации — заметнее остальных кнопок формы. */
+.auth-form__glavnaya {
+  min-height: 52px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}

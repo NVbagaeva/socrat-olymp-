@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Button,
@@ -14,17 +14,15 @@ import {
   Tabs,
 } from '@/components/ui';
 import { AUTH_UI, FORGOT_FORM, LOGIN_FORM, REGISTER_FORM, emailLooksValid } from '@/content/auth';
-import { ConsentChecks } from '@/components/account/ConsentChecks';
-import { legalDocs } from '@/content/legal/documents';
-import { birthYearValid, parentConsentNeeded } from '@/lib/account/consents';
 import { AUTH_HREF } from '@/lib/auth/config';
-import { emailDomainAllowed } from '@/lib/auth/allowed-domains';
-import { AUTH_ERRORS, describeAuthError, isDomainRejected } from '@/lib/auth/errors';
+import { AUTH_ERRORS, describeAuthError } from '@/lib/auth/errors';
+import { pochtaPrinimaetsya } from '@/lib/auth/pochtaMx';
 import { setRememberMe, useSessionUser, type UserRole } from '@/lib/auth/session';
 import { passwordProblem } from '@/lib/auth/password';
-import { documentsVersion, operator, operatorFilled } from '@/lib/legal/operator';
+import { documentsVersion, operatorFilled } from '@/lib/legal/operator';
 import { PasswordField } from './PasswordField';
 import { RoleCards } from './RoleCards';
+import { RegistraciyaGalochki, type Galochki } from './RegistraciyaGalochki';
 import { CELI, dostignuta } from '@/lib/metrika/celi';
 import { istochnikDlyaRegistracii } from '@/lib/voronka/otpravka';
 import { track, trackOdinRaz } from '@/lib/voronka/track';
@@ -325,41 +323,49 @@ function ForgotForm({ initialEmail, onBack }: { initialEmail: string; onBack: ()
 
 /* ── Регистрация ───────────────────────────────────────────────── */
 
+/**
+ * Куда после регистрации: на оплату, если пришли с неё, иначе — на экран
+ * «что делать первым» (docs/registraciya.md).
+ */
+function posleRegistracii(): string {
+  const next = posleVhoda();
+  return next === AUTH_HREF.kabinet ? AUTH_HREF.pervyeShagi : next;
+}
+
+/**
+ * Регистрация в один экран (docs/registraciya.md): почта, пароль, роль
+ * и две галочки — документы и 14+. Под каждым полем подсказка. Скрытое
+ * поле hp — ловушка для ботов: человек его не видит, база отказывает,
+ * если оно заполнено. Подтверждение почты вход не блокирует: служба
+ * входа сразу отдаёт сессию, письмо уходит в фоне.
+ */
 function RegisterForm({ onLogin }: { onLogin: () => void }) {
   const router = useRouter();
   const id = useId();
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole | null>(null);
-  const [birthYear, setBirthYear] = useState('');
-  const [parentEmail, setParentEmail] = useState('');
-  const [consents, setConsents] = useState({ soglashenie: false, soglasie: false });
+  const [galochki, setGalochki] = useState<Galochki>({ dokumenty: false, vozrast: false });
+  const [hp, setHp] = useState('');
   /* Воронка: форма регистрации открыта. */
   useEffect(() => {
     trackOdinRaz('signup_start', 'signup_start');
   }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /* Домен точно не принимает почту — подсказка под полем (опечатка). */
+  const [netPochty, setNetPochty] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  /* Почта не российского сервиса — спокойная подсказка под полем. Адрес,
-     который человеку уже добавили вручную (форма о нём не знает),
-     отправляется после «Мой адрес уже добавили» — решает сервер. */
-  const [domainNote, setDomainNote] = useState(false);
-  const bypassFor = useRef<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const domainBlocked = (value: string) => {
-    const clean = value.trim().toLowerCase();
-    return emailLooksValid(clean) && !emailDomainAllowed(clean) && bypassFor.current !== clean;
-  };
-
-  /* Ученик указывает год рождения; младше 18 — ещё и почту родителя
-     (те же правила, что в базе: lib/account/consents.ts). */
-  const year = /^\d{4}$/.test(birthYear.trim()) ? Number(birthYear.trim()) : null;
-  const yearOk = year !== null && birthYearValid(year);
-  const needsParent = role === 'student' && yearOk && parentConsentNeeded(year);
   const [resent, setResent] = useState(false);
   const [cooldown, startCooldown] = useCooldown();
+
+  const proveritDomen = async (value: string): Promise<boolean> => {
+    const clean = value.trim();
+    if (!emailLooksValid(clean)) return true;
+    const ok = await pochtaPrinimaetsya(clean);
+    setNetPochty(ok ? null : (clean.split('@')[1] ?? '').toLowerCase());
+    return ok;
+  };
 
   if (sentTo !== null) {
     return (
@@ -415,18 +421,9 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
     event.preventDefault();
     if (busy) return;
     setError(null);
-    const cleanName = name.trim();
     const cleanEmail = email.trim();
-    if (cleanName === '') {
-      setError(REGISTER_FORM.nameRequired);
-      return;
-    }
     if (!emailLooksValid(cleanEmail)) {
       setError(REGISTER_FORM.emailInvalid);
-      return;
-    }
-    if (domainBlocked(cleanEmail)) {
-      setDomainNote(true);
       return;
     }
     const slabyy = passwordProblem(password, cleanEmail);
@@ -438,23 +435,8 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
       setError(REGISTER_FORM.roleRequired);
       return;
     }
-    const cleanParent = parentEmail.trim().toLowerCase();
-    if (role === 'student') {
-      if (!yearOk) {
-        setError(REGISTER_FORM.birthYearInvalid);
-        return;
-      }
-      if (needsParent && !emailLooksValid(cleanParent)) {
-        setError(REGISTER_FORM.parentEmailInvalid);
-        return;
-      }
-      if (needsParent && cleanParent === cleanEmail.toLowerCase()) {
-        setError(REGISTER_FORM.parentEmailSame);
-        return;
-      }
-    }
-    if (!consents.soglashenie || !consents.soglasie) {
-      setError(REGISTER_FORM.consentsRequired);
+    if (!galochki.dokumenty || !galochki.vozrast) {
+      setError(REGISTER_FORM.galochkiRequired);
       return;
     }
     if (!operatorFilled) {
@@ -463,6 +445,7 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
     }
     setBusy(true);
     try {
+      if (!(await proveritDomen(cleanEmail))) return;
       /* Новый аккаунт — сессию помним: так ссылка из письма сразу откроет кабинет. */
       setRememberMe(true);
       const { getClient } = await import('@/lib/auth/client');
@@ -473,37 +456,32 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
         options: {
           /* Галочки и редакция документов уходят вместе с формой: база
              не создаст аккаунт без них (триггер согласий), а дату и IP
-             согласия записывает сама. */
+             согласия записывает сама. Имя база возьмёт из почты. */
           data: {
-            name: cleanName,
             role,
             documents_version: documentsVersion,
-            accept_soglashenie: true,
-            accept_soglasie: true,
+            accept_soglashenie: galochki.dokumenty,
+            accept_soglasie: galochki.dokumenty,
+            accept_vozrast_14: galochki.vozrast,
             /* Откуда пришёл человек: база запишет источник к аккаунту
-               (lib/voronka/track.ts), метка доедет до оплаты. */
+               (lib/voronka/otpravka.ts), метка доедет до оплаты. */
             istochnik: istochnikDlyaRegistracii(),
-            ...(role === 'student' ? { birth_year: year } : {}),
-            ...(needsParent ? { parent_email: cleanParent } : {}),
+            ...(hp !== '' ? { hp } : {}),
           },
           emailRedirectTo: backTo(AUTH_HREF.podtverzhdenie),
         },
       });
       if (failure) {
-        if (isDomainRejected(failure)) {
-          bypassFor.current = null;
-          setDomainNote(true);
-          return;
-        }
         setError(describeAuthError(failure, cleanEmail));
         return;
       }
       dostignuta(CELI.registraciya);
       if (data.session !== null) {
-        /* Подтверждение почты выключено в настройках — сразу в кабинет. */
-        router.push(posleVhoda());
+        /* Вход сразу, письмо с подтверждением ушло в фоне. */
+        router.push(posleRegistracii());
         return;
       }
+      /* Служба входа ещё требует подтверждения до входа (старые настройки сервера). */
       startCooldown();
       setSentTo(cleanEmail);
     } catch {
@@ -513,24 +491,11 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
     }
   };
 
+  const emailHintId = `${id}-email-hint`;
+  const roleHintId = `${id}-role-hint`;
   return (
-    <form ref={formRef} className="auth-form" onSubmit={submit} noValidate>
+    <form className="auth-form" onSubmit={submit} noValidate>
       <p className="auth-form__text">{REGISTER_FORM.intro}</p>
-      <div className="field">
-        <FieldLabel htmlFor={`${id}-name`}>{REGISTER_FORM.name}</FieldLabel>
-        <Input
-          id={`${id}-name`}
-          name="name"
-          type="text"
-          autoComplete="name"
-          placeholder={REGISTER_FORM.namePlaceholder}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={80}
-          required
-          disabled={busy}
-        />
-      </div>
       <div className="field">
         <FieldLabel htmlFor={`${id}-email`}>{REGISTER_FORM.email}</FieldLabel>
         <Input
@@ -543,37 +508,17 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
-            if (domainNote && !domainBlocked(event.target.value)) setDomainNote(false);
+            if (netPochty !== null) setNetPochty(null);
           }}
-          onBlur={() => setDomainNote(domainBlocked(email))}
-          aria-describedby={domainNote ? `${id}-domain` : undefined}
+          onBlur={() => void proveritDomen(email)}
+          state={netPochty !== null ? 'error' : 'default'}
+          aria-describedby={emailHintId}
           required
           disabled={busy}
         />
-        {domainNote ? (
-          <div className="auth-form__domain" id={`${id}-domain`} role="status">
-            <FieldMessage>
-              {REGISTER_FORM.domain.before}{' '}
-              <a
-                href={`mailto:${operator.pochta}?subject=${encodeURIComponent(REGISTER_FORM.domain.subject)}`}
-              >
-                {REGISTER_FORM.domain.link}
-              </a>
-              {REGISTER_FORM.domain.after}
-            </FieldMessage>
-            <button
-              type="button"
-              className="auth-form__link"
-              onClick={() => {
-                bypassFor.current = email.trim().toLowerCase();
-                setDomainNote(false);
-                formRef.current?.requestSubmit();
-              }}
-            >
-              {REGISTER_FORM.domain.added}
-            </button>
-          </div>
-        ) : null}
+        <FieldMessage id={emailHintId} tone={netPochty !== null ? 'error' : 'neutral'}>
+          {netPochty !== null ? REGISTER_FORM.emailNetPochty(netPochty) : REGISTER_FORM.emailHint}
+        </FieldMessage>
       </div>
       <PasswordField
         label={REGISTER_FORM.password}
@@ -583,7 +528,7 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
         autoComplete="new-password"
         disabled={busy}
       />
-      <fieldset className="auth-form__roles">
+      <fieldset className="auth-form__roles" aria-describedby={roleHintId}>
         <legend className="field__label">{REGISTER_FORM.roleTitle}</legend>
         <RoleCards
           value={role}
@@ -591,56 +536,37 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
           label={REGISTER_FORM.roleTitle}
           disabled={busy}
         />
+        <FieldMessage id={roleHintId}>{REGISTER_FORM.roleHint}</FieldMessage>
       </fieldset>
-      {role === 'student' ? (
-        <div className="field">
-          <FieldLabel htmlFor={`${id}-year`}>{REGISTER_FORM.birthYear}</FieldLabel>
-          <Input
-            id={`${id}-year`}
-            name="birth-year"
+      {/* Ловушка для ботов: не видна людям и экранному диктору. */}
+      <div className="auth-form__lovushka" aria-hidden="true">
+        <label>
+          Сайт
+          <input
             type="text"
-            inputMode="numeric"
-            autoComplete="bday-year"
-            maxLength={4}
-            placeholder={REGISTER_FORM.birthYearPlaceholder}
-            value={birthYear}
-            onChange={(event) => setBirthYear(event.target.value.replace(/\D/g, ''))}
-            disabled={busy}
-          />
-          <FieldMessage>{REGISTER_FORM.birthYearHint}</FieldMessage>
-        </div>
-      ) : null}
-      {needsParent ? (
-        <div className="field">
-          <FieldLabel htmlFor={`${id}-parent`}>{REGISTER_FORM.parentEmail}</FieldLabel>
-          <Input
-            id={`${id}-parent`}
-            name="parent-email"
-            type="email"
-            inputMode="email"
+            name="website"
+            tabIndex={-1}
             autoComplete="off"
-            placeholder={LOGIN_FORM.emailPlaceholder}
-            value={parentEmail}
-            onChange={(event) => setParentEmail(event.target.value)}
-            disabled={busy}
+            value={hp}
+            onChange={(event) => setHp(event.target.value)}
           />
-          <FieldMessage>{REGISTER_FORM.parentEmailHint}</FieldMessage>
-        </div>
-      ) : null}
-      <ConsentChecks value={consents} onChange={setConsents} />
-      <p className="auth-form__hint auth-form__politika">
-        {REGISTER_FORM.politika.before}{' '}
-        <a href={legalDocs.politika.href} target="_blank" rel="noopener">
-          {REGISTER_FORM.politika.link}
-        </a>
-      </p>
+        </label>
+      </div>
+      <RegistraciyaGalochki value={galochki} onChange={setGalochki} disabled={busy} />
       {error !== null ? <FieldMessage tone="error">{error}</FieldMessage> : null}
-      <Button type="submit" size="lg" fullWidth loading={busy}>
+      <Button
+        type="submit"
+        size="lg"
+        fullWidth
+        loading={busy}
+        className="auth-form__glavnaya"
+        data-testid="registraciya-knopka"
+      >
         {REGISTER_FORM.submit}
       </Button>
-      {!consents.soglashenie || !consents.soglasie ? (
+      {!galochki.dokumenty || !galochki.vozrast ? (
         <FieldMessage className="auth-form__consents-hint">
-          {REGISTER_FORM.consentsHint}
+          {REGISTER_FORM.galochkiRequired}
         </FieldMessage>
       ) : null}
       <p className="auth-form__switch">
