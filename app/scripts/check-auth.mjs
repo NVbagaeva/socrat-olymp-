@@ -1981,7 +1981,7 @@ const PROGRESS_8 = 'budetege:vychisleniya-8:v1';
 const LOG_8 = 'budetege:vychisleniya-8:log:v1';
 const PREP_8 = 'budetege:vychisleniya-8:prep:v1';
 
-/** Отметить обе галочки регистрации: документы и 14+. */
+/** Отметить обязательные галочки регистрации: документы и 14+. */
 async function tickConsents(page) {
   await page.check('input[name="accept-dokumenty"]');
   await page.check('input[name="accept-vozrast"]');
@@ -2198,8 +2198,10 @@ async function runEnabled() {
     await page.click('button[type="submit"]');
     await page.waitForSelector('.field__msg--error');
     check(
-      (await page.locator('.field__msg--error').innerText()).startsWith('Отметьте обе галочки'),
-      'без галочек: «Отметьте обе галочки…»',
+      (await page.locator('.field__msg--error').innerText()).startsWith(
+        'Отметьте первые две галочки',
+      ),
+      'без галочек: «Отметьте первые две галочки…»',
     );
     check(!asked && mock.users.size === before, 'без галочек запрос на сервер не уходит');
 
@@ -2271,11 +2273,19 @@ async function runEnabled() {
     await page.fill('input[name="email"]', 'zarubezh@gmail.com');
     await page.fill('input[name="password"]', 'parol-dlinnyy-1');
     await page.click('.role-card[data-role="tutor"]');
+    check(
+      !(await page.isChecked('input[name="accept-pisma"]')),
+      'галочка «письма о подготовке» по умолчанию снята',
+    );
     await tickConsents(page);
     await page.click('button[type="submit"]');
     await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
     await page.waitForSelector('.ps__kartochka');
-    check(mock.users.has('zarubezh@gmail.com'), 'gmail.com: аккаунт создан');
+    check(mock.users.has('zarubezh@gmail.com'), 'gmail.com: аккаунт создан без третьей галочки');
+    check(
+      mock.users.get('zarubezh@gmail.com')?.meta.accept_pisma === false,
+      'без галочки «письма» согласие на письма не уходит',
+    );
     {
       const me = mock.users.get('zarubezh@gmail.com');
       const kinds = mock.consents
@@ -2386,6 +2396,8 @@ async function runEnabled() {
     await page.fill('input[name="password"]', 'moy-dlinnyy-parol');
     await page.click('.role-card[data-role="tutor"]');
     await tickConsents(page);
+    /* Третья галочка — по желанию: письма о подготовке к ЕГЭ. */
+    await page.check('input[name="accept-pisma"]');
     await page.click('button[type="submit"]');
     await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
     check(true, 'разрешённая почта: сразу внутри, экран «Что делать первым»');
@@ -2400,6 +2412,7 @@ async function runEnabled() {
         mine.length === 3 && me.meta.documents_version === mock.edition.version,
         'согласия записаны: два документа и 14+ текущей редакции',
       );
+      check(me.meta.accept_pisma === true, 'галочка «письма» отмечена — согласие ушло в базу');
       check(
         !('signup_ip' in me.meta) && !('bootstrap_admin' in me.meta) && !('name' in me.meta),
         'форма не шлёт ни IP, ни отметок администратора, ни имени',
