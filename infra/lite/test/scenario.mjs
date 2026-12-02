@@ -324,7 +324,7 @@ async function signUpAndConfirm(email, name, role) {
 async function podtverditPochtu(who) {
   await who.tab.goto(who.mail.link);
   await who.tab.click('button[type="submit"]');
-  await who.tab.waitForSelector("text=Почта подтверждена");
+  await who.tab.waitForURL(/\/kabinet\/\?pochta=podtverzhdena/);
   await who.tab.goto(`${SITE}/voyti/`);
   await who.tab.waitForFunction(() => window.sb !== undefined);
 }
@@ -520,8 +520,10 @@ try {
       `exec -T db psql -U postgres -tAc "select podtverzhdena_at is null from public.pochta where user_id = '${anna.userId}'"`,
     ).trim();
     check("Открыть ссылку из письма — ещё не подтверждение", doKnopki === "t", doKnopki);
+    // После кнопки — сразу на сайт, в кабинет (notifier.mjs, 303).
     await anna.tab.click('button[type="submit"]');
-    await anna.tab.waitForSelector("text=Почта подтверждена");
+    await anna.tab.waitForURL(/\/kabinet\/\?pochta=podtverzhdena/);
+    check("После подтверждения — переход в кабинет на сайте", /:4173\/kabinet\/\?pochta=podtverzhdena/.test(anna.tab.url()), anna.tab.url());
     await anna.tab.goto(`${SITE}/voyti/`);
     await anna.tab.waitForFunction(() => window.sb !== undefined);
     const confirmed = await run(anna.tab, async () => {

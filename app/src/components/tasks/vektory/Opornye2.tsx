@@ -217,6 +217,7 @@ export function Opornye2({
       </div>
       <OpornayaZadacha
         index={index}
+        zadachaId={zadacha.id}
         ishody={ishody}
         onOpen={open}
         uslovieHtml={zadacha.uslovieHtml}
