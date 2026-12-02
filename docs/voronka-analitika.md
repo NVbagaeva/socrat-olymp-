@@ -55,6 +55,7 @@
 | `homework_assigned` | база | ДЗ опубликовано | `individual`, `kontrol` |
 | `lead_magnet_open` | сайт | форма лид-магнита попала на экран (docs/lid-magnit.md) | `mesto` |
 | `lead_submit` | база | почта оставлена в форме лид-магнита | `rol`, `mesto` |
+| `lead_telegram` | сайт | на `/besplatnyy-variant/` нажали «Подписаться в Telegram» вместо почты | `mesto` |
 | `refund_request` | база | заявка на возврат (шаг 4) | — |
 
 `refund_request` заведено, но пока не срабатывает: формы возврата ещё нет.

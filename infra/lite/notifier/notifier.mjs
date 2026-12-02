@@ -36,6 +36,7 @@ import { otpravit, SmtpError } from './smtp.mjs';
 import { ekran, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
+import { gotovoDo } from './privetstvie.mjs';
 import { nastroykiOplaty, oplata } from './oplata.mjs';
 import { pochtaMx } from './mx.mjs';
 
@@ -311,7 +312,8 @@ async function lid(req, url, otvet, cfg) {
 /* ── Письма по расписанию (миграция …_pisma.sql, docs/pisma.md) ───── */
 
 /**
- * Очереди: серия лиду (письма 2–7), чекаут через сутки, пробная
+ * Очереди: приветственная цепочка лиду (письма 2–4; база выдаёт только
+ * письма, у которых готов текст — p_do), чекаут через сутки, пробная
  * потрачена, тариф кончается через 3 дня. Для каждой — функция выдачи,
  * шаблон и итог при сбое (временный сбой — письмо вернётся в очередь).
  */
@@ -319,6 +321,7 @@ const OCHEREDI = [
   {
     imya: 'seriya',
     zabrat: 'lead_seriya_zabrat',
+    dop: () => ({ p_do: gotovoDo() }),
     pismo: pismoSerii,
     itog: (r) => ['lead_seriya_itog', { p_id: r.id, p_nomer: r.nomer, p_povtor: true }],
   },
@@ -349,7 +352,7 @@ export async function prohodPisma(cfg, smtp = otpravit) {
     itog[o.imya] = it;
     let pachka;
     try {
-      pachka = (await rpc(cfg, o.zabrat, { p_limit: cfg.pachka })) ?? [];
+      pachka = (await rpc(cfg, o.zabrat, { p_limit: cfg.pachka, ...(o.dop?.() ?? {}) })) ?? [];
     } catch (e) {
       // До миграции функции нет — тихо пропускаем.
       if (e.status === 404) continue;

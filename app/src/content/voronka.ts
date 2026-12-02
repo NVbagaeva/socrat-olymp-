@@ -28,6 +28,7 @@ export const SHAGI: readonly { event: string; nazvanie: string; ot?: string }[] 
 export const PODROBNO: readonly { event: string; nazvanie: string; ot?: string }[] = [
   { event: 'lead_magnet_open', nazvanie: 'Увидели форму лид-магнита', ot: 'page_view' },
   { event: 'lead_submit', nazvanie: 'Оставили почту', ot: 'lead_magnet_open' },
+  { event: 'lead_telegram', nazvanie: 'Выбрали Telegram вместо почты', ot: 'lead_magnet_open' },
   { event: 'signup_start', nazvanie: 'Открыли регистрацию', ot: 'page_view' },
   { event: 'signup_done', nazvanie: 'Зарегистрировались', ot: 'signup_start' },
   { event: 'generator_open', nazvanie: 'Открыли генератор', ot: 'page_view' },

@@ -146,3 +146,96 @@
     width: auto;
   }
 }
+
+/* ── /besplatnyy-variant/ ─────────────────────────────────────── */
+
+.bv {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.bv__geroy {
+  margin-block: 8px 20px;
+}
+.bv__nad {
+  margin: 0 0 6px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.bv__h1 {
+  margin: 0 0 12px;
+}
+.bv__lead {
+  margin: 0;
+  max-width: 62ch;
+}
+.bv__prevyu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 0 28px;
+}
+.bv__list {
+  margin: 0;
+}
+.bv__list img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  background: var(--color-surface);
+}
+.bv__list figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.bv__puti {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.bv__put {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  min-width: 0;
+}
+.bv__put h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.bv__put > p {
+  margin: 0 0 14px;
+}
+.bv__tg {
+  display: grid;
+  gap: 14px;
+}
+.bv__tg .btn,
+.bv__put .lid__gotovo .btn {
+  width: 100%;
+  justify-content: center;
+}
+.bv__dalshe {
+  margin-block: 32px 16px;
+}
+.bv__dalshe p {
+  margin: 4px 0 12px;
+}
+
+@media (max-width: 720px) {
+  .bv__puti {
+    grid-template-columns: 1fr;
+  }
+  .bv__put {
+    padding: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .bv__prevyu {
+    gap: 10px;
+  }
+}

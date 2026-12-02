@@ -77,14 +77,14 @@ set role service_role;
 select pg_temp.ok((select count(*) from public.lead_seriya_zabrat(10)) = 0, 'второе письмо раньше дня');
 reset role;
 
--- Письма 2–7: каждое в свой день, после седьмого — конец.
+-- Письма 2–4 (этап 2: цепочка из четырёх): +1, +3, +6 дней, после четвёртого — конец.
 do $$
 declare
   n int;
-  dni int[] := array[null, 1, 2, 4, 6, 9, 14];
+  dni int[] := array[null, 1, 3, 6];
   r record;
 begin
-  for n in 2..7 loop
+  for n in 2..4 loop
     update public.leads set seriya_sled = now() - interval '1 second' where email = 'lead@x.ru';
     set local role service_role;
     select * into r from public.lead_seriya_zabrat(10);
@@ -92,14 +92,39 @@ begin
     if r.nomer is distinct from n then
       raise exception 'FAIL: ждали письмо %, пришло %', n, r.nomer;
     end if;
-    if n < 7 and not exists (select 1 from public.leads where email = 'lead@x.ru'
+    if n < 4 and not exists (select 1 from public.leads where email = 'lead@x.ru'
                                and seriya_sled = seriya_start + make_interval(days => dni[n + 1])) then
       raise exception 'FAIL: письмо % не через % дней', n + 1, dni[n + 1];
     end if;
   end loop;
 end $$;
-select pg_temp.ok((select seriya_n = 7 and seriya_sled is null from public.leads where email = 'lead@x.ru'),
-  'после седьмого письма серия не кончилась');
+select pg_temp.ok((select seriya_n = 4 and seriya_sled is null from public.leads where email = 'lead@x.ru'),
+  'после четвёртого письма цепочка не кончилась');
+set role service_role;
+select pg_temp.ok((select count(*) from public.lead_seriya_zabrat(10)) = 0, 'пятое письмо');
+reset role;
+
+-- Текста третьего письма ещё нет (p_do = 2): человек ждёт на нём, а не
+-- теряет письмо; текст появился — письмо уходит.
+set role anon;
+select public.lead_ostavit('lead3@x.ru', 'uchenik', true, '02.12.2026');
+reset role;
+set role service_role;
+select count(*) from public.lead_zabrat(10);
+reset role;
+update public.leads set seriya_sled = now() - interval '1 second' where email = 'lead3@x.ru';
+set role service_role;
+select pg_temp.ok((select count(*) from public.lead_seriya_zabrat(10, 2)) = 1, 'второе письмо при p_do = 2');
+reset role;
+update public.leads set seriya_sled = now() - interval '1 second' where email = 'lead3@x.ru';
+set role service_role;
+select pg_temp.ok((select count(*) from public.lead_seriya_zabrat(10, 2)) = 0, 'письмо без текста ушло');
+reset role;
+select pg_temp.ok((select seriya_n = 2 and seriya_sled is not null from public.leads where email = 'lead3@x.ru'),
+  'без текста цепочка не ждёт');
+set role service_role;
+select pg_temp.ok((select nomer = 3 from public.lead_seriya_zabrat(10, 4)), 'текст появился — третье письмо');
+reset role;
 
 -- Повтор после сбоя — то же письмо через 15 минут.
 set role anon;
@@ -230,5 +255,12 @@ insert into public.pisma_stop (email) values ('s1@x.ru');
 set role service_role;
 select pg_temp.ok((select count(*) from public.konets_zabrat(10)) = 0, 'письмо о конце отписавшемуся');
 reset role;
+
+-- Страница /besplatnyy-variant/: место формы — stranica.
+set role anon;
+select public.lead_ostavit('lead-str@x.ru', 'uchenik', true, '02.12.2026', null, null, '{}'::jsonb, 'stranica');
+reset role;
+select pg_temp.ok((select mesto from public.leads where email = 'lead-str@x.ru') = 'stranica',
+  'лид со страницы варианта записан без места stranica');
 
 select 'pisma: всё прошло' as itog;

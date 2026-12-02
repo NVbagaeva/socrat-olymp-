@@ -13,7 +13,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button, Checkbox, FieldMessage, Input, Radio } from '@/components/ui';
-import { LID_TELEGRAM, LID_TEXT as T } from '@/content/lidMagnit';
+import { LID_PDF_HREF, LID_PDF_TEXT, LID_TELEGRAM, LID_TEXT as T } from '@/content/lidMagnit';
 import { legalDocs } from '@/content/legal/documents';
 import { pochtaPrinimaetsya } from '@/lib/auth/pochtaMx';
 import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
@@ -33,6 +33,7 @@ export function LidForma({
   zagolovok = true,
   rolPoUmolchaniyu,
   vlozhennaya = false,
+  pdfSrazu = false,
 }: {
   mesto: LidMesto;
   /** id блока — для якоря (/dlya-uchitelya/#variant-pdf). */
@@ -42,6 +43,8 @@ export function LidForma({
   rolPoUmolchaniyu?: LidRol;
   /** Внутри другого окна — без своей карточки. */
   vlozhennaya?: boolean;
+  /** После отправки — сразу кнопка «Открыть вариант» (страница лид-магнита). */
+  pdfSrazu?: boolean;
 }) {
   const uid = useId();
   const blok = useRef<HTMLElement>(null);
@@ -119,10 +122,27 @@ export function LidForma({
       )}
       {gotovo !== null ? (
         <div className="lid__gotovo" role="status" data-testid="lid-gotovo">
-          <p>{T.gotovo(gotovo)}</p>
-          <a className="btn btn--primary" href={LID_TELEGRAM} target="_blank" rel="noopener">
-            {T.telegram}
-          </a>
+          {pdfSrazu ? (
+            <>
+              <a
+                className="btn btn--primary btn--lg"
+                href={LID_PDF_HREF}
+                target="_blank"
+                rel="noopener"
+                data-testid="lid-pdf"
+              >
+                {LID_PDF_TEXT.otkryt}
+              </a>
+              <p>{LID_PDF_TEXT.kopiya}</p>
+            </>
+          ) : (
+            <>
+              <p>{T.gotovo(gotovo)}</p>
+              <a className="btn btn--primary" href={LID_TELEGRAM} target="_blank" rel="noopener">
+                {T.telegram}
+              </a>
+            </>
+          )}
         </div>
       ) : (
         <form className="lid__forma" onSubmit={otpravit} noValidate>
