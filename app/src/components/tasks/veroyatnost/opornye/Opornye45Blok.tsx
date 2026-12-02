@@ -151,6 +151,7 @@ export function Opornye45Blok({
   return (
     <OpornayaZadacha
       index={index}
+      zadachaId={zadacha.id}
       ishody={ishody}
       onOpen={open}
       uslovieHtml={zadacha.uslovie}

@@ -8,12 +8,13 @@
  */
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { DZ2 } from '@/content/dz2';
 import { AUTH_ENABLED } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
 import { dz2Razdel } from '@/lib/dz2/config';
+import { zaregistrirovat } from '@/lib/dz2/aktivnyyBlok';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { DZ2_HREF } from '@/lib/dz2/links';
 import type { ElementKorziny } from '@/lib/dz2/model';
@@ -43,6 +44,17 @@ export function VDomashku({
   const k = useKorzina();
   const [idet, setIdet] = useState(false);
   const [oshibka, setOshibka] = useState(false);
+  /* Блок опорных: кнопки «В домашку» на его задачах кладут этот же
+     элемент с выбранными задачами (lib/dz2/aktivnyyBlok.ts). */
+  const blochnyy = vidno && klyuch.startsWith('opornye:');
+  const sobrat = useRef(element);
+  useEffect(() => {
+    sobrat.current = element;
+  });
+  useEffect(
+    () => (blochnyy ? zaregistrirovat({ taskNo, klyuch, element: () => sobrat.current() }) : undefined),
+    [blochnyy, taskNo, klyuch],
+  );
   if (!vidno) return null;
   const uzhe = k.elementy.some((e) => e.key === klyuch);
 

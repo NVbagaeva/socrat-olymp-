@@ -236,6 +236,7 @@ export function Opornye13Screen({ blockId, nazvanie, vid, tasks, zapomni }: Opor
       )}
       <OpornayaZadacha
         index={index}
+        zadachaId={`${zadacha.prototypeId}@${zadacha.seed}`}
         ishody={ishody}
         onOpen={open}
         uslovieHtml={

@@ -22,6 +22,7 @@ import { useSessionUser } from '@/lib/auth/session';
 import type { TutorClass } from '@/lib/dz/api';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { DZ2_HREF } from '@/lib/dz2/links';
+import { href, VARIANT, ZADANIYA } from '@/lib/paths';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import {
   NASTROYKI_PO_UMOLCHANIYU,
@@ -184,6 +185,10 @@ export function Vydacha() {
         </p>
       )}
 
+      {k.elementy.length === 0 && id === null ? (
+        <VyborVida />
+      ) : (
+        <>
       <Card title={t.korzina}>
         {k.elementy.length === 0 ? (
           <p>{t.korzinaPusto}</p>
@@ -362,7 +367,43 @@ export function Vydacha() {
           {t.shablon}
         </Button>
       </div>
+        </>
+      )}
     </div>
+  );
+}
+
+/** Вход в выдачу, пока корзина пуста: вариант целиком или отдельные задания. */
+function VyborVida() {
+  const v = DZ2.vybor;
+  return (
+    <section className="dz2-vybor" aria-label={v.lid}>
+      <h2 className="dz2-vybor__lid">{v.lid}</h2>
+      <div className="dz2-vybor__ryad">
+        <Link className="dz2-vybor__plashka dz2-vybor__plashka--variant" href={href(VARIANT)}>
+          <span className="dz2-vybor__znak" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 3h7l5 5v13H7z" />
+              <path d="M14 3v5h5M10 12h6M10 16h6" />
+            </svg>
+          </span>
+          <span className="dz2-vybor__nazvanie">{v.variant.nazvanie}</span>
+          <span className="dz2-vybor__tekst">{v.variant.tekst}</span>
+          <span className="dz2-vybor__knopka">{v.variant.knopka} →</span>
+        </Link>
+        <Link className="dz2-vybor__plashka dz2-vybor__plashka--zadaniya" href={href(ZADANIYA)}>
+          <span className="dz2-vybor__znak" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 6h11M4 11h11M4 16h7" />
+              <path d="M18 13v8M14 17h8" />
+            </svg>
+          </span>
+          <span className="dz2-vybor__nazvanie">{v.zadaniya.nazvanie}</span>
+          <span className="dz2-vybor__tekst">{v.zadaniya.tekst}</span>
+          <span className="dz2-vybor__knopka">{v.zadaniya.knopka} →</span>
+        </Link>
+      </div>
+    </section>
   );
 }
 
