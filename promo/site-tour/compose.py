@@ -151,9 +151,13 @@ def bg_vertical(w, h):
     return src * 0.55 + tint * 0.45
 
 
-def place(dst, rgb, a, scale, cx, cy):
-    """Вставить мир (W×H) в кадр dst с масштабом scale, центр мира → (cx, cy)."""
-    M = np.float32([[scale, 0, cx - W / 2 * scale], [0, scale, cy - H / 2 * scale]])
+def place(dst, rgb, a, scale, cx, cy, rot=False):
+    """Вставить мир (W×H) в кадр dst с масштабом scale, центр мира → (cx, cy).
+    rot — повернуть на 90° по часовой (основание ноутбука слева)."""
+    if rot:
+        M = np.float32([[0, -scale, cx + H / 2 * scale], [scale, 0, cy - W / 2 * scale]])
+    else:
+        M = np.float32([[scale, 0, cx - W / 2 * scale], [0, scale, cy - H / 2 * scale]])
     h, w = dst.shape[:2]
     pre = rgb * a
     p = cv2.warpAffine(pre, M, (w, h), flags=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR)
@@ -180,6 +184,10 @@ def render(mode, seq):
         w, h = 1920, 1080; bg = bg_main(w, h)
         s0, s1 = 0.486, 0.43; cy0, cy1 = 544, 498
         ty, tscale = 1004, 0.42
+    elif mode == 'rotated':
+        w, h = 1080, 1920; bg = bg_main(w, h)
+        s0, s1 = 0.5, 0.40; cy0, cy1 = 960, 860
+        ty, tscale = 1690, 0.46
     else:
         w, h = 1080, 1920; bg = bg_vertical(w, h)
         s0, s1 = 0.292, 0.262; cy0, cy1 = 900, 860
@@ -189,7 +197,7 @@ def render(mode, seq):
         t = ease(max(0.0, (i - (n - npull)) / npull))
         rgb, a = world_with_screen(screen_at(item))
         s = s0 + (s1 - s0) * t; cy = cy0 + (cy1 - cy0) * t
-        fr = place(bg.copy(), rgb, a, s, w / 2, cy)
+        fr = place(bg.copy(), rgb, a, s, w / 2 + (30 if mode == 'rotated' else 0), cy, rot=(mode == 'rotated'))
         fr = put_text(fr, ease(min(1, max(0, (t - 0.25) / 0.75))), tscale, w / 2, ty)
         if mode == 'vertical':
             fr = put_text(fr, 0.75, 0.22, w / 2, h - 90)
@@ -215,6 +223,7 @@ if __name__ == '__main__':
     m = sys.argv[1]
     if m == 'main': encode('main', 'out/site-tour-1920x1080.mp4')
     elif m == 'vertical': encode('vertical', 'out/site-tour-1080x1920.mp4')
+    elif m == 'rotated': encode('rotated', 'out/site-tour-1080x1920-povorot.mp4')
     elif m == 'cover':
         seq = build_sequence()
         fr = next(render('main', seq[40:41] + [seq[40]] * 200))  # главная, без отъезда
