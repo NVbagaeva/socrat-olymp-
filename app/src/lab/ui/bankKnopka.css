@@ -1,0 +1,64 @@
+/* Кнопка «Задача из банка» с пингвинёнком (BankKnopka.tsx).
+   Цвета пингвина — те же переменные, что у зимних пингвинов. */
+.lab-bkk {
+  position: absolute;
+  z-index: 11;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4) 0 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  cursor: pointer;
+  transition: filter 0.15s, box-shadow 0.15s;
+}
+.lab-bkk:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.lab-bkk:focus-visible {
+  outline: 3px solid var(--color-focus, var(--color-primary));
+  outline-offset: 3px;
+}
+.lab-bkk__pingviny {
+  position: static;
+  height: auto;
+  display: inline-flex;
+  flex: none;
+}
+.lab-bkk__pingvin {
+  width: 50px;
+  height: 66px;
+  margin: -24px 0 -4px -16px;
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--color-text) 25%, transparent));
+}
+.lab-bkk__telo { fill: var(--pingvin-telo); }
+.lab-bkk__puzo { fill: var(--pingvin-puzo); }
+.lab-bkk__lapa { fill: var(--pingvin-lapa); }
+.lab-bkk__klyuv { fill: var(--pingvin-klyuv); }
+.lab-bkk__glaz { fill: var(--pingvin-glaz); }
+.lab-bkk__iskra { fill: var(--pingvin-puzo); }
+.lab-bkk__shcheka { fill: var(--pingvin-shcheka); }
+
+@media (max-width: 767.98px) {
+  /* Телефон: второй ряд справа, напротив страниц доски. */
+  .lab-bkk {
+    top: calc(var(--space-2) + var(--lab-touch, 44px) + 8px);
+    right: var(--space-2);
+    left: auto;
+    transform: none;
+    font-size: 0.9rem;
+  }
+}

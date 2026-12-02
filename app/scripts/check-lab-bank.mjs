@@ -89,8 +89,11 @@ const zhdatZadachu = (p, n = 1) =>
 const ctxBtn = (p, name) =>
   p.locator('.lab-ctx .lab-chip, .lab-ctx button').filter({ hasText: name }).first();
 
-const otkrytOkno = (page) =>
-  page.locator('button[aria-label="Задача из банка"]:visible').first().click();
+/* Панель выделенного объекта может лечь поверх кнопки — сначала снять выделение. */
+const otkrytOkno = async (page) => {
+  await page.evaluate(() => window.__lab.select([]));
+  await page.locator('.lab-bkk').first().click();
+};
 async function vybrat(page, { uroven = 'profil', nomer = '1' } = {}) {
   await otkrytOkno(page);
   await page.waitForSelector('.lab-bk-plitka', { timeout: 60000 });
