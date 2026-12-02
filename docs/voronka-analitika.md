@@ -13,7 +13,7 @@
 | --- | --- |
 | Таблицы, приём событий, отчёт | `supabase/migrations/20261202120000_events.sql` |
 | Проверки базы | `supabase/tests/events.test.sql` (`pnpm test:kabinet-sql`) |
-| Отправка с сайта, cookie, UTM | `app/src/lib/voronka/track.ts` |
+| Отправка с сайта, cookie, UTM | `app/src/lib/voronka/otpravka.ts`; страницы зовут лёгкую заглушку `track.ts`, отправка подгружается при первом событии |
 | Просмотры страниц | `app/src/components/Voronka.tsx` (в корневом макете) |
 | Страница цифр | `/admin/funnel/` — `app/src/components/admin/VoronkaScreen.tsx` |
 | Проверка в браузере | `app/scripts/check-voronka.mjs` (`pnpm test:voronka`) |

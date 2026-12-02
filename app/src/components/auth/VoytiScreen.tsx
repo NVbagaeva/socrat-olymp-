@@ -26,7 +26,8 @@ import { documentsVersion, operator, operatorFilled } from '@/lib/legal/operator
 import { PasswordField } from './PasswordField';
 import { RoleCards } from './RoleCards';
 import { CELI, dostignuta } from '@/lib/metrika/celi';
-import { istochnikDlyaRegistracii, track, trackOdinRaz } from '@/lib/voronka/track';
+import { istochnikDlyaRegistracii } from '@/lib/voronka/otpravka';
+import { track, trackOdinRaz } from '@/lib/voronka/track';
 
 type Tab = 'login' | 'register';
 

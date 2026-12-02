@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* scripts/check-voronka.mjs — события воронки в браузере
-   (src/lib/voronka/track.ts, docs/voronka-analitika.md).
+   (src/lib/voronka/track.ts и otpravka.ts, docs/voronka-analitika.md).
 
    Запуск после сборки со входом (как для check-auth.mjs):
      NEXT_PUBLIC_AUTH_ENABLED=1 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
