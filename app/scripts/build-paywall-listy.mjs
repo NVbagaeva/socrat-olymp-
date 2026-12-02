@@ -70,10 +70,16 @@ const razdely = RAZDELY.filter(
 
 fs.mkdirSync(DIR, { recursive: true });
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 1100 }, deviceScaleFactor: 2 });
+const ctx = await browser.newContext({
+  viewport: { width: 1280, height: 1100 },
+  deviceScaleFactor: 2,
+});
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem('budetege:cookie-notice:v1', JSON.stringify({ seen: true, analytics: false }));
+    localStorage.setItem(
+      'budetege:cookie-notice:v1',
+      JSON.stringify({ seen: true, analytics: false }),
+    );
     localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
     localStorage.setItem('budetege:dostup:proverka', 'true');
   } catch {
@@ -107,7 +113,12 @@ for (const r of razdely) {
     });
     const { width: w0, height: h0 } = await sharp(vesList).metadata();
     const png = await sharp(vesList)
-      .extract({ left: 0, top: 0, width: w0, height: Math.min(h0, Math.round((w0 * VYSOTA) / SHIRINA)) })
+      .extract({
+        left: 0,
+        top: 0,
+        width: w0,
+        height: Math.min(h0, Math.round((w0 * VYSOTA) / SHIRINA)),
+      })
       .toBuffer();
     const file = path.join(DIR, `list-uchitelya-${scope}.webp`);
     const { width, height } = await sharp(png)
@@ -115,7 +126,9 @@ for (const r of razdely) {
       .webp({ quality: 78 })
       .toFile(file);
     gotovo[scope] = { w: width, h: height };
-    console.log(`№${scope} (${r.kod}): ${width}×${height}, ${Math.round(fs.statSync(file).size / 1024)} КБ`);
+    console.log(
+      `№${scope} (${r.kod}): ${width}×${height}, ${Math.round(fs.statSync(file).size / 1024)} КБ`,
+    );
   } catch (e) {
     problemy.push(`№${scope} (${r.kod}): ${String(e).split('\n')[0]}`);
   } finally {
@@ -129,10 +142,12 @@ const stroki = Object.entries(gotovo)
   .sort(([a], [b]) => Number(a) - Number(b))
   .map(([k, v]) => `  '${k}': { w: ${v.w}, h: ${v.h} },`)
   .join('\n');
-const tekst = fs.readFileSync(MANIFEST, 'utf8').replace(
-  /export const LISTY_UCHITELYA[^=]*= \{[\s\S]*?\};/,
-  `export const LISTY_UCHITELYA: Readonly<Record<string, { w: number; h: number }>> = {\n${stroki}\n};`,
-);
+const tekst = fs
+  .readFileSync(MANIFEST, 'utf8')
+  .replace(
+    /export const LISTY_UCHITELYA[^=]*= \{[\s\S]*?\};/,
+    `export const LISTY_UCHITELYA: Readonly<Record<string, { w: number; h: number }>> = {\n${stroki}\n};`,
+  );
 fs.writeFileSync(MANIFEST, tekst);
 console.log(`Снимков: ${Object.keys(gotovo).length}`);
 if (problemy.length > 0) {

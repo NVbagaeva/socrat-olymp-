@@ -20,8 +20,8 @@
   background: var(--color-surface);
   box-shadow: var(--glass-shadow);
   /* Снимок длиннее окна — низ мягко уходит, видно, что лист продолжается. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--white) 78%, transparent);
+  mask-image: linear-gradient(to bottom, var(--white) 78%, transparent);
 }
 .gen-zamok__list img {
   display: block;

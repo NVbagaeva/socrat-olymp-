@@ -9,11 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
-import {
-  KARTOCHKI_UCHENIKA,
-  KARTOCHKI_UCHITELYA,
-  PERVYE_SHAGI as T,
-} from '@/content/pervyeShagi';
+import { KARTOCHKI_UCHENIKA, KARTOCHKI_UCHITELYA, PERVYE_SHAGI as T } from '@/content/pervyeShagi';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
 import { DZ2_ON } from '@/lib/dz2/config';

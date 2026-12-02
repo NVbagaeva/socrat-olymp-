@@ -160,12 +160,12 @@ async function sitePart(browser, base) {
   check(await banner.isVisible(), 'баннер cookie не показался при первом визите');
   check(
     (await banner.textContent())?.includes(
-      'Сайт использует необходимые cookie — для входа и сохранения настроек. Подробнее — в политике.',
+      'Сайт использует необходимые cookie — для входа, настроек и собственной статистики посещений. Она остаётся на сервере сайта и никому не передаётся. Подробнее — в политике.',
     ),
     'баннер cookie: текст',
   );
   check(
-    (await banner.textContent())?.includes('Ещё мы хотим считать посещения'),
+    (await banner.textContent())?.includes('Можно ещё разрешить Яндекс Метрику'),
     'баннер cookie: нет вопроса об аналитике',
   );
   check((await banner.locator('button').count()) === 2, 'баннер cookie: кнопок не две');

@@ -39,7 +39,10 @@ export default async function Page({ params }: { params: Promise<{ redakciya: st
       edition={r.data}
       draft={ARHIV_TEXT.plashka(r.data, r.deystvovalaDo)}
       blocks={arhivOfertyBlocks(r.slug)}
-      others={[{ href: ofertaDoc.href, title: ARHIV_TEXT.deystvuyushchaya }, ...Object.values(legalDocs)]}
+      others={[
+        { href: ofertaDoc.href, title: ARHIV_TEXT.deystvuyushchaya },
+        ...Object.values(legalDocs),
+      ]}
     />
   );
 }

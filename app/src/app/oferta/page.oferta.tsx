@@ -26,10 +26,7 @@ export default function Page() {
       edition={prodavets.dataOferty}
       draft={rekvizityVidny ? null : legalPageText.draftOferta}
       blocks={ofertaBlocks()}
-      others={[
-        ...Object.values(legalDocs),
-        { href: OFERTA_ARHIV_HREF, title: ARHIV_TEXT.title },
-      ]}
+      others={[...Object.values(legalDocs), { href: OFERTA_ARHIV_HREF, title: ARHIV_TEXT.title }]}
     />
   );
 }

@@ -55,9 +55,7 @@ export function ProbnayaPotrachena({
   const mesyac = tsena(rol, 'd30');
   const svoy = scope === undefined ? null : listUchitelyaSrc(scope);
   const kartinka =
-    svoy !== null && scope !== undefined
-      ? { src: svoy, ...LISTY_UCHITELYA[scope]! }
-      : OBSHCHIY;
+    svoy !== null && scope !== undefined ? { src: svoy, ...LISTY_UCHITELYA[scope]! } : OBSHCHIY;
 
   return (
     <GenSheet

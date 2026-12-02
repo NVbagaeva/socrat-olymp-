@@ -178,8 +178,13 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
   await page.goto(`${BASE}/zadaniya/${kod('13')}/generator/`, { waitUntil: 'networkidle' });
   check(
     await page
-      .waitForFunction(() => document.querySelector('section.gen') !== null, null, { timeout: 8000 })
-      .then(() => true, () => false),
+      .waitForFunction(() => document.querySelector('section.gen') !== null, null, {
+        timeout: 8000,
+      })
+      .then(
+        () => true,
+        () => false,
+      ),
     'платный генератор не показан',
   );
   check(await zhdat('generator_open'), 'платный генератор: нет generator_open');
