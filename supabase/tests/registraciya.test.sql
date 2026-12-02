@@ -159,4 +159,28 @@ select pg_temp.ok(not public.pochta_podtverzhdena(:'t2'), 'подтвержде�
 insert into public.parent_consents (user_id, birth_year, parent_email) values (:'s1', 2012, 'mama@mail.ru');
 select pg_temp.ok(not public.can_save_progress(:'s1'), 'старая строка согласия родителя перестала действовать');
 
+/* ── Третья галочка: согласие на письма (…_pisma_soglasie.sql) ── */
+
+insert into auth_hooks.signup_ips (email, ip) values ('pisma@mail.ru', '203.0.113.9');
+insert into auth.users (email, raw_user_meta_data) values
+  ('Pisma@mail.ru', pg_temp.meta('{"role":"student","accept_pisma":true}')),
+  ('bez-pisem@mail.ru', pg_temp.meta('{}')),
+  ('net-pisem@mail.ru', pg_temp.meta('{"accept_pisma":false}'));
+select pg_temp.ok((select rol = 'uchenik' and mesto = 'registraciya' and host(ip) = '203.0.113.9'
+                          and soglasie_versiya = public.current_documents_version()
+                          and pismo_nuzhno_s is null and letter_sent_at is null and otpiska_at is null
+                     from public.leads where email = 'pisma@mail.ru'),
+  'галочка «письма» не записала согласие (роль, место, IP, редакция) или поставила письмо с вариантом');
+select pg_temp.ok((select count(*) from public.leads where email in ('bez-pisem@mail.ru', 'net-pisem@mail.ru')) = 0,
+  'согласие на письма записано без галочки');
+-- Отписавшийся раньше и снова отметивший галочку — согласие новое.
+insert into public.pisma_stop (email) values ('snova@mail.ru');
+insert into public.leads (email, rol, soglasie_versiya, otpiska_at) values
+  ('snova@mail.ru', 'uchitel', public.current_documents_version(), now() - interval '1 day');
+insert into auth.users (email, raw_user_meta_data) values
+  ('snova@mail.ru', pg_temp.meta('{"accept_pisma":true}'));
+select pg_temp.ok((select otpiska_at is null and mesto = 'registraciya' from public.leads where email = 'snova@mail.ru')
+                  and not exists (select 1 from public.pisma_stop where email = 'snova@mail.ru'),
+  'новая галочка не сняла прежнюю отписку');
+
 do $$ begin raise notice 'registraciya.test.sql: все проверки прошли'; end $$;

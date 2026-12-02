@@ -345,7 +345,11 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole | null>(null);
-  const [galochki, setGalochki] = useState<Galochki>({ dokumenty: false, vozrast: false });
+  const [galochki, setGalochki] = useState<Galochki>({
+    dokumenty: false,
+    vozrast: false,
+    pisma: false,
+  });
   const [hp, setHp] = useState('');
   /* Воронка: форма регистрации открыта. */
   useEffect(() => {
@@ -463,6 +467,7 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
             accept_soglashenie: galochki.dokumenty,
             accept_soglasie: galochki.dokumenty,
             accept_vozrast_14: galochki.vozrast,
+            accept_pisma: galochki.pisma,
             /* Откуда пришёл человек: база запишет источник к аккаунту
                (lib/voronka/otpravka.ts), метка доедет до оплаты. */
             istochnik: istochnikDlyaRegistracii(),

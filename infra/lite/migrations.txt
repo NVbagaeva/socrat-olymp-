@@ -49,3 +49,4 @@ supabase/migrations/20261203140000_tarif_odin.sql
 supabase/migrations/20261203150000_oplata_napominanie.sql
 supabase/migrations/20261204120000_lidy.sql
 supabase/migrations/20261205120000_pisma.sql
+supabase/migrations/20261206120000_pisma_soglasie.sql

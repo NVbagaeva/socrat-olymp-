@@ -11,10 +11,13 @@ export interface Galochki {
   dokumenty: boolean;
   /** «Мне есть 14 лет, либо регистрация согласована с родителем». */
   vozrast: boolean;
+  /** Необязательная: письма о подготовке к ЕГЭ (…_pisma_soglasie.sql). */
+  pisma: boolean;
 }
 
 /**
- * Две галочки регистрации (docs/registraciya.md). По умолчанию сняты.
+ * Галочки регистрации (docs/registraciya.md). По умолчанию сняты; первые
+ * две обязательны, третья — письма о подготовке к ЕГЭ — нет.
  * Ссылки открываются в новой вкладке, чтобы не потерять заполненную
  * форму. Первая пишет в журнал согласий два документа — соглашение и
  * согласие на обработку ПДн, вторая — vozrast_14.
@@ -66,6 +69,14 @@ export function RegistraciyaGalochki({
         onChange={(e) => onChange({ ...value, vozrast: e.target.checked })}
       >
         {t.vozrast}
+      </Checkbox>
+      <Checkbox
+        name="accept-pisma"
+        checked={value.pisma}
+        disabled={disabled}
+        onChange={(e) => onChange({ ...value, pisma: e.target.checked })}
+      >
+        {t.pisma.tekst} <span className="consent-checks__neobyaz">{t.pisma.neobyaz}</span>
       </Checkbox>
     </div>
   );
