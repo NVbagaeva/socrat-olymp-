@@ -364,14 +364,26 @@
      (docs/design-audit.md, п. 1.5). Размытия нет — кнопка закреплена,
      и пересчитывать blur на каждом кадре прокрутки телефону дорого;
      фон почти непрозрачный, текст под ним не читается. */
-  background: var(--glass-bg-strong);
-  color: var(--color-primary);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
-  transition: background var(--dur-hover) var(--ease);
+  /* Оранжевая, с сиянием: кнопку помощи должно быть видно сразу. Цвет —
+     терракота палитры (в тёмной теме токены меняются сами). */
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--terracotta) 55%, var(--white)) 0%,
+    var(--terracotta) 55%,
+    var(--terracotta-600) 100%
+  );
+  color: var(--white);
+  border: 1px solid color-mix(in srgb, var(--terracotta) 70%, var(--white));
+  box-shadow:
+    0 0 0 0 color-mix(in srgb, var(--terracotta) 45%, transparent),
+    0 6px 20px color-mix(in srgb, var(--terracotta) 45%, transparent),
+    0 0 26px color-mix(in srgb, var(--amber-600) 40%, transparent);
+  transition:
+    filter var(--dur-hover) var(--ease),
+    background var(--dur-hover) var(--ease);
 }
 .help-fab__button:hover {
-  background: var(--color-surface);
+  filter: brightness(1.08) saturate(1.1);
 }
 /* Зона нажатия не меньше 44 px, даже когда сама кнопка 40 px. */
 .help-fab__button {
@@ -384,8 +396,81 @@
   border-radius: 50%;
 }
 .help-fab__button[aria-expanded='true'] {
-  background: var(--color-primary-fill);
-  color: var(--color-text-inverse);
+  background: var(--terracotta-600);
+  color: var(--white);
+}
+
+/* Попугайчик держит кнопку клювом. Нарисован клювом вправо (Popugaj.tsx,
+   рамка 100 × 104, кончик клюва около (82, 26)); ширина птицы W =
+   1,15 × размер кнопки. Кончик клюва — у левого верхнего края кнопки,
+   чуть заходя на неё: справа от птицы 0,9·f − 0,18·W, сверху
+   0,38·f − 0,26·W. Птица чуть наклонена вокруг клюва — словно тянет. */
+.help-fab__ptica {
+  --pt-w: calc(var(--fab-size) * 1.15);
+  position: absolute;
+  z-index: 1;
+  width: var(--pt-w);
+  right: calc(var(--fab-size) * 0.9 - var(--pt-w) * 0.18);
+  top: calc(var(--fab-size) * 0.38 - var(--pt-w) * 0.26);
+  pointer-events: none;
+  transform: rotate(-10deg);
+  transform-origin: 82% 25%;
+}
+/* Те же классы, что на жёрдочке главной (zherdochka.css): там птица
+   отражена и стоит абсолютно — здесь обычная, клювом к кнопке. */
+.help-fab__ptica .popugaj {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform: none;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-text) 25%, transparent));
+}
+.help-fab__ptica .popugaj g {
+  transform-box: fill-box;
+}
+.help-fab__ptica .kolpak__snezhinka {
+  opacity: 0;
+}
+/* Пока открыто меню — птица не мешает его читать. */
+.help-fab__button[aria-expanded='true'] ~ .help-fab__ptica,
+.help-fab:has(.help-fab__menu) .help-fab__ptica {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Сияние дышит, птица чуть покачивается на клюве. На слабых
+     устройствах (data-motion-level='lite') — без движения. */
+  html:not([data-motion-level='lite']) .help-fab__button {
+    animation: help-fab-siyanie 2.8s ease-in-out infinite;
+  }
+  html:not([data-motion-level='lite']) .help-fab__ptica {
+    animation: help-fab-ptica 3.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes help-fab-siyanie {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--terracotta) 45%, transparent),
+      0 6px 20px color-mix(in srgb, var(--terracotta) 45%, transparent),
+      0 0 26px color-mix(in srgb, var(--amber-600) 40%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 10px color-mix(in srgb, var(--terracotta) 0%, transparent),
+      0 6px 24px color-mix(in srgb, var(--terracotta) 55%, transparent),
+      0 0 38px color-mix(in srgb, var(--amber-600) 60%, transparent);
+  }
+}
+@keyframes help-fab-ptica {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: rotate(-5deg);
+  }
 }
 .help-fab__button svg {
   width: calc(var(--fab-size) / 2);
