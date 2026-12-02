@@ -89,10 +89,13 @@ function zaplanirovat(cherez: number): void {
   if (typeof window === 'undefined' || stop) return;
   podklyuchit();
   if (tajmer !== null) clearTimeout(tajmer);
-  tajmer = setTimeout(() => {
-    tajmer = null;
-    void otpravit();
-  }, Math.max(cherez, pauzaDo - Date.now()));
+  tajmer = setTimeout(
+    () => {
+      tajmer = null;
+      void otpravit();
+    },
+    Math.max(cherez, pauzaDo - Date.now()),
+  );
 }
 
 function podklyuchit(): void {
@@ -181,7 +184,8 @@ export async function otpravit(): Promise<void> {
     idet = false;
   }
   const uidPosle = uchenik();
-  if (uidPosle !== null && !stop && razmerOcheredi(prochest(uidPosle)) > 0) zaplanirovat(INTERVAL_MS);
+  if (uidPosle !== null && !stop && razmerOcheredi(prochest(uidPosle)) > 0)
+    zaplanirovat(INTERVAL_MS);
 }
 
 /** При открытии страницы: отправить то, что осталось с прошлого раза. */

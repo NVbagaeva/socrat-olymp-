@@ -18,8 +18,8 @@
        generation_trial_used и generation_done, вторая попытка —
        paywall_shown, номер — ЕГЭ; бесплатный (№1) пробную не тратит, а
        generation_done пишет;
-     — тренажёр гостя: неверный ответ события не даёт, верный —
-       task_solved с номером ЕГЭ, один раз на задачу;
+     — тренажёр гостя: неверный ответ task_solved не даёт (верный —
+       scripts/check-voronka-zadachi.mjs);
      — /admin/funnel/ у администратора: главная цепочка из ТЗ (визит,
        регистрация, первый результат, тарифы, начало оплаты, оплата,
        продление), подробные шаги, разбивка по источнику; телефон 360 без
@@ -283,9 +283,11 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
   await ctx.close();
 }
 
-/* ── Тренажёр гостя: task_solved только за верный ответ ───────── */
+/* ── Тренажёр гостя: неверный ответ — без task_solved ───────────
+   Верный ответ — scripts/check-voronka-zadachi.mjs (без браузера:
+   задача тренажёра случайная). */
 {
-  const { ctx, page, sobytiya, zhdat } = await posetitel({ width: 390 });
+  const { ctx, page, sobytiya } = await posetitel({ width: 390 });
   await page.goto(`${BASE}/zadaniya/${kod('1')}/trenazher/`, { waitUntil: 'networkidle' });
   await page.locator('button.trn-rezhim').first().click();
   const pole = page.locator('input[inputmode], input[type="text"]').first();
@@ -293,27 +295,8 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
   await pole.fill('123456');
   await page.getByRole('button', { name: 'Проверить' }).click();
   await page.waitForTimeout(500);
+  check((await page.getByText('Пока не так').count()) > 0, 'тренажёр: неверный ответ не отмечен');
   check(!sobytiya.some((s) => s.p_event === 'task_solved'), 'неверный ответ дал task_solved');
-  await page.getByRole('button', { name: 'Решение' }).click();
-  const tekst = await page.locator('main').innerText();
-  const m = [...tekst.matchAll(/Ответ[:.]?\s*(-?\d+(?:[.,]\d+)?)/g)].at(-1);
-  check(m !== undefined, 'в решении не нашёлся ответ');
-  if (m !== undefined) {
-    await pole.fill(m[1]);
-    await page.getByRole('button', { name: 'Проверить' }).click();
-    check(await zhdat('task_solved'), 'верный ответ: нет task_solved');
-    const ts = sobytiya.find((s) => s.p_event === 'task_solved');
-    check(ts?.p_props?.nomer === '1', `task_solved: ${JSON.stringify(ts?.p_props)}`);
-    await page
-      .getByRole('button', { name: 'Проверить' })
-      .click()
-      .catch(() => {});
-    await page.waitForTimeout(400);
-    check(
-      sobytiya.filter((s) => s.p_event === 'task_solved').length === 1,
-      'task_solved дважды за одну задачу',
-    );
-  }
   await ctx.close();
 }
 

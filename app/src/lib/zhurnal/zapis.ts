@@ -14,7 +14,8 @@
  * Без входа ученика, без флага журнала или вне его разделов в журнал
  * ничего не пишется — экраны вызывают методы через «?.» и больше ничего
  * не знают. Верный ответ любого посетителя — событие воронки task_solved
- * (docs/voronka-analitika.md), один раз на задачу.
+ * (docs/voronka-analitika.md), один раз на задачу; карточки — самооценка,
+ * не считаются.
  *
  * Время. Общий таймер страницы (./aktivnoe.ts) идёт, пока вкладка видна
  * и есть действия. Запись берёт его показание при открытии задачи и
@@ -46,8 +47,7 @@ import {
   ubratLimit,
   zadachaTrenazhera,
 } from '@/lib/tarify/limity';
-import { nomerDlyaPodpisi } from '@/lib/tarify/config';
-import { trackOdinRaz } from '@/lib/voronka/track';
+import { sVoronkoy } from './voronka';
 
 /* ── Таймер страницы ───────────────────────────────────────────── */
 
@@ -159,35 +159,6 @@ export function pishetsya(taskNo: number): boolean {
 /** Начать запись задачи вне React. null — журнал этой задаче не пишется. */
 export function nachatZapis(meta: NovayaZadacha): ZapisZadachiApi | null {
   return pishetsya(meta.task_no) ? new Zapisyvatel(meta) : null;
-}
-
-/**
- * Обёртка для любого посетителя: верная попытка — событие task_solved
- * (один раз на задачу за загрузку страницы), остальное — в журнал, если
- * он пишется.
- */
-function sVoronkoy(zapis: ZapisZadachiApi | null, meta: NovayaZadacha): ZapisZadachiApi {
-  const reshena = () =>
-    trackOdinRaz(`task_solved:${meta.id}`, 'task_solved', {
-      nomer: nomerDlyaPodpisi(String(meta.task_no)),
-      mesto: meta.place,
-    });
-  return {
-    popytka(answer, ok, vid) {
-      if (ok) reshena();
-      zapis?.popytka(answer, ok, vid);
-    },
-    shagPodskazki: (shag) => zapis?.shagPodskazki(shag),
-    oshibkaPodskazki: (shag) => zapis?.oshibkaPodskazki(shag),
-    fakt: () => zapis?.fakt(),
-    reshenie: () => zapis?.reshenie(),
-    zakryt(verno, answerKey) {
-      if (verno) reshena();
-      zapis?.zakryt(verno, answerKey);
-    },
-    zakrytKak: (iskhod, answerKey) => zapis?.zakrytKak(iskhod, answerKey),
-    propustit: (answerKey) => zapis?.propustit(answerKey),
-  };
 }
 
 /**

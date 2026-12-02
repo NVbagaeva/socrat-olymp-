@@ -170,6 +170,11 @@ export function zapisiChast2(zadachi: readonly Chast2Zadacha[], st: Chast2Ui): Z
  * последняя. Варианты, которые не пишутся (нет разделов журнала), — нет.
  */
 export function zapisatChast2Varianta(r: ResheniyeVarianta, chast2: ZapisChast2[]): void {
-  if (typeof window === 'undefined' || chast2.length === 0 || !r.tasks.some((t) => pishetsya(t.taskNo))) return;
+  if (
+    typeof window === 'undefined' ||
+    chast2.length === 0 ||
+    !r.tasks.some((t) => pishetsya(t.taskNo))
+  )
+    return;
   zapisatVariant({ ...zapisiVarianta(r).variant, chast2 });
 }
