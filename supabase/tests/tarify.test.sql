@@ -54,9 +54,28 @@ insert into auth.users (id, email, raw_user_meta_data) values
   (:'s3', 'S3@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 3","birth_year":2000}'));
 insert into public.tutor_students (tutor_id, user_id) values (:'t1', :'s1'), (:'t2', :'s2');
 
+/* ── 0. Один тариф: флаги выключены (миграция …_tarif_odin.sql) ── */
+
+select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 890, 'один тариф: 30 дней');
+select pg_temp.ok(public.tarif_tsena('uchenik', 'ege', date '2026-12-01') = 3490
+                  and public.tarif_tsena('repetitor', 'ege', date '2027-05-20') = 3490,
+  'один тариф: до ЕГЭ — 3 490 и для ученика, и для учителя, без ступеней');
+select pg_temp.ok(public.tarif_tsena('repetitor', 'ege', date '2027-06-01') is null, 'один тариф: до ЕГЭ в июне не продаётся');
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select pg_temp.ok((public.moy_dostup() ->> 'probnyy_mozhno')::boolean = false, 'пробный предложен без флага');
+select pg_temp.fails('select public.probnyy_nachat()', 'probnyy_vyklyuchen');
+select pg_temp.fails('select public.admin_flag(''trial_7_days'', true)', 'tolko_admin');
+select pg_temp.fails('select count(*) from public.flagi', 'permission denied');
+reset role;
+
+-- Дальше — прежние механизмы с включёнными флагами: они должны работать
+-- как раньше.
+update public.flagi set vkl = true;
+
 /* ── 1. Цены базы ───────────────────────────────────────────────── */
 
-select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 390, 'ученик 30 дней');
+select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 890, 'ученик 30 дней');
 select pg_temp.ok(public.tarif_tsena('repetitor', 'd30', date '2026-12-01') = 890, 'учитель 30 дней');
 select pg_temp.ok(public.tarif_tsena('uchenik', 'ege', date '2026-12-01') = 1990, 'ученик до ЕГЭ, декабрь');
 select pg_temp.ok(public.tarif_tsena('repetitor', 'ege', date '2027-03-15') = 2990, 'учитель до ЕГЭ, март');
@@ -98,7 +117,7 @@ reset role;
 set role authenticated;
 select pg_temp.as_user(:'s1');
 select public.oplata_sozdat('d30') as p1 \gset
-select pg_temp.ok((:'p1'::jsonb ->> 'summa')::numeric = 390, 'цена из базы');
+select pg_temp.ok((:'p1'::jsonb ->> 'summa')::numeric = 890, 'цена из базы');
 select pg_temp.ok(:'p1'::jsonb ->> 'tarif' = 'uchenik', 'тариф по роли');
 select pg_temp.ok(:'p1'::jsonb ->> 'email' = 's1@x.ru', 'почта для чека');
 select pg_temp.fails('select public.oplata_sozdat(''god'')', 'srok_ne_prodaetsya');
@@ -110,9 +129,9 @@ reset role;
 
 set role service_role;
 select pg_temp.fails(format('select public.oplata_provesti(%s, 1)', :'p1'::jsonb ->> 'inv'), 'summa_ne_ta');
-select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 390) = '{"ok": true, "povtor": false}',
+select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 890) = '{"ok": true, "povtor": false}',
   'платёж проведён');
-select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 390.00) = '{"ok": true, "povtor": true}',
+select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 890.00) = '{"ok": true, "povtor": true}',
   'повтор уведомления');
 select pg_temp.fails('select public.oplata_provesti(999999, 390)', 'net_platezha');
 reset role;
@@ -126,7 +145,7 @@ select pg_temp.ok(public.moy_dostup() ->> 'tarif' = 'uchenik' and public.moy_dos
 select public.oplata_sozdat('d30') as p2 \gset
 reset role;
 set role service_role;
-select public.oplata_provesti((:'p2'::jsonb ->> 'inv')::bigint, 390);
+select public.oplata_provesti((:'p2'::jsonb ->> 'inv')::bigint, 890);
 reset role;
 select pg_temp.ok((select max(konets) - min(nachalo) from public.tarify_dostup where user_id = :'s1')
                   between interval '60 days' - interval '1 minute' and interval '60 days',

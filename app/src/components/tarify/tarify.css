@@ -1120,3 +1120,50 @@
     gap: var(--space-3);
   }
 }
+
+/* ── Три колонки (TriKolonki.tsx, шаг 4 воронки) ─────────────────
+   Синий — бесплатно, оранжевый — 30 дней, терракота — до ЕГЭ (акцент:
+   крупнее, с рамкой и тенью). На телефоне первой идёт «До ЕГЭ»: первое
+   число на экране — не «0 ₽». */
+.tf-kolonki {
+  margin: 0 auto;
+  max-width: 1120px;
+}
+.tf-kolonki__ryad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: stretch;
+}
+.tf-kolonka {
+  --tf-ton: var(--color-primary);
+  border-top: 4px solid var(--tf-ton);
+}
+.tf-kolonka--oranzhevyy {
+  --tf-ton: var(--color-warning);
+}
+.tf-kolonka--terra {
+  --tf-ton: var(--color-accent);
+  transform: translateY(-8px);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--tf-ton) 55%, transparent),
+    var(--glass-shadow-warm);
+}
+.tf-kolonka .tf-plashka__summa {
+  color: var(--tf-ton);
+}
+.tf-kolonka--terra .tf-plashka__summa {
+  font-size: 1.25em;
+}
+.tf-kolonka__vozvrat {
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .tf-kolonki__ryad {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tf-kolonka--terra {
+    order: -1;
+    transform: none;
+  }
+}

@@ -8,9 +8,29 @@
  */
 
 import { nomerRazdela } from '@/content/struktura';
+import { LISTY_UCHITELYA } from '@/content/paywallListy';
 
 /** Флаг оплаты: «1» — кнопки ведут на регистрацию и оплату. */
 export const PAYMENTS_ENABLED = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === '1';
+
+/**
+ * Механизмы, спрятанные за флагами (решение владельца от 02.12.2026,
+ * docs/funnel-audit.md, раздел 7). По умолчанию оба выключены. В базе
+ * у каждого — свой флаг в таблице public.flagi с тем же именем: сайт и
+ * база включаются вместе (docs/tarify-oplata.md).
+ *   trial_7_days — пробный доступ на PROBNYY.dney дней: плашка, кнопка в
+ *                  кабинете, раздел 5 оферты;
+ *   price_ladder — цена «До ЕГЭ» по ступеням (LESENKA), снижается к
+ *                  экзамену; без флага — одна цена TSENA_DO_EGE.
+ */
+export const FLAGI = {
+  trial7Days: process.env.NEXT_PUBLIC_TRIAL_7_DAYS === '1',
+  priceLadder: process.env.NEXT_PUBLIC_PRICE_LADDER === '1',
+} as const;
+
+/** Один тариф для ученика и учителя (оффер волны 1): за месяц и до ЕГЭ, ₽. */
+export const TSENA_30 = 890;
+export const TSENA_DO_EGE = 3490;
 
 export { TARIFY_HREF } from './href';
 
@@ -97,28 +117,42 @@ export interface PlatnyyTarif {
 /** С этой даты срок «До ЕГЭ» не продаётся: до экзамена меньше месяца. */
 export const DO_EGE_KONETS_PRODAZH = '2027-06-01';
 
+/**
+ * Прежняя лесенка цен «До ЕГЭ» по ролям — действует только с флагом
+ * price_ladder (FLAGI.priceLadder). Те же числа — в базе, функция
+ * tarif_tsena (сверка — pnpm test:tarify-tseny).
+ */
+export const LESENKA: Record<Rol, Stupen[]> = {
+  uchenik: [
+    { s: '2026-01-01', tsena: 1990 },
+    { s: '2027-02-01', tsena: 1590 },
+    { s: '2027-03-01', tsena: 1290 },
+    { s: '2027-04-01', tsena: 990 },
+    { s: '2027-05-01', tsena: 690 },
+  ],
+  repetitor: [
+    { s: '2026-01-01', tsena: 4990 },
+    { s: '2027-02-01', tsena: 3990 },
+    { s: '2027-03-01', tsena: 2990 },
+    { s: '2027-04-01', tsena: 2290 },
+    { s: '2027-05-01', tsena: 1590 },
+  ],
+};
+
+/**
+ * Тариф по роли аккаунта: цена у ролей одна, отличается то, что
+ * открывается (учителю — классы и ДЗ). Название — для чека и кабинета.
+ */
 export const PLATNYE: Record<Rol, PlatnyyTarif> = {
   uchenik: {
     nazvanie: 'Ученик',
-    tsena30: 390,
-    doEge: [
-      { s: '2026-01-01', tsena: 1990 },
-      { s: '2027-02-01', tsena: 1590 },
-      { s: '2027-03-01', tsena: 1290 },
-      { s: '2027-04-01', tsena: 990 },
-      { s: '2027-05-01', tsena: 690 },
-    ],
+    tsena30: TSENA_30,
+    doEge: FLAGI.priceLadder ? LESENKA.uchenik : [{ s: '2026-01-01', tsena: TSENA_DO_EGE }],
   },
   repetitor: {
     nazvanie: 'Учитель',
-    tsena30: 890,
-    doEge: [
-      { s: '2026-01-01', tsena: 4990 },
-      { s: '2027-02-01', tsena: 3990 },
-      { s: '2027-03-01', tsena: 2990 },
-      { s: '2027-04-01', tsena: 2290 },
-      { s: '2027-05-01', tsena: 1590 },
-    ],
+    tsena30: TSENA_30,
+    doEge: FLAGI.priceLadder ? LESENKA.repetitor : [{ s: '2026-01-01', tsena: TSENA_DO_EGE }],
   },
 };
 
@@ -278,66 +312,77 @@ export function plashki(rol: Rol): [Plashka, Plashka, Plashka] {
   return [besplatno, probnyy[rol], platnye[rol]];
 }
 
-/* ── Таблица сравнения ────────────────────────────────────────── */
+/* ── Три колонки страницы тарифов (шаг 4 воронки) ─────────────── */
 
-/** Ячейка: true — входит, false — нет, строка — входит с условием. */
-export type Yacheyka = boolean | string;
-
-export interface StrokaSravneniya {
-  vozmozhnost: string;
-  besplatno: Yacheyka;
-  uchenik: Yacheyka;
-  repetitor: Yacheyka;
+/**
+ * Номера ЕГЭ платных генераторов — тех, у кого есть страница генератора
+ * и снимок листа учителя (content/paywallListy.ts), — для подписей:
+ * «№2, 5, 6, 7, 8, 9, 11, 12, 16, 17». Руками номера не пишутся.
+ */
+export function nomeraPlatnyhGeneratorov(): string {
+  const nomera = Object.keys(LISTY_UCHITELYA)
+    .map((scope) => Number(nomerDlyaPodpisi(scope)))
+    .filter((n) => Number.isFinite(n))
+    .sort((a, b) => a - b);
+  return `№${[...new Set(nomera)].join(', ')}`;
 }
 
-export const SRAVNENIE: StrokaSravneniya[] = [
-  { vozmozhnost: 'Методические подсказки', besplatno: true, uchenik: true, repetitor: true },
-  { vozmozhnost: 'Теория и «О задании»', besplatno: true, uchenik: true, repetitor: true },
+export type KolonkaId = 'besplatno' | Srok;
+
+export interface Kolonka {
+  id: KolonkaId;
+  nazvanie: string;
+  /** Одна строка «для кого». */
+  dlyaKogo: string;
+  /** Что открывается: 5–7 пунктов, по номерам заданий. */
+  vhodit: string[];
+  /** Чего нет или условие: 1–2 серых пункта. */
+  net: string[];
+}
+
+/** Бесплатно / 890 ₽ в месяц / 3 490 ₽ до ЕГЭ — акцент на последней. */
+export const KOLONKI: readonly Kolonka[] = [
   {
-    vozmozhnost: 'Опорные задачи',
-    besplatno: 'первый блок навыка',
-    uchenik: 'все',
-    repetitor: 'все',
+    id: 'besplatno',
+    nazvanie: 'Бесплатно',
+    dlyaKogo: 'Попробовать генератор и заниматься в своём темпе',
+    vhodit: [
+      `Генераторы ${nomeraGeneratorov()} — без ограничений, с листом учителя`,
+      `В остальных генераторах и «Собрать вариант» — ${BESPLATNO.generatorProbnyh === 1 ? 'одна пробная генерация' : `${BESPLATNO.generatorProbnyh} пробные генерации`}`,
+      PODSKAZKI.punktBesplatno,
+      'Теория и «О задании» по всем заданиям',
+      `Тренажёр — ${BESPLATNO.trenazherVDen} задач в день, опорные — первый блок навыка`,
+      `${BESPLATNO.variantovOnlayn} вариант онлайн с баллами`,
+    ],
+    net: ['Генераторы остальных заданий после пробной', 'Классы и выдача ДЗ'],
   },
   {
-    vozmozhnost: 'Тренажёр',
-    besplatno: `${BESPLATNO.trenazherVDen} задач в день`,
-    uchenik: 'без ограничений',
-    repetitor: 'без ограничений',
-  },
-  { vozmozhnost: 'Работа над ошибками', besplatno: false, uchenik: true, repetitor: true },
-  { vozmozhnost: 'Прогресс и история', besplatno: false, uchenik: true, repetitor: true },
-  {
-    vozmozhnost: 'Варианты онлайн с баллами',
-    besplatno: `${BESPLATNO.variantovOnlayn} вариант`,
-    uchenik: 'все',
-    repetitor: 'все',
-  },
-  {
-    vozmozhnost: 'Варианты повышенной сложности',
-    besplatno: false,
-    uchenik: true,
-    repetitor: true,
+    id: 'd30',
+    nazvanie: `${PERIOD_DNEY} дней`,
+    dlyaKogo: 'Попробовать в работе на своих учениках',
+    vhodit: [
+      `Генераторы ${nomeraPlatnyhGeneratorov()} и «Собрать вариант» — без ограничений`,
+      'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
+      PODSKAZKI.punkt,
+      'Тренажёр, опорные и варианты онлайн — без ограничений',
+      'Работа над ошибками, прогресс и история',
+    ],
+    net: [`Без автопродления: через ${PERIOD_DNEY} дней доступ закончится сам`],
   },
   {
-    vozmozhnost: 'Генератор и «Собрать вариант»',
-    besplatno: `${nomeraGeneratorov()} — без ограничений; в остальных и «Собрать вариант» — одна пробная генерация`,
-    /* Платный не хуже бесплатного: у ученика тот же лимит генератора. */
-    uchenik: `${nomeraGeneratorov()} — без ограничений; в остальных и «Собрать вариант» — одна пробная генерация`,
-    repetitor: 'без ограничений',
-  },
-  { vozmozhnost: 'Листы учителя с решениями', besplatno: false, uchenik: false, repetitor: true },
-  {
-    vozmozhnost: 'Классы',
-    besplatno: false,
-    uchenik: false,
-    repetitor: `до ${KLASS_MAKS} учеников`,
-  },
-  {
-    vozmozhnost: 'Домашние задания и таблица результатов',
-    besplatno: false,
-    uchenik: false,
-    repetitor: true,
+    id: 'ege',
+    nazvanie: 'До ЕГЭ',
+    dlyaKogo: 'Готовить к экзамену весь сезон — и не думать о продлении',
+    vhodit: [
+      `Всё, что в «${PERIOD_DNEY} днях»: генераторы ${nomeraPlatnyhGeneratorov()} без ограничений`,
+      'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
+      PODSKAZKI.punkt,
+      `Доступ ${DO_EGE.podpis} — до самого экзамена`,
+      'Одна оплата за сезон, без продлений',
+    ],
+    net: [`С ${DO_EGE_KONETS_PRODAZH.slice(8, 10)}.${DO_EGE_KONETS_PRODAZH.slice(5, 7)}.${DO_EGE_KONETS_PRODAZH.slice(0, 4)} не продаётся — останется помесячно`],
   },
 ];
 
