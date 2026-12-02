@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { LidForma } from '@/components/lid/LidForma';
+import { LID_YAKOR } from '@/content/lidMagnit';
+import type { LidMesto } from '@/lib/lid/config';
 import { AppShell } from '@/components/layout/AppShell';
 import { Breadcrumbs, type Crumb } from '@/components/ui/Breadcrumbs';
 import { assetUrl } from '@/lib/assetUrl';
@@ -43,11 +46,14 @@ export function Posadochnaya({
   crumbs,
   active,
   id,
+  lid,
 }: {
   d: PosadochnayaDannye;
   crumbs: Crumb[];
   active: string;
   id: string;
+  /** Форма лид-магнита под первым экраном (docs/lid-magnit.md). */
+  lid?: LidMesto;
 }) {
   return (
     <AppShell active={active}>
@@ -68,6 +74,8 @@ export function Posadochnaya({
             ))}
           </div>
         </header>
+
+        {lid ? <LidForma mesto={lid} id={LID_YAKOR} rolPoUmolchaniyu="uchitel" /> : null}
 
         {d.kartochki ? (
           <section aria-labelledby={`${id}-kartochki`}>

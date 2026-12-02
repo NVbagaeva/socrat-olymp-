@@ -60,3 +60,19 @@
 .gen-sum .gen-sum__probnaya {
   color: var(--color-accent);
 }
+
+/* Лид-магнит в окне ограничения (components/lid/LidRaskryt.tsx). */
+.lid-raskryt {
+  margin-top: var(--space-2);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 44px;
+  text-align: left;
+}

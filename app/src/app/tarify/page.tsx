@@ -9,6 +9,8 @@ import {
   Voprosy,
 } from '@/components/tarify/Bloki';
 import { TriKolonki } from '@/components/tarify/TriKolonki';
+import { LidVyhod } from '@/components/lid/LidVyhod';
+import '@/components/lid/lid.css';
 import { TARIFY } from '@/content/tarify';
 import {
   PAYMENTS_ENABLED,
@@ -89,6 +91,7 @@ export default function TarifyPage() {
         <KakEtoRabotaet />
         <Voprosy />
         <Shkoly />
+        <LidVyhod />
       </main>
       <SiteFooter className="site-foot--steklo" />
       <OfferRazmetka />

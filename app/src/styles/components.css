@@ -258,11 +258,13 @@ select.input {
   border-radius: 50%;
   background: var(--color-text-inverse);
 }
-.check input:indeterminate {
+/* Только у галочки: группа переключателей без выбора тоже :indeterminate,
+   и черта в каждом кружке читалась бы как «выбрано». */
+.check--box input:indeterminate {
   background: var(--color-primary-fill);
   border-color: var(--color-primary);
 }
-.check input:indeterminate::after {
+.check--box input:indeterminate::after {
   content: '';
   position: absolute;
   left: 4px;

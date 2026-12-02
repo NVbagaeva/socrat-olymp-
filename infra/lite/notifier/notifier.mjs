@@ -33,7 +33,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
-import { ekran, pismo, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
+import { ekran, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { nastroykiOplaty, oplata } from './oplata.mjs';
 import { pochtaMx } from './mx.mjs';
@@ -142,6 +142,7 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   itog.roditeli = pochtaEst(cfg) ? await prohodRoditeli(cfg, smtp) : null;
   itog.podtverzhdeniya = pochtaEst(cfg) ? await prohodPochta(cfg, smtp) : null;
   itog.oplata = pochtaEst(cfg) ? await prohodOplata(cfg, smtp) : null;
+  itog.lidy = pochtaEst(cfg) ? await prohodLidy(cfg, smtp) : null;
   return itog;
 }
 
@@ -177,6 +178,116 @@ export async function prohodPochta(cfg, smtp = otpravit) {
     if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
   }
   return itog;
+}
+
+/* ── Лид-магнит (миграция …_lidy.sql, docs/lid-magnit.md) ──────────── */
+
+/** Письма со ссылкой на вариант в PDF; заодно удаляет почту отписавшихся. */
+export async function prohodLidy(cfg, smtp = otpravit) {
+  const itog = { sent: 0, povtor: 0, failed: 0 };
+  let pachka;
+  try {
+    pachka = (await rpc(cfg, 'lead_zabrat', { p_limit: cfg.pachka })) ?? [];
+  } catch (e) {
+    // До миграции функции нет — тихо пропускаем.
+    if (e.status === 404) return itog;
+    throw e;
+  }
+  for (const r of pachka) {
+    let povtor = false;
+    let ok = false;
+    if (ADRES_POCHTY.test(String(r.email ?? ''))) {
+      try {
+        await smtp(cfg.smtp, { from: cfg.from, to: r.email, raw: pismoLid(r, cfg).raw });
+        ok = true;
+      } catch (e) {
+        povtor = !(e instanceof SmtpError && !e.vremennaya);
+        log('письмо с вариантом не ушло:', bezAdresov(e?.message ?? e));
+      }
+    }
+    if (ok) itog.sent += 1;
+    else if (povtor) itog.povtor += 1;
+    else itog.failed += 1;
+    if (!ok) await rpc(cfg, 'lead_itog', { p_id: r.id, p_povtor: povtor });
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+  }
+  itog.udaleno = (await rpc(cfg, 'lead_ochistit', {})) ?? 0;
+  return itog;
+}
+
+/** Куда вести за новой ссылкой, если старая не подошла. */
+const LID_FORMA = '/dlya-uchitelya/#variant-pdf';
+
+/**
+ * /lead/pdf?t= — ссылка из письма: отметить открытие и отдать файл.
+ * /lead/otpiska?i=&t= — GET страница с кнопкой, POST отписка (и «в один
+ * клик» из почтовика, RFC 8058).
+ */
+async function lid(req, url, otvet, cfg) {
+  const forma = `${cfg.sayt}${LID_FORMA}`;
+  if (url.pathname === '/lead/pdf') {
+    const t = url.searchParams.get('t') ?? '';
+    const ustarela = () =>
+      otvet(
+        400,
+        stranica('Ссылка устарела', [
+          'Ссылка на вариант действует 30 дней или уже заменена новой.',
+          `Оставьте почту ещё раз — <a href="${ekran(forma)}">новая ссылка придёт сразу</a>.`,
+        ]),
+      );
+    if (!/^[0-9a-f]{64}$/.test(t)) return ustarela();
+    if (req.method !== 'GET' && req.method !== 'HEAD') return otvet(405, 'method not allowed', 'text/plain');
+    try {
+      await rpc(cfg, 'lead_pdf', { p_token: t });
+    } catch (e) {
+      if (e.status === 400 && /bad_token/.test(e.message)) return ustarela();
+      // База не ответила — файл всё равно отдаём: человек ждёт вариант.
+      log('открытие варианта не отмечено:', e.message);
+    }
+    return otvet.redirect(`${cfg.sayt}${LID_PDF}`);
+  }
+  if (url.pathname !== '/lead/otpiska') return otvet(404, 'not found', 'text/plain');
+  const i = url.searchParams.get('i') ?? '';
+  const t = url.searchParams.get('t') ?? '';
+  const plohaya = () =>
+    otvet(
+      400,
+      stranica('Ссылка не подошла', [
+        'Ссылка для отписки неполная или устарела.',
+        `Напишите на почту из <a href="${ekran(cfg.sayt)}/politika/">политики</a> — отпишу вручную.`,
+      ]),
+    );
+  if (!/^\d{1,18}$/.test(i) || !/^[0-9a-f]{32}$/.test(t)) return plohaya();
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    // GET ничего не меняет: почтовые сканеры открывают ссылки сами.
+    return otvet(
+      200,
+      stranica(
+        'Отписаться от писем',
+        ['Письма о подготовке к ЕГЭ больше не будут приходить на эту почту, а сама почта удалится через 30 дней.'],
+        `<form method="post" action="/lead/otpiska?i=${encodeURIComponent(i)}&amp;t=${encodeURIComponent(t)}"><button type="submit">Отписаться</button></form>`,
+      ),
+    );
+  }
+  if (req.method !== 'POST') return otvet(405, 'method not allowed', 'text/plain');
+  for await (const _ of req) {
+    /* тело не нужно */
+  }
+  try {
+    await rpc(cfg, 'lead_otpiska', { p_id: Number(i), p_t: t });
+    log('лид отписался');
+    return otvet(
+      200,
+      stranica('Вы отписались', [
+        'Писем больше не будет. Почта удалится через 30 дней.',
+        `Вариант и сайт остаются открытыми: <a href="${ekran(cfg.sayt)}/">budetege.ru</a>.`,
+      ]),
+    );
+  } catch (e) {
+    if (e.status === 400 && /bad_link/.test(e.message)) return plohaya();
+    log('отписка лида не прошла:', e.message);
+    return otvet(503, stranica('Не получилось', ['Сервер не ответил. Попробуйте ещё раз через минуту.']));
+  }
 }
 
 /* ── Брошенная оплата (миграция …_oplata_napominanie.sql) ──────────── */
@@ -461,6 +572,10 @@ export function obrabotchik(cfg, sostoyanie) {
       });
       res.end(html);
     };
+    otvet.redirect = (kuda) => {
+      res.writeHead(302, { Location: kuda, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      res.end();
+    };
     if (url.pathname === '/health') {
       const zhiv = Date.now() - sostoyanie.posledniyUspeh < Math.max(5 * 60000, cfg.intervalMs * 5);
       return otvet(zhiv ? 200 : 503, zhiv ? 'ok' : 'stale', 'text/plain; charset=utf-8');
@@ -469,6 +584,7 @@ export function obrabotchik(cfg, sostoyanie) {
     if (await pochtaMx(req, res, url)) return undefined;
     if (url.pathname === '/pochta/podtverdit') return podtverditPochtu(req, url, otvet, cfg);
     if (url.pathname === '/roditel' || url.pathname === '/roditel/') return roditel(req, url, otvet, cfg);
+    if (url.pathname.startsWith('/lead/')) return lid(req, url, otvet, cfg);
     if (url.pathname !== '/otpiska' && url.pathname !== '/otpiska/') return otvet(404, 'not found', 'text/plain');
     const u = url.searchParams.get('u') ?? '';
     const t = url.searchParams.get('t') ?? '';

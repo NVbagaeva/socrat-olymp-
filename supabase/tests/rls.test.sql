@@ -173,8 +173,10 @@ begin
     and has_function_privilege('anon', p.oid, 'execute')
     -- Исключения: снимок доски по коду короткой ссылки (миграция
     -- …_lab_ssylki.sql, проверки — lab-ssylki.test.sql) и приём событий
-    -- воронки (миграция …_events.sql, проверки — events.test.sql).
+    -- воронки (миграция …_events.sql, проверки — events.test.sql), форма
+    -- лид-магнита (…_lidy.sql, проверки — lidy.test.sql).
     and p.oid <> 'public.lab_share_get(text)'::regprocedure
+    and p.oid <> 'public.lead_ostavit(text,text,boolean,text,text,text,jsonb,text)'::regprocedure
     and p.oid <> 'public.track(text,text,jsonb,jsonb,text,text,text)'::regprocedure;
   perform pg_temp.ok(bad is null, 'аноним может вызвать функции: ' || coalesce(bad, ''));
 
@@ -192,7 +194,7 @@ begin
     and not has_schema_privilege('authenticated', 'auth_hooks', 'usage')
     and not has_schema_privilege('authenticated', 'vault', 'usage'),
     'схемы auth_hooks и vault открыты ролям запросов');
-  raise notice 'ok 2: RLS на всех таблицах; анониму — только чтение справочников и две функции (снимок доски по коду, событие воронки)';
+  raise notice 'ok 2: RLS на всех таблицах; анониму — только чтение справочников и три функции (снимок доски по коду, событие воронки, форма лид-магнита)';
 end $$;
 
 /* ── 3. Аноним ─────────────────────────────────────────────────── */

@@ -71,7 +71,7 @@ select count(*) from (
   select 1 from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
      and has_function_privilege('anon', p.oid, 'execute')
-     and p.proname not in ('lab_share_get', 'track')
+     and p.proname not in ('lab_share_get', 'track', 'lead_ostavit')
   union all
   select 1 from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'p')

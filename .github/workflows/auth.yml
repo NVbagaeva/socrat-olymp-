@@ -94,6 +94,8 @@ jobs:
           NEXT_PUBLIC_UVEDOMLENIYA_PUSH: '1'
           # Тарифы и оплата (docs/tarify-oplata.md): сценарий runOplata.
           NEXT_PUBLIC_PAYMENTS_ENABLED: '1'
+          # Лид-магнит (docs/lid-magnit.md): форма «Вариант в PDF», test:lid.
+          NEXT_PUBLIC_LID_MAGNIT: '1'
         run: pnpm build
 
       - name: Поставить Chromium
@@ -123,6 +125,14 @@ jobs:
         if: matrix.header == '1'
         working-directory: app
         run: pnpm test:voronka
+
+      # Лид-магнит (docs/lid-magnit.md): форма на /dlya-uchitelya/, в конце
+      # раздела, в окне ограничения генератора и на выходе с тарифов;
+      # что уходит в базу, подсказки, ловушка для ботов, телефон 390.
+      - name: Проверить форму лид-магнита
+        if: matrix.header == '1'
+        working-directory: app
+        run: pnpm test:lid snimki-lid
 
       # «← К карте» в обоих кабинетах (ученик — /kabinet/, учитель —
       # /karta/): источник, возврат на то же место карты кнопкой и
@@ -167,5 +177,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.shots }}
-          path: app/${{ matrix.shots }}
+          path: |
+            app/${{ matrix.shots }}
+            app/snimki-lid
           if-no-files-found: ignore

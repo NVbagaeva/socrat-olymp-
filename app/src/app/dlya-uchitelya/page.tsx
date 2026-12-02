@@ -19,6 +19,7 @@ export default function Page() {
       crumbs={[{ label: 'Главная', href: '/' }, { label: T.crumb }]}
       active="teacher"
       id="uch"
+      lid="dlya-uchitelya"
     />
   );
 }
