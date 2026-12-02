@@ -162,7 +162,7 @@ $$;
 /* ── Брошенный чекаут: через 24 часа ──────────────────────────── */
 
 create or replace function public.oplata_napominaniya2_zabrat(p_limit int default 20)
-returns table (inv bigint, user_id uuid, email text, tarif text, srok text, summa numeric)
+returns table (inv bigint, user_id uuid, email text, tarif text, srok text, summa numeric, podpis text)
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
@@ -179,6 +179,7 @@ begin
        and p.created_at > now() - interval '3 days'
        and public.pochta_podtverzhdena(p.user_id)
        and not exists (select 1 from public.pisma_otpravleny o where o.vid = 'chekaut24' and o.klyuch = p.id::text)
+       and not exists (select 1 from public.pisma_stop s where s.email = lower(u.email))
        and not exists (select 1 from public.platezhi q
                         where q.user_id = p.user_id and q.created_at > p.created_at)
        and not exists (select 1 from public.platezhi q
@@ -195,6 +196,7 @@ begin
     tarif := r.tarif;
     srok := r.srok;
     summa := r.summa;
+    podpis := public.pisma_podpis(r.email);
     return next;
   end loop;
 end $$;

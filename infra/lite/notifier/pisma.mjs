@@ -329,8 +329,8 @@ export function pismoPochta(r, cfg) {
 export const VOZVRAT_7_DNEY =
   'Возврат 100% стоимости в течение 7 календарных дней с даты оплаты, без объяснения причин, независимо от объёма использования.';
 
-const TARIF_IMYA = { uchenik: 'Ученик', repetitor: 'Учитель' };
-const SROK_IMYA = { d30: '30 дней', ege: 'до ЕГЭ' };
+export const TARIF_IMYA = { uchenik: 'Ученик', repetitor: 'Учитель' };
+export const SROK_IMYA = { d30: '30 дней', ege: 'до ЕГЭ' };
 
 /** Ссылка «Вернуться к оплате»: тот же срок, метки письма. */
 export function oplataHref(sayt, srok) {
@@ -411,7 +411,7 @@ export function pismoLid(r, cfg) {
   return mime(s, pv, { to: r.email, id: `lid-${r.id}`, otpiska }, cfg);
 }
 
-function mime(s, pv, { to, id, otpiska }, cfg) {
+export function mime(s, pv, { to, id, otpiska }, cfg) {
   const tekst = tekstPisma(s, pv);
   const html = htmlPisma(s, pv);
   const granica = `=_${crypto.randomBytes(12).toString('hex')}`;
