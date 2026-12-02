@@ -214,6 +214,7 @@ export function VariantScreen({
   function sformirovat() {
     if (nuzhenTarif()) return;
     if (!polnyy) potratitProbnuyu(SOBRAT_VARIANT);
+    track('generation_done', { nomer: SOBRAT_VARIANT, probnaya: !polnyy });
     setNotice(null);
     dostignuta(CELI.generaciya);
     void run(config, newSeed(), {});

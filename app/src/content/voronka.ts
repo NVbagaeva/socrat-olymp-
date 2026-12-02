@@ -6,22 +6,35 @@
 export const VORONKA_HREF = '/admin/funnel/';
 
 /**
- * Шаги воронки по порядку. `ot` — шаг-основа для конверсии: воронка не
- * строго линейная (генератор открывают и без регистрации), поэтому доля
- * считается от того шага, из которого этот на самом деле вырастает.
+ * Главная цепочка — шаги из ТЗ по порядку. `ot` — шаг-основа для
+ * конверсии: воронка не строго линейная (лист собирают и без
+ * регистрации), поэтому доля считается от того шага, из которого этот
+ * на самом деле вырастает.
+ *
+ * «Первый результат» — человек впервые за всё время собрал лист в
+ * генераторе или верно решил задачу (generation_done / task_solved).
  */
 export const SHAGI: readonly { event: string; nazvanie: string; ot?: string }[] = [
-  { event: 'page_view', nazvanie: 'Визит' },
-  { event: 'lead_magnet_open', nazvanie: 'Открыли форму лид-магнита', ot: 'page_view' },
+  { event: 'page_view', nazvanie: 'Пришли на сайт' },
+  { event: 'signup_done', nazvanie: 'Зарегистрировались', ot: 'page_view' },
+  { event: 'pervyy_rezultat', nazvanie: 'Первый лист или решённая задача', ot: 'page_view' },
+  { event: 'pricing_view', nazvanie: 'Открыли тарифы', ot: 'page_view' },
+  { event: 'checkout_start', nazvanie: 'Начали оплату', ot: 'pricing_view' },
+  { event: 'payment_success', nazvanie: 'Оплатили', ot: 'checkout_start' },
+  { event: 'renewal', nazvanie: 'Продлили', ot: 'payment_success' },
+];
+
+/** Промежуточные шаги: где именно теряются люди. */
+export const PODROBNO: readonly { event: string; nazvanie: string; ot?: string }[] = [
+  { event: 'lead_magnet_open', nazvanie: 'Увидели форму лид-магнита', ot: 'page_view' },
   { event: 'lead_submit', nazvanie: 'Оставили почту', ot: 'lead_magnet_open' },
   { event: 'signup_start', nazvanie: 'Открыли регистрацию', ot: 'page_view' },
   { event: 'signup_done', nazvanie: 'Зарегистрировались', ot: 'signup_start' },
   { event: 'generator_open', nazvanie: 'Открыли генератор', ot: 'page_view' },
+  { event: 'generation_done', nazvanie: 'Собрали лист', ot: 'generator_open' },
   { event: 'generation_trial_used', nazvanie: 'Потратили пробную генерацию', ot: 'generator_open' },
   { event: 'paywall_shown', nazvanie: 'Увидели ограничение', ot: 'generator_open' },
-  { event: 'pricing_view', nazvanie: 'Открыли тарифы', ot: 'page_view' },
-  { event: 'checkout_start', nazvanie: 'Создали счёт', ot: 'pricing_view' },
-  { event: 'payment_success', nazvanie: 'Оплатили', ot: 'checkout_start' },
+  { event: 'task_solved', nazvanie: 'Решили задачу', ot: 'page_view' },
 ];
 
 /** События вне цепочки: показываются отдельной таблицей. */
@@ -37,16 +50,17 @@ export const SHAGI_UTM: readonly { event: string; nazvanie: string }[] = [
   { event: 'page_view', nazvanie: 'Визиты' },
   { event: 'lead_submit', nazvanie: 'Почта' },
   { event: 'signup_done', nazvanie: 'Регистрации' },
-  { event: 'generator_open', nazvanie: 'Генератор' },
+  { event: 'pervyy_rezultat', nazvanie: 'Первый результат' },
   { event: 'paywall_shown', nazvanie: 'Ограничение' },
   { event: 'pricing_view', nazvanie: 'Тарифы' },
   { event: 'checkout_start', nazvanie: 'Счёт' },
   { event: 'payment_success', nazvanie: 'Оплата' },
+  { event: 'renewal', nazvanie: 'Продление' },
 ];
 
 export const VORONKA = {
   title: 'Воронка',
-  lead: 'Люди — разные посетители: аккаунт, а до входа — браузер. Мои собственные визиты не считаются. Конверсия шага — доля от шага, из которого он вырастает: оплата от счёта, счёт от тарифов.',
+  lead: 'Люди — разные посетители: аккаунт, а до входа — браузер. Мои собственные визиты не считаются. Конверсия шага — доля от шага, из которого он вырастает: оплата от начала оплаты, продление от оплаты. «Первый результат» — впервые за всё время, а не за период.',
   period: 'Период',
   s: 'С',
   po: 'По',
@@ -63,7 +77,9 @@ export const VORONKA = {
   neAdmin: 'Страница только для администратора.',
   oshibka: 'Не получилось загрузить цифры. Попробуйте ещё раз.',
   vyklyucheno: 'Вход на сайте выключен — цифр нет.',
-  dengi: (oplat: number, summa: string) => `Оплат: ${oplat} на ${summa}`,
+  dengi: (oplat: number, summa: string, prodleniy: number) =>
+    `Оплат: ${oplat} на ${summa}` + (prodleniy > 0 ? `, из них продлений: ${prodleniy}` : ''),
+  podrobno: 'Подробнее: где теряются люди',
   tablica: {
     shag: 'Шаг',
     lyudi: 'Люди',

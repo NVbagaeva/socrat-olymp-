@@ -11,8 +11,10 @@
  *   z?.zakryt(true, '0.5');           // задача закрыта: верно ли и верный ответ
  *   z?.propustit();                   // «Пропустить»
  *
- * Без входа ученика, без флага журнала или вне его разделов хук отдаёт
- * null — экраны вызывают методы через «?.» и больше ничего не знают.
+ * Без входа ученика, без флага журнала или вне его разделов в журнал
+ * ничего не пишется — экраны вызывают методы через «?.» и больше ничего
+ * не знают. Верный ответ любого посетителя — событие воронки task_solved
+ * (docs/voronka-analitika.md), один раз на задачу.
  *
  * Время. Общий таймер страницы (./aktivnoe.ts) идёт, пока вкладка видна
  * и есть действия. Запись берёт его показание при открытии задачи и
@@ -38,7 +40,14 @@ import {
   type ZapisZadachi,
 } from './model';
 import { dosylka, otpravit, zapisatZadachu } from './ochered';
-import { opornyyBlokOtkryt, pokazatLimit, ubratLimit, zadachaTrenazhera } from '@/lib/tarify/limity';
+import {
+  opornyyBlokOtkryt,
+  pokazatLimit,
+  ubratLimit,
+  zadachaTrenazhera,
+} from '@/lib/tarify/limity';
+import { nomerDlyaPodpisi } from '@/lib/tarify/config';
+import { trackOdinRaz } from '@/lib/voronka/track';
 
 /* ── Таймер страницы ───────────────────────────────────────────── */
 
@@ -129,7 +138,8 @@ class Zapisyvatel implements ZapisZadachiApi {
   }
   zakryt(verno: boolean, answerKey?: string): void {
     /* Верный ответ неизвестен экрану (ответ закрыт отпечатком) — им будет верная попытка ученика. */
-    const key = answerKey ?? (verno ? [...this.z.popytki].reverse().find((p) => p.ok)?.answer : undefined);
+    const key =
+      answerKey ?? (verno ? [...this.z.popytki].reverse().find((p) => p.ok)?.answer : undefined);
     this.zakrytKak(iskhodPoKhodu(this.z, verno), key);
   }
   zakrytKak(iskhod: Iskhod, answerKey?: string): void {
@@ -152,6 +162,35 @@ export function nachatZapis(meta: NovayaZadacha): ZapisZadachiApi | null {
 }
 
 /**
+ * Обёртка для любого посетителя: верная попытка — событие task_solved
+ * (один раз на задачу за загрузку страницы), остальное — в журнал, если
+ * он пишется.
+ */
+function sVoronkoy(zapis: ZapisZadachiApi | null, meta: NovayaZadacha): ZapisZadachiApi {
+  const reshena = () =>
+    trackOdinRaz(`task_solved:${meta.id}`, 'task_solved', {
+      nomer: nomerDlyaPodpisi(String(meta.task_no)),
+      mesto: meta.place,
+    });
+  return {
+    popytka(answer, ok, vid) {
+      if (ok) reshena();
+      zapis?.popytka(answer, ok, vid);
+    },
+    shagPodskazki: (shag) => zapis?.shagPodskazki(shag),
+    oshibkaPodskazki: (shag) => zapis?.oshibkaPodskazki(shag),
+    fakt: () => zapis?.fakt(),
+    reshenie: () => zapis?.reshenie(),
+    zakryt(verno, answerKey) {
+      if (verno) reshena();
+      zapis?.zakryt(verno, answerKey);
+    },
+    zakrytKak: (iskhod, answerKey) => zapis?.zakrytKak(iskhod, answerKey),
+    propustit: (answerKey) => zapis?.propustit(answerKey),
+  };
+}
+
+/**
  * Запись задачи на экране. Новая запись — когда меняется id задачи
  * (meta.id); при уходе с задачи время дописывается.
  */
@@ -160,6 +199,8 @@ export function useZapisZadachi(meta: NovayaZadacha | null): ZapisZadachiApi | n
   /* meta пересобирается на каждом рендере; запись живёт, пока тот же id. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const zapis = useMemo(() => (meta === null ? null : nachatZapis(meta)), [id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const api = useMemo(() => (meta === null ? null : sVoronkoy(zapis, meta)), [zapis]);
   /* Лимиты бесплатного доступа (lib/tarify/limity.ts): задача тренажёра
      сверх дневного лимита и опорная не из первого блока навыка закрыты
      карточкой поверх экрана. */
@@ -184,5 +225,5 @@ export function useZapisZadachi(meta: NovayaZadacha | null): ZapisZadachiApi | n
     },
     [zapis],
   );
-  return zapis;
+  return api;
 }

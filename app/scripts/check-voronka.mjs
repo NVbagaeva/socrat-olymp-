@@ -15,8 +15,15 @@
      — переход на тарифы без перезагрузки: page_view и pricing_view,
        тот же посетитель, те же метки;
      — платный генератор: generator_open, после «Сгенерировать» —
-       generation_trial_used, вторая попытка — paywall_shown, номер —
-       ЕГЭ; бесплатный (№1) пробную не тратит;
+       generation_trial_used и generation_done, вторая попытка —
+       paywall_shown, номер — ЕГЭ; бесплатный (№1) пробную не тратит, а
+       generation_done пишет;
+     — тренажёр гостя: неверный ответ события не даёт, верный —
+       task_solved с номером ЕГЭ, один раз на задачу;
+     — /admin/funnel/ у администратора: главная цепочка из ТЗ (визит,
+       регистрация, первый результат, тарифы, начало оплаты, оплата,
+       продление), подробные шаги, разбивка по источнику; телефон 360 без
+       горизонтальной прокрутки страницы;
      — повторный визит с другой меткой первое касание не затирает;
        визит «с улицы», а потом по ссылке с меткой — метка записывается;
      — событие уходит и тем, кто нажал «Только необходимые», а счётчик
@@ -72,6 +79,9 @@ function check(ok, text) {
 }
 
 const browser = await chromium.launch();
+/* Папка для снимков /admin/funnel/: node scripts/check-voronka.mjs <папка>. */
+const SNIMKI = process.argv[2] ?? null;
+if (SNIMKI !== null) fs.mkdirSync(SNIMKI, { recursive: true });
 
 /** Посетитель со своим браузером: события складываются в `sobytiya`. */
 async function posetitel({ klyuch = true, width = 1280 } = {}) {
@@ -196,6 +206,12 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
   check(await zhdat('generation_trial_used'), 'нет generation_trial_used');
   const tu = sobytiya.find((s) => s.p_event === 'generation_trial_used');
   check(tu?.p_props?.nomer === ege13, `пробная генерация: ${JSON.stringify(tu?.p_props)}`);
+  check(await zhdat('generation_done'), 'нет generation_done');
+  const gd = sobytiya.find((s) => s.p_event === 'generation_done');
+  check(
+    gd?.p_props?.nomer === ege13 && gd?.p_props?.probnaya === true,
+    `generation_done: ${JSON.stringify(gd?.p_props)}`,
+  );
   await page.waitForSelector('.gen-paper.is-live .gen-task', { timeout: 60000 });
   await page.locator('.gen-go').first().click();
   check(await zhdat('paywall_shown'), 'вторая генерация: нет paywall_shown');
@@ -218,6 +234,10 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
     sobytiya.some((s) => s.p_event === 'generator_open' && s.p_props?.nomer === '1'),
     'бесплатный генератор: нет generator_open',
   );
+  check(
+    sobytiya.some((s) => s.p_event === 'generation_done' && s.p_props?.nomer === '1'),
+    'бесплатный генератор: нет generation_done',
+  );
 
   /* Повторный визит с другой меткой первое касание не затирает. */
   await page.goto(`${BASE}/?utm_source=email&utm_campaign=3`, { waitUntil: 'networkidle' });
@@ -237,6 +257,7 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
         'pricing_view',
         'generator_open',
         'generation_trial_used',
+        'generation_done',
         'paywall_shown',
       ].includes(s.p_event),
     ),
@@ -260,6 +281,184 @@ async function posetitel({ klyuch = true, width = 1280 } = {}) {
     'метка после визита «с улицы» не записалась',
   );
   await ctx.close();
+}
+
+/* ── Тренажёр гостя: task_solved только за верный ответ ───────── */
+{
+  const { ctx, page, sobytiya, zhdat } = await posetitel({ width: 390 });
+  await page.goto(`${BASE}/zadaniya/${kod('1')}/trenazher/`, { waitUntil: 'networkidle' });
+  await page.locator('button.trn-rezhim').first().click();
+  const pole = page.locator('input[inputmode], input[type="text"]').first();
+  await pole.waitFor({ timeout: 15000 });
+  await pole.fill('123456');
+  await page.getByRole('button', { name: 'Проверить' }).click();
+  await page.waitForTimeout(500);
+  check(!sobytiya.some((s) => s.p_event === 'task_solved'), 'неверный ответ дал task_solved');
+  await page.getByRole('button', { name: 'Решение' }).click();
+  const tekst = await page.locator('main').innerText();
+  const m = [...tekst.matchAll(/Ответ[:.]?\s*(-?\d+(?:[.,]\d+)?)/g)].at(-1);
+  check(m !== undefined, 'в решении не нашёлся ответ');
+  if (m !== undefined) {
+    await pole.fill(m[1]);
+    await page.getByRole('button', { name: 'Проверить' }).click();
+    check(await zhdat('task_solved'), 'верный ответ: нет task_solved');
+    const ts = sobytiya.find((s) => s.p_event === 'task_solved');
+    check(ts?.p_props?.nomer === '1', `task_solved: ${JSON.stringify(ts?.p_props)}`);
+    await page
+      .getByRole('button', { name: 'Проверить' })
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(400);
+    check(
+      sobytiya.filter((s) => s.p_event === 'task_solved').length === 1,
+      'task_solved дважды за одну задачу',
+    );
+  }
+  await ctx.close();
+}
+
+/* ── /admin/funnel/ у администратора ──────────────────────────── */
+{
+  const OTCHET = {
+    s: '2026-12-01',
+    po: '2026-12-07',
+    shagi: {
+      page_view: { lyudi: 1000, sobytiy: 4200 },
+      signup_done: { lyudi: 80, sobytiy: 80 },
+      pervyy_rezultat: { lyudi: 300, sobytiy: 300 },
+      pricing_view: { lyudi: 150, sobytiy: 210 },
+      checkout_start: { lyudi: 30, sobytiy: 34 },
+      payment_success: { lyudi: 12, sobytiy: 12 },
+      renewal: { lyudi: 2, sobytiy: 2 },
+      generator_open: { lyudi: 400, sobytiy: 900 },
+      generation_done: { lyudi: 260, sobytiy: 700 },
+      task_solved: { lyudi: 90, sobytiy: 500 },
+    },
+    utm: [
+      {
+        utm_source: 'telegram',
+        shagi: {
+          page_view: 600,
+          signup_done: 50,
+          pervyy_rezultat: 200,
+          payment_success: 9,
+          renewal: 2,
+        },
+        oplat: 9,
+        summa: 24810,
+      },
+      {
+        utm_source: '',
+        shagi: { page_view: 400, pervyy_rezultat: 100, payment_success: 3 },
+        oplat: 3,
+        summa: 6160,
+      },
+    ],
+    nomera: [{ nomer: 'variant', otkryli: 200, probnaya: 150, pokazov: 90, lyudi: 70 }],
+    oplat: 12,
+    summa: 30970,
+    prodleniy: 2,
+  };
+  for (const width of [1440, 360]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    let zaprosov = 0;
+    await ctx.route('http://127.0.0.1:54321/**', async (route) => {
+      const req = route.request();
+      const cors = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
+      };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (req.url().includes('/rpc/admin_voronka')) {
+        zaprosov += 1;
+        return route.fulfill({
+          status: 200,
+          headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify(OTCHET),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: 'application/json',
+        body: '[]',
+      });
+    });
+    await ctx.addInitScript(() => {
+      localStorage.setItem(
+        'budetege:cookie-notice:v1',
+        JSON.stringify({ seen: true, analytics: false }),
+      );
+      localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true }));
+      const user = {
+        id: 'a0000000-0000-0000-0000-000000000001',
+        email: 'admin@example.ru',
+        user_metadata: { role: 'admin', name: 'Админ' },
+      };
+      localStorage.setItem(
+        'budetege-auth',
+        JSON.stringify({
+          access_token: 'mock',
+          refresh_token: 'mock',
+          token_type: 'bearer',
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          user,
+        }),
+      );
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(`ошибка на /admin/funnel/: ${e}`));
+    await page.goto(`${BASE}/admin/funnel/`, { waitUntil: 'networkidle' });
+    const shagi = page.locator('[data-testid="voronka-shagi"] tbody tr');
+    check(
+      await shagi
+        .first()
+        .waitFor({ timeout: 10000 })
+        .then(
+          () => true,
+          () => false,
+        ),
+      `воронка ${width}: таблица не показана`,
+    );
+    const eventy = await shagi.evaluateAll((rows) => rows.map((r) => r.getAttribute('data-event')));
+    check(
+      JSON.stringify(eventy) ===
+        JSON.stringify([
+          'page_view',
+          'signup_done',
+          'pervyy_rezultat',
+          'pricing_view',
+          'checkout_start',
+          'payment_success',
+          'renewal',
+        ]),
+      `воронка: шаги ${JSON.stringify(eventy)}`,
+    );
+    const rez = await page.locator('[data-event="pervyy_rezultat"]').first().innerText();
+    check(/300/.test(rez) && /30\s?%/.test(rez), `первый результат: ${rez}`);
+    const dengi = await page.locator('[data-testid="voronka-dengi"]').innerText();
+    check(/продлений: 2/.test(dengi), `деньги: ${dengi}`);
+    check(
+      (await page.locator('[data-testid="voronka-podrobno"] tbody tr').count()) >= 8,
+      'нет подробных шагов',
+    );
+    const utm = await page.locator('[data-testid="voronka-utm"]').innerText();
+    check(
+      /telegram/.test(utm) && /Первый результат/.test(utm) && /Продление/.test(utm),
+      'разбивка по источнику',
+    );
+    check(zaprosov >= 1, 'отчёт не запрошен');
+    const shire = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    check(!shire, `воронка ${width}: горизонтальная прокрутка страницы`);
+    if (SNIMKI !== null)
+      await page.screenshot({ path: path.join(SNIMKI, `voronka-${width}.png`), fullPage: true });
+    await ctx.close();
+  }
 }
 
 await browser.close();

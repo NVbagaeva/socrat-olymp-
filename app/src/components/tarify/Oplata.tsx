@@ -113,7 +113,10 @@ export function Oplata() {
     setBusy(true);
     setProblem(false);
     sozdatSchet(srok)
-      .then((url) => window.location.assign(url))
+      .then((url) => {
+        dostignuta(CELI.nachaloOplaty);
+        window.location.assign(url);
+      })
       .catch(() => {
         setProblem(true);
         setBusy(false);

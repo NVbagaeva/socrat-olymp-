@@ -16,6 +16,8 @@ export const CELI = {
   registraciya: 'registraciya',
   /** Генератор собрал вариант («Сформировать» на /variant/). */
   generaciya: 'generaciya_varianta',
+  /** Счёт создан, человек уходит в Робокассу (/oplata/). */
+  nachaloOplaty: 'nachalo_oplaty',
   /** Оплата подтверждена (/oplata/uspeh/). */
   oplata: 'oplata_uspeh',
 } as const;
@@ -23,9 +25,10 @@ export const CELI = {
 export type Cel = (typeof CELI)[keyof typeof CELI];
 
 /*
- * Кроме трёх целей выше, в Метрику уходят события воронки под своими
+ * Кроме целей выше, в Метрику уходят события воронки под своими
  * именами (lib/voronka/track.ts): pricing_view, signup_start, login,
- * generator_open, generation_trial_used, paywall_shown, payment_fail.
+ * generator_open, generation_trial_used, generation_done, task_solved,
+ * paywall_shown, payment_fail.
  * Список целей для кабинета Метрики — docs/voronka-analitika.md.
  */
 
