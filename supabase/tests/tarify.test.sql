@@ -242,4 +242,43 @@ select pg_temp.fails('select public.moy_dostup()', 'permission denied');
 select pg_temp.fails('select public.oplata_sozdat(''d30'')', 'permission denied');
 reset role;
 
+/* ── Акцепт оферты (…_tarif_odin.sql) ──────────────────────────── */
+
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select public.oplata_sozdat('ege') as pa \gset
+-- Записать акцепт сам себе нельзя: только сервер оплаты.
+select pg_temp.fails(format('select public.oferta_akcept(%s, ''02.12.2026'', null)', :'pa'::jsonb ->> 'inv'),
+  'permission denied');
+select pg_temp.fails('insert into public.offer_acceptances (user_id, email, platezh_id, tarif, srok, summa, versiya) values (auth.uid(), ''x'', 1, ''uchenik'', ''d30'', 1, ''02.12.2026'')',
+  'permission denied');
+reset role;
+set role service_role;
+select pg_temp.ok(public.oferta_akcept((:'pa'::jsonb ->> 'inv')::bigint, '02.12.2026', '203.0.113.5') is not null,
+  'акцепт не записан');
+-- Повтор того же счёта — без второй записи.
+select pg_temp.ok(public.oferta_akcept((:'pa'::jsonb ->> 'inv')::bigint, '02.12.2026', '203.0.113.5') is null,
+  'акцепт записан дважды');
+select pg_temp.fails('select public.oferta_akcept(999999, ''02.12.2026'', null)', 'net_platezha');
+select pg_temp.fails(format('select public.oferta_akcept(%s, ''2 декабря'', null)', :'pa'::jsonb ->> 'inv'),
+  'check');
+reset role;
+-- Сумма — из счёта (лесенка в этих проверках включена), почта — из аккаунта.
+select pg_temp.ok((select a.versiya = '02.12.2026' and host(a.ip) = '203.0.113.5' and a.summa = p.summa
+                     and a.srok = 'ege' and lower(a.email) = 's3@x.ru'
+                     from public.offer_acceptances a join public.platezhi p on p.id = a.platezh_id
+                    where a.platezh_id = (:'pa'::jsonb ->> 'inv')::bigint),
+  'в акцепте не те редакция, IP, сумма или почта');
+-- Видит только свой.
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select pg_temp.ok((select count(*) from public.offer_acceptances) = 1, 'ученик не видит свой акцепт');
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((select count(*) from public.offer_acceptances) = 0, 'виден чужой акцепт');
+reset role;
+-- Удалили аккаунт — акцепт остаётся.
+delete from auth.users where id = :'s3';
+select pg_temp.ok((select count(*) from public.offer_acceptances where user_id = :'s3') = 1,
+  'акцепт пропал вместе с аккаунтом');
+
 select 'tarify: всё прошло' as itog;

@@ -139,9 +139,64 @@ begin
   return jsonb_build_object('est', false, 'probnyy_mozhno', v_probnyy);
 end $$;
 
+/* ── Акцепт оферты при оплате ─────────────────────────────────── */
+
+-- Кто, когда, с какого IP и какую редакцию оферты принял, отмечая
+-- галочку перед оплатой (оферта, пункт 3.2). Пишет только сервер оплаты
+-- (infra/lite/notifier/oplata.mjs) сразу после создания счёта; IP — из
+-- заголовка, который ставит Caddy, а не из браузера. Без внешнего ключа
+-- на аккаунт и платёж: запись переживает удаление аккаунта — ею
+-- закрывают спор о возврате (решение владельца от 02.12.2026).
+create table public.offer_acceptances (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  email text not null,
+  platezh_id bigint not null,
+  tarif text not null,
+  srok text not null,
+  summa numeric(10, 2) not null,
+  -- Дата редакции оферты, как на странице: ДД.ММ.ГГГГ.
+  versiya text not null check (versiya ~ '^[0-9]{2}\.[0-9]{2}\.[0-9]{4}$'),
+  accepted_at timestamptz not null default now(),
+  ip inet
+);
+create unique index offer_acceptances_platezh on public.offer_acceptances (platezh_id);
+create index offer_acceptances_user on public.offer_acceptances (user_id, accepted_at desc);
+comment on table public.offer_acceptances is
+  'Акцепт оферты при оплате: редакция, время, IP. Пишет только сервер оплаты; переживает удаление аккаунта.';
+
+alter table public.offer_acceptances enable row level security;
+revoke all on public.offer_acceptances from anon, authenticated;
+create policy offer_acceptances_svoi on public.offer_acceptances for select to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+grant select on public.offer_acceptances to authenticated;
+
+-- Сервер оплаты: счёт создан от имени человека — записать акцепт.
+create or replace function public.oferta_akcept(p_inv bigint, p_versiya text, p_ip inet)
+returns bigint
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v public.platezhi;
+  v_id bigint;
+begin
+  select * into v from public.platezhi where id = p_inv;
+  if v.id is null then
+    raise exception 'net_platezha' using errcode = 'no_data_found';
+  end if;
+  insert into public.offer_acceptances (user_id, email, platezh_id, tarif, srok, summa, versiya, ip)
+  values (v.user_id, (select email from auth.users where id = v.user_id), v.id, v.tarif, v.srok,
+          v.summa, p_versiya, p_ip)
+  on conflict (platezh_id) do nothing
+  returning id into v_id;
+  return v_id;
+end $$;
+
 /* ── Права ─────────────────────────────────────────────────────── */
 
 revoke execute on function public.flag(text), public.tarif_tsena(text, text, date)
   from public, anon, authenticated;
+revoke execute on function public.oferta_akcept(bigint, text, inet) from public, anon, authenticated;
+grant execute on function public.oferta_akcept(bigint, text, inet) to service_role;
 revoke execute on function public.admin_flag(text, boolean) from public, anon;
 grant execute on function public.admin_flag(text, boolean) to authenticated;

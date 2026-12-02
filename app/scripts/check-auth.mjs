@@ -259,7 +259,15 @@ function signupData(name, role, extra = {}) {
 
 function makeMock() {
   /* Тарифы (docs/tarify-oplata.md): сроки и платежи, как в базе. */
-  const tarif = { dostup: new Map(), probnyy: new Set(), platezhi: new Map(), inv: 0 };
+  /* Флаг trial_7_days (…_tarif_odin.sql) по умолчанию выключен; akcepty — offer_acceptances. */
+  const tarif = {
+    dostup: new Map(),
+    probnyy: new Set(),
+    platezhi: new Map(),
+    akcepty: new Map(),
+    inv: 0,
+    trial7Days: false,
+  };
   const users = new Map(); // email → user
   const sessions = new Map(); // access_token → email
   const refreshes = new Map(); // refresh_token → email
@@ -567,10 +575,13 @@ function makeMock() {
       if (!me) return { status: 401, body: { error: 'not_signed_in' } };
       /* Без подтверждённой почты счёт не создаётся (…_registraciya.sql). */
       if (me.pochtaOk !== true) return { status: 400, body: { error: 'pochta_ne_podtverzhdena' } };
+      /* Без редакции принятой оферты сервер счёт не создаёт. */
+      if (!/^\d{2}\.\d{2}\.\d{4}$/.test(String(body.oferta ?? '')))
+        return { status: 400, body: { error: 'oferta_ne_prinyata' } };
       const rol = profiles.get(me.id)?.role === 'tutor' ? 'repetitor' : 'uchenik';
       const inv = ++tarif.inv;
-      const summa =
-        body.srok === 'ege' ? (rol === 'uchenik' ? 1990 : 4990) : rol === 'uchenik' ? 390 : 890;
+      /* Один тариф: 890 ₽ за 30 дней, 3 490 ₽ до ЕГЭ (лесенка цен выключена). */
+      const summa = body.srok === 'ege' ? 3490 : 890;
       tarif.platezhi.set(inv, {
         user: me.id,
         status: 'sozdan',
@@ -578,6 +589,7 @@ function makeMock() {
         srok: body.srok,
         summa,
       });
+      tarif.akcepty.set(inv, { user: me.id, versiya: body.oferta });
       return {
         status: 200,
         body: {
@@ -591,7 +603,7 @@ function makeMock() {
       const imya = p.slice(13);
       const info = () => {
         const d = tarif.dostup.get(me.id);
-        const mozhno = !tarif.probnyy.has(me.id);
+        const mozhno = tarif.trial7Days && !tarif.probnyy.has(me.id);
         return d && new Date(d.do).getTime() > Date.now()
           ? {
               est: true,
@@ -604,6 +616,8 @@ function makeMock() {
           : { est: false, probnyy_mozhno: mozhno, admin: false };
       };
       if (imya === 'probnyy_nachat') {
+        if (!tarif.trial7Days)
+          return { status: 400, body: { code: '23514', message: 'probnyy_vyklyuchen' } };
         if (tarif.probnyy.has(me.id))
           return { status: 400, body: { code: '23514', message: 'probnyy_uzhe_byl' } };
         tarif.probnyy.add(me.id);
@@ -5439,13 +5453,6 @@ async function runOplata() {
     if (width === 375) {
       check((await tarifText())?.includes('бесплатный доступ'), 'Мой тариф: бесплатный доступ');
       await snap('kabinet-besplatno');
-      await page.click('[data-testid="probnyy-nachat"]');
-      await page.waitForSelector('[data-testid="moy-tarif"]:has-text("Пробный доступ")');
-      check(mock.tarif.probnyy.has(vera.id), 'пробная неделя включена');
-      await snap('kabinet-probnyy');
-    }
-    if (width === 375) {
-      check((await tarifText())?.includes('Пробный доступ'), 'Мой тариф: пробный доступ со сроком');
     } else {
       check(
         /Ученик — до .+ включительно/.test((await tarifText()) ?? ''),
@@ -5454,16 +5461,32 @@ async function runOplata() {
     }
     check(
       (await page.locator('[data-testid="probnyy-nachat"]').count()) === 0,
-      `${width}: второй раз пробную не предлагают`,
+      `${width}: пробной недели нет (флаг trial_7_days выключен)`,
     );
 
     await page.goto(`${SITE}/oplata/?srok=d30`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid="oplata-stroka"]');
     const stroka = (await page.textContent('[data-testid="oplata-stroka"]')) ?? '';
     check(
-      /«Ученик», 30 дней — 390/.test(stroka),
+      /«Ученик», 30 дней — 890/.test(stroka),
       `оплата ${width}: тариф по роли и цена (${stroka})`,
     );
+    check(
+      ((await page.textContent('[data-testid="oplata-pochta"]')) ?? '').includes('oplata@yandex.ru'),
+      `оплата ${width}: видно, на какую почту откроется доступ`,
+    );
+    check(
+      ((await page.textContent('[data-testid="oplata-vozvrat"]')) ?? '').startsWith(
+        'Возврат 100% стоимости в течение 7 календарных дней',
+      ),
+      `оплата ${width}: условие возврата как в оферте`,
+    );
+    /* Без галочки оферты счёт не создаётся. */
+    const bylo = mock.tarif.inv;
+    await page.click('[data-testid="oplata-knopka"]');
+    await page.waitForSelector('text=без согласия с офертой');
+    check(mock.tarif.inv === bylo, `оплата ${width}: без галочки оферты счёта нет`);
+    await page.locator('input[name="accept-oferta"]').check();
     await snap('stranica');
     await Promise.all([
       page.waitForURL(/auth\.robokassa\.ru/),
@@ -5473,6 +5496,10 @@ async function runOplata() {
     check(
       mock.tarif.platezhi.get(inv)?.user === vera.id,
       `оплата ${width}: счёт создан от имени ученика`,
+    );
+    check(
+      /^\d{2}\.\d{2}\.\d{4}$/.test(mock.tarif.akcepty.get(inv)?.versiya ?? ''),
+      `оплата ${width}: редакция оферты ушла на сервер`,
     );
 
     /* Robokassa вернула на сайт; уведомление придёт чуть позже. */
@@ -5494,6 +5521,10 @@ async function runOplata() {
       gotovo.includes(`«Ученик» открыт до ${den}`),
       `оплата ${width}: срок после оплаты (${gotovo})`,
     );
+    check(
+      (await page.getAttribute('[data-testid="oplata-sobrat"]', 'href')) === '/variant/',
+      `оплата ${width}: «Собрать первый вариант» ведёт в «Собрать вариант»`,
+    );
     await snap('uspeh');
 
     await page.goto(`${SITE}/oplata/oshibka/`, { waitUntil: 'networkidle' });
@@ -5513,7 +5544,11 @@ async function runOplata() {
       hrefs.some((h) => /^\/oplata\/\?srok=(d30|ege)$/.test(h ?? '')),
       `тарифы ${width}: кнопка ведёт на оплату`,
     );
-    check(hrefs.includes('/kabinet/'), `тарифы ${width}: пробная — в кабинет`);
+    check(
+      hrefs.includes('/oplata/?srok=d30') && hrefs.includes('/oplata/?srok=ege'),
+      `тарифы ${width}: обе платные колонки ведут на оплату`,
+    );
+    check(!hrefs.includes('/kabinet/'), `тарифы ${width}: пробной недели нет`);
 
     check(
       errors.length === 0,

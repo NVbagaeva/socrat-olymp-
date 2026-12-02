@@ -9,13 +9,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { Button, Card, EmptyState, FieldMessage } from '@/components/ui';
+import { Button, Card, Checkbox, EmptyState, FieldMessage } from '@/components/ui';
 import { OPLATA as T } from '@/content/oplata';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import { useMoyaPochta } from '@/lib/auth/pochta';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
-import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
+import { OFERTA_HREF } from '@/lib/legal/prodavets';
+import { VARIANT_HREF } from '@/content/variant';
 import {
   PAYMENTS_ENABLED,
   PLATNYE,
@@ -52,6 +53,8 @@ export function Oplata() {
   const srokParam = useParametr('srok');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(false);
+  const [oferta, setOferta] = useState(false);
+  const [bezGalochki, setBezGalochki] = useState(false);
 
   if (!PAYMENTS_ENABLED) {
     return (
@@ -103,6 +106,10 @@ export function Oplata() {
   const summa = tsena(rol, srok);
 
   const oplatit = () => {
+    if (!oferta) {
+      setBezGalochki(true);
+      return;
+    }
     setBusy(true);
     setProblem(false);
     sozdatSchet(srok)
@@ -128,9 +135,31 @@ export function Oplata() {
               {dostup?.cherez === 'uchitel' ? T.otUchitelya : T.uzhe(dataDo(dostup!.do!))}
             </p>
           ) : null}
-          <p className="t-caption">
-            {T.snoska} {rekvizityVidny ? <Link href={OFERTA_HREF}>{T.oferta}</Link> : null}
-          </p>
+          <div className="oplata-podrobno">
+            {user.email !== '' ? (
+              <p className="t-caption" data-testid="oplata-pochta">
+                {T.pochta(user.email)}
+              </p>
+            ) : null}
+            <p className="t-caption">{T.snoska}</p>
+            <p className="t-caption" data-testid="oplata-vozvrat">
+              {T.vozvrat}
+            </p>
+          </div>
+          <Checkbox
+            name="accept-oferta"
+            checked={oferta}
+            onChange={(e) => {
+              setOferta(e.target.checked);
+              if (e.target.checked) setBezGalochki(false);
+            }}
+          >
+            {T.galochka}{' '}
+            <a href={OFERTA_HREF} target="_blank" rel="noopener">
+              {T.galochkaOferta}
+            </a>
+          </Checkbox>
+          {bezGalochki ? <FieldMessage tone="error">{T.galochkaNuzhna}</FieldMessage> : null}
           {problem ? <FieldMessage tone="error">{T.oshibka}</FieldMessage> : null}
           <div className="auth-form__actions">
             <Button
@@ -202,7 +231,10 @@ export function OplataUspeh() {
         <p role="status">{T.uspeh.zhdem}</p>
       )}
       <div className="auth-form__actions">
-        <Link className="btn btn--primary" href={AUTH_HREF.kabinet}>
+        <Link className="btn btn--primary" href={VARIANT_HREF} data-testid="oplata-sobrat">
+          {T.uspeh.sobrat}
+        </Link>
+        <Link className="btn btn--secondary" href={AUTH_HREF.kabinet}>
           {T.uspeh.vKabinet}
         </Link>
       </div>

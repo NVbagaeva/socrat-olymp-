@@ -170,6 +170,10 @@ function restServer() {
         email: "a@x.ru",
       });
     }
+    if (imya === "oferta_akcept") {
+      if (st.akceptLomaem) return json(503, { message: "db down" });
+      return json(200, 1);
+    }
     if (imya === "oplata_provesti") {
       if (st.lomaem) return json(503, { message: "db down" });
       return json(200, {
@@ -214,19 +218,38 @@ await ok("создание счёта", async () => {
   const chuzhoy = await fetch(`${H}/oplata/sozdat`, {
     method: "POST",
     headers: { Authorization: "Bearer drugoy" },
-    body: '{"srok":"d30"}',
+    body: '{"srok":"d30","oferta":"02.12.2026"}',
   });
   assert.equal(chuzhoy.status, 401);
   const plohoy = await fetch(`${H}/oplata/sozdat`, {
     method: "POST",
     headers: { Authorization: "Bearer token-uchenika" },
-    body: '{"srok":"god"}',
+    body: '{"srok":"god","oferta":"02.12.2026"}',
   });
   assert.equal(plohoy.status, 400);
+  // Без принятой оферты счёта нет — и база не вызвана.
+  const bylo = rs.st.vyzovy.length;
+  for (const telo of [
+    '{"srok":"d30"}',
+    '{"srok":"d30","oferta":"2 декабря"}',
+    '{"srok":"d30","oferta":1}',
+  ]) {
+    const bezOferty = await fetch(`${H}/oplata/sozdat`, {
+      method: "POST",
+      headers: { Authorization: "Bearer token-uchenika" },
+      body: telo,
+    });
+    assert.equal(bezOferty.status, 400);
+    assert.equal((await bezOferty.json()).error, "oferta_ne_prinyata");
+  }
+  assert.equal(rs.st.vyzovy.length, bylo, "без оферты база вызвана");
   const r = await fetch(`${H}/oplata/sozdat`, {
     method: "POST",
-    headers: { Authorization: "Bearer token-uchenika" },
-    body: '{"srok":"d30"}',
+    headers: {
+      Authorization: "Bearer token-uchenika",
+      "X-Forwarded-For": "203.0.113.5, 10.0.0.1",
+    },
+    body: '{"srok":"d30","oferta":"02.12.2026"}',
   });
   assert.equal(r.status, 200);
   const d = await r.json();
@@ -236,6 +259,24 @@ await ok("создание счёта", async () => {
   const v = rs.st.vyzovy.filter((x) => x.imya === "oplata_sozdat").at(-1);
   assert.equal(v.auth, "Bearer token-uchenika");
   assert.deepEqual(v.args, { p_srok: "d30" });
+  // Акцепт — ключом сервера: счёт, редакция, IP человека.
+  const a = rs.st.vyzovy.filter((x) => x.imya === "oferta_akcept").at(-1);
+  assert.equal(a.auth, "Bearer service-key");
+  assert.deepEqual(a.args, {
+    p_inv: 7,
+    p_versiya: "02.12.2026",
+    p_ip: "203.0.113.5",
+  });
+  // Акцепт не записался — ссылки на оплату нет.
+  rs.st.akceptLomaem = true;
+  const bezAkcepta = await fetch(`${H}/oplata/sozdat`, {
+    method: "POST",
+    headers: { Authorization: "Bearer token-uchenika" },
+    body: '{"srok":"ege","oferta":"02.12.2026"}',
+  });
+  rs.st.akceptLomaem = false;
+  assert.equal(bezAkcepta.status, 503);
+  assert.equal((await bezAkcepta.json()).url, undefined);
   assert.equal((await fetch(`${H}/oplata/sozdat`)).status, 405);
 });
 
