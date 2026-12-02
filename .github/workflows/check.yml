@@ -1421,10 +1421,11 @@ jobs:
         working-directory: app
         run: pnpm test:tarify
 
-      # Генераторы без тарифа (lib/tarify/dostup.ts): закрытые задания —
-      # карточка тарифов вместо генератора; в №1, 2, 10, 11 и «Собрать
-      # вариант» одна пробная генерация, вторая — окно тарифов; ключ
-      # проверок открывает всё (scripts/check-dostup-generatorov.mjs).
+      # Генераторы без тарифа (lib/tarify/dostup.ts): №1, 3, 4, 10 по ЕГЭ
+      # и база — без счётчика; в остальных и «Собрать вариант» одна
+      # пробная генерация (счётчик виден до клика), вторая — окно со
+      # снимком листа учителя; ключ проверок открывает всё
+      # (scripts/check-dostup-generatorov.mjs).
       - name: Генераторы без тарифа
         working-directory: app
         run: pnpm test:dostup-generatorov

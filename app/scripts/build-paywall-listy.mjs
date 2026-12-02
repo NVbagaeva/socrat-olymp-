@@ -27,7 +27,8 @@ const OUT = path.join(APP, 'out');
 const DIR = path.join(APP, 'public', 'images', 'paywall');
 const MANIFEST = path.join(APP, 'src', 'content', 'paywallListy.ts');
 const SHIRINA = 720;
-const VYSOTA = 900;
+/** Высота снимка при ширине SHIRINA: верх листа — шапка, «Повторяем», первые задачи. */
+const VYSOTA = 1100;
 
 if (!fs.existsSync(path.join(OUT, 'index.html'))) {
   console.error('Нет папки сборки out: сначала pnpm build');
@@ -87,20 +88,27 @@ for (const r of razdely) {
   const scope = String(r.hranenie);
   try {
     await page.goto(`${BASE}/zadaniya/${r.kod}/generator/`, { waitUntil: 'networkidle' });
-    await page.locator('.gen-go').first().click({ timeout: 15000 });
+    /* Вкладка генератора ещё заглушка (№15, 16, 19) — снимать нечего. */
+    const go = page.locator('.gen-go').first();
+    if (!(await go.isVisible({ timeout: 5000 }).catch(() => false))) {
+      console.log(`№${scope} (${r.kod}): генератора ещё нет — пропуск`);
+      continue;
+    }
+    await go.click({ timeout: 15000 });
     await page.locator('.gen-segm button', { hasText: 'Учитель' }).click({ timeout: 20000 });
     await page.waitForTimeout(1200);
     await page.evaluate(() => document.fonts.ready);
     const list = page.locator('.gen-paper').first();
     await list.waitFor({ timeout: 15000 });
-    const box = await list.boundingBox();
-    if (box === null) throw new Error('лист не виден');
-    await list.scrollIntoViewIfNeeded();
-    const png = await page.screenshot({
-      clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, VYSOTA) },
-      fullPage: true,
-      style: '.help-fab, .help-fab * { visibility: hidden !important; }',
+    /* Снимок самого листа: плавающие панели и шапка не попадают. */
+    const vesList = await list.screenshot({
+      style:
+        '.help-fab, .site-head, .gen-strip, .bottom-nav, .cookie-notice, [class*="sticky"] { visibility: hidden !important; }',
     });
+    const { width: w0, height: h0 } = await sharp(vesList).metadata();
+    const png = await sharp(vesList)
+      .extract({ left: 0, top: 0, width: w0, height: Math.min(h0, Math.round((w0 * VYSOTA) / SHIRINA)) })
+      .toBuffer();
     const file = path.join(DIR, `list-uchitelya-${scope}.webp`);
     const { width, height } = await sharp(png)
       .resize({ width: SHIRINA })
@@ -126,7 +134,7 @@ const tekst = fs.readFileSync(MANIFEST, 'utf8').replace(
   `export const LISTY_UCHITELYA: Readonly<Record<string, { w: number; h: number }>> = {\n${stroki}\n};`,
 );
 fs.writeFileSync(MANIFEST, tekst);
-console.log(`Снимков: ${Object.keys(gotovo).length} из ${razdely.length}`);
+console.log(`Снимков: ${Object.keys(gotovo).length}`);
 if (problemy.length > 0) {
   console.error('Не снялись:\n  ' + problemy.join('\n  '));
   process.exit(1);
