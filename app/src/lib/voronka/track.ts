@@ -17,6 +17,8 @@ export type Sobytie =
   | 'login'
   | 'generator_open'
   | 'generation_trial_used'
+  | 'generation_done'
+  | 'task_solved'
   | 'paywall_shown'
   | 'payment_fail';
 

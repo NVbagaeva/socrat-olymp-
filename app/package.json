@@ -261,6 +261,7 @@
     "test:legal": "node scripts/check-legal.mjs",
     "test:oferta": "node scripts/check-oferta.mjs",
     "test:lid": "node scripts/check-lid.mjs",
+    "test:voronka-zadachi": "node scripts/check-voronka-zadachi.mjs",
     "build:oferta": "node scripts/build-oferta.mjs",
     "build:lid-pdf": "node scripts/build-lid-pdf.mjs",
     "build:uchitelyu-snimki": "node scripts/build-uchitelyu-snimki.mjs",

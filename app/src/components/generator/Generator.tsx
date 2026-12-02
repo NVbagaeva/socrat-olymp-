@@ -569,6 +569,7 @@ function GeneratorEkran({
     }
     if (nuzhenTarif()) return;
     if (!polnyy) potratitProbnuyu(config.scope);
+    track('generation_done', { nomer: nomerDlyaStatistiki(config.scope), probnaya: !polnyy });
     const again = generated;
     setBusy(true);
     setVariant(0);

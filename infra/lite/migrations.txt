@@ -51,3 +51,4 @@ supabase/migrations/20261204120000_lidy.sql
 supabase/migrations/20261205120000_pisma.sql
 supabase/migrations/20261206120000_pisma_soglasie.sql
 supabase/migrations/20261207120000_pochta_kod.sql
+supabase/migrations/20261207120000_voronka_shagi.sql

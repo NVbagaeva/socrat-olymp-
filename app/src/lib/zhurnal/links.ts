@@ -18,7 +18,8 @@ const q = (params: Record<string, string | null | undefined>) =>
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join('&');
 
-export const progressKlassHref = (classId: string) => `${PROGRESS_HREF.klass}?${q({ id: classId })}`;
+export const progressKlassHref = (classId: string) =>
+  `${PROGRESS_HREF.klass}?${q({ id: classId })}`;
 
 export const progressUchenikHref = (studentId: string, classId?: string | null) =>
   `${PROGRESS_HREF.uchenik}?${q({ id: studentId, klass: classId })}`;
@@ -32,6 +33,11 @@ export const progressVariantHref = (studentId: string, id: string) =>
 /** Свой вариант ученика: без u. */
 export const moyVariantHref = (id: string) => `${PROGRESS_HREF.variant}?${q({ id })}`;
 
-export const progressPechatHref = (
-  p: { u?: string; klass?: string; from: string; to: string; z?: number | null },
-) => `${PROGRESS_HREF.pechat}?${q({ u: p.u, klass: p.klass, from: p.from, to: p.to, z: p.z == null ? null : String(p.z) })}`;
+export const progressPechatHref = (p: {
+  u?: string;
+  klass?: string;
+  from: string;
+  to: string;
+  z?: number | null;
+}) =>
+  `${PROGRESS_HREF.pechat}?${q({ u: p.u, klass: p.klass, from: p.from, to: p.to, z: p.z == null ? null : String(p.z) })}`;
