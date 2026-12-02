@@ -19,10 +19,10 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADRESA, pismo, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
+import { ADRESA, pismo, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -316,7 +316,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -346,6 +346,11 @@ function restServer() {
     }
     if (imya === 'roditel_zabrat') return json(200, st.roditeli.splice(0, args.p_limit));
     if (imya === 'pochta_zabrat') return json(200, st.podtverzhdeniya.splice(0, args.p_limit));
+    if (imya === 'oplata_napominaniya_zabrat') return json(200, st.oplata.splice(0, args.p_limit));
+    if (imya === 'oplata_napominanie_itog') {
+      st.oplataItog.push(args);
+      return json(200, null);
+    }
     if (imya === 'pochta_itog') {
       st.pochtaItog.push(args);
       return json(200, null);
@@ -745,6 +750,36 @@ await ok('подтверждение: GET ничего не меняет, POST �
   for (const q of ['', '?t=short', `?t=${'a'.repeat(63)}<`]) {
     assert.equal((await fetch(`${H}/pochta/podtverdit${q}`)).status, 400, q);
   }
+});
+
+/* ── «Оплата не завершена» (…_oplata_napominanie.sql) ─────────────── */
+
+await ok('брошенная оплата: тариф, сумма, ссылка с метками, возврат как в оферте, без «мы»', async () => {
+  const p = pismoOplata(
+    { inv: 42, user_id: U, email: 'masha@example.test', tarif: 'uchenik', srok: 'ege', summa: 3490 },
+    { sayt: 'https://budetege.ru', apiDomain: 'api.budetege.ru', from: 'noreply@budetege.ru' },
+  );
+  assert.ok(p.tekst.includes('«Ученик», до ЕГЭ — 3\u00a0490 ₽'), p.tekst);
+  assert.ok(
+    p.tekst.includes(
+      'https://budetege.ru/oplata/?srok=ege&utm_source=email&utm_medium=napominanie&utm_campaign=oplata-1ch',
+    ),
+  );
+  assert.ok(p.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'));
+  assert.match(p.raw, /\r\nTo: <masha@example\.test>\r\n/);
+  assert.ok(!/(^|[^а-яё])(мы|наш[а-яё]*)([^а-яё]|$)/i.test(p.tekst), 'в письме «мы»');
+});
+
+await ok('брошенная оплата: проход отправляет, кривой адрес — без повтора', async () => {
+  const do_ = fs1.pisma.length;
+  rs.st.oplata.push(
+    { inv: 1, user_id: 'a', email: 'masha@example.test', tarif: 'repetitor', srok: 'd30', summa: 890 },
+    { inv: 2, user_id: 'b', email: 'ne adres\r\nBcc: x@y.z', tarif: 'uchenik', srok: 'd30', summa: 890 },
+  );
+  const it = await prohodOplata(cfg);
+  assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1 });
+  assert.equal(fs1.pisma.length, do_ + 1);
+  assert.deepEqual(rs.st.oplataItog, []);
 });
 
 await ok('здоровье', async () => {

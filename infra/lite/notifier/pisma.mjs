@@ -319,6 +319,52 @@ export function pismoPochta(r, cfg) {
   return mime(s, pv, { to: r.email, id: `pochta-${r.user_id}`, otpiska: null }, cfg);
 }
 
+/* ── Брошенная оплата (миграция …_oplata_napominanie.sql) ────────── */
+
+/** Условие возврата — слово в слово как в оферте, п. 8.1 (app/src/content/legal/vozvrat.ts). */
+export const VOZVRAT_7_DNEY =
+  'Возврат 100% стоимости в течение 7 календарных дней с даты оплаты, без объяснения причин, независимо от объёма использования.';
+
+const TARIF_IMYA = { uchenik: 'Ученик', repetitor: 'Учитель' };
+const SROK_IMYA = { d30: '30 дней', ege: 'до ЕГЭ' };
+
+/** Ссылка «Вернуться к оплате»: тот же срок, метки письма. */
+export function oplataHref(sayt, srok) {
+  const q = new URLSearchParams({
+    srok: srok === 'ege' ? 'ege' : 'd30',
+    utm_source: 'email',
+    utm_medium: 'napominanie',
+    utm_campaign: 'oplata-1ch',
+  });
+  return `${sayt}/oplata/?${q}`;
+}
+
+/**
+ * Письмо «Оплата не завершена»: счёт создан час назад, оплаты нет.
+ * Одно на счёт. r — строка oplata_napominaniya_zabrat. Голос автора.
+ */
+export function pismoOplata(r, cfg) {
+  const tarif = TARIF_IMYA[r.tarif] ?? 'Ученик';
+  const srok = SROK_IMYA[r.srok] ?? SROK_IMYA.d30;
+  const summa = `${Math.round(Number(r.summa)).toLocaleString('ru-RU')} ₽`;
+  const s = {
+    tema: 'Оплата не завершена — Будет на ЕГЭ',
+    abzacy: [
+      `Здравствуйте! Это Наталия Багаева, автор сайта budetege.ru. Вы начали оплату тарифа «${tarif}», ${srok} — ${summa}, но она не завершилась. Деньги не списаны.`,
+      'Если что-то сорвалось на странице оплаты — вернуться можно по кнопке ниже: тариф и срок уже выбраны.',
+      VOZVRAT_7_DNEY,
+    ],
+    knopka: { tekst: 'Вернуться к оплате', href: oplataHref(cfg.sayt, r.srok) },
+  };
+  const pv = {
+    pochemu:
+      'Письмо пришло, потому что с этого адреса на budetege.ru начали оплату. Напоминание одно: если вы передумали, ничего делать не нужно.',
+    nastroyki: null,
+    otpiska: null,
+  };
+  return mime(s, pv, { to: r.email, id: `oplata-${r.inv}`, otpiska: null }, cfg);
+}
+
 function mime(s, pv, { to, id, otpiska }, cfg) {
   const tekst = tekstPisma(s, pv);
   const html = htmlPisma(s, pv);

@@ -26,6 +26,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { APP, requireSrc } from './lib/load-ts.mjs';
 import { prodavetsProblems } from '../src/lib/legal/prodavetsProblems.mjs';
 import { OFERTA_DOCS, sobratOfertu } from './build-oferta.mjs';
@@ -110,6 +111,15 @@ est('10 рабочих дней', 'срок рассмотрения заявл�
 /* Условие возврата — дословно как на сайте (content/legal/vozvrat.ts). */
 const { VOZVRAT_7_DNEY } = requireSrc('content/legal/vozvrat.ts');
 est(`8.1. ${VOZVRAT_7_DNEY}`, 'пункт 8.1 — та же фраза, что на сайте');
+/* И в письме «Оплата не завершена» (infra/lite/notifier/pisma.mjs). */
+{
+  const { VOZVRAT_7_DNEY: vPisme } = await import(
+    pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/pisma.mjs')).href
+  );
+  if (vPisme !== VOZVRAT_7_DNEY) {
+    problems.push('условие возврата в письме рассыльщика (pisma.mjs) не совпадает с офертой');
+  }
+}
 est('в течение 30 дней', 'претензионный порядок');
 est('не гарантирует конкретный балл', 'ответственность');
 const g = c.TARIFY_TEXT.galochkaOferty;
