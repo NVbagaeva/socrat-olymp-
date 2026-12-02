@@ -76,3 +76,27 @@ export async function otpravitPismoSnova(): Promise<void> {
     throw new PochtaError(/^([a-z_]+)/.exec(error.message ?? '')?.[1] ?? 'oshibka');
   }
 }
+
+/** Ответ на код из письма: подтверждено или сколько попыток осталось. */
+export type OtvetKoda = { ok: true } | { ok: false; ostalos: number };
+
+/**
+ * Код из письма, введённый на сайте. Неверный код — ответ с остатком
+ * попыток; устаревший код и кончившиеся попытки — PochtaError
+ * (kod_ustarel, too_many_kod). Подтверждение запоминается сразу.
+ */
+export async function vvestiKod(userId: string, kod: string): Promise<OtvetKoda> {
+  const { getClient } = await import('./client');
+  const sb = await getClient();
+  const { data, error } = await sb.rpc('pochta_kod', { p_kod: kod });
+  if (error !== null) {
+    throw new PochtaError(/^([a-z_]+)/.exec(error.message ?? '')?.[1] ?? 'oshibka');
+  }
+  const d = (data ?? {}) as { ok?: boolean; ostalos?: number };
+  if (d.ok === true) {
+    otvety.set(userId, true);
+    soobshchit();
+    return { ok: true };
+  }
+  return { ok: false, ostalos: typeof d.ostalos === 'number' ? d.ostalos : 0 };
+}
