@@ -19,10 +19,10 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADRESA, pismo, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
+import { ADRESA, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodLidy, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -316,7 +316,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -346,6 +346,22 @@ function restServer() {
     }
     if (imya === 'roditel_zabrat') return json(200, st.roditeli.splice(0, args.p_limit));
     if (imya === 'pochta_zabrat') return json(200, st.podtverzhdeniya.splice(0, args.p_limit));
+    if (imya === 'lead_zabrat') return json(200, st.lidy.splice(0, args.p_limit));
+    if (imya === 'lead_itog') {
+      st.lidItog.push(args);
+      return json(200, null);
+    }
+    if (imya === 'lead_ochistit') return json(200, 0);
+    if (imya === 'lead_pdf') {
+      if (args.p_token !== 'e'.repeat(64)) return json(400, { code: '23514', message: 'bad_token: ссылка устарела' });
+      st.lidPdf.push(args);
+      return json(200, 'uchitel');
+    }
+    if (imya === 'lead_otpiska') {
+      if (args.p_t !== 'f'.repeat(32)) return json(400, { code: '23514', message: 'bad_link' });
+      st.lidOtpiski.push(args);
+      return json(200, true);
+    }
     if (imya === 'oplata_napominaniya_zabrat') return json(200, st.oplata.splice(0, args.p_limit));
     if (imya === 'oplata_napominanie_itog') {
       st.oplataItog.push(args);
@@ -780,6 +796,62 @@ await ok('брошенная оплата: проход отправляет, к
   assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1 });
   assert.equal(fs1.pisma.length, do_ + 1);
   assert.deepEqual(rs.st.oplataItog, []);
+});
+
+/* ── Лид-магнит (…_lidy.sql) ───────────────────────────────────── */
+
+await ok('лид-магнит: ссылка на PDF, Telegram, отписка в один клик, без «мы»', async () => {
+  const cfgP = { sayt: 'https://budetege.ru', apiDomain: 'api.budetege.ru', from: 'noreply@budetege.ru' };
+  const r = { id: 5, email: 'masha@example.test', rol: 'uchitel', token: 'e'.repeat(64), otpiska_t: 'f'.repeat(32) };
+  const p = pismoLid(r, cfgP);
+  assert.ok(p.tekst.includes(`https://api.budetege.ru/lead/pdf?t=${'e'.repeat(64)}`));
+  assert.ok(p.tekst.includes('https://t.me/budet_na_ege_math'));
+  assert.ok(p.tekst.includes('Собрать вариант'), 'учителю — про «Собрать вариант»');
+  assert.ok(!pismoLid({ ...r, rol: 'uchenik' }, cfgP).tekst.includes('Собрать вариант'));
+  const otp = `https://api.budetege.ru/lead/otpiska?i=5&t=${'f'.repeat(32)}`;
+  assert.ok(p.raw.includes(`List-Unsubscribe: <${otp}>`));
+  assert.ok(p.raw.includes('List-Unsubscribe-Post: List-Unsubscribe=One-Click'));
+  assert.ok(p.html.includes('Отписаться от писем'));
+  assert.ok(!/Content-Disposition: attachment/i.test(p.raw), 'файл не вложением');
+  assert.ok(!/(^|[^а-яё])(мы|наш[а-яё]*)([^а-яё]|$)/i.test(p.tekst), 'в письме «мы»');
+});
+
+await ok('лид-магнит: проход отправляет, кривой адрес — без повтора', async () => {
+  const do_ = fs1.pisma.length;
+  rs.st.lidy.push(
+    { id: 1, email: 'masha@example.test', rol: 'uchenik', token: 'e'.repeat(64), otpiska_t: 'f'.repeat(32) },
+    { id: 2, email: 'ne adres\r\nBcc: x@y.z', rol: 'uchenik', token: 'e'.repeat(64), otpiska_t: 'f'.repeat(32) },
+  );
+  const it = await prohodLidy(cfg);
+  assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1, udaleno: 0 });
+  assert.equal(fs1.pisma.length, do_ + 1);
+  assert.deepEqual(rs.st.lidItog, [{ p_id: 2, p_povtor: false }]);
+});
+
+await ok('лид-магнит: ссылка ведёт на файл, чужая — страница «устарела»', async () => {
+  const r = await fetch(`${H}/lead/pdf?t=${'e'.repeat(64)}`, { redirect: 'manual' });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), `${cfg.sayt}${LID_PDF}`);
+  assert.deepEqual(rs.st.lidPdf, [{ p_token: 'e'.repeat(64) }]);
+  for (const q of [`?t=${'9'.repeat(64)}`, '?t=short', '']) {
+    const b = await fetch(`${H}/lead/pdf${q}`, { redirect: 'manual' });
+    assert.equal(b.status, 400, q);
+    assert.match(await b.text(), /Ссылка устарела/);
+  }
+});
+
+await ok('лид-магнит: отписка — GET только страница, POST отписывает', async () => {
+  const q = `?i=5&t=${'f'.repeat(32)}`;
+  const g = await fetch(`${H}/lead/otpiska${q}`);
+  assert.equal(g.status, 200);
+  assert.match(await g.text(), /Отписаться/);
+  assert.equal(rs.st.lidOtpiski.length, 0);
+  const p = await fetch(`${H}/lead/otpiska${q}`, { method: 'POST', body: 'List-Unsubscribe=One-Click' });
+  assert.equal(p.status, 200);
+  assert.deepEqual(rs.st.lidOtpiski, [{ p_id: 5, p_t: 'f'.repeat(32) }]);
+  assert.equal((await fetch(`${H}/lead/otpiska?i=5&t=${'0'.repeat(32)}`, { method: 'POST' })).status, 400);
+  assert.equal((await fetch(`${H}/lead/otpiska?i=x&t=${'f'.repeat(32)}`)).status, 400);
+  assert.equal((await fetch(`${H}/lead/drugoe`)).status, 404);
 });
 
 await ok('здоровье', async () => {

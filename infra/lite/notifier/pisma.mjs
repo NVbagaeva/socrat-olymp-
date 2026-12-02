@@ -218,7 +218,11 @@ function htmlPisma(s, pv) {
     knopka +
     '</td></tr>' +
     `<tr><td style="padding:16px 4px 0;font-size:13px;line-height:1.5;color:${CVET.seryy}">${ekran(pv.pochemu)}<br>` +
-    (pv.nastroyki ? `<a href="${ekran(pv.nastroyki)}" style="color:${CVET.seryy}">Настройки уведомлений</a>${otp}` : '') +
+    (pv.nastroyki
+      ? `<a href="${ekran(pv.nastroyki)}" style="color:${CVET.seryy}">Настройки уведомлений</a>${otp}`
+      : pv.otpiska
+        ? `<a href="${ekran(pv.otpiska)}" style="color:${CVET.seryy}">Отписаться от писем</a>`
+        : '') +
     '</td></tr>' +
     '</table></td></tr></table></body></html>'
   );
@@ -363,6 +367,48 @@ export function pismoOplata(r, cfg) {
     otpiska: null,
   };
   return mime(s, pv, { to: r.email, id: `oplata-${r.inv}`, otpiska: null }, cfg);
+}
+
+/* ── Лид-магнит: вариант в PDF (миграция …_lidy.sql) ───────────── */
+
+/** Файл варианта на сайте (app/public, собирает scripts/build-lid-pdf.mjs). */
+export const LID_PDF = '/files/variant-ege-bagaeva.pdf';
+export const TELEGRAM_KANAL = 'https://t.me/budet_na_ege_math';
+
+export function lidPdfHref(apiDomain, token) {
+  return `https://${apiDomain}/lead/pdf?t=${encodeURIComponent(token)}`;
+}
+
+export function lidOtpiskaHref(apiDomain, id, t) {
+  return `https://${apiDomain}/lead/otpiska?i=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`;
+}
+
+/**
+ * Письмо со ссылкой на вариант (не вложение). r — строка lead_zabrat:
+ * { id, email, rol, token, otpiska_t }. Голос автора, без «мы».
+ */
+export function pismoLid(r, cfg) {
+  const uchitel = r.rol === 'uchitel';
+  const otpiska = lidOtpiskaHref(cfg.apiDomain, r.id, r.otpiska_t);
+  const s = {
+    tema: 'Вариант ЕГЭ в PDF — Будет на ЕГЭ',
+    abzacy: [
+      'Здравствуйте! Это Наталия Багаева, автор сайта budetege.ru. Держите обещанный вариант профильного ЕГЭ: лист ученика без ответов и лист учителя с ответами и пошаговыми решениями.',
+      uchitel
+        ? 'Его можно сразу распечатать и дать ученикам. Такой же вариант из своих заданий можно собрать на сайте за минуту — «Собрать вариант» вместе с листом учителя.'
+        : 'Решите его как на экзамене, с таймером, а потом сверьтесь с листом учителя: там не только ответы, но и ход решения.',
+      `Ещё два варианта — в моём Telegram-канале: ${TELEGRAM_KANAL}`,
+      'Ссылка на файл действует 30 дней.',
+    ],
+    knopka: { tekst: 'Скачать вариант (PDF)', href: lidPdfHref(cfg.apiDomain, r.token) },
+  };
+  const pv = {
+    pochemu:
+      'Письмо пришло, потому что этот адрес оставили в форме на budetege.ru и согласились получать письма о подготовке к ЕГЭ. Отписаться можно в один клик — ссылка ниже.',
+    nastroyki: null,
+    otpiska,
+  };
+  return mime(s, pv, { to: r.email, id: `lid-${r.id}`, otpiska }, cfg);
 }
 
 function mime(s, pv, { to, id, otpiska }, cfg) {
