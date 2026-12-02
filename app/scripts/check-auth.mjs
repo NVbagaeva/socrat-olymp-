@@ -2169,8 +2169,9 @@ async function runEnabled() {
     );
     await page.click('.role-card[data-role="tutor"]');
     check(
-      (await page.locator('.consent-checks input[type="checkbox"]').count()) === 2,
-      'галочек две: документы и 14+',
+      (await page.locator('.consent-checks input[type="checkbox"]').count()) === 3 &&
+        (await page.locator('.consent-checks input[name="accept-pisma"]').count()) === 1,
+      'галочек три: документы, 14+ и письма по желанию',
     );
     const docLinks = await page
       .locator('.consent-checks a')
