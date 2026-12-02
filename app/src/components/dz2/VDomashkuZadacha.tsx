@@ -14,6 +14,7 @@ import { svoyaZadacha, useAktivnyyBlok } from '@/lib/dz2/aktivnyyBlok';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { vybrannye } from '@/lib/dz2/model';
 import { useUchitelDz2 } from './VDomashku';
+import '@/components/lab/na-dosku.css';
 import './dz2.css';
 
 const t = DZ2.zadacha;

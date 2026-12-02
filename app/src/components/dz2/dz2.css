@@ -936,3 +936,166 @@
   border-color: var(--color-success, #1f9d55);
   color: var(--color-success, #1f9d55);
 }
+
+/* «Задать как домашку» под собранным вариантом. */
+.dz2-variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
+  border-radius: var(--radius-lg, 20px);
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+}
+.dz2-variant__zag {
+  margin: 0;
+  font-weight: 650;
+}
+.dz2-variant__tekst {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.dz2-variant__deystviya {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dz2-select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  font: inherit;
+}
+.dz2-nomer-ege {
+  margin: 0 0 6px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Плашки входа — кнопки: сброс вида кнопки. */
+button.dz2-vybor__plashka {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dz2-dobavit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Выбор для домашки внутри кабинета ─────────────────────────── */
+.dz2-vk {
+  /* Шире колонки кабинета: фрейму с разделом нужна ширина страницы. */
+  position: relative;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(1440px, calc(100vw - 48px));
+  transform: translateX(-50%);
+}
+.dz2-vk__verh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+.dz2-vk__podskazka {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.dz2-vk__telo {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.dz2-vk__spisok {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+.dz2-vk__gruppa {
+  margin: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dz2-vk__punkt {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.dz2-vk__punkt:hover {
+  background: color-mix(in srgb, var(--color-primary) 7%, transparent);
+}
+.dz2-vk__punkt.is-active {
+  background: var(--color-primary);
+  color: #fff;
+}
+.dz2-vk__punkt--variant {
+  font-weight: 650;
+}
+.dz2-vk__nomer {
+  min-width: 2ch;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.dz2-vk__frame {
+  width: 100%;
+  height: calc(100vh - 100px);
+  min-height: 600px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-bg);
+}
+@media (max-width: 900px) {
+  .dz2-vk__telo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dz2-vk__spisok {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: none;
+  }
+  .dz2-vk__gruppa {
+    display: none;
+  }
+}

@@ -22,7 +22,7 @@ import { useSessionUser } from '@/lib/auth/session';
 import type { TutorClass } from '@/lib/dz/api';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { DZ2_HREF } from '@/lib/dz2/links';
-import { href, VARIANT, ZADANIYA } from '@/lib/paths';
+import { VyborVKabinete, type RezhimVybora } from './VyborVKabinete';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import {
   NASTROYKI_PO_UMOLCHANIYU,
@@ -58,6 +58,7 @@ export function Vydacha() {
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pokazatOshibki, setPokazatOshibki] = useState(false);
+  const [vybor, setVybor] = useState<RezhimVybora | null>(null);
   const ids = { title: useId(), note: useId(), pub: useId(), due: useId(), att: useId(), sol: useId() };
 
   useEffect(() => {
@@ -185,10 +186,17 @@ export function Vydacha() {
         </p>
       )}
 
-      {k.elementy.length === 0 && id === null ? (
-        <VyborVida />
+      {vybor !== null ? (
+        <VyborVKabinete rezhim={vybor} onGotovo={() => setVybor(null)} />
+      ) : k.elementy.length === 0 && id === null ? (
+        <VyborVida onVybor={setVybor} />
       ) : (
         <>
+      <div className="dz2-dobavit">
+        <Button variant="secondary" onClick={() => setVybor('zadaniya')}>
+          {DZ2.vyborVKabinete.dobavitEshche}
+        </Button>
+      </div>
       <Card title={t.korzina}>
         {k.elementy.length === 0 ? (
           <p>{t.korzinaPusto}</p>
@@ -374,13 +382,13 @@ export function Vydacha() {
 }
 
 /** Вход в выдачу, пока корзина пуста: вариант целиком или отдельные задания. */
-function VyborVida() {
+function VyborVida({ onVybor }: { onVybor: (r: RezhimVybora) => void }) {
   const v = DZ2.vybor;
   return (
     <section className="dz2-vybor" aria-label={v.lid}>
       <h2 className="dz2-vybor__lid">{v.lid}</h2>
       <div className="dz2-vybor__ryad">
-        <Link className="dz2-vybor__plashka dz2-vybor__plashka--variant" href={href(VARIANT)}>
+        <button type="button" className="dz2-vybor__plashka dz2-vybor__plashka--variant" onClick={() => onVybor('variant')}>
           <span className="dz2-vybor__znak" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d="M7 3h7l5 5v13H7z" />
@@ -390,8 +398,8 @@ function VyborVida() {
           <span className="dz2-vybor__nazvanie">{v.variant.nazvanie}</span>
           <span className="dz2-vybor__tekst">{v.variant.tekst}</span>
           <span className="dz2-vybor__knopka">{v.variant.knopka} →</span>
-        </Link>
-        <Link className="dz2-vybor__plashka dz2-vybor__plashka--zadaniya" href={href(ZADANIYA)}>
+        </button>
+        <button type="button" className="dz2-vybor__plashka dz2-vybor__plashka--zadaniya" onClick={() => onVybor('zadaniya')}>
           <span className="dz2-vybor__znak" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 6h11M4 11h11M4 16h7" />
@@ -401,7 +409,7 @@ function VyborVida() {
           <span className="dz2-vybor__nazvanie">{v.zadaniya.nazvanie}</span>
           <span className="dz2-vybor__tekst">{v.zadaniya.tekst}</span>
           <span className="dz2-vybor__knopka">{v.zadaniya.knopka} →</span>
-        </Link>
+        </button>
       </div>
     </section>
   );
@@ -514,7 +522,7 @@ function Element({ e, pervyy, posledniy }: { e: ElementKorziny; pervyy: boolean;
   return (
     <li className="dz2-element">
       <div className="dz2-element__verh">
-        <span className="dz2-element__vid">{DZ2.vidy[e.vid] ?? e.vid}</span>
+        <span className="dz2-element__vid">{typeof e.spec.variant === 'string' ? DZ2.vidy.variant : (DZ2.vidy[e.vid] ?? e.vid)}</span>
         <span className="dz2-element__nazvanie">{e.title}</span>
         {e.tasks === undefined ? null : (
           <span className="t-caption">
