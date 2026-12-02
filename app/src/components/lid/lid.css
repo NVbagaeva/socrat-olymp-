@@ -158,7 +158,7 @@
 }
 .bv__nad {
   margin: 0 0 6px;
-  color: var(--color-text-muted, #5b6472);
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 .bv__h1 {
@@ -181,15 +181,15 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--color-border, #dde2ea);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
-  background: #fff;
+  box-shadow: var(--shadow-sm);
+  background: var(--color-surface);
 }
 .bv__list figcaption {
   margin-top: 8px;
   font-size: 14px;
-  color: var(--color-text-muted, #5b6472);
+  color: var(--color-text-secondary);
 }
 .bv__puti {
   display: grid;
@@ -198,9 +198,9 @@
 }
 .bv__put {
   padding: 20px;
-  border: 1px solid var(--color-border, #dde2ea);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface);
   min-width: 0;
 }
 .bv__put h3 {
