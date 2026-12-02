@@ -351,6 +351,15 @@ function makeMock() {
     mailbox.push({ to: u.email, type, link });
   };
 
+  /* Подтверждение почты (…_registraciya.sql): одноразовая ссылка рассыльщика. */
+  const pochtaTokeny = new Map();
+  const pismoPochta = (u) => {
+    for (const [t, e] of pochtaTokeny) if (e === u.email) pochtaTokeny.delete(t);
+    const token = String(++counter).padStart(64, 'a');
+    pochtaTokeny.set(token, u.email);
+    mailbox.push({ to: u.email, type: 'pochta', link: `${SUPABASE}/pochta/podtverdit?t=${token}` });
+  };
+
   const bearer = (headers) => {
     const h = headers.authorization ?? '';
     const token = h.replace(/^Bearer\s+/i, '');
@@ -398,7 +407,10 @@ function makeMock() {
         id: `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
         email,
         password: body.password,
-        confirmed: false,
+        /* GOTRUE_MAILER_AUTOCONFIRM: служба входа подтверждает почту сама;
+           настоящее подтверждение — pochtaOk (таблица pochta в базе). */
+        confirmed: true,
+        pochtaOk: false,
         meta: body.data ?? {},
         createdAt: new Date().toISOString(),
       };
@@ -422,9 +434,8 @@ function makeMock() {
           accepted_at: user.createdAt,
         });
       }
-      mail(user, 'signup', body.email_redirect_to ?? `${SITE}/voyti/podtverzhdenie/`);
-      /* GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS: сессия сразу,
-         письмо с подтверждением — в фоне. */
+      /* Письмо «Подтвердите почту» шлёт рассыльщик — сразу кладём его в ящик. */
+      pismoPochta(user);
       return { status: 200, body: session(user) };
     }
     if (p === '/auth/v1/token' && method === 'POST') {
@@ -512,6 +523,25 @@ function makeMock() {
       return { status: 303, headers: { location: `${redirect}#${hash}` }, body: null };
     }
 
+    /* Ссылка «Подтвердите почту» (notifier.mjs): GET — кнопка, POST — отметка. */
+    if (p === '/pochta/podtverdit') {
+      const email = pochtaTokeny.get(u.searchParams.get('t') ?? '');
+      const html = (t) => ({
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+        body: t,
+      });
+      if (email === undefined) return { ...html('<h1>Ссылка не подошла</h1>'), status: 400 };
+      if (method === 'GET') {
+        return html(
+          `<h1>Подтвердите почту</h1><form method="post" action="${p}?t=${u.searchParams.get('t')}"><button type="submit">Подтвердить почту</button></form>`,
+        );
+      }
+      users.get(email).pochtaOk = true;
+      pochtaTokeny.delete(u.searchParams.get('t'));
+      return html(`<h1>Почта подтверждена</h1><a href="${SITE}/kabinet/">Открыть кабинет</a>`);
+    }
+
     /* Мягкая проверка почтового домена (infra/lite/notifier/mx.mjs):
        «нет» — только у доменов из NET_POCHTY. */
     if (p === '/pochta/mx' && method === 'GET') {
@@ -521,11 +551,22 @@ function makeMock() {
 
     /* PostgREST */
     const me = bearer(headers);
+    if (p === '/rest/v1/rpc/moya_pochta_podtverzhdena' && method === 'POST') {
+      if (!me) return { status: 401, body: { message: 'JWT expired' } };
+      return { status: 200, body: me.pochtaOk === true };
+    }
+    if (p === '/rest/v1/rpc/pochta_snova' && method === 'POST') {
+      if (!me) return { status: 401, body: { message: 'JWT expired' } };
+      if (me.pochtaOk)
+        return { status: 400, body: { message: 'already_confirmed: почта уже подтверждена' } };
+      pismoPochta(me);
+      return { status: 200, body: { ok: true } };
+    }
     /* Сервер оплаты (infra/lite/notifier/oplata.mjs): счёт токеном вошедшего. */
     if (p === '/oplata/sozdat' && method === 'POST') {
       if (!me) return { status: 401, body: { error: 'not_signed_in' } };
       /* Без подтверждённой почты счёт не создаётся (…_registraciya.sql). */
-      if (!me.confirmed) return { status: 400, body: { error: 'pochta_ne_podtverzhdena' } };
+      if (me.pochtaOk !== true) return { status: 400, body: { error: 'pochta_ne_podtverzhdena' } };
       const rol = profiles.get(me.id)?.role === 'tutor' ? 'repetitor' : 'uchenik';
       const inv = ++tarif.inv;
       const summa =
@@ -1739,10 +1780,21 @@ async function installMock(context, mock) {
     } catch (e) {
       out = { status: 500, body: { msg: `мок упал: ${e.message}` } };
     }
+    /* Страницы рассыльщика (ссылка «Подтвердите почту») — HTML как есть. */
+    const html = String(out.headers?.['content-type'] ?? '').startsWith('text/html');
     await route.fulfill({
       status: out.status,
-      headers: { ...CORS, ...(out.headers ?? {}), 'content-type': 'application/json' },
-      body: out.body === null || out.body === undefined ? '' : JSON.stringify(out.body),
+      headers: {
+        ...CORS,
+        ...(out.headers ?? {}),
+        'content-type': html ? 'text/html; charset=utf-8' : 'application/json',
+      },
+      body:
+        out.body === null || out.body === undefined
+          ? ''
+          : html
+            ? out.body
+            : JSON.stringify(out.body),
     });
   });
 }
@@ -1945,6 +1997,12 @@ function registerInMock(mock, email, password, name, role, extra = {}) {
     JSON.stringify({ email, password, data: signupData(name, role, extra) }),
   );
   mock.users.get(email).confirmed = true;
+  mock.users.get(email).pochtaOk = true;
+  /* Письмо «Подтвердите почту» этому аккаунту больше не нужно. */
+  for (let i = mock.mailbox.length - 1; i >= 0; i -= 1) {
+    if (mock.mailbox[i].to === email && mock.mailbox[i].type === 'pochta')
+      mock.mailbox.splice(i, 1);
+  }
 }
 
 async function runEnabled() {
@@ -2074,7 +2132,9 @@ async function runEnabled() {
       );
     }
     check(
-      (await page.locator('.auth-form input[name="email"] ~ .field__msg').innerText()).includes('Gmail'),
+      (await page.locator('.auth-form input[name="email"] ~ .field__msg').innerText()).includes(
+        'Gmail',
+      ),
       'подсказка под почтой: подойдёт любая, в том числе Gmail',
     );
     await page.fill('input[name="email"]', 'chuzhoy@yandex.ru');
@@ -2204,7 +2264,10 @@ async function runEnabled() {
     check(mock.users.has('zarubezh@gmail.com'), 'gmail.com: аккаунт создан');
     {
       const me = mock.users.get('zarubezh@gmail.com');
-      const kinds = mock.consents.filter((c) => c.user_id === me.id).map((c) => c.kind).sort();
+      const kinds = mock.consents
+        .filter((c) => c.user_id === me.id)
+        .map((c) => c.kind)
+        .sort();
       check(
         JSON.stringify(kinds) === JSON.stringify(['soglashenie', 'soglasie', 'vozrast_14'].sort()),
         `согласия: два документа и 14+ (${kinds.join(', ')})`,
@@ -2313,8 +2376,8 @@ async function runEnabled() {
     await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
     check(true, 'разрешённая почта: сразу внутри, экран «Что делать первым»');
     check(
-      mock.mailbox.length === 1 && mock.mailbox[0].type === 'signup',
-      'письмо подтверждения отправлено в фоне',
+      mock.mailbox.length === 1 && mock.mailbox[0].type === 'pochta',
+      'письмо «Подтвердите почту» отправлено в фоне',
     );
     {
       const me = mock.users.get('svoy@yandex.ru');
@@ -2330,23 +2393,29 @@ async function runEnabled() {
     }
     await shot(page, 'pervye-shagi-uchitel-1440');
 
-    await page.goto(mock.mailbox[0].link, { waitUntil: 'networkidle' });
-    await page.waitForSelector('.state');
-    check(
-      page.url().startsWith(`${SITE}/voyti/podtverzhdenie/`),
-      'ссылка из письма вернула на сайт',
-    );
-    check(
-      (await page.locator('.state h4').innerText()) === 'Почта подтверждена',
-      'подтверждение: «Почта подтверждена»',
-    );
-    check(!page.url().includes('access_token'), 'токены убраны из адреса после входа');
     await page.waitForSelector(AVATAR);
     check((await page.locator(AVATAR).innerText()).trim() === 'S', 'в шапке кружок по почте: «S»');
-    await shot(page, 'podtverzhdenie-1440');
+    check(
+      (await page.locator('[data-testid="pochta-plashka"]').count()) === 1,
+      'до подтверждения: плашка «Подтвердите почту»',
+    );
 
-    await page.click('.state a[href="/kabinet/"]');
+    /* Ссылка из письма: страница с кнопкой (GET ничего не меняет), потом отметка. */
+    await page.goto(mock.mailbox[0].link, { waitUntil: 'networkidle' });
+    check(!mock.users.get('svoy@yandex.ru').pochtaOk, 'открыть ссылку — ещё не подтверждение');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('text=Почта подтверждена');
+    check(
+      mock.users.get('svoy@yandex.ru').pochtaOk,
+      'кнопка на странице из письма подтвердила почту',
+    );
+
+    await page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.kabinet[data-role="tutor"]');
+    check(
+      (await page.locator('[data-testid="pochta-plashka"]').count()) === 0,
+      'после подтверждения плашки нет',
+    );
 
     /* Первый вход: вопрос о переносе прогресса. */
     await page.waitForSelector('[role="dialog"]');
@@ -2416,10 +2485,7 @@ async function runEnabled() {
     /* Вкладка «Профиль». */
     await openProfile(page);
     check(page.url().endsWith('/kabinet/?vkladka=profil'), 'вкладка «Профиль» — в адресе');
-    check(
-      (await page.locator('dd[data-field="name"]').innerText()) === 'svoy',
-      'профиль: имя',
-    );
+    check((await page.locator('dd[data-field="name"]').innerText()) === 'svoy', 'профиль: имя');
     check(
       (await page.locator('dd[data-field="email"]').innerText()) === 'svoy@yandex.ru',
       'профиль: почта',
@@ -2636,7 +2702,9 @@ async function runEnabled() {
     await page.waitForURL(`${SITE}/kabinet/`);
     await page.waitForSelector('[data-testid="pochta-plashka"]');
     check(
-      (await page.locator('[data-testid="pochta-plashka"]').innerText()).includes('vtoroy@yandex.ru'),
+      (await page.locator('[data-testid="pochta-plashka"]').innerText()).includes(
+        'vtoroy@yandex.ru',
+      ),
       'без подтверждения: вход проходит, в кабинете плашка «Подтвердите почту» с адресом',
     );
     await shot(page, 'pochta-plashka-1440');

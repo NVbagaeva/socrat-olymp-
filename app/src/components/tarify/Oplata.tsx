@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { Button, Card, EmptyState, FieldMessage } from '@/components/ui';
 import { OPLATA as T } from '@/content/oplata';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
+import { useMoyaPochta } from '@/lib/auth/pochta';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
 import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
@@ -47,6 +48,7 @@ const ROL: Record<string, Rol> = { student: 'uchenik', tutor: 'repetitor' };
 export function Oplata() {
   const user = useSessionUser();
   const dostup = useMoyDostup();
+  const pochta = useMoyaPochta();
   const srokParam = useParametr('srok');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(false);
@@ -134,7 +136,7 @@ export function Oplata() {
             <Button
               onClick={oplatit}
               loading={busy}
-              disabled={!user.pochtaPodtverzhdena}
+              disabled={pochta === false}
               data-testid="oplata-knopka"
             >
               {T.knopka}

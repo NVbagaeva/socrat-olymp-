@@ -190,7 +190,8 @@ await new Promise((resolve) => server.listen(4173, "127.0.0.1", resolve));
 /* ── Почта (Mailpit) ────────────────────────────────────────────── */
 
 async function mailTo(address, subjectPart, after) {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
+  /* Письмо «Подтвердите почту» шлёт рассыльщик раз в NOTIFIER_INTERVAL_MS. */
+  for (let attempt = 0; attempt < 80; attempt += 1) {
     const list = await (
       await fetch(
         `${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`,
@@ -205,7 +206,7 @@ async function mailTo(address, subjectPart, after) {
       const full = await (
         await fetch(`${MAIL}/api/v1/message/${hit.ID}`)
       ).json();
-      const link = /href="([^"]*\/auth\/v1\/verify[^"]*)"/
+      const link = /href="([^"]*\/(?:auth\/v1\/verify|pochta\/podtverdit)[^"]*)"/
         .exec(full.HTML ?? "")?.[1]
         ?.replaceAll("&amp;", "&");
       return {
@@ -305,18 +306,27 @@ async function signUpAndConfirm(email, name, role) {
 
   const mail = await mailTo(email, "Подтвердите почту", sent);
   check(
-    `${name}: пришло письмо «Подтвердите почту — Будет на ЕГЭ» от noreply@budetege.ru`,
+    `${name}: рассыльщик прислал «Подтвердите почту — Будет на ЕГЭ» от noreply@budetege.ru`,
     mail?.subject === "Подтвердите почту — Будет на ЕГЭ" &&
       mail?.from === "noreply@budetege.ru",
     JSON.stringify(mail?.subject),
   );
   check(
-    `${name}: письмо из шаблона supabase/templates (русский текст, ссылка на /voyti/podtverzhdenie/)`,
+    `${name}: в письме ссылка на /pochta/podtverdit (notifier/pisma.mjs)`,
     /Будет на ЕГЭ/.test(mail?.html ?? "") &&
-      decodeURIComponent(mail?.link ?? "").includes("/voyti/podtverzhdenie/"),
+      (mail?.link ?? "").includes("/pochta/podtverdit?t="),
     mail?.link,
   );
   return { tab, errors, mail, userId: signUp.user };
+}
+
+/** Ссылка из письма: страница с кнопкой (GET ничего не меняет) → отметка. */
+async function podtverditPochtu(who) {
+  await who.tab.goto(who.mail.link);
+  await who.tab.click('button[type="submit"]');
+  await who.tab.waitForSelector("text=Почта подтверждена");
+  await who.tab.goto(`${SITE}/voyti/`);
+  await who.tab.waitForFunction(() => window.sb !== undefined);
 }
 
 try {
@@ -465,21 +475,13 @@ try {
     );
   }
   {
-    const resend = await run(
-      anna.tab,
-      async ({ email, back }) => {
-        const { error } = await window.sb.auth.resend({
-          type: "signup",
-          email,
-          options: { emailRedirectTo: back },
-        });
-        return { status: error?.status ?? null, code: error?.code ?? null };
-      },
-      { email: ANNA, back: `${SITE}/voyti/podtverzhdenie/` },
-    );
+    const resend = await run(anna.tab, async () => {
+      const { error } = await window.sb.rpc("pochta_snova");
+      return { message: error?.message ?? null };
+    });
     check(
-      "Повторное письмо раньше минуты — отказ 429 (ограничение частоты)",
-      resend.status === 429,
+      "Повторное письмо раньше минуты — отказ too_soon",
+      String(resend.message).includes("too_soon"),
       JSON.stringify(resend),
     );
 
@@ -501,7 +503,7 @@ try {
       { email: ANNA, password: PASSWORD },
     );
     check(
-      "Вход до подтверждения почты — можно (GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS)",
+      "Вход до подтверждения почты — можно (GOTRUE_MAILER_AUTOCONFIRM), в базе почта не подтверждена",
       early.code === null && early.podtverzhdena === false,
       JSON.stringify(early),
     );
@@ -511,20 +513,25 @@ try {
       JSON.stringify(early),
     );
 
-    /* Переход по ссылке из письма: GoTrue → 303 → страница сайта с
-       токеном в якоре → supabase-js сам забирает сессию. */
+    /* Ссылка из письма: GET — только страница с кнопкой (почтовые
+       сканеры открывают ссылки сами), POST — отметка в базе. */
     await anna.tab.goto(anna.mail.link);
+    const doKnopki = dc(
+      `exec -T db psql -U postgres -tAc "select podtverzhdena_at is null from public.pochta where user_id = '${anna.userId}'"`,
+    ).trim();
+    check("Открыть ссылку из письма — ещё не подтверждение", doKnopki === "t", doKnopki);
+    await anna.tab.click('button[type="submit"]');
+    await anna.tab.waitForSelector("text=Почта подтверждена");
+    await anna.tab.goto(`${SITE}/voyti/`);
+    await anna.tab.waitForFunction(() => window.sb !== undefined);
     const confirmed = await run(anna.tab, async () => {
       const { data } = await window.sb.auth.getSession();
-      return {
-        email: data.session?.user?.email ?? null,
-        url: location.pathname,
-        hashGone: location.hash === "",
-      };
+      const pochta = await window.sb.rpc("moya_pochta_podtverzhdena");
+      return { email: data.session?.user?.email ?? null, podtverzhdena: pochta.data };
     });
     check(
-      "Ссылка из письма открывает /voyti/podtverzhdenie/ и даёт сессию",
-      confirmed.email === ANNA && confirmed.url === "/voyti/podtverzhdenie/",
+      "Кнопка на странице из письма подтверждает почту, сессия на месте",
+      confirmed.email === ANNA && confirmed.podtverzhdena === true,
       JSON.stringify(confirmed),
     );
   }
@@ -616,8 +623,8 @@ try {
       JSON.stringify(changed),
     );
 
-    /* Смена почты на иностранную: база отказывает, письмо не уходит,
-       почта аккаунта прежняя. */
+    /* Смена почты на иностранную: можно (…_registraciya.sql). Служба
+       входа шлёт ссылку на новый адрес, до неё почта аккаунта прежняя. */
     const emailChange = await run(tab, async () => {
       const { error } = await window.sb.auth.updateUser({
         email: "anna.new@gmail.com",
@@ -630,10 +637,10 @@ try {
       };
     });
     check(
-      "Смена почты на gmail.com — отказ, почта аккаунта прежняя",
-      emailChange.status >= 400 &&
+      "Смена почты на gmail.com — принята, ждёт подтверждения, почта аккаунта прежняя",
+      emailChange.status === null &&
         emailChange.email === ANNA &&
-        !emailChange.newEmail,
+        emailChange.newEmail === "anna.new@gmail.com",
       JSON.stringify(emailChange),
     );
 
@@ -670,7 +677,7 @@ try {
 
   /* Вера — репетитор: код комплекта. */
   const vera = await signUpAndConfirm(VERA, "Вера", "tutor");
-  await vera.tab.goto(vera.mail.link);
+  await podtverditPochtu(vera);
   {
     const kit = await run(vera.tab, async () => {
       const row = {
@@ -710,7 +717,7 @@ try {
 
   /* 11–12. Борис и правила RLS. */
   const boris = await signUpAndConfirm(BORIS, "Борис", "student");
-  await boris.tab.goto(boris.mail.link);
+  await podtverditPochtu(boris);
   {
     const tab = boris.tab;
     const rls = await run(
@@ -982,7 +989,7 @@ try {
     );
     check(
       "Удаление аккаунта: журнал согласий остаётся с отметкой об удалении",
-      journal.length === 2 && journal.every((row) => row.account_deleted_at),
+      journal.length === 3 && journal.every((row) => row.account_deleted_at),
       JSON.stringify(journal),
     );
   }

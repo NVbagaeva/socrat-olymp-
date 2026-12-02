@@ -8,9 +8,14 @@
 --     равно хранятся только на своём сервере в РФ). От ботов — скрытое
 --     поле формы и предел регистраций с одного IP; проверка MX — мягкая,
 --     на сервере рассыльщика до отправки формы;
---   • вход сразу, подтверждение почты не блокирует (служба входа:
---     GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS). Подтверждённая
---     почта обязательна для оплаты и выдачи ДЗ и вариантов — здесь.
+--   • вход сразу, подтверждение почты не блокирует. Служба входа
+--     подтверждает почту сама при регистрации (GOTRUE_MAILER_AUTOCONFIRM)
+--     и сразу отдаёт сессию; настоящее подтверждение ведёт база —
+--     таблица pochta: письмо со ссылкой шлёт рассыльщик, ссылка ставит
+--     отметку. Подтверждённая почта обязательна для оплаты и выдачи ДЗ
+--     и вариантов — здесь. (Настройка службы входа
+--     GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS в v2.196.0 ни
+--     регистрацию, ни вход не меняет — проверено в CI и по исходникам.)
 --
 -- Старые записи parent_consents не трогаются: ученики, зарегистрированные
 -- до этой миграции, живут по прежним правилам.
@@ -116,19 +121,184 @@ revoke execute on function auth_hooks.signup_ip_limit() from public, anon, authe
 -- Запрет иностранной почты снят: регистрация и смена почты — на любой адрес.
 drop trigger if exists auth_users_email_domain on auth.users;
 
-/* ── Подтверждённая почта ──────────────────────────────────────── */
+/* ── Подтверждённая почта: своё письмо со ссылкой ─────────────── */
 
--- Подтвердил ли человек почту (ссылкой из письма).
+-- Почта аккаунта и её подтверждение. Строка на аккаунт: при регистрации
+-- — неподтверждённая и с письмом в очереди; у старых аккаунтов —
+-- подтверждённая (служба входа подтверждала их ссылкой сама).
+create table public.pochta (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  email text not null,
+  podtverzhdena_at timestamptz,
+  -- sha256 одноразового токена из письма; сам токен не хранится.
+  token_hash text,
+  letter_sent_at timestamptz,
+  -- Письмо нужно отправить не раньше этого времени; null — не нужно.
+  pismo_nuzhno_s timestamptz,
+  pisem_n smallint not null default 0,
+  pisem_den date
+);
+create unique index pochta_token_idx on public.pochta (token_hash) where token_hash is not null;
+comment on table public.pochta is 'Подтверждение почты аккаунта ссылкой из письма. Пишут только функции базы.';
+alter table public.pochta enable row level security;
+revoke all on public.pochta from anon, authenticated;
+
+insert into public.pochta (user_id, email, podtverzhdena_at)
+select id, email, email_confirmed_at from auth.users where email_confirmed_at is not null
+on conflict (user_id) do nothing;
+
+-- Новый аккаунт — строка с письмом в очереди.
+create or replace function public.pochta_novyy()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.pochta (user_id, email, pismo_nuzhno_s)
+  values (new.id, new.email, now())
+  on conflict (user_id) do nothing;
+  return new;
+end $$;
+
+create trigger auth_users_pochta after insert on auth.users
+  for each row execute function public.pochta_novyy();
+
+-- Смена почты: новую служба входа подтверждает своей ссылкой, без неё
+-- почта аккаунта не меняется — значит, новая уже подтверждена.
+create or replace function public.pochta_smena()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.email is distinct from old.email then
+    insert into public.pochta (user_id, email, podtverzhdena_at)
+    values (new.id, new.email, now())
+    on conflict (user_id) do update
+      set email = excluded.email, podtverzhdena_at = now(), token_hash = null, pismo_nuzhno_s = null;
+  end if;
+  return new;
+end $$;
+
+create trigger auth_users_pochta_smena after update of email on auth.users
+  for each row execute function public.pochta_smena();
+
+-- Подтверждена ли почта аккаунта — та, что у него сейчас.
 create or replace function public.pochta_podtverzhdena(p_user uuid)
 returns boolean
 language sql stable security definer set search_path = ''
-as $$ select coalesce((select email_confirmed_at is not null from auth.users where id = p_user), false) $$;
+as $$
+  select exists (
+    select 1 from public.pochta p join auth.users u on u.id = p.user_id
+     where p.user_id = p_user and p.podtverzhdena_at is not null and lower(p.email) = lower(u.email))
+$$;
 
--- Своя почта подтверждена — для сайта (плашка в кабинете).
+-- Своя почта — для сайта (плашка, кнопка оплаты).
 create or replace function public.moya_pochta_podtverzhdena()
 returns boolean
 language sql stable security definer set search_path = ''
 as $$ select public.pochta_podtverzhdena(auth.uid()) $$;
+
+-- Рассыльщику (infra/lite/notifier): кому пора отправить письмо; выдаёт
+-- новый одноразовый токен и отмечает отправку. Не больше 5 писем в сутки.
+create or replace function public.pochta_zabrat(p_limit int default 20)
+returns table (user_id uuid, email text, token text)
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r record;
+  v_token text;
+  v_den date := (now() at time zone 'Europe/Moscow')::date;
+begin
+  for r in
+    select p.user_id, p.email
+      from public.pochta p
+     where p.podtverzhdena_at is null
+       and p.pismo_nuzhno_s is not null and p.pismo_nuzhno_s <= now()
+       and not (p.pisem_den = v_den and p.pisem_n >= 5)
+     order by p.pismo_nuzhno_s
+     limit greatest(1, least(coalesce(p_limit, 20), 100))
+     for update of p skip locked
+  loop
+    v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+    update public.pochta p
+       set token_hash = encode(sha256(convert_to(v_token, 'UTF8')), 'hex'),
+           letter_sent_at = now(),
+           pismo_nuzhno_s = null,
+           pisem_n = case when p.pisem_den = v_den then p.pisem_n + 1 else 1 end,
+           pisem_den = v_den
+     where p.user_id = r.user_id;
+    user_id := r.user_id;
+    email := r.email;
+    token := v_token;
+    return next;
+  end loop;
+end $$;
+
+-- Итог отправки: временный сбой — повтор через 5 минут.
+create or replace function public.pochta_itog(p_user uuid, p_povtor boolean)
+returns void
+language sql security definer set search_path = ''
+as $$
+  update public.pochta
+     set pismo_nuzhno_s = case when p_povtor then now() + interval '5 minutes' end
+   where user_id = p_user and podtverzhdena_at is null
+$$;
+
+-- Кнопка «Отправить письмо ещё раз»: не чаще раза в минуту, 5 в сутки.
+create or replace function public.pochta_snova()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v public.pochta;
+  v_den date := (now() at time zone 'Europe/Moscow')::date;
+begin
+  if auth.uid() is null then
+    raise exception 'not_signed_in' using errcode = 'insufficient_privilege';
+  end if;
+  select * into v from public.pochta where user_id = auth.uid() for update;
+  if not found then
+    insert into public.pochta (user_id, email, pismo_nuzhno_s)
+    select id, email, now() from auth.users where id = auth.uid();
+    return jsonb_build_object('ok', true);
+  end if;
+  if public.pochta_podtverzhdena(auth.uid()) then
+    raise exception 'already_confirmed: почта уже подтверждена' using errcode = 'check_violation';
+  end if;
+  if v.pismo_nuzhno_s is not null then
+    return jsonb_build_object('ok', true, 'uzhe', true);
+  end if;
+  if v.letter_sent_at is not null and v.letter_sent_at > now() - interval '1 minute' then
+    raise exception 'too_soon: письмо можно отправить ещё раз через минуту' using errcode = 'check_violation';
+  end if;
+  if v.pisem_den = v_den and v.pisem_n >= 5 then
+    raise exception 'too_many: сегодня уже 5 писем, попробуйте завтра' using errcode = 'check_violation';
+  end if;
+  update public.pochta
+     set pismo_nuzhno_s = now(), email = (select email from auth.users where id = auth.uid())
+   where user_id = auth.uid();
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Ссылка из письма: одноразовая, 7 дней. Вызывает рассыльщик.
+create or replace function public.pochta_podtverdit(p_token text)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v public.pochta;
+begin
+  select * into v from public.pochta
+   where token_hash = encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex')
+     and letter_sent_at > now() - interval '7 days'
+   for update;
+  if not found then
+    raise exception 'bad_token: ссылка устарела или уже использована' using errcode = 'check_violation';
+  end if;
+  update public.pochta
+     set podtverzhdena_at = now(), token_hash = null, pismo_nuzhno_s = null
+   where user_id = v.user_id;
+  return v.user_id;
+end $$;
 
 -- Выдать ДЗ или вариант можно только с подтверждённой почтой: на неё
 -- приходят ответы учеников и уведомления. Триггер, а не правка каждой
@@ -193,7 +363,13 @@ end $$;
 
 /* ── Права ─────────────────────────────────────────────────────── */
 
-revoke execute on function public.pochta_podtverzhdena(uuid), public.vydacha_trebuet_pochty()
+revoke execute on function public.pochta_podtverzhdena(uuid), public.vydacha_trebuet_pochty(),
+  public.pochta_novyy(), public.pochta_smena(), public.pochta_zabrat(int),
+  public.pochta_itog(uuid, boolean), public.pochta_podtverdit(text)
   from public, anon, authenticated;
-revoke execute on function public.moya_pochta_podtverzhdena(), public.oplata_sozdat(text) from public, anon;
-grant execute on function public.moya_pochta_podtverzhdena(), public.oplata_sozdat(text) to authenticated;
+grant execute on function public.pochta_zabrat(int), public.pochta_itog(uuid, boolean),
+  public.pochta_podtverdit(text) to service_role;
+revoke execute on function public.moya_pochta_podtverzhdena(), public.oplata_sozdat(text),
+  public.pochta_snova() from public, anon;
+grant execute on function public.moya_pochta_podtverzhdena(), public.oplata_sozdat(text),
+  public.pochta_snova() to authenticated;

@@ -19,10 +19,10 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADRESA, pismo, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
+import { ADRESA, pismo, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -316,7 +316,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -345,6 +345,16 @@ function restServer() {
       return json(200, null);
     }
     if (imya === 'roditel_zabrat') return json(200, st.roditeli.splice(0, args.p_limit));
+    if (imya === 'pochta_zabrat') return json(200, st.podtverzhdeniya.splice(0, args.p_limit));
+    if (imya === 'pochta_itog') {
+      st.pochtaItog.push(args);
+      return json(200, null);
+    }
+    if (imya === 'pochta_podtverdit') {
+      if (args.p_token !== 'a'.repeat(64)) return json(400, { code: '23514', message: 'bad_token: ссылка устарела' });
+      st.pochtaOk.push(args);
+      return json(200, 'c1000000-0000-0000-0000-000000000000');
+    }
     if (imya === 'roditel_itog') {
       st.roditelItog.push(args);
       return json(200, null);
@@ -694,6 +704,46 @@ await ok('родителю: GET ничего не меняет, POST запис�
   for (const q of ['', '?t=short', `?t=${'d'.repeat(63)}<`]) {
     const r = await fetch(`${H}/roditel${q}`);
     assert.equal(r.status, 400, q);
+  }
+});
+
+/* ── «Подтвердите почту» (…_registraciya.sql) ───────────────────── */
+
+await ok('подтверждение: письмо со ссылкой, без отписки и без «мы»', async () => {
+  const p = pismoPochta(
+    { user_id: U, email: 'masha@example.test', token: 'a'.repeat(64) },
+    { sayt: SAYT, apiDomain: 'api.budetege.ru', from: 'noreply@budetege.ru' },
+  );
+  assert.ok(p.tekst.includes(`https://api.budetege.ru/pochta/podtverdit?t=${'a'.repeat(64)}`));
+  assert.match(p.raw, /\r\nTo: <masha@example\.test>\r\n/);
+  assert.ok(!/List-Unsubscribe/.test(p.raw));
+  assert.ok(!/(^|[^а-яё])(мы|наш[а-яё]*)([^а-яё]|$)/i.test(p.tekst), 'в письме «мы»');
+});
+
+await ok('подтверждение: проход отправляет, кривой адрес — без повтора', async () => {
+  const do_ = fs1.pisma.length;
+  rs.st.podtverzhdeniya.push(
+    { user_id: 'a', email: 'masha@example.test', token: 'a'.repeat(64) },
+    { user_id: 'b', email: 'ne adres\r\nBcc: x@y.z', token: 'a'.repeat(64) },
+  );
+  const it = await prohodPochta(cfg);
+  assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1 });
+  assert.equal(fs1.pisma.length, do_ + 1);
+  assert.deepEqual(rs.st.pochtaItog, [{ p_user: 'b', p_povtor: false }]);
+});
+
+await ok('подтверждение: GET ничего не меняет, POST подтверждает, чужая ссылка — 400', async () => {
+  const g = await fetch(`${H}/pochta/podtverdit?t=${'a'.repeat(64)}`);
+  assert.equal(g.status, 200);
+  assert.match(await g.text(), /Подтвердить почту/);
+  assert.equal(rs.st.pochtaOk.length, 0);
+  const p = await fetch(`${H}/pochta/podtverdit?t=${'a'.repeat(64)}`, { method: 'POST' });
+  assert.equal(p.status, 200);
+  assert.match(await p.text(), /Почта подтверждена/);
+  assert.deepEqual(rs.st.pochtaOk, [{ p_token: 'a'.repeat(64) }]);
+  assert.equal((await fetch(`${H}/pochta/podtverdit?t=${'9'.repeat(64)}`, { method: 'POST' })).status, 400);
+  for (const q of ['', '?t=short', `?t=${'a'.repeat(63)}<`]) {
+    assert.equal((await fetch(`${H}/pochta/podtverdit${q}`)).status, 400, q);
   }
 });
 

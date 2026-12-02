@@ -123,8 +123,9 @@
 	}
 
 	# Регистрация: принимает ли почтовый домен письма (мягкая проверка
-	# опечаток, notifier/mx.mjs). Приходит только домен, ключа нет.
-	handle /pochta/mx {
+	# опечаток, notifier/mx.mjs) и ссылка «Подтвердите почту» из письма
+	# (одноразовый токен проверяет база). Ключа нет ни там, ни там.
+	handle /pochta/* {
 		reverse_proxy notifier:8090 {
 			header_down -Access-Control-Allow-Origin
 		}

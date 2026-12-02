@@ -51,12 +51,13 @@ select pg_temp.fails($q$insert into auth.users (email, raw_user_meta_data)
 select pg_temp.fails($q$insert into auth.users (email, raw_user_meta_data)
   values ('a@gmail.com', pg_temp.meta('{"accept_soglasie":false}'))$q$, 'consents_required');
 
--- Новый учитель: подтверждения почты ещё нет (так создаёт служба входа).
+-- Новые аккаунты. Служба входа подтверждает почту сама
+-- (GOTRUE_MAILER_AUTOCONFIRM) — настоящее подтверждение ведёт база.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
-  (:'t1', 'masha.uchitel@gmail.com', pg_temp.meta('{}'), null),
+  (:'t1', 'masha.uchitel@gmail.com', pg_temp.meta('{}'), now()),
   (:'t2', 't2@mail.ru', pg_temp.meta('{}'), now()),
   -- Ученик без года рождения и без почты родителя.
-  (:'s1', 'petya@yandex.ru', pg_temp.meta('{"role":"student"}'), null);
+  (:'s1', 'petya@yandex.ru', pg_temp.meta('{"role":"student"}'), now());
 
 select pg_temp.ok((select display_name from public.profiles where user_id = :'t1') = 'masha.uchitel',
   'имя без поля формы — не из почты');
@@ -66,6 +67,10 @@ select pg_temp.ok(public.can_save_progress(:'s1'), 'новый ученик не
 select pg_temp.ok((select count(*) = 3 and bool_or(kind = 'soglashenie') and bool_or(kind = 'soglasie')
                           and bool_or(kind = 'vozrast_14')
                      from public.consents where user_id = :'s1'), 'в журнале не три согласия');
+
+select pg_temp.ok((select count(*) = 3 and bool_and(podtverzhdena_at is null and pismo_nuzhno_s is not null)
+                     from public.pochta where user_id in (:'t1', :'t2', :'s1')),
+  'новым аккаунтам не поставлено письмо в очередь');
 
 /* ── 2. Без подтверждения почты: работать можно, платить и выдавать — нет ── */
 
@@ -91,12 +96,46 @@ select pg_temp.fails($q$insert into public.variant_works (tutor_id, title, set_c
   values ('b1000000-0000-0000-0000-000000000000', 'Вариант', 'ABCDEF', 1, '{1}', 'trening')$q$,
   'pochta_ne_podtverzhdena');
 
-/* ── 3. Подтвердил почту — всё открылось ───────────────────────── */
+/* ── 3. Письмо, повтор, ссылка ─────────────────────────────────── */
 
-update auth.users set email_confirmed_at = now() where id = :'t1';
+-- Рассыльщик забирает письма: токен выдаётся, в базе — только его хеш.
+set role service_role;
+create temp table pisma as select * from public.pochta_zabrat(10);
+reset role;
+select pg_temp.ok((select count(*) from pisma) = 3, 'рассыльщик не получил три письма');
+select pg_temp.ok((select token ~ '^[0-9a-f]{64}$' from pisma where user_id = :'t1'), 'токен не той формы');
+select pg_temp.ok((select token_hash <> (select token from pisma where user_id = :'t1')
+                     from public.pochta where user_id = :'t1'), 'токен хранится как есть');
+set role service_role;
+select pg_temp.ok((select count(*) from public.pochta_zabrat(10)) = 0, 'письмо ушло дважды');
+reset role;
+
+-- «Отправить ещё раз» — не раньше чем через минуту.
+set role authenticated;
+select pg_temp.as_user(:'t1');
+select pg_temp.fails('select public.pochta_snova()', 'too_soon');
+select pg_temp.fails('select public.pochta_podtverdit(''x'')', 'permission denied');
+select pg_temp.fails('select public.pochta_zabrat(1)', 'permission denied');
+reset role;
+update public.pochta set letter_sent_at = now() - interval '2 minutes' where user_id = :'t1';
+set role authenticated;
+select pg_temp.as_user(:'t1');
+select pg_temp.ok((public.pochta_snova() ->> 'ok')::boolean, 'повтор не встал в очередь');
+reset role;
+set role service_role;
+create temp table pisma2 as select * from public.pochta_zabrat(10);
+-- Старая ссылка после нового письма не действует, новая — да.
+select pg_temp.fails(format('select public.pochta_podtverdit(%L)', (select token from pisma where user_id = :'t1')),
+  'bad_token');
+select pg_temp.ok(public.pochta_podtverdit((select token from pisma2 where user_id = :'t1')) = :'t1',
+  'ссылка из письма не подтвердила почту');
+select pg_temp.fails(format('select public.pochta_podtverdit(%L)', (select token from pisma2 where user_id = :'t1')),
+  'bad_token');
+reset role;
 set role authenticated;
 select pg_temp.as_user(:'t1');
 select pg_temp.ok(public.moya_pochta_podtverzhdena(), 'подтверждённая почта не видна');
+select pg_temp.fails('select public.pochta_snova()', 'already_confirmed');
 select pg_temp.ok((public.oplata_sozdat('d30') ->> 'summa')::numeric > 0, 'счёт с подтверждённой почтой');
 reset role;
 update public.homework2 set status = 'published', published_at = now()
@@ -106,7 +145,16 @@ insert into public.variant_works (tutor_id, title, set_code, variants, set_varia
 values (:'t1', 'Вариант', 'ABCDEF', 1, '{1}', 'trening');
 select pg_temp.ok((select count(*) from public.variant_works where tutor_id = :'t1') = 1, 'вариант не выдан');
 
-/* ── 4. Старый ученик младше 18 живёт по прежним правилам ──────── */
+/* ── 4. Смена почты: новую подтверждает служба входа своей ссылкой ── */
+
+update auth.users set email = 'masha.new@gmail.com' where id = :'t1';
+select pg_temp.ok(public.pochta_podtverzhdena(:'t1'), 'после смены почты подтверждение пропало');
+-- Почта в строке подтверждения отстала от аккаунта — не подтверждена.
+update public.pochta set email = 'staraya@mail.ru' where user_id = :'t2';
+update public.pochta set podtverzhdena_at = now() where user_id = :'t2';
+select pg_temp.ok(not public.pochta_podtverzhdena(:'t2'), 'подтверждена чужая почта');
+
+/* ── 5. Старый ученик младше 18 живёт по прежним правилам ──────── */
 
 insert into public.parent_consents (user_id, birth_year, parent_email) values (:'s1', 2012, 'mama@mail.ru');
 select pg_temp.ok(not public.can_save_progress(:'s1'), 'старая строка согласия родителя перестала действовать');
