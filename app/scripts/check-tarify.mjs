@@ -30,46 +30,54 @@ const fail = (text) => problems.push(text);
 /* ── Часть 1: конфиг ──────────────────────────────────────────── */
 
 const config = requireSrc('lib/tarify/config.ts');
-const { PLATNYE, BESPLATNO, PROBNYY, KLASS_MAKS, PODSKAZKI, SRAVNENIE } = config;
+const { PLATNYE, BESPLATNO, PROBNYY, KLASS_MAKS, PODSKAZKI } = config;
 
-const UTVERZHDENO = {
-  uchenik: { tsena30: 390, doEge: [1990, 1590, 1290, 990, 690] },
-  repetitor: { tsena30: 890, doEge: [4990, 3990, 2990, 2290, 1590] },
-};
-for (const [rol, zhdyom] of Object.entries(UTVERZHDENO)) {
+/* Один тариф (решение владельца от 02.12.2026): 890 ₽ за 30 дней и
+   3 490 ₽ «До ЕГЭ» для ученика и учителя. Лесенка и пробный — за
+   флагами, по умолчанию выключены (config.FLAGI). */
+if (config.TSENA_30 !== 890 || config.TSENA_DO_EGE !== 3490) {
+  fail(`один тариф: ${config.TSENA_30} / ${config.TSENA_DO_EGE}, утверждено 890 / 3490`);
+}
+if (config.FLAGI.priceLadder || config.FLAGI.trial7Days) {
+  fail('флаги price_ladder и trial_7_days должны быть выключены в обычной сборке');
+}
+for (const rol of ['uchenik', 'repetitor']) {
   const tarif = PLATNYE[rol];
-  if (tarif.tsena30 !== zhdyom.tsena30) {
-    fail(`${rol}: цена за 30 дней ${tarif.tsena30}, утверждено ${zhdyom.tsena30}`);
+  if (tarif.tsena30 !== 890) fail(`${rol}: цена за 30 дней ${tarif.tsena30}, утверждено 890`);
+  if (JSON.stringify(tarif.doEge.map((s) => s.tsena)) !== '[3490]') {
+    fail(
+      `${rol}: «До ЕГЭ» ${tarif.doEge.map((s) => s.tsena).join(', ')}, утверждено 3490 без ступеней`,
+    );
   }
-  const ceny = tarif.doEge.map((s) => s.tsena);
-  if (JSON.stringify(ceny) !== JSON.stringify(zhdyom.doEge)) {
-    fail(`${rol}: ступени «До ЕГЭ» ${ceny.join(', ')}, утверждено ${zhdyom.doEge.join(', ')}`);
+}
+/* Лесенка за флагом — прежние утверждённые числа, только снижается. */
+const LESENKA_UTV = {
+  uchenik: [1990, 1590, 1290, 990, 690],
+  repetitor: [4990, 3990, 2990, 2290, 1590],
+};
+for (const [rol, zhdyom] of Object.entries(LESENKA_UTV)) {
+  const l = config.LESENKA[rol];
+  if (JSON.stringify(l.map((s) => s.tsena)) !== JSON.stringify(zhdyom)) {
+    fail(`${rol}: лесенка ${l.map((s) => s.tsena).join(', ')}, утверждено ${zhdyom.join(', ')}`);
   }
-  for (let i = 1; i < tarif.doEge.length; i++) {
-    if (tarif.doEge[i].tsena >= tarif.doEge[i - 1].tsena) {
-      fail(`${rol}: ступень ${tarif.doEge[i].s} не дешевле предыдущей`);
-    }
-    if (tarif.doEge[i].s <= tarif.doEge[i - 1].s) {
-      fail(`${rol}: ступени «До ЕГЭ» не по порядку дат`);
-    }
+  for (let i = 1; i < l.length; i++) {
+    if (l[i].tsena >= l[i - 1].tsena) fail(`${rol}: ступень ${l[i].s} не дешевле предыдущей`);
+    if (l[i].s <= l[i - 1].s) fail(`${rol}: ступени лесенки не по порядку дат`);
   }
 }
 
 const SLUCHAI = [
-  ['uchenik', '2026-11-11', 1990],
-  ['uchenik', '2027-01-31', 1990],
-  ['uchenik', '2027-02-01', 1590],
-  ['uchenik', '2027-05-31', 690],
+  ['uchenik', '2026-11-11', 3490],
+  ['uchenik', '2027-05-31', 3490],
   ['uchenik', '2027-06-01', null],
-  ['repetitor', '2026-11-11', 4990],
-  ['repetitor', '2027-04-15', 2290],
+  ['repetitor', '2026-12-15', 3490],
   ['repetitor', '2027-06-30', null],
 ];
 for (const [rol, data, zhdyom] of SLUCHAI) {
   const est = config.tsenaDoEge(rol, data);
   if (est !== zhdyom) fail(`tsenaDoEge(${rol}, ${data}) = ${est}, ждали ${zhdyom}`);
 }
-if (config.tsena('uchenik', 'd30', '2027-06-15') !== 390) {
+if (config.tsena('uchenik', 'd30', '2027-06-15') !== 890) {
   fail('30 дней должны продаваться и после окончания продаж «До ЕГЭ»');
 }
 if (config.rubli(1990) !== '1 990 ₽') fail(`rubli(1990) = ${config.rubli(1990)}`);
@@ -104,14 +112,19 @@ for (const rol of ['uchenik', 'repetitor']) {
     }
   }
 }
-const strokaPodskazok = SRAVNENIE.find((s) => /подсказ/i.test(s.vozmozhnost));
-if (
-  !strokaPodskazok ||
-  ![strokaPodskazok.besplatno, strokaPodskazok.uchenik, strokaPodskazok.repetitor].every(
-    (v) => v === true,
-  )
-) {
-  fail('в таблице сравнения подсказки должны входить во все тарифы');
+/* Три колонки страницы (KOLONKI): 5–7 пунктов, подсказки в каждой, 1–2 серых. */
+const ids = config.KOLONKI.map((k) => k.id).join(',');
+if (ids !== 'besplatno,d30,ege') fail(`колонки тарифов: ${ids}, ждали besplatno,d30,ege`);
+for (const k of config.KOLONKI) {
+  if (k.vhodit.length < 5 || k.vhodit.length > 7)
+    fail(`колонка ${k.id}: пунктов ${k.vhodit.length}, нужно 5–7`);
+  if (k.net.length < 1 || k.net.length > 2)
+    fail(`колонка ${k.id}: серых пунктов ${k.net.length}, нужно 1–2`);
+  if (!k.vhodit.some((punkt) => /подсказ/i.test(punkt)))
+    fail(`колонка ${k.id}: нет пункта про подсказки`);
+  if (!k.vhodit.some((punkt) => /№\d/.test(punkt)) && k.id !== 'ege') {
+    fail(`колонка ${k.id}: не названы номера заданий`);
+  }
 }
 if (PODSKAZKI.primery.length !== 3) fail('блок подсказок — три пункта');
 

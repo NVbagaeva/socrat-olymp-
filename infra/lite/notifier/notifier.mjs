@@ -33,7 +33,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
-import { ekran, pismo, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
+import { ekran, pismo, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { nastroykiOplaty, oplata } from './oplata.mjs';
 import { pochtaMx } from './mx.mjs';
@@ -141,6 +141,7 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   itog.push = await prohodPush(cfg, fetchPush);
   itog.roditeli = pochtaEst(cfg) ? await prohodRoditeli(cfg, smtp) : null;
   itog.podtverzhdeniya = pochtaEst(cfg) ? await prohodPochta(cfg, smtp) : null;
+  itog.oplata = pochtaEst(cfg) ? await prohodOplata(cfg, smtp) : null;
   return itog;
 }
 
@@ -173,6 +174,40 @@ export async function prohodPochta(cfg, smtp = otpravit) {
     else if (povtor) itog.povtor += 1;
     else itog.failed += 1;
     if (!ok) await rpc(cfg, 'pochta_itog', { p_user: r.user_id, p_povtor: povtor });
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+  }
+  return itog;
+}
+
+/* ── Брошенная оплата (миграция …_oplata_napominanie.sql) ──────────── */
+
+/** Письма «Оплата не завершена»: счёт создан час назад и не оплачен. */
+export async function prohodOplata(cfg, smtp = otpravit) {
+  const itog = { sent: 0, povtor: 0, failed: 0 };
+  let pachka;
+  try {
+    pachka = (await rpc(cfg, 'oplata_napominaniya_zabrat', { p_limit: cfg.pachka })) ?? [];
+  } catch (e) {
+    // До миграции функции нет — тихо пропускаем.
+    if (e.status === 404) return itog;
+    throw e;
+  }
+  for (const r of pachka) {
+    let povtor = false;
+    let ok = false;
+    if (ADRES_POCHTY.test(String(r.email ?? ''))) {
+      try {
+        await smtp(cfg.smtp, { from: cfg.from, to: r.email, raw: pismoOplata(r, cfg).raw });
+        ok = true;
+      } catch (e) {
+        povtor = !(e instanceof SmtpError && !e.vremennaya);
+        log('письмо «Оплата не завершена» не ушло:', bezAdresov(e?.message ?? e));
+      }
+    }
+    if (ok) itog.sent += 1;
+    else if (povtor) itog.povtor += 1;
+    else itog.failed += 1;
+    if (povtor) await rpc(cfg, 'oplata_napominanie_itog', { p_inv: r.inv, p_povtor: true });
     if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
   }
   return itog;

@@ -8,16 +8,14 @@ import {
   Shkoly,
   Voprosy,
 } from '@/components/tarify/Bloki';
-import { Sravnenie } from '@/components/tarify/Sravnenie';
-import { TarifyVybor } from '@/components/tarify/TarifyVybor';
+import { TriKolonki } from '@/components/tarify/TriKolonki';
 import { TARIFY } from '@/content/tarify';
 import {
   PAYMENTS_ENABLED,
   PERIOD_DNEY,
-  PLATNYE,
   TARIFY_HREF,
+  TSENA_30,
   tsenaDoEge,
-  type Rol,
 } from '@/lib/tarify/config';
 import '@/components/tarify/tarify.css';
 import './stranica.css';
@@ -34,30 +32,28 @@ export const metadata: Metadata = {
  */
 function OfferRazmetka() {
   if (!PAYMENTS_ENABLED) return null;
-  const roli: Rol[] = ['uchenik', 'repetitor'];
-  const offers = roli.flatMap((rol) => {
-    const ege = tsenaDoEge(rol);
-    return [
-      {
-        '@type': 'Offer',
-        name: `${PLATNYE[rol].nazvanie} — ${PERIOD_DNEY} дней`,
-        price: PLATNYE[rol].tsena30,
-        priceCurrency: 'RUB',
-        url: `https://budetege.ru${TARIFY_HREF}`,
-      },
-      ...(ege === null
-        ? []
-        : [
-            {
-              '@type': 'Offer',
-              name: `${PLATNYE[rol].nazvanie} — до ЕГЭ`,
-              price: ege,
-              priceCurrency: 'RUB',
-              url: `https://budetege.ru${TARIFY_HREF}`,
-            },
-          ]),
-    ];
-  });
+  /* Один тариф: цена одна для ролей (без флага price_ladder). */
+  const ege = tsenaDoEge('repetitor');
+  const offers = [
+    {
+      '@type': 'Offer',
+      name: `Полный доступ — ${PERIOD_DNEY} дней`,
+      price: TSENA_30,
+      priceCurrency: 'RUB',
+      url: `https://budetege.ru${TARIFY_HREF}`,
+    },
+    ...(ege === null
+      ? []
+      : [
+          {
+            '@type': 'Offer',
+            name: 'Полный доступ — до ЕГЭ',
+            price: ege,
+            priceCurrency: 'RUB',
+            url: `https://budetege.ru${TARIFY_HREF}`,
+          },
+        ]),
+  ];
   const json = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -87,10 +83,9 @@ export default function TarifyPage() {
           <p className="tf-shapka__lid">{shapka.lid}</p>
         </header>
 
-        <TarifyVybor />
+        <TriKolonki />
         <Garantii />
         <PodskazkiBlok />
-        <Sravnenie />
         <KakEtoRabotaet />
         <Voprosy />
         <Shkoly />

@@ -9,6 +9,7 @@
 
 import { getClient } from '@/lib/auth/client';
 import { SUPABASE_URL } from '@/lib/auth/config';
+import { prodavets } from '@/lib/legal/prodavets';
 import type { Srok } from './config';
 
 export { OPLATA_HREF } from './href';
@@ -19,7 +20,11 @@ export class OplataError extends Error {
   }
 }
 
-/** Создать счёт и получить ссылку на оплату. */
+/**
+ * Создать счёт и получить ссылку на оплату. Вместе со сроком уходит
+ * редакция оферты, которую человек принял галочкой: сервер записывает
+ * акцепт (редакция, время, IP) в offer_acceptances.
+ */
 export async function sozdatSchet(srok: Srok): Promise<string> {
   const supabase = await getClient();
   const { data } = await supabase.auth.getSession();
@@ -28,7 +33,7 @@ export async function sozdatSchet(srok: Srok): Promise<string> {
   const r = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/oplata/sozdat`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ srok }),
+    body: JSON.stringify({ srok, oferta: prodavets.dataOferty }),
   });
   const d = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!r.ok || typeof d.url !== 'string') throw new OplataError(d.error ?? `http_${r.status}`);

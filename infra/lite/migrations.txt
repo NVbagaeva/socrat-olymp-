@@ -45,3 +45,5 @@ supabase/migrations/20261201130000_lab_ssylki.sql
 supabase/migrations/20261202120000_events.sql
 supabase/migrations/20261203110000_vozrast_14.sql
 supabase/migrations/20261203120000_registraciya.sql
+supabase/migrations/20261203140000_tarif_odin.sql
+supabase/migrations/20261203150000_oplata_napominanie.sql

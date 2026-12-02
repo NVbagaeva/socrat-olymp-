@@ -10,10 +10,13 @@
 import {
   DO_EGE,
   DO_EGE_KONETS_PRODAZH,
+  FLAGI,
   PERIOD_DNEY,
   PLATNYE,
   PROBNYY,
   rubli,
+  TSENA_30,
+  TSENA_DO_EGE,
   type Rol,
 } from '@/lib/tarify/config';
 import { prodavets } from './prodavets';
@@ -87,11 +90,57 @@ function strokaTarifa(rol: Rol): string {
   );
 }
 
+/**
+ * Один тариф (флаг price_ladder выключен): одна цена для ученика и
+ * учителя, роли различаются тем, что открывается.
+ */
+function odinTarif(): string {
+  return (
+    `- **Тариф** — ${rubli(TSENA_30)} за ${PERIOD_DNEY} дней или ${rubli(TSENA_DO_EGE)} ` +
+    `«До ЕГЭ» (доступ до ${dataSlovami(DO_EGE.data)}). С ${dataSlovami(DO_EGE_KONETS_PRODAZH)} ` +
+    'срок «До ЕГЭ» не продаётся.\n' +
+    `- Цена одна для ученика и учителя. Ученику Тариф открывает всё для самостоятельной подготовки (Тариф «${PLATNYE.uchenik.nazvanie}»), учителю — ещё и классы, домашние задания и листы учителя (Тариф «${PLATNYE.repetitor.nazvanie}»). Роль выбирается при регистрации.`
+  );
+}
+
+/** Пробный доступ — с флагом trial_7_days; без него раздел 5 говорит, что его нет. */
+const PROBNYY_TEKST = FLAGI.trial7Days
+  ? {
+      termin: `бесплатный доступ ко всем функциям Тарифа на ${PROBNYY.dney} дней.`,
+      dogovor:
+        'Для Пробного доступа отдельная оплата не нужна: договор на Пробный доступ заключается, когда Пользователь включает его в Личном кабинете.',
+      razdel: [
+        `5.1. Пробный доступ открывает все функции Тарифа выбранной роли — «${PLATNYE.uchenik.nazvanie}» или «${PLATNYE.repetitor.nazvanie}» — на ${PROBNYY.dney} дней.`,
+        '5.2. Пробный доступ бесплатный и даётся один раз на аккаунт. Привязывать банковскую карту не нужно.',
+        '5.3. Когда Пробный доступ заканчивается, аккаунт возвращается к бесплатному доступу. Ничего не списывается, прогресс сохраняется.',
+      ].join('\n\n'),
+    }
+  : {
+      termin:
+        'бесплатный доступ ко всем функциям Тарифа на ограниченный срок, если Исполнитель его предоставляет (раздел 5).',
+      dogovor: 'Пробный доступ сейчас не предоставляется (раздел 5).',
+      razdel: [
+        '5.1. Пробный доступ сейчас не предоставляется. Если Исполнитель его откроет, условия появятся в новой редакции оферты.',
+        '5.2. Без оплаты и без срока открыта часть Сайта — она перечислена на странице тарифов Сайта в колонке «Бесплатно» (пункт 2.3).',
+      ].join('\n\n'),
+    };
+
 /** Подставить реквизиты, сроки и цены в текст оферты. */
 export function zapolnitOfertu(md: string): string {
-  const tarify = (['uchenik', 'repetitor'] as const).map(strokaTarifa).join('\n');
+  const tarify = FLAGI.priceLadder
+    ? (['uchenik', 'repetitor'] as const).map(strokaTarifa).join('\n')
+    : odinTarif();
   return md
     .replaceAll('[ТАРИФЫ]', tarify)
+    .replaceAll(
+      '[ЦЕНА_ДО_ЕГЭ]',
+      FLAGI.priceLadder
+        ? 'Цена Тарифа «До ЕГЭ» зависит от даты оплаты: чем ближе экзамен, тем она ниже.'
+        : 'Цена Тарифа «До ЕГЭ» одна при любой дате оплаты до окончания продаж.',
+    )
+    .replaceAll('[ПРОБНЫЙ_ТЕРМИН]', PROBNYY_TEKST.termin)
+    .replaceAll('[ПРОБНЫЙ_ДОГОВОР]', PROBNYY_TEKST.dogovor)
+    .replaceAll('[ПРОБНЫЙ_РАЗДЕЛ]', PROBNYY_TEKST.razdel)
     .replaceAll('[ФИО]', prodavets.fio)
     .replaceAll('[СТАТУС]', prodavets.statusPolnostyu)
     .replaceAll('[ИНН]', prodavets.inn)

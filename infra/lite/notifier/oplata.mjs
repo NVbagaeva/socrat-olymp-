@@ -4,7 +4,11 @@
  *   POST /oplata/sozdat  — сайт, вошедший человек (его токен в
  *        Authorization): база создаёт счёт по роли и цене базы
  *        (oplata_sozdat), здесь ссылка подписывается паролем 1 и
- *        возвращается {url} — браузер уходит в Robokassa.
+ *        возвращается {url} — браузер уходит в Robokassa. В теле —
+ *        срок и редакция оферты, которую человек принял галочкой
+ *        («ДД.ММ.ГГГГ»): акцепт (редакция, время, IP) пишется в
+ *        offer_acceptances (oferta_akcept — только service_role). Не
+ *        записался акцепт — ссылки на оплату нет.
  *   POST /oplata/result  — Result URL: Robokassa сообщает об оплате.
  *        Подпись проверяется паролем 2, платёж проводится в базе
  *        (oplata_provesti — только service_role), ответ «OK<InvId>».
@@ -14,6 +18,7 @@
  */
 
 import crypto from "node:crypto";
+import net from "node:net";
 
 const KASSA = "https://auth.robokassa.ru/Merchant/Index.aspx";
 
@@ -35,6 +40,16 @@ export const hesh = (s) =>
 
 /** Сумма в виде, который Robokassa примет и вернёт: «390.00». */
 export const summaStr = (n) => Number(n).toFixed(2);
+
+/** IP человека: первый адрес из X-Forwarded-For (его ставит Caddy), иначе сокет. */
+export function ipKlienta(req) {
+  const xff = String(req.headers["x-forwarded-for"] ?? "")
+    .split(",")[0]
+    .trim();
+  const ip = xff || req.socket?.remoteAddress || "";
+  const chistyy = ip.replace(/^::ffff:/, "");
+  return net.isIP(chistyy) ? chistyy : null;
+}
 
 const NAZVANIE = { uchenik: "Ученик", repetitor: "Учитель" };
 const SROK = { d30: "30 дней", ege: "до ЕГЭ" };
@@ -170,18 +185,30 @@ export async function oplata(
       req.headers.authorization ?? "",
     )?.[1];
     if (!token) return (json(401, { error: "not_signed_in" }), true);
-    let srok;
+    let srok, oferta;
     try {
-      srok = JSON.parse((await telo(req)) || "{}").srok;
+      ({ srok, oferta } = JSON.parse((await telo(req)) || "{}"));
     } catch {
       return (json(400, { error: "bad_request" }), true);
     }
     if (srok !== "d30" && srok !== "ege")
       return (json(400, { error: "srok_neizvesten" }), true);
+    if (typeof oferta !== "string" || !/^\d{2}\.\d{2}\.\d{4}$/.test(oferta))
+      return (json(400, { error: "oferta_ne_prinyata" }), true);
     try {
       const schet = await rpcKak(cfg, token, "oplata_sozdat", { p_srok: srok });
+      try {
+        await rpc(cfg, "oferta_akcept", {
+          p_inv: schet.inv,
+          p_versiya: oferta,
+          p_ip: ipKlienta(req),
+        });
+      } catch (e) {
+        log(`счёт ${schet.inv}: акцепт оферты не записан: ${e.message}`);
+        return (json(503, { error: "akcept_ne_zapisan" }), true);
+      }
       log(
-        `счёт ${schet.inv}: ${schet.tarif}, ${schet.srok}, ${summaStr(schet.summa)}`,
+        `счёт ${schet.inv}: ${schet.tarif}, ${schet.srok}, ${summaStr(schet.summa)}, оферта ${oferta}`,
       );
       return (json(200, { url: ssylkaOplaty(o, schet), inv: schet.inv }), true);
     } catch (e) {

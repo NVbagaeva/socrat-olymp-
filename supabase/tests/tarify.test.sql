@@ -54,9 +54,28 @@ insert into auth.users (id, email, raw_user_meta_data) values
   (:'s3', 'S3@x.ru', pg_temp.meta('{"role":"student","name":"Ученик 3","birth_year":2000}'));
 insert into public.tutor_students (tutor_id, user_id) values (:'t1', :'s1'), (:'t2', :'s2');
 
+/* ── 0. Один тариф: флаги выключены (миграция …_tarif_odin.sql) ── */
+
+select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 890, 'один тариф: 30 дней');
+select pg_temp.ok(public.tarif_tsena('uchenik', 'ege', date '2026-12-01') = 3490
+                  and public.tarif_tsena('repetitor', 'ege', date '2027-05-20') = 3490,
+  'один тариф: до ЕГЭ — 3 490 и для ученика, и для учителя, без ступеней');
+select pg_temp.ok(public.tarif_tsena('repetitor', 'ege', date '2027-06-01') is null, 'один тариф: до ЕГЭ в июне не продаётся');
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select pg_temp.ok((public.moy_dostup() ->> 'probnyy_mozhno')::boolean = false, 'пробный предложен без флага');
+select pg_temp.fails('select public.probnyy_nachat()', 'probnyy_vyklyuchen');
+select pg_temp.fails('select public.admin_flag(''trial_7_days'', true)', 'tolko_admin');
+select pg_temp.fails('select count(*) from public.flagi', 'permission denied');
+reset role;
+
+-- Дальше — прежние механизмы с включёнными флагами: они должны работать
+-- как раньше.
+update public.flagi set vkl = true;
+
 /* ── 1. Цены базы ───────────────────────────────────────────────── */
 
-select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 390, 'ученик 30 дней');
+select pg_temp.ok(public.tarif_tsena('uchenik', 'd30', date '2026-12-01') = 890, 'ученик 30 дней');
 select pg_temp.ok(public.tarif_tsena('repetitor', 'd30', date '2026-12-01') = 890, 'учитель 30 дней');
 select pg_temp.ok(public.tarif_tsena('uchenik', 'ege', date '2026-12-01') = 1990, 'ученик до ЕГЭ, декабрь');
 select pg_temp.ok(public.tarif_tsena('repetitor', 'ege', date '2027-03-15') = 2990, 'учитель до ЕГЭ, март');
@@ -98,7 +117,7 @@ reset role;
 set role authenticated;
 select pg_temp.as_user(:'s1');
 select public.oplata_sozdat('d30') as p1 \gset
-select pg_temp.ok((:'p1'::jsonb ->> 'summa')::numeric = 390, 'цена из базы');
+select pg_temp.ok((:'p1'::jsonb ->> 'summa')::numeric = 890, 'цена из базы');
 select pg_temp.ok(:'p1'::jsonb ->> 'tarif' = 'uchenik', 'тариф по роли');
 select pg_temp.ok(:'p1'::jsonb ->> 'email' = 's1@x.ru', 'почта для чека');
 select pg_temp.fails('select public.oplata_sozdat(''god'')', 'srok_ne_prodaetsya');
@@ -110,9 +129,9 @@ reset role;
 
 set role service_role;
 select pg_temp.fails(format('select public.oplata_provesti(%s, 1)', :'p1'::jsonb ->> 'inv'), 'summa_ne_ta');
-select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 390) = '{"ok": true, "povtor": false}',
+select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 890) = '{"ok": true, "povtor": false}',
   'платёж проведён');
-select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 390.00) = '{"ok": true, "povtor": true}',
+select pg_temp.ok(public.oplata_provesti((:'p1'::jsonb ->> 'inv')::bigint, 890.00) = '{"ok": true, "povtor": true}',
   'повтор уведомления');
 select pg_temp.fails('select public.oplata_provesti(999999, 390)', 'net_platezha');
 reset role;
@@ -126,7 +145,7 @@ select pg_temp.ok(public.moy_dostup() ->> 'tarif' = 'uchenik' and public.moy_dos
 select public.oplata_sozdat('d30') as p2 \gset
 reset role;
 set role service_role;
-select public.oplata_provesti((:'p2'::jsonb ->> 'inv')::bigint, 390);
+select public.oplata_provesti((:'p2'::jsonb ->> 'inv')::bigint, 890);
 reset role;
 select pg_temp.ok((select max(konets) - min(nachalo) from public.tarify_dostup where user_id = :'s1')
                   between interval '60 days' - interval '1 minute' and interval '60 days',
@@ -221,6 +240,126 @@ reset role;
 set role anon;
 select pg_temp.fails('select public.moy_dostup()', 'permission denied');
 select pg_temp.fails('select public.oplata_sozdat(''d30'')', 'permission denied');
+reset role;
+
+/* ── Акцепт оферты (…_tarif_odin.sql) ──────────────────────────── */
+
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select public.oplata_sozdat('ege') as pa \gset
+-- Записать акцепт сам себе нельзя: только сервер оплаты.
+select pg_temp.fails(format('select public.oferta_akcept(%s, ''02.12.2026'', null)', :'pa'::jsonb ->> 'inv'),
+  'permission denied');
+select pg_temp.fails('insert into public.offer_acceptances (user_id, email, platezh_id, tarif, srok, summa, versiya) values (auth.uid(), ''x'', 1, ''uchenik'', ''d30'', 1, ''02.12.2026'')',
+  'permission denied');
+reset role;
+set role service_role;
+select pg_temp.ok(public.oferta_akcept((:'pa'::jsonb ->> 'inv')::bigint, '02.12.2026', '203.0.113.5') is not null,
+  'акцепт не записан');
+-- Повтор того же счёта — без второй записи.
+select pg_temp.ok(public.oferta_akcept((:'pa'::jsonb ->> 'inv')::bigint, '02.12.2026', '203.0.113.5') is null,
+  'акцепт записан дважды');
+select pg_temp.fails('select public.oferta_akcept(999999, ''02.12.2026'', null)', 'net_platezha');
+select pg_temp.fails(format('select public.oferta_akcept(%s, ''2 декабря'', null)', :'pa'::jsonb ->> 'inv'),
+  'check');
+reset role;
+-- Сумма — из счёта (лесенка в этих проверках включена), почта — из аккаунта.
+select pg_temp.ok((select a.versiya = '02.12.2026' and host(a.ip) = '203.0.113.5' and a.summa = p.summa
+                     and a.srok = 'ege' and lower(a.email) = 's3@x.ru'
+                     from public.offer_acceptances a join public.platezhi p on p.id = a.platezh_id
+                    where a.platezh_id = (:'pa'::jsonb ->> 'inv')::bigint),
+  'в акцепте не те редакция, IP, сумма или почта');
+-- Видит только свой.
+set role authenticated;
+select pg_temp.as_user(:'s3');
+select pg_temp.ok((select count(*) from public.offer_acceptances) = 1, 'ученик не видит свой акцепт');
+select pg_temp.as_user(:'s2');
+select pg_temp.ok((select count(*) from public.offer_acceptances) = 0, 'виден чужой акцепт');
+reset role;
+-- Удалили аккаунт — акцепт остаётся.
+delete from auth.users where id = :'s3';
+select pg_temp.ok((select count(*) from public.offer_acceptances where user_id = :'s3') = 1,
+  'акцепт пропал вместе с аккаунтом');
+
+/* ── Брошенная оплата: письмо через час (…_oplata_napominanie.sql) ── */
+
+\set m1 'd1000000-0000-0000-0000-000000000000'
+\set m2 'd2000000-0000-0000-0000-000000000000'
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:'m1', 'm1@x.ru', pg_temp.meta('{"role":"student","name":"Бросил 1"}')),
+  (:'m2', 'm2@x.ru', pg_temp.meta('{"role":"student","name":"Бросил 2"}'));
+
+set role authenticated;
+select pg_temp.as_user(:'m1');
+select (public.oplata_sozdat('ege') ->> 'inv')::bigint as b1 \gset
+select pg_temp.fails('select * from public.oplata_napominaniya_zabrat(5)', 'permission denied');
+select pg_temp.fails(format('select public.oplata_napominanie_itog(%s, true)', :'b1'), 'permission denied');
+reset role;
+
+-- Свежий счёт — рано.
+set role service_role;
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 0,
+  'напоминание раньше часа');
+reset role;
+
+update public.platezhi set created_at = now() - interval '2 hours' where id = :b1;
+set role service_role;
+select pg_temp.ok((select array_agg(inv) from public.oplata_napominaniya_zabrat(10)) = array[:b1::bigint],
+  'через час нет напоминания о брошенном счёте');
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 0,
+  'напоминание о счёте ушло дважды');
+reset role;
+select pg_temp.ok((select count(*) from public.events where user_id = :'m1' and event = 'payment_fail'
+                     and props ->> 'vid' = 'brosheno' and (props ->> 'inv')::bigint = :b1) = 1,
+  'нет события payment_fail о брошенной оплате');
+
+-- Временный сбой почты — повтор позже, событие второй раз не пишется.
+set role service_role;
+select public.oplata_napominanie_itog(:b1, true);
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 0,
+  'повтор раньше 15 минут');
+reset role;
+update public.platezhi set napominanie_povtor_s = now() - interval '1 second' where id = :b1;
+set role service_role;
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 1, 'повтора нет');
+reset role;
+select pg_temp.ok((select count(*) from public.events where user_id = :'m1' and event = 'payment_fail') = 1,
+  'событие брошенной оплаты записано дважды');
+
+-- Второй: два брошенных счёта — напоминание только о последнем; оплатил
+-- другой счёт — напоминания нет; неделя — не чаще раза.
+set role authenticated;
+select pg_temp.as_user(:'m2');
+select (public.oplata_sozdat('d30') ->> 'inv')::bigint as c1 \gset
+select (public.oplata_sozdat('ege') ->> 'inv')::bigint as c2 \gset
+reset role;
+update public.platezhi set created_at = now() - interval '3 hours' where id = :c1;
+update public.platezhi set created_at = now() - interval '2 hours' where id = :c2;
+update public.platezhi set status = 'oplachen', oplachen_at = now() where id = :c2;
+set role service_role;
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 0,
+  'напоминание после оплаты');
+reset role;
+update public.platezhi set status = 'sozdan', oplachen_at = null where id = :c2;
+set role service_role;
+select pg_temp.ok((select array_agg(inv) from public.oplata_napominaniya_zabrat(10)) = array[:c2::bigint],
+  'напоминание не о последнем счёте');
+reset role;
+set role authenticated;
+select pg_temp.as_user(:'m2');
+select (public.oplata_sozdat('ege') ->> 'inv')::bigint as c3 \gset
+reset role;
+update public.platezhi set created_at = now() - interval '90 minutes' where id = :c3;
+set role service_role;
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 0,
+  'второе напоминание за неделю');
+reset role;
+-- Старше двух суток — не напоминаем.
+update public.platezhi set napominanie_at = now() - interval '8 days' where id = :c2;
+update public.platezhi set created_at = now() - interval '3 days' where id = :c3;
+set role service_role;
+select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) = 0,
+  'напоминание о счёте трёхдневной давности');
 reset role;
 
 select 'tarify: всё прошло' as itog;

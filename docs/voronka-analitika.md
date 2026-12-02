@@ -48,6 +48,7 @@
 | `checkout_start` | база | создан счёт | `inv`, `tarif`, `srok`, `summa` |
 | `payment_success` | база | Robokassa подтвердила оплату | то же |
 | `payment_fail` | сайт | человек вернулся на `/oplata/oshibka/` | `inv` |
+| `payment_fail` | база | счёт не оплачен за час, ушло письмо «Оплата не завершена» | `inv`, `vid: brosheno` |
 | `homework_assigned` | база | ДЗ опубликовано | `individual`, `kontrol` |
 | `lead_magnet_open` | сайт | форма лид-магнита (шаг 2) | — |
 | `lead_submit` | база | почта оставлена (шаг 2) | — |

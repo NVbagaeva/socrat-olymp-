@@ -26,6 +26,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { APP, requireSrc } from './lib/load-ts.mjs';
 import { prodavetsProblems } from '../src/lib/legal/prodavetsProblems.mjs';
 import { OFERTA_DOCS, sobratOfertu } from './build-oferta.mjs';
@@ -84,22 +85,44 @@ const ploskiy = tekst.replace(/\*\*/g, '');
 const est = (frag, zachem) => {
   if (!ploskiy.includes(frag)) fail(`нет «${frag}» (${zachem})`);
 };
-est(`на ${c.PROBNYY.dney} дней`, 'срок пробного доступа из конфига');
 est(`${c.PERIOD_DNEY} дней`, 'оплаченный срок из конфига');
-for (const rol of ['uchenik', 'repetitor']) {
-  const t = c.PLATNYE[rol];
-  est(`«${t.nazvanie}» — ${c.rubli(t.tsena30)}`, `цена за 30 дней, ${t.nazvanie}`);
-  for (const stupen of t.doEge) est(c.rubli(stupen.tsena), `ступень «До ЕГЭ», ${t.nazvanie}`);
+if (c.FLAGI.priceLadder) {
+  for (const rol of ['uchenik', 'repetitor']) {
+    const t = c.PLATNYE[rol];
+    est(`«${t.nazvanie}» — ${c.rubli(t.tsena30)}`, `цена за 30 дней, ${t.nazvanie}`);
+    for (const stupen of t.doEge) est(c.rubli(stupen.tsena), `ступень «До ЕГЭ», ${t.nazvanie}`);
+  }
+} else {
+  /* Один тариф: одна цена для ученика и учителя. */
+  est(
+    `${c.rubli(c.TSENA_30)} за ${c.PERIOD_DNEY} дней или ${c.rubli(c.TSENA_DO_EGE)} «До ЕГЭ»`,
+    'один тариф',
+  );
+  est('Цена одна для ученика и учителя', 'один тариф для обеих ролей');
+}
+if (c.FLAGI.trial7Days) {
+  est(`на ${c.PROBNYY.dney} дней`, 'срок пробного доступа из конфига');
+  est('один раз на аккаунт', 'пробный доступ');
+} else {
+  est('Пробный доступ сейчас не предоставляется', 'пробный выключен флагом trial_7_days');
 }
 est('Robokassa', 'способ оплаты');
 est('без НДС', 'цены без НДС');
 est('налог на профессиональный доход', 'статус исполнителя');
-est('один раз на аккаунт', 'пробный доступ');
 est('Автопродления нет', 'без автопродления');
 est('10 рабочих дней', 'срок рассмотрения заявления на возврат');
 /* Условие возврата — дословно как на сайте (content/legal/vozvrat.ts). */
 const { VOZVRAT_7_DNEY } = requireSrc('content/legal/vozvrat.ts');
 est(`8.1. ${VOZVRAT_7_DNEY}`, 'пункт 8.1 — та же фраза, что на сайте');
+/* И в письме «Оплата не завершена» (infra/lite/notifier/pisma.mjs). */
+{
+  const { VOZVRAT_7_DNEY: vPisme } = await import(
+    pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/pisma.mjs')).href
+  );
+  if (vPisme !== VOZVRAT_7_DNEY) {
+    problems.push('условие возврата в письме рассыльщика (pisma.mjs) не совпадает с офертой');
+  }
+}
 est('в течение 30 дней', 'претензионный порядок');
 est('не гарантирует конкретный балл', 'ответственность');
 const g = c.TARIFY_TEXT.galochkaOferty;
