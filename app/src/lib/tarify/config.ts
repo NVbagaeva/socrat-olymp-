@@ -382,7 +382,9 @@ export const KOLONKI: readonly Kolonka[] = [
       `Доступ ${DO_EGE.podpis} — до самого экзамена`,
       'Одна оплата за сезон, без продлений',
     ],
-    net: [`С ${DO_EGE_KONETS_PRODAZH.slice(8, 10)}.${DO_EGE_KONETS_PRODAZH.slice(5, 7)}.${DO_EGE_KONETS_PRODAZH.slice(0, 4)} не продаётся — останется помесячно`],
+    net: [
+      `С ${DO_EGE_KONETS_PRODAZH.slice(8, 10)}.${DO_EGE_KONETS_PRODAZH.slice(5, 7)}.${DO_EGE_KONETS_PRODAZH.slice(0, 4)} не продаётся — останется помесячно`,
+    ],
   },
 ];
 

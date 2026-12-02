@@ -94,7 +94,10 @@ if (c.FLAGI.priceLadder) {
   }
 } else {
   /* Один тариф: одна цена для ученика и учителя. */
-  est(`${c.rubli(c.TSENA_30)} за ${c.PERIOD_DNEY} дней или ${c.rubli(c.TSENA_DO_EGE)} «До ЕГЭ»`, 'один тариф');
+  est(
+    `${c.rubli(c.TSENA_30)} за ${c.PERIOD_DNEY} дней или ${c.rubli(c.TSENA_DO_EGE)} «До ЕГЭ»`,
+    'один тариф',
+  );
   est('Цена одна для ученика и учителя', 'один тариф для обеих ролей');
 }
 if (c.FLAGI.trial7Days) {

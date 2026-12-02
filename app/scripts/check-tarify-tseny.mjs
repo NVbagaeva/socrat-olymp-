@@ -41,9 +41,13 @@ const est = (text, what) => {
 /* Один тариф (миграция …_tarif_odin.sql): за 30 дней и «До ЕГЭ» без
    флага price_ladder — одна цена для всех ролей. */
 est(`when p_srok = 'd30' then ${C.TSENA_30}`, 'один тариф, 30 дней');
-est(`when not public.flag('price_ladder') then ${C.TSENA_DO_EGE}`, 'один тариф, «До ЕГЭ» без ступеней');
+est(
+  `when not public.flag('price_ladder') then ${C.TSENA_DO_EGE}`,
+  'один тариф, «До ЕГЭ» без ступеней',
+);
 for (const rol of ['uchenik', 'repetitor']) {
-  if (C.PLATNYE[rol].tsena30 !== C.TSENA_30) problems.push(`${rol}: цена за 30 дней на сайте не ${C.TSENA_30}`);
+  if (C.PLATNYE[rol].tsena30 !== C.TSENA_30)
+    problems.push(`${rol}: цена за 30 дней на сайте не ${C.TSENA_30}`);
 }
 
 /* Лесенка — с флагом price_ladder: ступени базы те же, что LESENKA. */

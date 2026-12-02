@@ -45,7 +45,9 @@ for (const rol of ['uchenik', 'repetitor']) {
   const tarif = PLATNYE[rol];
   if (tarif.tsena30 !== 890) fail(`${rol}: цена за 30 дней ${tarif.tsena30}, утверждено 890`);
   if (JSON.stringify(tarif.doEge.map((s) => s.tsena)) !== '[3490]') {
-    fail(`${rol}: «До ЕГЭ» ${tarif.doEge.map((s) => s.tsena).join(', ')}, утверждено 3490 без ступеней`);
+    fail(
+      `${rol}: «До ЕГЭ» ${tarif.doEge.map((s) => s.tsena).join(', ')}, утверждено 3490 без ступеней`,
+    );
   }
 }
 /* Лесенка за флагом — прежние утверждённые числа, только снижается. */
@@ -114,9 +116,12 @@ for (const rol of ['uchenik', 'repetitor']) {
 const ids = config.KOLONKI.map((k) => k.id).join(',');
 if (ids !== 'besplatno,d30,ege') fail(`колонки тарифов: ${ids}, ждали besplatno,d30,ege`);
 for (const k of config.KOLONKI) {
-  if (k.vhodit.length < 5 || k.vhodit.length > 7) fail(`колонка ${k.id}: пунктов ${k.vhodit.length}, нужно 5–7`);
-  if (k.net.length < 1 || k.net.length > 2) fail(`колонка ${k.id}: серых пунктов ${k.net.length}, нужно 1–2`);
-  if (!k.vhodit.some((punkt) => /подсказ/i.test(punkt))) fail(`колонка ${k.id}: нет пункта про подсказки`);
+  if (k.vhodit.length < 5 || k.vhodit.length > 7)
+    fail(`колонка ${k.id}: пунктов ${k.vhodit.length}, нужно 5–7`);
+  if (k.net.length < 1 || k.net.length > 2)
+    fail(`колонка ${k.id}: серых пунктов ${k.net.length}, нужно 1–2`);
+  if (!k.vhodit.some((punkt) => /подсказ/i.test(punkt)))
+    fail(`колонка ${k.id}: нет пункта про подсказки`);
   if (!k.vhodit.some((punkt) => /№\d/.test(punkt)) && k.id !== 'ege') {
     fail(`колонка ${k.id}: не названы номера заданий`);
   }

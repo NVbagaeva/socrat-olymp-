@@ -5472,7 +5472,9 @@ async function runOplata() {
       `оплата ${width}: тариф по роли и цена (${stroka})`,
     );
     check(
-      ((await page.textContent('[data-testid="oplata-pochta"]')) ?? '').includes('oplata@yandex.ru'),
+      ((await page.textContent('[data-testid="oplata-pochta"]')) ?? '').includes(
+        'oplata@yandex.ru',
+      ),
       `оплата ${width}: видно, на какую почту откроется доступ`,
     );
     check(

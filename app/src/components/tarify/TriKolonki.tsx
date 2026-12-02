@@ -104,7 +104,11 @@ function Knopka({ k }: { k: Kolonka }) {
 
 export function TriKolonki() {
   /* Дата по Москве — только в браузере; при сборке и гидратации — undefined. */
-  const data = useSyncExternalStore(bezPodpiski, () => segodnya(), () => undefined);
+  const data = useSyncExternalStore(
+    bezPodpiski,
+    () => segodnya(),
+    () => undefined,
+  );
   return (
     <section className="tf-kolonki" aria-labelledby="tf-kolonki-z">
       <h2 id="tf-kolonki-z" className="sr-only">
@@ -161,7 +165,10 @@ export function TriKolonki() {
               <div className="tf-plashka__niz">
                 <Knopka k={k} />
                 {k.id === 'ege' ? (
-                  <p className="tf-plashka__snoska tf-kolonka__vozvrat" data-testid="tarify-vozvrat">
+                  <p
+                    className="tf-plashka__snoska tf-kolonka__vozvrat"
+                    data-testid="tarify-vozvrat"
+                  >
                     {VOZVRAT_7_DNEY}
                   </p>
                 ) : null}
