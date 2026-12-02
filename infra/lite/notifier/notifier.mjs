@@ -35,6 +35,7 @@ import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
 import { ekran, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
+import { pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { nastroykiOplaty, oplata } from './oplata.mjs';
 import { pochtaMx } from './mx.mjs';
 
@@ -143,6 +144,7 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   itog.podtverzhdeniya = pochtaEst(cfg) ? await prohodPochta(cfg, smtp) : null;
   itog.oplata = pochtaEst(cfg) ? await prohodOplata(cfg, smtp) : null;
   itog.lidy = pochtaEst(cfg) ? await prohodLidy(cfg, smtp) : null;
+  itog.pisma = pochtaEst(cfg) ? await prohodPisma(cfg, smtp) : null;
   return itog;
 }
 
@@ -286,6 +288,122 @@ async function lid(req, url, otvet, cfg) {
   } catch (e) {
     if (e.status === 400 && /bad_link/.test(e.message)) return plohaya();
     log('отписка лида не прошла:', e.message);
+    return otvet(503, stranica('Не получилось', ['Сервер не ответил. Попробуйте ещё раз через минуту.']));
+  }
+}
+
+/* ── Письма по расписанию (миграция …_pisma.sql, docs/pisma.md) ───── */
+
+/**
+ * Очереди: серия лиду (письма 2–7), чекаут через сутки, пробная
+ * потрачена, тариф кончается через 3 дня. Для каждой — функция выдачи,
+ * шаблон и итог при сбое (временный сбой — письмо вернётся в очередь).
+ */
+const OCHEREDI = [
+  {
+    imya: 'seriya',
+    zabrat: 'lead_seriya_zabrat',
+    pismo: pismoSerii,
+    itog: (r) => ['lead_seriya_itog', { p_id: r.id, p_nomer: r.nomer, p_povtor: true }],
+  },
+  {
+    imya: 'chekaut24',
+    zabrat: 'oplata_napominaniya2_zabrat',
+    pismo: pismoChekaut24,
+    itog: (r) => ['pisma_razovoe_itog', { p_vid: 'chekaut24', p_klyuch: String(r.inv), p_povtor: true }],
+  },
+  {
+    imya: 'probnaya',
+    zabrat: 'probnaya_zabrat',
+    pismo: pismoProbnaya,
+    itog: (r) => ['pisma_razovoe_itog', { p_vid: 'probnaya', p_klyuch: r.user_id, p_povtor: true }],
+  },
+  {
+    imya: 'konets3',
+    zabrat: 'konets_zabrat',
+    pismo: pismoKonets,
+    itog: (r) => ['pisma_razovoe_itog', { p_vid: 'konets3', p_klyuch: String(r.dostup_id), p_povtor: true }],
+  },
+];
+
+export async function prohodPisma(cfg, smtp = otpravit) {
+  const itog = {};
+  for (const o of OCHEREDI) {
+    const it = { sent: 0, povtor: 0, failed: 0 };
+    itog[o.imya] = it;
+    let pachka;
+    try {
+      pachka = (await rpc(cfg, o.zabrat, { p_limit: cfg.pachka })) ?? [];
+    } catch (e) {
+      // До миграции функции нет — тихо пропускаем.
+      if (e.status === 404) continue;
+      throw e;
+    }
+    for (const r of pachka) {
+      let povtor = false;
+      let ok = false;
+      const p = ADRES_POCHTY.test(String(r.email ?? '')) ? o.pismo(r, cfg) : null;
+      if (p !== null) {
+        try {
+          await smtp(cfg.smtp, { from: cfg.from, to: r.email, raw: p.raw });
+          ok = true;
+        } catch (e) {
+          povtor = !(e instanceof SmtpError && !e.vremennaya);
+          log(`письмо «${o.imya}» не ушло:`, bezAdresov(e?.message ?? e));
+        }
+      }
+      if (ok) it.sent += 1;
+      else if (povtor) it.povtor += 1;
+      else it.failed += 1;
+      if (povtor) {
+        const [imya, args] = o.itog(r);
+        await rpc(cfg, imya, args);
+      }
+      if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+    }
+  }
+  return itog;
+}
+
+/**
+ * /pisma/otpiska?e=&t= — отписка от писем аккаунта: GET страница с
+ * кнопкой, POST отписка (и «в один клик» из почтовика, RFC 8058).
+ */
+async function pismaOtpiska(req, url, otvet, cfg) {
+  const e = url.searchParams.get('e') ?? '';
+  const t = url.searchParams.get('t') ?? '';
+  const plohaya = () =>
+    otvet(
+      400,
+      stranica('Ссылка не подошла', [
+        'Ссылка для отписки неполная или устарела.',
+        `Напишите на почту из <a href="${ekran(cfg.sayt)}/politika/">политики</a> — отпишу вручную.`,
+      ]),
+    );
+  if (!ADRES_POCHTY.test(e) || e.length > 254 || !/^[0-9a-f]{32}$/.test(t)) return plohaya();
+  const adres = `/pisma/otpiska?e=${encodeURIComponent(e)}&amp;t=${encodeURIComponent(t)}`;
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    // GET ничего не меняет: почтовые сканеры открывают ссылки сами.
+    return otvet(
+      200,
+      stranica(
+        'Отписаться от писем',
+        ['Письма о сайте и подготовке к ЕГЭ больше не будут приходить на эту почту. Вход, восстановление пароля и чеки — останутся.'],
+        `<form method="post" action="${adres}"><button type="submit">Отписаться</button></form>`,
+      ),
+    );
+  }
+  if (req.method !== 'POST') return otvet(405, 'method not allowed', 'text/plain');
+  for await (const _ of req) {
+    /* тело не нужно */
+  }
+  try {
+    await rpc(cfg, 'pisma_otpiska', { p_email: e, p_t: t });
+    log('отписка от писем аккаунта');
+    return otvet(200, stranica('Вы отписались', ['Писем о сайте больше не будет. Служебные — вход, пароль, чеки — останутся.']));
+  } catch (err) {
+    if (err.status === 400 && /bad_link/.test(err.message)) return plohaya();
+    log('отписка от писем не прошла:', err.message);
     return otvet(503, stranica('Не получилось', ['Сервер не ответил. Попробуйте ещё раз через минуту.']));
   }
 }
@@ -585,6 +703,7 @@ export function obrabotchik(cfg, sostoyanie) {
     if (url.pathname === '/pochta/podtverdit') return podtverditPochtu(req, url, otvet, cfg);
     if (url.pathname === '/roditel' || url.pathname === '/roditel/') return roditel(req, url, otvet, cfg);
     if (url.pathname.startsWith('/lead/')) return lid(req, url, otvet, cfg);
+    if (url.pathname === '/pisma/otpiska') return pismaOtpiska(req, url, otvet, cfg);
     if (url.pathname !== '/otpiska' && url.pathname !== '/otpiska/') return otvet(404, 'not found', 'text/plain');
     const u = url.searchParams.get('u') ?? '';
     const t = url.searchParams.get('t') ?? '';

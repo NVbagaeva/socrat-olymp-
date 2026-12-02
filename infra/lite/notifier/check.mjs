@@ -19,10 +19,11 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pismaOtpiskaHref, pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { ADRESA, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodLidy, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -316,7 +317,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -346,6 +347,18 @@ function restServer() {
     }
     if (imya === 'roditel_zabrat') return json(200, st.roditeli.splice(0, args.p_limit));
     if (imya === 'pochta_zabrat') return json(200, st.podtverzhdeniya.splice(0, args.p_limit));
+    if (imya === 'lead_seriya_zabrat') return json(200, st.seriya.splice(0, args.p_limit));
+    if (['oplata_napominaniya2_zabrat', 'probnaya_zabrat', 'konets_zabrat'].includes(imya))
+      return json(200, st.razovye.filter((r) => r.ochered === imya).splice(0, args.p_limit));
+    if (imya === 'lead_seriya_itog' || imya === 'pisma_razovoe_itog') {
+      st.itogiPisem.push({ imya, ...args });
+      return json(200, null);
+    }
+    if (imya === 'pisma_otpiska') {
+      if (args.p_t !== 'c'.repeat(32)) return json(400, { code: '23514', message: 'bad_link' });
+      st.pismaOtpiski.push(args);
+      return json(200, true);
+    }
     if (imya === 'lead_zabrat') return json(200, st.lidy.splice(0, args.p_limit));
     if (imya === 'lead_itog') {
       st.lidItog.push(args);
@@ -852,6 +865,92 @@ await ok('лид-магнит: отписка — GET только страни�
   assert.equal((await fetch(`${H}/lead/otpiska?i=5&t=${'0'.repeat(32)}`, { method: 'POST' })).status, 400);
   assert.equal((await fetch(`${H}/lead/otpiska?i=x&t=${'f'.repeat(32)}`)).status, 400);
   assert.equal((await fetch(`${H}/lead/drugoe`)).status, 404);
+});
+
+/* ── Письма по расписанию (…_pisma.sql) ─────────────────────────── */
+
+const MY_PISMA = /(^|[^а-яё])(мы|нас|наш[а-яё]*)([^а-яё]|$)/i;
+const cfgS = { sayt: 'https://budetege.ru', apiDomain: 'api.budetege.ru', from: 'noreply@budetege.ru' };
+
+await ok('серия: письма 2–7 — тема, одна кнопка с метками, отписка, без «мы»', async () => {
+  const temy = new Set();
+  for (let n = 2; n <= 7; n++) {
+    for (const rol of ['uchitel', 'uchenik']) {
+      const p = pismoSerii({ id: 5, email: 'a@b.ru', rol, nomer: n, otpiska_t: 'f'.repeat(32) }, cfgS);
+      assert.ok(p, `письмо ${n} пустое`);
+      temy.add(p.tema);
+      const knopki = p.html.match(/display:inline-block;padding:12px 22px/g) ?? [];
+      assert.equal(knopki.length, 1, `письмо ${n}: кнопок ${knopki.length}`);
+      assert.match(p.tekst, new RegExp(`utm_source=email&utm_medium=seriya&utm_campaign=${n}&utm_content=knopka`));
+      assert.ok(p.raw.includes(`List-Unsubscribe: <https://api.budetege.ru/lead/otpiska?i=5&t=${'f'.repeat(32)}>`));
+      assert.ok(!MY_PISMA.test(p.tekst), `письмо ${n} (${rol}): «мы»`);
+    }
+  }
+  assert.ok(temy.size >= 6, 'темы писем повторяются');
+  assert.equal(pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 8, otpiska_t: 'f'.repeat(32) }, cfgS), null);
+  const p5 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 5, otpiska_t: 'f'.repeat(32) }, cfgS);
+  assert.ok(p5.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'), 'в письме 5 нет возврата');
+  assert.ok(p5.tekst.includes('/tarify/?'), 'письмо 5 — не на тарифы');
+  const p6 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 6, otpiska_t: 'f'.repeat(32) }, cfgS);
+  for (const v of ['«Дорого»', '«Сам сделаю»', '«А базовая?»']) assert.ok(p6.tekst.includes(v), `в письме 6 нет ${v}`);
+  const p7 = pismoSerii({ id: 5, email: 'a@b.ru', rol: 'uchitel', nomer: 7, otpiska_t: 'f'.repeat(32) }, cfgS);
+  assert.ok(p7.tekst.includes('https://t.me/budet_na_ege_math'));
+});
+
+await ok('разовые письма: чекаут через сутки, пробная, конец тарифа', async () => {
+  const otp = pismaOtpiskaHref('api.budetege.ru', 'Masha@x.ru', 'c'.repeat(32));
+  assert.equal(otp, `https://api.budetege.ru/pisma/otpiska?e=Masha%40x.ru&t=${'c'.repeat(32)}`);
+  const c = pismoChekaut24(
+    { inv: 7, email: 'Masha@x.ru', tarif: 'repetitor', srok: 'ege', summa: 3490, podpis: 'c'.repeat(32) },
+    cfgS,
+  );
+  assert.ok(c.tekst.includes('«Учитель», до ЕГЭ — 3\u00a0490 ₽'), c.tekst);
+  assert.ok(c.tekst.includes('/oplata/?srok=ege&utm_source=email&utm_medium=napominanie&utm_campaign=oplata-24ch'));
+  assert.ok(c.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'));
+  assert.ok(c.raw.includes(`List-Unsubscribe: <${otp}>`));
+  const pr = pismoProbnaya({ user_id: 'u', email: 'Masha@x.ru', rol: 'uchitel', nomer: '7', podpis: 'c'.repeat(32) }, cfgS);
+  assert.ok(pr.tekst.includes('генератор №7'));
+  assert.ok(pr.tekst.includes('utm_campaign=probnaya'));
+  assert.ok(pr.tekst.includes('№1, 3, 4 и 10'));
+  const k = pismoKonets(
+    { dostup_id: 3, user_id: 'u', email: 'Masha@x.ru', tarif: 'uchenik', konets: '2026-12-10T21:00:00Z', podpis: 'c'.repeat(32) },
+    cfgS,
+  );
+  assert.ok(k.tekst.includes('до 10 декабря включительно'), k.tekst);
+  assert.ok(k.tekst.includes('utm_campaign=konets-3d'));
+  for (const p of [c, pr, k]) assert.ok(!MY_PISMA.test(p.tekst), `«мы» в «${p.tema}»`);
+});
+
+await ok('письма по расписанию: проход по очередям, сбой — назад в очередь', async () => {
+  const do_ = fs1.pisma.length;
+  rs.st.seriya.push(
+    { id: 1, email: 'masha@example.test', rol: 'uchitel', nomer: 3, otpiska_t: 'f'.repeat(32) },
+    { id: 2, email: 'ne adres', rol: 'uchitel', nomer: 4, otpiska_t: 'f'.repeat(32) },
+  );
+  rs.st.razovye.push(
+    { ochered: 'konets_zabrat', dostup_id: 9, user_id: 'u', email: 'masha@example.test', tarif: 'uchenik',
+      konets: new Date(Date.now() + 3 * 864e5).toISOString(), podpis: 'c'.repeat(32) },
+  );
+  const it = await prohodPisma(cfg);
+  assert.deepEqual(it.seriya, { sent: 1, povtor: 0, failed: 1 });
+  assert.deepEqual(it.konets3, { sent: 1, povtor: 0, failed: 0 });
+  assert.deepEqual(it.chekaut24, { sent: 0, povtor: 0, failed: 0 });
+  assert.equal(fs1.pisma.length, do_ + 2);
+  // Кривой адрес — без повтора (письмо не вернулось в очередь).
+  assert.deepEqual(rs.st.itogiPisem, []);
+});
+
+await ok('отписка от писем аккаунта: GET — страница, POST — отписка', async () => {
+  const q = `?e=${encodeURIComponent('masha@x.ru')}&t=${'c'.repeat(32)}`;
+  const g = await fetch(`${H}/pisma/otpiska${q}`);
+  assert.equal(g.status, 200);
+  assert.match(await g.text(), /Отписаться/);
+  assert.equal(rs.st.pismaOtpiski.length, 0);
+  const p = await fetch(`${H}/pisma/otpiska${q}`, { method: 'POST', body: 'List-Unsubscribe=One-Click' });
+  assert.equal(p.status, 200);
+  assert.deepEqual(rs.st.pismaOtpiski, [{ p_email: 'masha@x.ru', p_t: 'c'.repeat(32) }]);
+  assert.equal((await fetch(`${H}/pisma/otpiska?e=masha%40x.ru&t=${'0'.repeat(32)}`, { method: 'POST' })).status, 400);
+  assert.equal((await fetch(`${H}/pisma/otpiska?e=ne-adres&t=${'c'.repeat(32)}`)).status, 400);
 });
 
 await ok('здоровье', async () => {

@@ -89,6 +89,20 @@ const CORS = {
   );
 }
 
+/* Адреса сайта из писем по расписанию (infra/lite/notifier/seriya.mjs)
+   есть в сборке: переехала страница — письма не ведут в 404. */
+{
+  const { ADRESA_PISEM } = await import(
+    pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/seriya.mjs')).href
+  );
+  for (const adres of Object.values(ADRESA_PISEM)) {
+    check(
+      fs.existsSync(path.join(OUT, adres, 'index.html')),
+      `письма ведут на ${adres}, а его нет в сборке`,
+    );
+  }
+}
+
 const browser = await chromium.launch();
 
 async function posetitel({ width = 1280, otvet = null, coarse = false } = {}) {
