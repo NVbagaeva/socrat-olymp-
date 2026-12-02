@@ -372,7 +372,7 @@ export function pismoOplata(r, cfg) {
 /* ── Лид-магнит: вариант в PDF (миграция …_lidy.sql) ───────────── */
 
 /** Файл варианта на сайте (app/public, собирает scripts/build-lid-pdf.mjs). */
-export const LID_PDF = '/files/variant-ege-bagaeva.pdf';
+export const LID_PDF = '/materials/variant/variant-ege-bagaeva.pdf';
 export const TELEGRAM_KANAL = 'https://t.me/budet_na_ege_math';
 
 export function lidPdfHref(apiDomain, token) {

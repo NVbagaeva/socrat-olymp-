@@ -26,7 +26,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { APP } from './lib/load-ts.mjs';
+import { APP, requireSrc } from './lib/load-ts.mjs';
+import { pathToFileURL } from 'node:url';
 import { kod } from './lib/adres.mjs';
 
 const OUT = path.join(APP, 'out');
@@ -75,6 +76,19 @@ const CORS = {
   'access-control-allow-methods': 'POST, GET, OPTIONS',
 };
 
+/* Файл варианта: один путь у сайта и у рассыльщика, файл на месте. */
+{
+  const { LID_PDF } = requireSrc('content/lidMagnit.ts');
+  const pisma = await import(
+    pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/pisma.mjs')).href
+  );
+  check(pisma.LID_PDF === LID_PDF, `путь к PDF: сайт ${LID_PDF}, рассыльщик ${pisma.LID_PDF}`);
+  check(
+    fs.existsSync(path.join(OUT, LID_PDF)),
+    `в сборке нет файла ${LID_PDF} (pnpm build:lid-pdf)`,
+  );
+}
+
 const browser = await chromium.launch();
 
 async function posetitel({ width = 1280, otvet = null, coarse = false } = {}) {
@@ -101,9 +115,7 @@ async function posetitel({ width = 1280, otvet = null, coarse = false } = {}) {
       body: '{"ok":true}',
     });
   });
-  await ctx.route('**/rest/v1/rpc/track', (route) =>
-    route.fulfill({ status: 204, headers: CORS }),
-  );
+  await ctx.route('**/rest/v1/rpc/track', (route) => route.fulfill({ status: 204, headers: CORS }));
   await ctx.route('**/pochta/mx**', (route) =>
     route.fulfill({
       status: 200,
@@ -138,12 +150,18 @@ async function snimok(page, loc, imya) {
 /* ── /dlya-uchitelya/ ─────────────────────────────────────────── */
 for (const width of [390, 1280]) {
   const { ctx, page, lidy } = await posetitel({ width });
-  await page.goto(`${BASE}/dlya-uchitelya/?utm_source=telegram&utm_medium=channel&utm_campaign=2026-12-15-start`, {
-    waitUntil: 'networkidle',
-  });
+  await page.goto(
+    `${BASE}/dlya-uchitelya/?utm_source=telegram&utm_medium=channel&utm_campaign=2026-12-15-start`,
+    {
+      waitUntil: 'networkidle',
+    },
+  );
   const forma = page.locator('[data-lid="dlya-uchitelya"]');
   check((await forma.count()) === 1, `/dlya-uchitelya/ ${width}: нет формы`);
-  check((await forma.getAttribute('id')) === 'variant-pdf', `${width}: у формы нет якоря #variant-pdf`);
+  check(
+    (await forma.getAttribute('id')) === 'variant-pdf',
+    `${width}: у формы нет якоря #variant-pdf`,
+  );
   check(
     await forma.locator('input[type="radio"][value="uchitel"]').isChecked(),
     `${width}: на странице для учителя роль «Учитель» не выбрана`,
@@ -153,13 +171,22 @@ for (const width of [390, 1280]) {
 
   /* Ловушка: не видна и не в порядке Tab. */
   const lovushka = forma.locator('input[name="website"]');
-  check(!(await lovushka.isVisible()) || (await lovushka.boundingBox())?.x < -1000, `${width}: ловушка видна`);
+  check(
+    !(await lovushka.isVisible()) || (await lovushka.boundingBox())?.x < -1000,
+    `${width}: ловушка видна`,
+  );
   check((await lovushka.getAttribute('tabindex')) === '-1', `${width}: ловушка в порядке Tab`);
 
   const knopka = forma.locator('[data-testid="lid-knopka"]');
   await knopka.click();
-  await forma.getByText('Проверьте адрес почты').waitFor({ timeout: 3000 }).catch(() => {});
-  check(await forma.getByText('Проверьте адрес почты').isVisible(), `${width}: пустая почта без подсказки`);
+  await forma
+    .getByText('Проверьте адрес почты')
+    .waitFor({ timeout: 3000 })
+    .catch(() => {});
+  check(
+    await forma.getByText('Проверьте адрес почты').isVisible(),
+    `${width}: пустая почта без подсказки`,
+  );
   await forma.locator('input[name="email"]').fill('Masha@Example.ru');
   await knopka.click();
   check(
@@ -169,7 +196,10 @@ for (const width of [390, 1280]) {
   check(lidy.length === 0, `${width}: без галочки запрос ушёл`);
   await forma.locator('input[name="lid-soglasie"]').check();
   await knopka.click();
-  await forma.locator('[data-testid="lid-gotovo"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await forma
+    .locator('[data-testid="lid-gotovo"]')
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
   check(
     (await forma.locator('[data-testid="lid-gotovo"]').textContent())?.includes('Masha@Example.ru'),
     `${width}: после отправки нет «Готово» с почтой`,
@@ -244,8 +274,14 @@ for (const width of [390, 1280]) {
   );
   await forma.locator('input[type="radio"][value="uchenik"]').check();
   await forma.locator('[data-testid="lid-knopka"]').click();
-  await forma.locator('[data-testid="lid-gotovo"]').waitFor({ timeout: 5000 }).catch(() => {});
-  check(lidy[0]?.p_mesto === 'razdel' && lidy[0]?.p_rol === 'uchenik', `раздел: ${JSON.stringify(lidy[0])}`);
+  await forma
+    .locator('[data-testid="lid-gotovo"]')
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
+  check(
+    lidy[0]?.p_mesto === 'razdel' && lidy[0]?.p_rol === 'uchenik',
+    `раздел: ${JSON.stringify(lidy[0])}`,
+  );
 
   const baza = fs
     .readdirSync(path.join(OUT, 'baza'), { withFileTypes: true })
@@ -281,7 +317,10 @@ for (const width of [390, 1280]) {
     await forma.locator('input[type="radio"][value="uchitel"]').check();
     await forma.locator('input[name="lid-soglasie"]').check();
     await forma.locator('[data-testid="lid-knopka"]').click();
-    await forma.locator('[data-testid="lid-gotovo"]').waitFor({ timeout: 5000 }).catch(() => {});
+    await forma
+      .locator('[data-testid="lid-gotovo"]')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
     check(lidy[0]?.p_mesto === 'paywall', `окно ограничения: ${JSON.stringify(lidy[0])}`);
     await snimok(page, page.locator('[data-testid="paywall"]'), 'lid-paywall-1280');
   }
@@ -310,7 +349,10 @@ const naVyhod = (page) =>
   await karta.locator('input[type="radio"][value="uchenik"]').check();
   await karta.locator('input[name="lid-soglasie"]').check();
   await karta.locator('[data-testid="lid-knopka"]').click();
-  await karta.locator('[data-testid="lid-gotovo"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await karta
+    .locator('[data-testid="lid-gotovo"]')
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
   check(lidy[0]?.p_mesto === 'tarify', `тарифы: ${JSON.stringify(lidy[0])}`);
   await karta.locator('button[aria-label="Закрыть"]').click();
   check((await karta.count()) === 0, 'тарифы: крестик не закрыл карточку');

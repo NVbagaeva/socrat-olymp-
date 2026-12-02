@@ -9,7 +9,7 @@
 export const LID_KOD = 'PR7T-407ZZ-R5';
 
 /** Файл на сайте. Тот же путь — LID_PDF в infra/lite/notifier/pisma.mjs. */
-export const LID_PDF = '/files/variant-ege-bagaeva.pdf';
+export const LID_PDF = '/materials/variant/variant-ege-bagaeva.pdf';
 
 /** Telegram-канал, где ещё два варианта. */
 export const LID_TELEGRAM = 'https://t.me/budet_na_ege_math';

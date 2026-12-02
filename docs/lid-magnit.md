@@ -31,7 +31,7 @@
 | Форма | `app/src/components/lid/LidForma.tsx`, `LidRaskryt.tsx`, `LidVyhod.tsx`; тексты — `app/src/content/lidMagnit.ts` |
 | Отправка | `app/src/lib/lid/otpravit.ts` — функция базы `lead_ostavit` запросом без SDK |
 | Письмо, ссылка на файл, отписка | `infra/lite/notifier` (`prohodLidy`, `pismoLid`, `/lead/pdf`, `/lead/otpiska`), Caddy — `handle /lead/*` |
-| Файл | `app/public/files/variant-ege-bagaeva.pdf`, собирает `pnpm build:lid-pdf` |
+| Файл | `app/public/materials/variant/variant-ege-bagaeva.pdf`, собирает `pnpm build:lid-pdf` |
 | Проверка в браузере | `pnpm test:lid` (после сборки со входом и `NEXT_PUBLIC_LID_MAGNIT=1`) |
 
 - **Приём** — `lead_ostavit` (гость и вошедший): ловушка для ботов (поле
