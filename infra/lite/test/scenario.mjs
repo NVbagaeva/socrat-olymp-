@@ -324,7 +324,7 @@ async function signUpAndConfirm(email, name, role) {
 async function podtverditPochtu(who) {
   await who.tab.goto(who.mail.link);
   await who.tab.click('button[type="submit"]');
-  await who.tab.waitForSelector("text=Почта подтверждена");
+  await who.tab.waitForURL(/\/kabinet\/\?pochta=podtverzhdena/);
   await who.tab.goto(`${SITE}/voyti/`);
   await who.tab.waitForFunction(() => window.sb !== undefined);
 }
