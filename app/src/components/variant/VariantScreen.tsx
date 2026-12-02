@@ -12,6 +12,7 @@ import {
   useProbnyhOstalos,
 } from '@/lib/tarify/dostup';
 import { ProbnayaPotrachena } from '@/components/generator/GenZamok';
+import { track } from '@/lib/voronka/track';
 import { GEN_UI } from '@/content/generatorUi';
 import { newSeed } from '@/lib/variant/code';
 import { SpaceOption } from '@/components/tasks/space/SpaceOption';
@@ -148,6 +149,10 @@ export function VariantScreen({
   const probnayaPotrachena = !polnyy && ostalos !== null && ostalos <= 0;
   const [tarif, setTarif] = useState(false);
   const zakrytTarif = useCallback(() => setTarif(false), []);
+  /* Воронка: «Собрать вариант» открыт. */
+  useEffect(() => {
+    track('generator_open', { nomer: SOBRAT_VARIANT });
+  }, []);
   /** Новые задачи без тарифа: пробная генерация потрачена — окно тарифов. */
   function nuzhenTarif(): boolean {
     if (!probnayaPotrachena) return false;
@@ -1023,7 +1028,11 @@ export function VariantScreen({
         </form>
       </Okno>
       {tarif ? (
-        <ProbnayaPotrachena tekst={GEN_UI.dostup.potrachena.variant} onClose={zakrytTarif} />
+        <ProbnayaPotrachena
+          tekst={GEN_UI.dostup.potrachena.variant}
+          nomer={SOBRAT_VARIANT}
+          onClose={zakrytTarif}
+        />
       ) : null}
     </div>
   );

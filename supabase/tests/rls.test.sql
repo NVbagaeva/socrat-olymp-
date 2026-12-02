@@ -169,9 +169,11 @@ begin
   from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
     and has_function_privilege('anon', p.oid, 'execute')
-    -- Единственное исключение: снимок доски по коду короткой ссылки
-    -- (миграция …_lab_ssylki.sql, проверки — lab-ssylki.test.sql).
-    and p.oid <> 'public.lab_share_get(text)'::regprocedure;
+    -- Исключения: снимок доски по коду короткой ссылки (миграция
+    -- …_lab_ssylki.sql, проверки — lab-ssylki.test.sql) и приём событий
+    -- воронки (миграция …_events.sql, проверки — events.test.sql).
+    and p.oid <> 'public.lab_share_get(text)'::regprocedure
+    and p.oid <> 'public.track(text,text,jsonb,jsonb,text,text,text)'::regprocedure;
   perform pg_temp.ok(bad is null, 'аноним может вызвать функции: ' || coalesce(bad, ''));
 
   -- Служебные функции закрыты и вошедшему.
@@ -188,7 +190,7 @@ begin
     and not has_schema_privilege('authenticated', 'auth_hooks', 'usage')
     and not has_schema_privilege('authenticated', 'vault', 'usage'),
     'схемы auth_hooks и vault открыты ролям запросов');
-  raise notice 'ok 2: RLS на всех таблицах; анониму — только чтение справочников и одна функция (снимок доски по коду)';
+  raise notice 'ok 2: RLS на всех таблицах; анониму — только чтение справочников и две функции (снимок доски по коду, событие воронки)';
 end $$;
 
 /* ── 3. Аноним ─────────────────────────────────────────────────── */

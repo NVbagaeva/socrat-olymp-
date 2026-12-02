@@ -13,4 +13,6 @@ export const METRIKA_OPTIONS = {
   clickmap: true,
   accurateTrackBounce: true,
   trackLinks: true,
+  /* Электронная коммерция: покупки из window.dataLayer (lib/metrika/celi.ts → pokupka). */
+  ecommerce: 'dataLayer',
 } as const;

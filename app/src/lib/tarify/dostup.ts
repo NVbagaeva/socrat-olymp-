@@ -26,7 +26,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useSessionUser } from '@/lib/auth/session';
 import { storage } from '@/lib/storage';
-import { BESPLATNO } from './config';
+import { track } from '@/lib/voronka/track';
+import { BESPLATNO, nomerDlyaPodpisi } from './config';
 import { useTarifOtkryt } from './moyDostup';
 
 /** «Собрать вариант» — свой счётчик пробной генерации. */
@@ -130,8 +131,17 @@ export function probnyhOstalos(scope: string): number {
   return Math.max(0, BESPLATNO.generatorProbnyh - (Number.isFinite(n) ? n : 0));
 }
 
+/**
+ * Номер задания для статистики воронки: номер ЕГЭ, у «Собрать вариант» —
+ * «variant», у базы — область как есть («baza-12»).
+ */
+export function nomerDlyaStatistiki(scope: string): string {
+  return nomerDlyaPodpisi(scope);
+}
+
 /** Пробная генерация потрачена. */
 export function potratitProbnuyu(scope: string): void {
+  track('generation_trial_used', { nomer: nomerDlyaStatistiki(scope) });
   const vse = potracheno();
   storage.set(KEY, { ...vse, [scope]: Number(vse[scope] ?? 0) + 1 });
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT));

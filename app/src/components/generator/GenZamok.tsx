@@ -1,10 +1,12 @@
 'use client';
 
+import { useEffect } from 'react';
 import { GEN_UI } from '@/content/generatorUi';
 import { VARIANT_HREF } from '@/content/variant';
 import { assetUrl } from '@/lib/assetUrl';
 import { href, ZADANIYA } from '@/lib/paths';
 import { BESPLATNO, nomerDlyaPodpisi, TARIFY_HREF } from '@/lib/tarify/config';
+import { track } from '@/lib/voronka/track';
 import { GenSheet } from './GenOverlay';
 import './zamok.css';
 
@@ -15,7 +17,11 @@ const T = GEN_UI.dostup;
  * экрана генератора — стеклянная карточка со ссылкой на тарифы и на
  * открытые генераторы.
  */
-export function GenZakryt({ nomer }: { nomer: string }) {
+export function GenZakryt({ nomer, statistika }: { nomer: string; statistika: string }) {
+  useEffect(() => {
+    track('generator_open', { nomer: statistika });
+    track('paywall_shown', { nomer: statistika, vid: 'zakryt' });
+  }, [statistika]);
   return (
     <section className="gen-zamok" aria-labelledby="gen-zamok-z">
       <img
@@ -52,7 +58,19 @@ export function GenZakryt({ nomer }: { nomer: string }) {
 }
 
 /** Окно «Пробная генерация использована». */
-export function ProbnayaPotrachena({ tekst, onClose }: { tekst: string; onClose: () => void }) {
+export function ProbnayaPotrachena({
+  tekst,
+  nomer,
+  onClose,
+}: {
+  tekst: string;
+  /** Номер задания для статистики: где упёрлись в ограничение. */
+  nomer: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    track('paywall_shown', { nomer, vid: 'probnaya' });
+  }, [nomer]);
   return (
     <GenSheet
       title={T.potrachena.title}

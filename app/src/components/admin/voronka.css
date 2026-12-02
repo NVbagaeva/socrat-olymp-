@@ -1,0 +1,56 @@
+/* /admin/funnel/ — таблицы воронки. Без украшений: цифры и быстро. */
+.vor {
+  display: grid;
+  gap: 16px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.vor__period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.vor__period input {
+  font: inherit;
+  padding: 4px 8px;
+}
+
+.vor__skroll {
+  overflow-x: auto;
+}
+
+.vor__t {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.vor__t th,
+.vor__t td {
+  padding: 8px 12px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.vor__t th:first-child {
+  text-align: left;
+  white-space: normal;
+  font-weight: 500;
+}
+
+.vor__t thead th {
+  font-weight: 600;
+}
+
+.vor__t small {
+  opacity: 0.7;
+}
+
+.vor__t tr[data-event='payment_success'] > * {
+  font-weight: 700;
+}

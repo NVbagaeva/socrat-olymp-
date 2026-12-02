@@ -26,7 +26,8 @@ import {
 import { dostupDeystvuet, obnovitDostup, useMoyDostup } from '@/lib/tarify/moyDostup';
 import { OPLATA_HREF, sozdatSchet, statusPlatezha, type Platezh } from '@/lib/tarify/oplata';
 import { dataDo } from './MoyTarif';
-import { CELI, dostignuta } from '@/lib/metrika/celi';
+import { CELI, dostignuta, pokupka } from '@/lib/metrika/celi';
+import { track } from '@/lib/voronka/track';
 
 const bezPodpiski = () => () => {};
 
@@ -162,6 +163,7 @@ export function OplataUspeh() {
           setPlatezh(p);
           if (p?.status === 'oplachen') {
             dostignuta(CELI.oplata);
+            pokupka(inv, p);
             void obnovitDostup(user.id);
             return;
           }
@@ -200,6 +202,11 @@ export function OplataUspeh() {
 }
 
 export function OplataNeudacha() {
+  /* Воронка: человек вернулся из Robokassa без оплаты. */
+  useEffect(() => {
+    const inv = new URLSearchParams(window.location.search).get('InvId');
+    track('payment_fail', inv !== null && /^\d{1,18}$/.test(inv) ? { inv: Number(inv) } : {});
+  }, []);
   return (
     <EmptyState
       title={T.neudacha.zagolovok}

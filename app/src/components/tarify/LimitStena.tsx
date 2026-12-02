@@ -8,6 +8,7 @@
  * (тариф, пробный, от учителя) — например, вошёл или оплатил в другой вкладке.
  */
 
+import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Modal } from '@/components/ui';
 import { TARIFY } from '@/content/tarify';
@@ -16,6 +17,7 @@ import { useSessionUser } from '@/lib/auth/session';
 import { usePolnyyDostup } from '@/lib/tarify/dostup';
 import { useMoyDostup } from '@/lib/tarify/moyDostup';
 import type { VidLimita } from '@/lib/tarify/limity';
+import { track } from '@/lib/voronka/track';
 
 function nazad(): void {
   if (window.history.length > 1) window.history.back();
@@ -28,6 +30,10 @@ function LimitStena({ vid }: { vid: VidLimita }) {
   const dostup = useMoyDostup();
   /* Вошедшему — только когда доступ уже известен: у кого тариф, карточку не видят даже мельком. */
   const izvestno = user === null || dostup !== null;
+  const pokazana = izvestno && !polnyy;
+  useEffect(() => {
+    if (pokazana) track('paywall_shown', { vid });
+  }, [pokazana, vid]);
   const t =
     vid === 'trenazher'
       ? TARIFY.stena
@@ -36,7 +42,7 @@ function LimitStena({ vid }: { vid: VidLimita }) {
         : TARIFY.stenaVariant;
   return (
     <Modal
-      open={izvestno && !polnyy}
+      open={pokazana}
       onClose={nazad}
       title={t.zagolovok}
       description={t.tekst}

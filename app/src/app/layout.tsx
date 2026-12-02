@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { ChunkReloadGuard } from '@/components/ChunkReloadGuard';
 import { CookieNotice } from '@/components/CookieNotice';
 import { YandexMetrika } from '@/components/YandexMetrika';
+import { Voronka } from '@/components/Voronka';
 import { FormulyPoShirine } from '@/components/FormulyPoShirine';
 import { MotionLevel } from '@/components/MotionLevel';
 import { NavigationGuard } from '@/components/NavigationGuard';
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CookieNotice />
         {/* Яндекс Метрика — только с согласия в баннере cookie. */}
         <YandexMetrika />
+        <Voronka />
         <OnboardingLazy />
       </body>
     </html>
