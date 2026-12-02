@@ -96,7 +96,10 @@ const CORS = {
     pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/seriya.mjs')).href
   );
   for (const adres of Object.values(ADRESA_PISEM)) {
-    check(fs.existsSync(path.join(OUT, adres, 'index.html')), `письма ведут на ${adres}, а его нет в сборке`);
+    check(
+      fs.existsSync(path.join(OUT, adres, 'index.html')),
+      `письма ведут на ${adres}, а его нет в сборке`,
+    );
   }
 }
 

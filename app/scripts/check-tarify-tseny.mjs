@@ -85,14 +85,19 @@ if (!vseSql.includes(`timestamptz '${sledDen} 00:00:00+03'`))
 /* Цены и бесплатные генераторы в письмах (infra/lite/notifier/seriya.mjs). */
 {
   const { pathToFileURL } = await import('node:url');
-  const seriya = await import(pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/seriya.mjs')).href);
-  if (seriya.TSENY.d30 !== C.TSENA_30) problems.push(`письма: 30 дней — ${seriya.TSENY.d30}, на сайте ${C.TSENA_30}`);
+  const seriya = await import(
+    pathToFileURL(path.join(APP, '..', 'infra/lite/notifier/seriya.mjs')).href
+  );
+  if (seriya.TSENY.d30 !== C.TSENA_30)
+    problems.push(`письма: 30 дней — ${seriya.TSENY.d30}, на сайте ${C.TSENA_30}`);
   if (seriya.TSENY.ege !== C.TSENA_DO_EGE)
     problems.push(`письма: до ЕГЭ — ${seriya.TSENY.ege}, на сайте ${C.TSENA_DO_EGE}`);
   const nomera = C.nomeraGeneratorov().replace(/\s+/g, ' ');
   const vPismah = seriya.BESPLATNYE_GENERATORY.replace(/^№/, '').replace(' и ', ', ');
   if (nomera.replace(/^№/, '') !== vPismah)
-    problems.push(`письма: бесплатные генераторы «${seriya.BESPLATNYE_GENERATORY}», на сайте «${nomera}»`);
+    problems.push(
+      `письма: бесплатные генераторы «${seriya.BESPLATNYE_GENERATORY}», на сайте «${nomera}»`,
+    );
 }
 
 if (problems.length) {
