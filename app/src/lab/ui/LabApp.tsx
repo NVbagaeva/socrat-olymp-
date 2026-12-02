@@ -33,6 +33,7 @@ import { Curtain, LessonTimer } from './LessonTools';
 import { HintsDialog, hintsFirstTime } from './Hints';
 import { BankSvyaz } from './BankSvyaz';
 import { BankPicker } from './BankPicker';
+import { BankKnopka } from './BankKnopka';
 
 export interface LabAppProps {
   variant?: 'full' | 'embed';
@@ -299,11 +300,6 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
               <button type="button" className="lab-sheet__toggle" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
                 <Icon name="boards" size={18} /> Инструменты
               </button>
-              {!sheet && (
-                <button type="button" className="lab-sheet__toggle lab-sheet__bank" aria-label="Задача из банка" onClick={() => setDialog('bank')}>
-                  <Icon name="tasks" size={18} /> Задача
-                </button>
-              )}
               {sheet && (
                 <div className="lab-sheet__body" role="dialog" aria-label="Инструменты">
                   <ToolPanel onAdded={() => setSheet(false)} />
@@ -320,6 +316,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           {!lesson && <ContextBar />}
           <TextEditor />
           {!lesson && !readOnly && !embed && <Dock onBank={() => setDialog('bank')} />}
+          {!lesson && !readOnly && !embed && !sheet && <BankKnopka onClick={() => setDialog('bank')} />}
           <SideBar onFullscreen={fullscreen} />
           {!lesson && !embed && <PageBar />}
           {lesson && (

@@ -35,8 +35,9 @@ body:has(.lab-page) .help-fab {
   display: none;
 }
 
-/* Плашка cookie на доске — сверху: снизу она закрывала бы панель ручек */
+/* Плашка cookie на доске — снизу, над панелью ручек: сверху она
+   закрывала бы кнопки доски и «Задачу из банка», снизу — ручки. */
 body:has(.lab-page) .cookie-notice {
-  top: calc(var(--space-4) + env(safe-area-inset-top));
-  bottom: auto;
+  top: auto;
+  bottom: calc(var(--lab-dock-h, 96px) + var(--space-3) + env(safe-area-inset-bottom));
 }

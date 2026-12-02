@@ -511,12 +511,3 @@
   font-weight: 600;
 }
 
-/* Телефон: «Задача» — во втором ряду справа, напротив страниц доски:
-   нижняя панель не растёт, окно — в одно нажатие. */
-@media (max-width: 767.98px) {
-  .lab-sheet__toggle.lab-sheet__bank {
-    top: calc(var(--space-2) + var(--lab-touch, 44px) + 8px);
-    right: var(--space-2);
-    left: auto;
-  }
-}

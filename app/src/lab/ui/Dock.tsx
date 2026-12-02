@@ -537,11 +537,6 @@ export function Dock({ onBank }: { onBank?: () => void } = {}) {
               <Icon name="width" size={20} />
             </button>
           )}
-          {onBank && !phone && (
-            <button type="button" className="lab-round lab-round--bank" aria-label="Задача из банка" data-tip="Задача из банка: задания профиля и базы" onClick={() => { setPop(null); onBank(); }}>
-              <Icon name="tasks" size={18} />
-            </button>
-          )}
           <button type="button" className="lab-round" aria-expanded={pop === 'more'} aria-label="Ещё инструменты" data-tip="Ещё: построения, текст, формула, заливка, линейка" onClick={() => toggle('more')}>
             <Icon name="more" size={18} />
           </button>
