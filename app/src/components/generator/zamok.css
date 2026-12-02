@@ -13,7 +13,8 @@
 }
 .gen-zamok__list {
   margin: 0;
-  max-height: 46vh;
+  /* Лист — приманка, а не главное: текст и возврат должны быть видны без прокрутки. */
+  max-height: min(30vh, 280px);
   overflow: hidden;
   border: 1px solid var(--glass-edge);
   border-radius: 14px;
