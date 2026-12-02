@@ -263,6 +263,7 @@
     "test:lid": "node scripts/check-lid.mjs",
     "build:oferta": "node scripts/build-oferta.mjs",
     "build:lid-pdf": "node scripts/build-lid-pdf.mjs",
+    "build:uchitelyu-snimki": "node scripts/build-uchitelyu-snimki.mjs",
     "test:domeny": "node scripts/check-domeny.mjs",
     "test:soglasiya-sql": "node scripts/check-soglasiya-sql.mjs",
     "test:kabinet-sql": "node scripts/check-soglasiya-sql.mjs",

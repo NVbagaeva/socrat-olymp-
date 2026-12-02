@@ -8,7 +8,8 @@
 import { shortTasksOf, tasksOfPart, tasksPage } from '@/content/tasks';
 import { levelInfo, type Level } from '@/lib/level';
 import { VARIANT_HREF } from '@/content/variant';
-import { BESPLATNO } from '@/lib/tarify/config';
+import { VOZVRAT_7_DNEY } from '@/content/legal/vozvrat';
+import { BESPLATNO, DO_EGE, nomeraGeneratorov, PERIOD_DNEY } from '@/lib/tarify/config';
 
 /* Сколько заданий первой части уже открыты — считается по tasks.ts. */
 const part1 = tasksOfPart(1);
@@ -232,33 +233,35 @@ export const landing = {
   tarifySsylka: (tsena: string) => `Тарифы — от ${tsena} в месяц`,
   tarifyKratko: {
     title: 'Начните бесплатно. Полный доступ — когда понадобится',
-    lead: 'Без автопродления и привязки карты: доступ заканчивается сам.',
+    lead: 'Один тариф для учителя и ученика. Без автопродления и привязки карты: доступ заканчивается сам.',
     besplatno: {
       nazvanie: 'Бесплатно',
       podpis: 'без карты',
       punkty: [
+        `Генераторы ${nomeraGeneratorov()} — без ограничений`,
         'Теория и «О задании» — целиком',
         `Тренажёр с подсказками: ${BESPLATNO.trenazherVDen} задач в день`,
-        'Первые опорные задачи в каждой теме',
       ],
     },
-    uchenik: {
-      podpis: 'за 30 дней',
+    mesyac: {
+      nazvanie: `${PERIOD_DNEY} дней`,
+      podpis: `за ${PERIOD_DNEY} дней`,
       punkty: [
-        'Тренажёр без ограничений',
-        'Работа над ошибками, прогресс',
-        'Все варианты с баллами',
-      ],
-    },
-    repetitor: {
-      podpis: 'за 30 дней',
-      punkty: [
-        'Генератор без ограничений',
-        'Листы учителя с решениями',
+        'Все генераторы и «Собрать вариант»',
+        'Лист учителя с ответами и решениями',
         'Классы и домашние задания',
       ],
     },
-    doEge: 'Выгоднее — сразу до ЕГЭ',
+    ege: {
+      nazvanie: 'До ЕГЭ',
+      podpis: DO_EGE.podpis,
+      punkty: [
+        `Всё, что в «${PERIOD_DNEY} днях»`,
+        'Одна оплата за весь сезон',
+        'Без продлений до самого экзамена',
+      ],
+    },
+    vozvrat: VOZVRAT_7_DNEY,
     vse: 'Все тарифы',
   },
 
