@@ -104,7 +104,7 @@ export function HelpFab() {
         </div>
       ) : null}
       <span className="help-fab__ptica" aria-hidden="true">
-        <Popugaj />
+        <Popugaj naKnopke />
       </span>
       <button
         ref={button}

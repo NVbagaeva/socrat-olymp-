@@ -10,8 +10,11 @@ import { WINTER_MODE } from '@/config/zima';
  *
  * Зимой (WINTER_MODE, config/zima.ts) на голове новогодний колпак — он
  * в группе головы и двигается вместе с ней; хохолок прячется под ним.
+ *
+ * naKnopke — птица у кнопки «?» (HelpFab.tsx): улыбается, колпак сидит
+ * плотнее на голове.
  */
-export function Popugaj() {
+export function Popugaj({ naKnopke = false }: { naKnopke?: boolean } = {}) {
   return (
     <svg className="popugaj" viewBox="0 0 100 104" aria-hidden="true" focusable="false">
       <defs>
@@ -224,7 +227,14 @@ export function Popugaj() {
                 <circle cx="68.3" cy="18.3" r="1" fill="#fff" />
                 <circle cx="66" cy="21" r="0.45" fill="#fff" opacity="0.8" />
               </g>
-              {WINTER_MODE ? <Kolpak /> : null}
+              {naKnopke ? (
+                /* Улыбка: уголок рта у основания клюва и приподнятая щека. */
+                <g className="popugaj__ulybka" fill="none" strokeLinecap="round">
+                  <path d="M69.6 29.6q2.2 2.6 5.1 1.3" stroke="#8a4b12" strokeWidth="1.1" />
+                  <path d="M68.8 28.6q.4.9 1.2 1.2" stroke="#8a4b12" strokeWidth="0.8" />
+                </g>
+              ) : null}
+              {WINTER_MODE ? <Kolpak plotno={naKnopke} /> : null}
             </g>
           </g>
         </g>
@@ -239,9 +249,13 @@ export function Popugaj() {
  * Свои координаты: середина опушки — (0, 0), наклон задан снаружи.
  * Помпон покачивается (zherdochka.css, .kolpak__hvost).
  */
-function Kolpak() {
+function Kolpak({ plotno = false }: { plotno?: boolean }) {
+  /* plotno: ниже и ровнее — опушка лежит на макушке, а не над ней. */
   return (
-    <g className="kolpak" transform="translate(59.6 12.6) rotate(-16)">
+    <g
+      className="kolpak"
+      transform={plotno ? 'translate(60.1 13.6) rotate(-13)' : 'translate(59.6 12.6) rotate(-16)'}
+    >
       <defs>
         <linearGradient id="kp-krasnyy" x1="0" y1="0" x2="1" y2="0.35">
           <stop offset="0" stopColor="#ff5a5f" />
