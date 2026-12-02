@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LidForma } from '@/components/lid/LidForma';
 import { labTasksHref } from '@/lab/paths';
 import { levelInfo, type Level } from '@/lib/level';
 import { UCHITELYU_HREF, VARIANT, VARIANTY_HREF, VARIANTY_ONLAYN_HREF, href } from '@/lib/paths';
@@ -64,24 +65,28 @@ function ssylki(level: Level): Ssylka[] {
 /**
  * «Читайте также» внизу каждого раздела банка (оболочки разделов,
  * ShellBaza): перелинковка от заданий к вариантам и генератору.
- * Серверный, без скриптов.
+ * Перед ним у профиля — форма лид-магнита (docs/lid-magnit.md): вариант
+ * профиля в PDF; база не продаётся, ей форма не нужна.
  */
 export function ChitayteTakzhe({ level = 'profile' }: { level?: Level }) {
   return (
-    <nav className="chit-takzhe" aria-labelledby="chit-takzhe-h">
-      <h2 className="chit-takzhe__h" id="chit-takzhe-h">
-        Читайте также
-      </h2>
-      <ul className="chit-takzhe__list">
-        {ssylki(level).map((s) => (
-          <li key={s.href}>
-            <Link className="chit-takzhe__link" href={s.href}>
-              <span className="chit-takzhe__label">{s.label}</span>
-              <span className="chit-takzhe__hint">{s.hint}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      {level === 'profile' ? <LidForma mesto="razdel" /> : null}
+      <nav className="chit-takzhe" aria-labelledby="chit-takzhe-h">
+        <h2 className="chit-takzhe__h" id="chit-takzhe-h">
+          Читайте также
+        </h2>
+        <ul className="chit-takzhe__list">
+          {ssylki(level).map((s) => (
+            <li key={s.href}>
+              <Link className="chit-takzhe__link" href={s.href}>
+                <span className="chit-takzhe__label">{s.label}</span>
+                <span className="chit-takzhe__hint">{s.hint}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
   );
 }

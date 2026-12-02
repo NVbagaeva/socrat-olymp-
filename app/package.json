@@ -260,6 +260,7 @@
     "test:seriya-10": "node scripts/check-seriya-10.mjs",
     "test:legal": "node scripts/check-legal.mjs",
     "test:oferta": "node scripts/check-oferta.mjs",
+    "test:lid": "node scripts/check-lid.mjs",
     "build:oferta": "node scripts/build-oferta.mjs",
     "build:lid-pdf": "node scripts/build-lid-pdf.mjs",
     "test:domeny": "node scripts/check-domeny.mjs",

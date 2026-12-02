@@ -35,6 +35,7 @@ export const PROCHIE: readonly { event: string; nazvanie: string }[] = [
 /** Колонки разбивки по источнику. */
 export const SHAGI_UTM: readonly { event: string; nazvanie: string }[] = [
   { event: 'page_view', nazvanie: 'Визиты' },
+  { event: 'lead_submit', nazvanie: 'Почта' },
   { event: 'signup_done', nazvanie: 'Регистрации' },
   { event: 'generator_open', nazvanie: 'Генератор' },
   { event: 'paywall_shown', nazvanie: 'Ограничение' },

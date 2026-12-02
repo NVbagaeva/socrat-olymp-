@@ -1,0 +1,148 @@
+/* Форма лид-магнита (components/lid/LidForma.tsx): стеклянная карточка
+   с тёплым оттенком, поля в столбик, на широком экране почта и роль —
+   в ряд. */
+
+.lid {
+  margin-block: var(--space-8);
+  padding: var(--space-6) var(--space-5);
+  border-radius: 20px;
+  background: var(--glass-tint-warm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring-warm), var(--glass-hi), var(--glass-shadow);
+  border-top: 4px solid var(--color-accent);
+  scroll-margin-top: 96px;
+}
+.lid__zagolovok {
+  margin: 0 0 var(--space-2);
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+.lid__lead {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+}
+.lid__forma {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 640px;
+}
+.lid__pole {
+  display: grid;
+  gap: var(--space-1);
+}
+.lid__metka {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.lid__roli {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lid__roli > legend {
+  float: left;
+  margin-right: var(--space-3);
+  padding: 0;
+}
+.lid__forma > .btn {
+  justify-self: start;
+  min-height: 48px;
+}
+.lid__lovushka {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.lid__gotovo {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.lid__gotovo p {
+  margin: 0;
+}
+
+/* В окне ограничения генератора: без своей карточки. */
+.lid--vlozhennaya {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-top: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (max-width: 639px) {
+  .lid {
+    padding: var(--space-5) var(--space-4);
+  }
+  .lid__forma > .btn {
+    justify-self: stretch;
+  }
+}
+
+/* Карточка на выходе со страницы тарифов (LidVyhod): у нижнего края,
+   не перекрывает экран целиком. */
+.lid-vyhod {
+  position: fixed;
+  /* Выше кнопки помощи «?» (справа внизу) — и на компьютере слева от неё. */
+  z-index: 70;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  width: min(440px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow: auto;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring-warm), var(--glass-hi), var(--glass-shadow-hover);
+  border-top: 4px solid var(--color-accent);
+}
+.lid-vyhod__zagolovok {
+  margin: 0 var(--space-6) 0 0;
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+.lid-vyhod__zakryt {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lid-vyhod__zakryt:hover {
+  background: var(--color-surface-soft);
+}
+/* Телефон и планшет: над нижней панелью навигации. */
+@media (max-width: 1023.98px) {
+  .lid-vyhod {
+    bottom: calc(var(--h-bnav) + env(safe-area-inset-bottom) + var(--space-2));
+    max-height: calc(100dvh - var(--h-bnav) - 2 * var(--space-4));
+  }
+}
+@media (max-width: 639px) {
+  .lid-vyhod {
+    right: var(--space-2);
+    left: var(--space-2);
+    width: auto;
+  }
+}

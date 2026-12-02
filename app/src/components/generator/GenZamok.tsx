@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { GEN_UI } from '@/content/generatorUi';
 import { VOZVRAT_7_DNEY } from '@/content/legal/vozvrat';
+import { LidRaskryt } from '@/components/lid/LidRaskryt';
 import { LISTY_UCHITELYA, listUchitelyaSrc } from '@/content/paywallListy';
 import { assetUrl } from '@/lib/assetUrl';
 import { useSessionUser } from '@/lib/auth/session';
@@ -110,6 +111,7 @@ export function ProbnayaPotrachena({
         <p>{tekst}</p>
         {PAYMENTS_ENABLED ? <p className="gen-zamok__vozvrat">{VOZVRAT_7_DNEY}</p> : null}
         <p className="gen-zamok__besplatnye">{T.potrachena.besplatnye(nomeraGeneratorov())}</p>
+        <LidRaskryt mesto="paywall" />
       </div>
     </GenSheet>
   );

@@ -92,6 +92,13 @@ jobs:
           # Тарифы и оплата Robokassa (docs/tarify-oplata.md): «1» — кнопки
           # оплаты, «Мой тариф» и доступ по тарифу.
           NEXT_PUBLIC_PAYMENTS_ENABLED: ${{ vars.NEXT_PUBLIC_PAYMENTS_ENABLED }}
+          # Пробная неделя и лесенка цен (docs/tarify-oplata.md): выключены;
+          # включать вместе с admin_flag в базе.
+          NEXT_PUBLIC_TRIAL_7_DAYS: ${{ vars.NEXT_PUBLIC_TRIAL_7_DAYS }}
+          NEXT_PUBLIC_PRICE_LADDER: ${{ vars.NEXT_PUBLIC_PRICE_LADDER }}
+          # Форма лид-магнита (docs/lid-magnit.md): «1» — после миграции
+          # …_lidy.sql и «Сервер: развернуть».
+          NEXT_PUBLIC_LID_MAGNIT: ${{ vars.NEXT_PUBLIC_LID_MAGNIT }}
           # Коды подтверждения прав (метатеги на главной): SEO-REPORT.md.
           NEXT_PUBLIC_YANDEX_VERIFICATION: ${{ vars.NEXT_PUBLIC_YANDEX_VERIFICATION }}
           NEXT_PUBLIC_GOOGLE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_VERIFICATION }}
