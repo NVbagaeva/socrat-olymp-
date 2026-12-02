@@ -1,0 +1,174 @@
+/* /dlya-uchitelya/ (components/uchitelyu/Uchitelyu.tsx) — «Стеклянная
+   сцена»: стеклянные карточки, синий акцент, тёплый — у главного. */
+
+.uch-geroy {
+  max-width: 820px;
+  padding-top: var(--space-2);
+}
+.uch-geroy__nad {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+.uch-geroy__h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+.uch-geroy__bol {
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-accent);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  color: var(--color-text-lead);
+  max-width: 62ch;
+}
+.uch-geroy__reshenie {
+  margin: var(--space-4) 0 var(--space-5);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  max-width: 62ch;
+}
+.uch-geroy__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.uch-blok {
+  margin-top: var(--flow-section);
+}
+.uch-h2 {
+  margin: 0 0 var(--space-3);
+}
+.uch-lead {
+  margin: 0 0 var(--space-5);
+  max-width: 62ch;
+  color: var(--color-text-secondary);
+}
+
+/* Снимки: листы крупно в два столбца, «Собрать вариант» во всю ширину,
+   чертёж — узким столбцом рядом с решением. */
+.uch-snimki {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uch-snimok figure {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.uch-snimok img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+}
+.uch-snimok figcaption {
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+.uch-snimok--sobrat {
+  grid-column: 1 / -1;
+}
+.uch-snimok--sobrat figure {
+  max-width: 820px;
+}
+.uch-snimok--chertezh-3 img {
+  width: auto;
+  max-width: 100%;
+  max-height: 380px;
+  margin-inline: auto;
+}
+.uch-snimok--chertezh-3 figcaption {
+  text-align: center;
+}
+
+/* Три шага. */
+.uch-shagi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.uch-shag {
+  position: relative;
+  padding: var(--space-5);
+  border-radius: 20px;
+  background: var(--glass-tint-blue);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+.uch-shag__n {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--space-3);
+  border-radius: 50%;
+  background: var(--color-primary-fill);
+  color: var(--color-text-inverse);
+  font-weight: 700;
+}
+.uch-shag__z {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+}
+.uch-shag p {
+  margin: 0;
+  line-height: 1.5;
+}
+.uch-shagi__knopka {
+  margin: var(--space-5) 0 0;
+}
+
+/* Тарифы коротко внутри страницы. */
+.uch .tk--vnutri {
+  margin-top: var(--flow-section);
+}
+.uch .tk--vnutri .band__head h2 {
+  margin: 0 0 var(--space-2);
+}
+.uch .tk--vnutri .band__head p {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+/* Автор. */
+.uch-avtor {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--flow-section);
+  max-width: 62ch;
+}
+.uch-avtor p {
+  margin: 0;
+}
+
+@media (max-width: 899.98px) {
+  .uch-snimki {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .uch-shagi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .uch-geroy__knopki .btn {
+    flex: 1 1 100%;
+  }
+}
