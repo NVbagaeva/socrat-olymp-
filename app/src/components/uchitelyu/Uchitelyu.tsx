@@ -10,7 +10,7 @@ import { UCHITELYU as T } from '@/content/seo/uchitelyu';
 import { UCHITELYU_SNIMKI } from '@/content/uchitelyuSnimki';
 import { assetUrl } from '@/lib/assetUrl';
 import { uchitelyuJsonLd } from '@/lib/jsonLd';
-import { TSENA_30, TSENA_DO_EGE } from '@/lib/tarify/config';
+import { PAYMENTS_ENABLED, TSENA_30, TSENA_DO_EGE } from '@/lib/tarify/config';
 import '@/components/seo/seo-tekst.css';
 import './uchitelyu.css';
 
@@ -42,11 +42,13 @@ export function Uchitelyu() {
               name: 'Генератор вариантов ЕГЭ по профильной математике для учителя',
               description: T.description,
               url: '/dlya-uchitelya/',
-              tseny: [
-                { name: 'Бесплатно', price: 0 },
-                { name: '30 дней', price: TSENA_30 },
-                { name: 'До ЕГЭ', price: TSENA_DO_EGE },
-              ],
+              tseny: PAYMENTS_ENABLED
+                ? [
+                    { name: 'Бесплатно', price: 0 },
+                    { name: '30 дней', price: TSENA_30 },
+                    { name: 'До ЕГЭ', price: TSENA_DO_EGE },
+                  ]
+                : [],
             }),
           }}
         />

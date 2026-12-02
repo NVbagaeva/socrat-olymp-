@@ -84,14 +84,19 @@ export function uchitelyuJsonLd(d: {
         provider: { '@id': `${SITE_URL}/about/#person` },
         author: { '@id': `${SITE_URL}/about/#person` },
         hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
-        offers: d.tseny.map((t) => ({
-          '@type': 'Offer',
-          name: t.name,
-          price: String(t.price),
-          priceCurrency: 'RUB',
-          category: t.price === 0 ? 'Free' : 'Paid',
-          url: `${SITE_URL}/tarify/`,
-        })),
+        // Цены — только когда оплата включена (pnpm test:tarify).
+        ...(d.tseny.length === 0
+          ? {}
+          : {
+              offers: d.tseny.map((t) => ({
+                '@type': 'Offer',
+                name: t.name,
+                price: String(t.price),
+                priceCurrency: 'RUB',
+                category: t.price === 0 ? 'Free' : 'Paid',
+                url: `${SITE_URL}/tarify/`,
+              })),
+            }),
       },
       person,
     ],
