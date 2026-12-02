@@ -3659,3 +3659,22 @@ a.task-card--bank:focus-visible {
     transform: scale(0.5);
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   Внутри кабинета: страница банка во фрейме мастера выдачи ДЗ
+   (lib/dz2/vKabinete.ts). Только содержимое раздела и кнопки
+   «В домашку»; корзину показывает сам мастер.
+   ══════════════════════════════════════════════════════════ */
+.dz2-v-kabinete .sidebar,
+.dz2-v-kabinete .site-head,
+.dz2-v-kabinete .site-foot,
+.dz2-v-kabinete .bnav,
+.dz2-v-kabinete .app-podpis,
+.dz2-v-kabinete .cookie-notice,
+.dz2-v-kabinete .help-fab,
+.dz2-v-kabinete .dz2-knopka__korzina {
+  display: none !important;
+}
+.dz2-v-kabinete .shell {
+  grid-template-columns: minmax(0, 1fr);
+}

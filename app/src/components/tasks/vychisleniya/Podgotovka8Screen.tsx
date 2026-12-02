@@ -1,5 +1,6 @@
 'use client';
 
+import { VDomashkuZadacha } from '@/components/dz2/VDomashkuZadacha';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
@@ -256,6 +257,7 @@ export function Podgotovka8Screen({
             title={`№8 · Опорные задачи: ${title}, задача ${base.no}`}
             href={opornayaHref(slug, base.no)}
           />
+          {base.answerType === 'number' ? <VDomashkuZadacha zadachaId={`${base.id}@${base.seed}`} /> : null}
         </div>
         {/* Подсказка — точная формула свойства. Появляется после ошибки
             или по кнопке «Формула»: ответа в ней нет. */}

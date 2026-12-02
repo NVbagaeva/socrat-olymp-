@@ -460,7 +460,11 @@ await ok('проход без почты: тик и push, писем не бер
 });
 
 await ok('проход: база не ответила — ошибка наружу', async () => {
-  await assert.rejects(prohod({ ...cfg, klyuch: 'chuzhoy' }), /notify_tick_pochta: 401/);
+  // Сбой этапа не роняет остальные: ошибка — в itog.oshibki, проход
+  // в целом неудачный (/health), но письма подтверждения успевают уйти.
+  const it = await prohod({ ...cfg, klyuch: 'chuzhoy' });
+  assert.ok(it.oshibki.some((o) => /тик: .*notify_tick_pochta: 401/.test(o)), it.oshibki.join('; '));
+  assert.ok(it.oshibki.length > 1, 'остальные этапы не пробовали');
 });
 
 
@@ -770,14 +774,30 @@ await ok('подтверждение: проход отправляет, кри�
   assert.deepEqual(rs.st.pochtaItog, [{ p_user: 'b', p_povtor: false }]);
 });
 
+await ok('подтверждение: код из 6 цифр — в письме рядом со ссылкой', () => {
+  const k = { sayt: 'https://budetege.ru', apiDomain: 'api.budetege.ru', from: 'noreply@budetege.ru' };
+  const r = { user_id: U, email: 'masha@example.test', token: 'c'.repeat(64) };
+  const sKodom = dekod(pismoPochta({ ...r, kod: '042517' }, k).raw).join('\n');
+  assert.match(sKodom, /код 042517/);
+  assert.match(sKodom, /pochta\/podtverdit\?t=c{64}/);
+  // Старая база без кода — письмо прежнее, без пустого «код».
+  const bezKoda = dekod(pismoPochta(r, k).raw).join('\n');
+  assert.doesNotMatch(bezKoda, /код\s/);
+  assert.match(bezKoda, /действует 7 дней/);
+});
+
 await ok('подтверждение: GET ничего не меняет, POST подтверждает, чужая ссылка — 400', async () => {
   const g = await fetch(`${H}/pochta/podtverdit?t=${'a'.repeat(64)}`);
   assert.equal(g.status, 200);
   assert.match(await g.text(), /Подтвердить почту/);
   assert.equal(rs.st.pochtaOk.length, 0);
-  const p = await fetch(`${H}/pochta/podtverdit?t=${'a'.repeat(64)}`, { method: 'POST' });
-  assert.equal(p.status, 200);
-  assert.match(await p.text(), /Почта подтверждена/);
+  // После подтверждения — сразу на сайт, в кабинет.
+  const p = await fetch(`${H}/pochta/podtverdit?t=${'a'.repeat(64)}`, {
+    method: 'POST',
+    redirect: 'manual',
+  });
+  assert.equal(p.status, 303);
+  assert.match(p.headers.get('location') ?? '', /\/kabinet\/\?pochta=podtverzhdena$/);
   assert.deepEqual(rs.st.pochtaOk, [{ p_token: 'a'.repeat(64) }]);
   assert.equal((await fetch(`${H}/pochta/podtverdit?t=${'9'.repeat(64)}`, { method: 'POST' })).status, 400);
   for (const q of ['', '?t=short', `?t=${'a'.repeat(63)}<`]) {

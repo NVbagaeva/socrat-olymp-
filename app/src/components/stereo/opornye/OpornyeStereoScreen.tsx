@@ -17,6 +17,7 @@ import { NazhmiRisunok, NazhmiVarianty } from './NazhmiChertezh';
 import { SSecheniem } from '../SSecheniem';
 import { PodskazkaShagi } from './PodskazkaShagi';
 import { VDomashkuOpornyeGen } from '@/components/dz2/knopki';
+import { VDomashkuZadacha } from '@/components/dz2/VDomashkuZadacha';
 import { zhurnalBanka } from '@/lib/trening/zhurnalBanka';
 import { useZapisZadachi } from '@/lib/zhurnal/zapis';
 
@@ -225,6 +226,7 @@ export function OpornyeStereoScreen({
               <span className="o3-zad__lv" aria-label={`Уровень ${task.uroven} из 3`}>
                 {OPORNYE_3.uroven(task.uroven)}
               </span>
+              {task.vid === 'chislo' ? <VDomashkuZadacha zadachaId={`${task.id}@blok`} /> : null}
               <span className="o3-zad__strelki">
                 <button
                   type="button"

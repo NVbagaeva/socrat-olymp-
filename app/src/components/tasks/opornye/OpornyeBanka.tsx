@@ -224,6 +224,7 @@ export function OpornyeBanka({
       )}
       <OpornayaZadacha
         index={index}
+        zadachaId={zadacha.id}
         ishody={ishody}
         onOpen={open}
         uslovieHtml={typeset(zadacha.uslovie)}

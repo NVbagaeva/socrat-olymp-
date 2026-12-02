@@ -1,5 +1,6 @@
 'use client';
 
+import { VDomashkuVariant } from '@/components/dz2/VDomashkuVariant';
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Select } from '@/components/ui';
@@ -575,7 +576,10 @@ export function VariantScreen({
       )}
 
       {set === null ? null : (
-        <OnlinePanel set={set} meta={shown} stale={stale} busy={busy} onSeries={seriya} />
+        <>
+          <OnlinePanel set={set} meta={shown} stale={stale} busy={busy} onSeries={seriya} />
+          <VDomashkuVariant set={set} />
+        </>
       )}
 
       {/* ── Предпросмотр: «призрачный» лист до первого набора ───── */}

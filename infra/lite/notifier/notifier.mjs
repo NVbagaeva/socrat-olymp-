@@ -126,9 +126,9 @@ export async function otpravitOdno(cfg, u, smtp = otpravit) {
 
 /** Один проход: тик, письма и push, которые пора отправить. */
 export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
-  const itog = { tick: null, sent: 0, povtor: 0, failed: 0, push: null };
-  itog.tick = await rpc(cfg, 'notify_tick_pochta', {});
-  if (pochtaEst(cfg)) {
+  const itog = { tick: null, sent: 0, povtor: 0, failed: 0, push: null, oshibki: [] };
+  itog.tick = await etap(itog, 'тик', () => rpc(cfg, 'notify_tick_pochta', {}));
+  if (pochtaEst(cfg)) await etap(itog, 'уведомления', async () => {
     for (let krug = 0; krug < 50; krug++) {
       const pachka = (await rpc(cfg, 'notify_zabrat', { p_limit: cfg.pachka })) ?? [];
       for (const u of pachka) {
@@ -139,14 +139,30 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
       }
       if (pachka.length < cfg.pachka) break;
     }
-  }
-  itog.push = await prohodPush(cfg, fetchPush);
-  itog.roditeli = pochtaEst(cfg) ? await prohodRoditeli(cfg, smtp) : null;
-  itog.podtverzhdeniya = pochtaEst(cfg) ? await prohodPochta(cfg, smtp) : null;
-  itog.oplata = pochtaEst(cfg) ? await prohodOplata(cfg, smtp) : null;
-  itog.lidy = pochtaEst(cfg) ? await prohodLidy(cfg, smtp) : null;
-  itog.pisma = pochtaEst(cfg) ? await prohodPisma(cfg, smtp) : null;
+  });
+  itog.push = await etap(itog, 'push', () => prohodPush(cfg, fetchPush));
+  const pochta = (imya, f) => (pochtaEst(cfg) ? etap(itog, imya, f) : null);
+  itog.roditeli = await pochta('родителям', () => prohodRoditeli(cfg, smtp));
+  itog.podtverzhdeniya = await pochta('подтверждения', () => prohodPochta(cfg, smtp));
+  itog.oplata = await pochta('оплата', () => prohodOplata(cfg, smtp));
+  itog.lidy = await pochta('лиды', () => prohodLidy(cfg, smtp));
+  itog.pisma = await pochta('серия', () => prohodPisma(cfg, smtp));
   return itog;
+}
+
+/**
+ * Этап прохода отдельно от остальных: сбой push или писем родителям не
+ * должен оставлять без письма «Подтвердите почту». Ошибка этапа
+ * копится в itog.oshibki — проход в целом считается неудачным (журнал,
+ * /health), но остальные этапы успевают отработать.
+ */
+async function etap(itog, imya, f) {
+  try {
+    return await f();
+  } catch (e) {
+    itog.oshibki.push(`${imya}: ${bezAdresov(e?.message ?? String(e))}`);
+    return null;
+  }
 }
 
 /* ── Подтверждение почты (миграция …_registraciya.sql) ─────────────── */
@@ -666,13 +682,9 @@ async function podtverditPochtu(req, url, otvet, cfg) {
   try {
     await rpc(cfg, 'pochta_podtverdit', { p_token: t });
     log('почта подтверждена');
-    return otvet(
-      200,
-      stranica('Почта подтверждена', [
-        'Готово. Теперь открыты оплата и выдача ДЗ ученикам.',
-        vKabinet,
-      ]),
-    );
+    // Сразу на сайт: кабинет сам спросит базу и уберёт плашку. Не вошёл
+    // на этом устройстве — кабинет предложит войти.
+    return otvet.redirect(`${cfg.sayt}/kabinet/?pochta=podtverzhdena`, 303);
   } catch (e) {
     if (e.status === 400 && /bad_token/.test(e.message)) return plohaya();
     log('почта не подтверждена:', e.message);
@@ -693,8 +705,8 @@ export function obrabotchik(cfg, sostoyanie) {
       });
       res.end(html);
     };
-    otvet.redirect = (kuda) => {
-      res.writeHead(302, { Location: kuda, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    otvet.redirect = (kuda, kod = 302) => {
+      res.writeHead(kod, { Location: kuda, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
       res.end();
     };
     if (url.pathname === '/health') {
@@ -775,9 +787,19 @@ export function zapustit(cfg = nastroyki()) {
     if (sostoyanie.stop) return;
     try {
       const it = await prohod(cfg);
-      sostoyanie.posledniyUspeh = Date.now();
-      if (proshlayaOshibka !== null) log('проход снова удаётся');
-      proshlayaOshibka = null;
+      if (it.oshibki.length === 0) {
+        sostoyanie.posledniyUspeh = Date.now();
+        if (proshlayaOshibka !== null) log('проход снова удаётся');
+        proshlayaOshibka = null;
+      } else {
+        const tekst = it.oshibki.join('; ');
+        if (tekst !== proshlayaOshibka) log('этапы со сбоем:', tekst);
+        proshlayaOshibka = tekst;
+      }
+      const pd = it.podtverzhdeniya;
+      if (pd && pd.sent + pd.povtor + pd.failed > 0) {
+        log(`«Подтвердите почту»: отправлено ${pd.sent}, повтор ${pd.povtor}, не ушло ${pd.failed}`);
+      }
       const r = it.roditeli;
       if (r && r.sent + r.povtor + r.failed > 0) {
         log(`родителям: отправлено ${r.sent}, повтор ${r.povtor}, не ушло ${r.failed}`);
