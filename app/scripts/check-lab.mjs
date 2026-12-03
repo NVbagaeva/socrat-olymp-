@@ -1145,6 +1145,39 @@ async function section(name, fn) {
     ok((await items(page)).length === n0, 'тап тремя пальцами вернул его');
   });
 
+  await section('Apple Pencil: касания пера отменены на доске, а в полях ввода — нет', async () => {
+    await fresh();
+    const r = await page.evaluate(() => {
+      const el = document.querySelector('.lab-canvas');
+      const fire = (target, type, touchType) => {
+        const t = new Touch({ identifier: 7, target, clientX: 300, clientY: 300 });
+        // touchType есть в Safari, в Chromium его нет — задаём сами, как пришло бы от Apple Pencil
+        Object.defineProperty(t, 'touchType', { value: touchType });
+        const ev = new TouchEvent(type, { cancelable: true, bubbles: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] });
+        target.dispatchEvent(ev);
+        return ev.defaultPrevented;
+      };
+      const input = document.createElement('input');
+      const btn = document.createElement('button');
+      el.append(input, btn);
+      const out = {
+        start: fire(el, 'touchstart', 'stylus'),
+        move: fire(el, 'touchmove', 'stylus'),
+        end: fire(el, 'touchend', 'stylus'),
+        finger: fire(el, 'touchstart', 'direct'),
+        field: fire(input, 'touchstart', 'stylus'),
+        button: fire(btn, 'touchstart', 'stylus'),
+      };
+      input.remove();
+      btn.remove();
+      return out;
+    });
+    ok(r.start && r.move && r.end, 'перо: touchstart/move/end отменены — iPadOS не забирает штрих себе (рукописный ввод, двойное касание)');
+    ok(!r.finger, 'пальцы не трогаем: их касания не отменены');
+    ok(!r.field, 'в поле ввода перо работает как обычно');
+    ok(!r.button, 'кнопки на доске нажимаются пером как обычно');
+  });
+
   await section('масштаб не сбивается при письме: ладонь, закрепление, возврат к записи', async () => {
     await fresh();
     await st(page, () => {
