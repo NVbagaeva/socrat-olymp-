@@ -849,7 +849,10 @@ await ok('оплата получена: сумма, скидка по коду,
   };
   const p = pismoChek(r, cfgPisem);
   assert.ok(p.tekst.includes('Тариф «Ученик», 30 дней: 590 ₽ вместо 890 ₽ — по промокоду ZIMA.'), p.tekst);
-  assert.ok(p.tekst.includes('Доступ действует до 2 января 2027, 14:05 (МСК).'), p.tekst);
+  assert.ok(p.tekst.includes('Доступ действует до 2 января 2027 включительно.'), p.tekst);
+  // «До ЕГЭ»: конец — начало 1 июля, в письме последний день — 30 июня, как на сайте.
+  const ege = pismoChek({ ...r, srok: 'ege', konets: '2027-06-30T21:00:00Z' }, cfgPisem);
+  assert.ok(ege.tekst.includes('Доступ действует до 30 июня 2027 включительно.'), ege.tekst);
   assert.ok(p.tekst.includes('Счёт № 42, оплачен 3 декабря 2026, 14:05 (МСК).'), p.tekst);
   assert.ok(p.tekst.includes('Кассовый чек придёт отдельным письмом от Robokassa.'));
   assert.ok(p.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'));

@@ -395,6 +395,23 @@ export function dataSGodom(iso) {
   return `${den.replace(/\s?г\.$/, '')}, ${vremya} (МСК)`;
 }
 
+/**
+ * Последний день доступа: «30 июня 2027 включительно». Конец срока в базе —
+ * начало следующих суток, как на сайте (MoyTarif.dataDo).
+ */
+export function poslednyDen(iso) {
+  if (!iso) return null;
+  const d = new Date(new Date(iso).getTime() - 1);
+  if (Number.isNaN(d.getTime())) return null;
+  const den = d.toLocaleDateString('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return `${den.replace(/\s?г\.$/, '')} включительно`;
+}
+
 const rub = (n) => `${Math.round(Number(n)).toLocaleString('ru-RU')} ₽`;
 
 /**
@@ -409,7 +426,7 @@ export function pismoChek(r, cfg) {
     r.promokod && r.bez && Number(r.bez) > Number(r.summa)
       ? ` вместо ${rub(r.bez)} — по промокоду ${r.promokod}`
       : '';
-  const do_ = dataSGodom(r.konets);
+  const do_ = poslednyDen(r.konets);
   const oplachen = dataSGodom(r.oplachen_at);
   const s = {
     tema: 'Оплата получена — Будет на ЕГЭ',
