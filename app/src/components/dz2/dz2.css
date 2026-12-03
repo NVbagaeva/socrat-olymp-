@@ -1013,6 +1013,7 @@ button.dz2-vybor__plashka {
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 .dz2-vk__podskazka {
