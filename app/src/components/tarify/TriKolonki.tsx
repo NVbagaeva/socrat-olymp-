@@ -135,7 +135,7 @@ function Knopka({ k }: { k: Kolonka }) {
           data-oplata="vklyuchena"
           data-testid="tarify-d30"
         >
-          {T.knopki.d30}
+          {T.knopki.mesyats}
         </Link>
       </>
     );
