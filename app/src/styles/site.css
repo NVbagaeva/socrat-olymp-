@@ -728,6 +728,13 @@ html[data-cookie='ok'] .cookie-notice {
     gap: var(--space-1);
   }
 }
+/* 360–379px со входом: тема, колокольчик, кружок и бургер — в притык,
+   и в CI шапка вылезала на 1px (горизонтальная прокрутка). Поле — 8px. */
+@media (max-width: 379.98px) {
+  .site-head .site-head__in {
+    padding: 0 var(--space-2);
+  }
+}
 @media (max-width: 359.98px) {
   .site-head .bell {
     display: none;

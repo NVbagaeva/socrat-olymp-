@@ -2414,10 +2414,22 @@ async function runEnabled() {
         (await page.locator('[data-testid="chto-dalshe-pdf"]').count()) === 1,
         `«Что дальше» ${width}: учителю — PDF`,
       );
-      const vidno = await page.evaluate(() => {
-        const r = document.querySelector('[data-testid="chto-dalshe"]')?.getBoundingClientRect();
-        return r !== undefined && r.top >= 0 && r.top < window.innerHeight;
-      });
+      /* Прокрутка плавная — ждём, пока лист доедет до экрана. */
+      const vidno = await page
+        .waitForFunction(
+          () => {
+            const r = document
+              .querySelector('[data-testid="chto-dalshe"]')
+              ?.getBoundingClientRect();
+            return r !== undefined && r.top >= 0 && r.top < window.innerHeight / 2;
+          },
+          null,
+          { timeout: 5000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
       check(vidno, `«Что дальше» ${width}: после сборки экран прокручен к листу`);
     }
     check(!page.url().includes('sobrat'), `мастер ${width}: ?sobrat=1 убран из адреса`);
