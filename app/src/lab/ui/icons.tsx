@@ -39,6 +39,10 @@ const P: Record<string, ReactNode> = {
   zoomIn: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5M8 11h6M11 8v6" />,
   zoomOut: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5M8 11h6" />,
   fit: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  /* Прежний вид: стрелка назад вокруг рамки экрана */
+  viewBack: <path d="M4 9V5h4M20 15v4h-4M4 5l5 5M9 6v4H5M15 14h4v4M20 19l-5-5" />,
+  /* К месту записи: перо в прицеле */
+  toInk: <path d="M12 3v3M12 18v3M3 12h3M18 12h3M14.5 8.5l1 1-4.5 4.5-1.8.8.8-1.8z" />,
   fullscreen: <path d="M4 10V4h6M20 10V4h-6M4 14v6h6M20 14v6h-6" />,
   grid: <path d="M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16" />,
   magnet: <path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4" />,

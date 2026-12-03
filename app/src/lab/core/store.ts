@@ -28,6 +28,7 @@ interface Prefs {
   fingerDraw?: boolean;
   dock?: DockSide;
   dockMin?: boolean;
+  zoomLock?: boolean;
 }
 function readPrefs(): Prefs {
   try {
@@ -59,6 +60,14 @@ export interface LabState {
   dock: DockSide;
   /** Панель рисования свёрнута в кружок. */
   dockMin: boolean;
+  /** Масштаб закреплён: щипок и колесо только двигают доску, масштаб — кнопками. */
+  zoomLock: boolean;
+  /** Масштаб закрепил учитель для всех в комнате (свой переключатель тогда не действует). */
+  zoomLockHost: boolean;
+  /** Где закончилась последняя своя запись (мир) и при каком масштабе — «Вернуться к записи». */
+  lastInk: { x: number; y: number; zoom: number; page: string } | null;
+  /** Есть куда вернуться кнопкой «Назад» (история вида). */
+  canViewBack: boolean;
   /** Показать на холсте все объекты, в том числе за краем экрана (экспорт картинки). */
   renderAll: boolean;
   /** Инструмент построений (режим geo). */
@@ -112,6 +121,10 @@ export class LabStore {
       fingerDraw: prefs.fingerDraw !== false,
       dock: prefs.dock ?? 'bottom',
       dockMin: prefs.dockMin === true,
+      zoomLock: prefs.zoomLock === true,
+      zoomLockHost: false,
+      lastInk: null,
+      canViewBack: false,
       renderAll: false,
       geo: 'segment',
       shapeKind: 'rect',
@@ -150,9 +163,9 @@ export class LabStore {
   }
 
   private savePrefs() {
-    const { tools, eraser, eraserSize, fingerDraw, dock, dockMin } = this.state;
+    const { tools, eraser, eraserSize, fingerDraw, dock, dockMin, zoomLock } = this.state;
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ tools, eraser, eraserSize, fingerDraw, dock, dockMin } satisfies Prefs));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ tools, eraser, eraserSize, fingerDraw, dock, dockMin, zoomLock } satisfies Prefs));
     } catch {
       /* нет хранилища — настройки живут до закрытия вкладки */
     }
@@ -204,7 +217,8 @@ export class LabStore {
   loadBoard(board: Board) {
     this.history.clear();
     this.histories.clear();
-    this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null });
+    this.viewStack = [];
+    this.set({ board, selection: [], canUndo: false, canRedo: false, editing: null, lastInk: null, canViewBack: false });
   }
 
   /* ── История между перезагрузками (только своя доска в браузере) ── */
@@ -229,7 +243,9 @@ export class LabStore {
     const b = this.state.board;
     if (this.gesture || id === pageId(b) || !pageList(b).some((p) => p.id === id)) return;
     this.swapHistory(pageId(b), id);
-    this.set({ board: showPage(b, id), selection: [], editing: null, geoPts: [], canUndo: this.history.canUndo, canRedo: this.history.canRedo });
+    // У страницы свой вид — «Назад» по виду с другой страницы не возвращает
+    this.viewStack = [];
+    this.set({ board: showPage(b, id), selection: [], editing: null, geoPts: [], canUndo: this.history.canUndo, canRedo: this.history.canRedo, canViewBack: false });
   }
   /** Новая страница после текущей — и переход на неё. */
   newPage(id?: string) {
@@ -342,6 +358,106 @@ export class LabStore {
   }
   setViewport(viewport: Viewport) {
     this.set({ board: { ...this.state.board, viewport } });
+  }
+
+  /* ── Масштаб и место письма ── */
+
+  /** Масштаб закреплён — своим переключателем или учителем. */
+  get zoomLocked() {
+    return this.state.zoomLock || this.state.zoomLockHost;
+  }
+  setZoomLock(zoomLock: boolean) {
+    this.set({ zoomLock });
+    this.savePrefs();
+  }
+  setZoomLockHost(zoomLockHost: boolean) {
+    if (zoomLockHost !== this.state.zoomLockHost) this.set({ zoomLockHost });
+  }
+
+  /**
+   * Идёт штрих (перо, маркер, ластик, линия, фигура, циркуль). Пока он идёт,
+   * вид доски снаружи (учитель ведёт) не меняется — ждёт конца штриха.
+   */
+  inking = false;
+  private inkEnd = new Set<() => void>();
+  setInking(v: boolean) {
+    if (v === this.inking) return;
+    this.inking = v;
+    if (!v) this.inkEnd.forEach((f) => f());
+  }
+  onInkEnd(f: () => void) {
+    this.inkEnd.add(f);
+    return () => void this.inkEnd.delete(f);
+  }
+  /** Запомнить место последней своей записи. */
+  markInk(at: P2) {
+    const b = this.state.board;
+    this.set({ lastInk: { x: at.x, y: at.y, zoom: b.viewport.zoom, page: pageId(b) } });
+  }
+
+  /** История вида: резкие перемены (щипок, «Показать всё», переход к записи) — «Назад» возвращает прежний. */
+  private viewStack: Viewport[] = [];
+  pushView(v: Viewport = this.state.board.viewport) {
+    const top = this.viewStack[this.viewStack.length - 1];
+    if (top && Math.abs(top.x - v.x) < 2 && Math.abs(top.y - v.y) < 2 && Math.abs(top.zoom / v.zoom - 1) < 0.02) return;
+    this.viewStack.push(v);
+    if (this.viewStack.length > 30) this.viewStack.shift();
+    if (!this.state.canViewBack) this.set({ canViewBack: true });
+  }
+  /** Стрелкой: передаётся в onClick как есть. */
+  viewBack = () => {
+    const v = this.viewStack.pop();
+    this.set({ canViewBack: this.viewStack.length > 0 });
+    if (v) this.flyTo(v, false);
+  };
+
+  /** Плавно перевести вид (≈200 мс); без анимации при «уменьшить движение». */
+  private flight: number | null = null;
+  flyTo(to: Viewport, remember = true) {
+    if (remember) this.pushView();
+    if (this.flight !== null) cancelAnimationFrame(this.flight);
+    this.flight = null;
+    const from = this.state.board.viewport;
+    let still = typeof window === 'undefined' || typeof requestAnimationFrame === 'undefined';
+    try {
+      still ||= window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      /* нет matchMedia — без анимации не хуже */
+    }
+    if (still) {
+      this.setViewport(to);
+      return;
+    }
+    const t0 = performance.now();
+    const step = () => {
+      const t = Math.min(1, (performance.now() - t0) / 200);
+      const e = 1 - (1 - t) ** 3;
+      // Масштаб — по логарифму: приближение и отдаление выглядят одинаково ровно
+      const zoom = from.zoom * (to.zoom / from.zoom) ** e;
+      // Точка, которая должна оказаться в центре, движется прямо
+      const { w, h } = this.state.screen;
+      const c0 = { x: (w / 2 - from.x) / from.zoom, y: (h / 2 - from.y) / from.zoom };
+      const c1 = { x: (w / 2 - to.x) / to.zoom, y: (h / 2 - to.y) / to.zoom };
+      const cx = c0.x + (c1.x - c0.x) * e;
+      const cy = c0.y + (c1.y - c0.y) * e;
+      this.setViewport(t < 1 ? { zoom, x: w / 2 - cx * zoom, y: h / 2 - cy * zoom } : to);
+      this.flight = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    this.flight = requestAnimationFrame(step);
+  }
+  /** Вид, в котором место последней записи — в центре и с тем масштабом, что был при письме. */
+  inkView(): Viewport | null {
+    const l = this.state.lastInk;
+    if (!l) return null;
+    const { w, h } = this.state.screen;
+    return { zoom: l.zoom, x: w / 2 - l.x * l.zoom, y: h / 2 - l.y * l.zoom };
+  }
+  goToInk() {
+    const l = this.state.lastInk;
+    const v = this.inkView();
+    if (!l || !v) return;
+    if (l.page !== pageId(this.state.board)) this.goPage(l.page);
+    this.flyTo(v);
   }
   setSettings(patch: Partial<Board['settings']>) {
     this.setBoard({ ...this.state.board, settings: { ...this.state.board.settings, ...patch } }, true);

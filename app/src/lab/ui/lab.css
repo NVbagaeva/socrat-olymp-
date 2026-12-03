@@ -631,9 +631,45 @@
   align-items: center;
 }
 .lab-zoom {
+  min-width: var(--lab-btn, 36px);
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
   font-size: 12px;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.lab-zoom:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+.lab-zoom:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+/* «Вернуться к записи»: в верхней строке над холстом, рядом с «Вернуться к учителю» */
+.lab-inkback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.lab-inkback:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 .lab-ctx {
   flex-direction: column;
@@ -3404,6 +3440,11 @@
   gap: 8px;
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
+  /* Пустое место строки не перехватывает касания: под ним листалка страниц и холст */
+  pointer-events: none;
+}
+.lab-collab-top > * {
+  pointer-events: auto;
 }
 .lab-collab-top .lab-collab-badge {
   position: static;

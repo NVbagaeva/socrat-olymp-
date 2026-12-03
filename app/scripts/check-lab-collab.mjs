@@ -284,7 +284,7 @@ const center = (p) => p.evaluate(() => {
   const v = board.viewport;
   return { x: (screen.w / 2 - v.x) / v.zoom, y: (screen.h / 2 - v.y) / v.zoom, w: screen.w / v.zoom };
 });
-await H.locator('.lab-check input').check();
+await H.getByRole('checkbox', { name: /^Все смотрят туда же/ }).check();
 await H.evaluate(() => window.__lab.setViewport({ x: -4000, y: -2500, zoom: 1.5 }));
 const near = async () => {
   const [h, st] = [await center(H), await center(S)];
@@ -310,8 +310,35 @@ await S.getByRole('button', { name: 'Вернуться к учителю' }).cl
 ok(await until(S, () => !document.querySelector('.lab-collab-follow')), 'нажал «Вернуться» — кнопка ушла');
 ok(await near(), 'и он снова видит то же, что учитель');
 
+// Ученик пишет — вид учителя ждёт конца штриха, доска из-под пера не уезжает
+await S.evaluate(() => window.__lab.setMode('pen'));
+await S.mouse.move(sBox.x + 200, sBox.y + 260);
+await S.mouse.down();
+for (let i = 1; i <= 4; i++) await S.mouse.move(sBox.x + 200 + i * 10, sBox.y + 260);
+const sMid = await S.evaluate(() => window.__lab.getState().board.viewport);
+await H.evaluate(() => window.__lab.setViewport({ x: -1500, y: -900, zoom: 1.2 }));
+await S.waitForTimeout(700);
+for (let i = 5; i <= 8; i++) await S.mouse.move(sBox.x + 200 + i * 10, sBox.y + 260);
+const sStill = await S.evaluate(() => window.__lab.getState().board.viewport);
+ok(sStill.x === sMid.x && sStill.y === sMid.y && sStill.zoom === sMid.zoom, 'учитель сдвинул доску, пока ученик пишет, — у ученика вид не прыгнул посреди штриха');
+await S.mouse.up();
+await S.evaluate(() => window.__lab.setMode('select'));
+let caught = false;
+for (let i = 0; i < 20 && !caught; i++) {
+  caught = await near();
+  if (!caught) await S.waitForTimeout(150);
+}
+ok(caught, 'штрих закончен — вид учителя пришёл');
+
+// Учитель закрепляет масштаб всем
+await H.getByRole('checkbox', { name: /^Закрепить масштаб всем/ }).check();
+ok(await until(S, () => window.__lab.getState().zoomLockHost === true), 'учитель закрепил масштаб — у ученика он закреплён');
+ok(await S.getByRole('button', { name: 'Масштаб закрепил учитель' }).isDisabled(), 'у ученика замок закрыт и подписан «закрепил учитель»');
+await H.getByRole('checkbox', { name: /^Закрепить масштаб всем/ }).uncheck();
+ok(await until(S, () => window.__lab.getState().zoomLockHost === false), 'учитель открепил — у ученика снова свободно');
+
 console.log('• страницы доски в совместной работе');
-await H.locator('.lab-check input').uncheck();
+await H.getByRole('checkbox', { name: /^Все смотрят туда же/ }).uncheck();
 const onPage = (p) => p.evaluate(() => window.__lab.getState().board.page ?? 'p1');
 const hFirst = await onPage(H);
 await S.evaluate((id) => window.__lab.goPage(id), hFirst);
@@ -330,10 +357,10 @@ ok(await until(N, () => document.querySelector('.lab-pages__num')?.textContent.t
 const nPages = await N.evaluate(() => window.__lab.getState().board.pages.map((p) => p.id === window.__lab.getState().board.page ? window.__lab.getState().board.items.length : p.items.length));
 ok(nPages.reduce((a, b) => a + b, 0) === (await H.evaluate(() => window.__lab.getState().board.pages.reduce((n, p) => n + (p.id === window.__lab.getState().board.page ? window.__lab.getState().board.items.length : p.items.length), 0))), `и все объекты по страницам (${nPages.join(' + ')})`);
 // Учитель ведёт — ученик переходит за ним и на другую страницу
-await H.locator('.lab-check input').check();
+await H.getByRole('checkbox', { name: /^Все смотрят туда же/ }).check();
 await H.evaluate((id) => window.__lab.goPage(id), hFirst);
 ok(await until(S, (id) => (window.__lab.getState().board.page ?? 'p1') === id, hFirst), 'учитель ведёт и перешёл на первую — ученик тоже там');
-await H.locator('.lab-check input').uncheck();
+await H.getByRole('checkbox', { name: /^Все смотрят туда же/ }).uncheck();
 // Учитель удалил вторую страницу — у всех одна
 const second = await H.evaluate(() => window.__lab.getState().board.pages.find((p) => p.id !== window.__lab.getState().board.page).id);
 await H.evaluate((id) => window.__lab.dropPage(id), second);
