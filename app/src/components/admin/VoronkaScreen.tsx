@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, FieldMessage } from '@/components/ui';
-import { PROCHIE, SHAGI, SHAGI_UTM, VORONKA as T } from '@/content/voronka';
+import { PODROBNO, PROCHIE, SHAGI, SHAGI_UTM, VORONKA as T } from '@/content/voronka';
 import { AUTH_ENABLED, AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
 import { rubli, segodnya } from '@/lib/tarify/config';
@@ -26,6 +26,7 @@ interface Otchet {
   nomera: { nomer: string; otkryli: number; probnaya: number; pokazov: number; lyudi: number }[];
   oplat: number;
   summa: number;
+  prodleniy?: number;
 }
 
 type Sostoyanie =
@@ -135,50 +136,22 @@ export function VoronkaScreen() {
 }
 
 const nazvanie = (event: string): string =>
-  SHAGI.find((sh) => sh.event === event)?.nazvanie ?? event;
+  [...SHAGI, ...PODROBNO].find((sh) => sh.event === event)?.nazvanie ?? event;
 
 function Tablicy({ otchet }: { otchet: Otchet }) {
   const lyudi = (event: string) => otchet.shagi[event]?.lyudi ?? 0;
-  const vizity = lyudi('page_view');
   return (
     <>
       <p className="vor__dengi" data-testid="voronka-dengi">
-        <strong>{T.dengi(otchet.oplat, rubli(Number(otchet.summa)))}</strong>
+        <strong>
+          {T.dengi(otchet.oplat, rubli(Number(otchet.summa)), Number(otchet.prodleniy ?? 0))}
+        </strong>
       </p>
 
-      <div className="vor__skroll">
-        <table className="vor__t" data-testid="voronka-shagi">
-          <thead>
-            <tr>
-              <th scope="col">{T.tablica.shag}</th>
-              <th scope="col">{T.tablica.lyudi}</th>
-              <th scope="col">{T.tablica.otProshlogo}</th>
-              <th scope="col">{T.tablica.otVizita}</th>
-              <th scope="col">{T.tablica.sobytiy}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SHAGI.map((sh) => (
-              <tr key={sh.event} data-event={sh.event}>
-                <th scope="row">{sh.nazvanie}</th>
-                <td>{lyudi(sh.event)}</td>
-                <td>
-                  {sh.ot === undefined ? (
-                    '—'
-                  ) : (
-                    <>
-                      {dolya(lyudi(sh.event), lyudi(sh.ot))}
-                      <small> · от «{nazvanie(sh.ot)}»</small>
-                    </>
-                  )}
-                </td>
-                <td>{sh.ot === undefined ? '—' : dolya(lyudi(sh.event), vizity)}</td>
-                <td>{otchet.shagi[sh.event]?.sobytiy ?? 0}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TablicaShagov otchet={otchet} shagi={SHAGI} testid="voronka-shagi" />
+
+      <h2 className="t-h2">{T.podrobno}</h2>
+      <TablicaShagov otchet={otchet} shagi={PODROBNO} testid="voronka-podrobno" />
 
       <h2 className="t-h2">{T.prochie}</h2>
       <div className="vor__skroll">
@@ -270,5 +243,53 @@ function Tablicy({ otchet }: { otchet: Otchet }) {
         </div>
       )}
     </>
+  );
+}
+
+function TablicaShagov({
+  otchet,
+  shagi,
+  testid,
+}: {
+  otchet: Otchet;
+  shagi: readonly { event: string; nazvanie: string; ot?: string }[];
+  testid: string;
+}) {
+  const lyudi = (event: string) => otchet.shagi[event]?.lyudi ?? 0;
+  const vizity = lyudi('page_view');
+  return (
+    <div className="vor__skroll">
+      <table className="vor__t" data-testid={testid}>
+        <thead>
+          <tr>
+            <th scope="col">{T.tablica.shag}</th>
+            <th scope="col">{T.tablica.lyudi}</th>
+            <th scope="col">{T.tablica.otProshlogo}</th>
+            <th scope="col">{T.tablica.otVizita}</th>
+            <th scope="col">{T.tablica.sobytiy}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shagi.map((sh) => (
+            <tr key={sh.event} data-event={sh.event}>
+              <th scope="row">{sh.nazvanie}</th>
+              <td>{lyudi(sh.event)}</td>
+              <td>
+                {sh.ot === undefined ? (
+                  '—'
+                ) : (
+                  <>
+                    {dolya(lyudi(sh.event), lyudi(sh.ot))}
+                    <small> · от «{nazvanie(sh.ot)}»</small>
+                  </>
+                )}
+              </td>
+              <td>{sh.ot === undefined ? '—' : dolya(lyudi(sh.event), vizity)}</td>
+              <td>{otchet.shagi[sh.event]?.sobytiy ?? 0}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

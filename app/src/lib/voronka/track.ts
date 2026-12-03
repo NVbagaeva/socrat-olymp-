@@ -13,10 +13,13 @@ export type Sobytie =
   | 'page_view'
   | 'pricing_view'
   | 'lead_magnet_open'
+  | 'lead_telegram'
   | 'signup_start'
   | 'login'
   | 'generator_open'
   | 'generation_trial_used'
+  | 'generation_done'
+  | 'task_solved'
   | 'paywall_shown'
   | 'payment_fail';
 

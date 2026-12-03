@@ -88,11 +88,13 @@ const kb = (n) => Math.round(n / 1024);
    (lib/metrika/zagruzka.ts): скрипты 212 704 байта, порог прежний.
    Пункт «Лаборатория» (#550) вывел сборку со входом за 208 КБ (213 095);
    адреса вариантов месяца и повышенных переехали в lib/paths.ts, и тексты
-   этих разделов ушли из шапки: 211 128 байт, порог прежний. */
+   этих разделов ушли из шапки: 211 128 байт, порог прежний.
+   Декабрь 2026 (#601: ДЗ в кабинете, сезонный попугайчик): сборка со
+   входом перешла 63 КБ — порог 64 КБ. */
 const BUDGET = [
   { page: 'zadaniya/grafiki-funkciy/rational', htmlGz: 200 * 1024, scriptsGz: 208 * 1024 },
   { page: 'zadaniya/grafiki-funkciy/quadratic', htmlGz: 260 * 1024, scriptsGz: 208 * 1024 },
-  { page: 'zadaniya/grafiki-funkciy/linear', htmlGz: 63 * 1024, scriptsGz: 208 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/linear', htmlGz: 64 * 1024, scriptsGz: 208 * 1024 },
   /* «Как пользоваться сайтом»: мини-задача (KaTeX, тренажёр), демо
      генератора и окно со снимком — отдельными кусками, при появлении. */
   { page: 'kak-polzovatsya', htmlGz: 40 * 1024, scriptsGz: 208 * 1024 },

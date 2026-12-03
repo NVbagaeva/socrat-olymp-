@@ -11,6 +11,7 @@
  * app/src/lib/uvedomleniya/links.ts; совпадение проверяет check.mjs.
  */
 
+import { PRIVETSTVIE } from './privetstvie.mjs';
 import crypto from 'node:crypto';
 
 export const ADRESA = {
@@ -394,17 +395,11 @@ export function lidOtpiskaHref(apiDomain, id, t) {
 export function pismoLid(r, cfg) {
   const uchitel = r.rol === 'uchitel';
   const otpiska = lidOtpiskaHref(cfg.apiDomain, r.id, r.otpiska_t);
+  const P = PRIVETSTVIE[1];
   const s = {
-    tema: 'Вариант ЕГЭ в PDF — Будет на ЕГЭ',
-    abzacy: [
-      'Здравствуйте! Это Наталия Багаева, автор сайта budetege.ru. Держите обещанный вариант профильного ЕГЭ: лист ученика без ответов и лист учителя с ответами и пошаговыми решениями.',
-      uchitel
-        ? 'Его можно сразу распечатать и дать ученикам. Такой же вариант из своих заданий можно собрать на сайте за минуту — «Собрать вариант» вместе с листом учителя.'
-        : 'Решите его как на экзамене, с таймером, а потом сверьтесь с листом учителя: там не только ответы, но и ход решения.',
-      `Ещё два варианта — в моём Telegram-канале: ${TELEGRAM_KANAL}`,
-      'Ссылка на файл действует 30 дней.',
-    ],
-    knopka: { tekst: 'Скачать вариант (PDF)', href: lidPdfHref(cfg.apiDomain, r.token) },
+    tema: `${P.tema} — Будет на ЕГЭ`,
+    abzacy: P.abzacy(uchitel, { telegram: TELEGRAM_KANAL }),
+    knopka: { tekst: P.knopka.tekst, href: lidPdfHref(cfg.apiDomain, r.token) },
   };
   const pv = {
     pochemu:

@@ -148,7 +148,11 @@ export const ISTOCHNIKI_VARIANTA: Record<string, string> = {
  * (lib/ezhemesyachnye/kod.ts; модуль не импортируется — он тянет тексты раздела).
  */
 export function istochnikVarianta(v: { source: string; set_code?: string }): string {
-  if (v.source === 'povyshennye' && v.set_code !== undefined && /^EV-\d{2}$/i.test(v.set_code.trim())) {
+  if (
+    v.source === 'povyshennye' &&
+    v.set_code !== undefined &&
+    /^EV-\d{2}$/i.test(v.set_code.trim())
+  ) {
     return 'mesyac';
   }
   return v.source;

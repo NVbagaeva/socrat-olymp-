@@ -33,7 +33,8 @@ export function strokiUchenika(lenta: readonly ZadachaView[]): Cell[][] {
 export function strokiKlassa(k: KlassView): Cell[][] {
   const imya = new Map(k.ucheniki.map((u) => [u.id, u.name]));
   const rows = [...k.karta].sort(
-    (a, b) => (imya.get(a.id) ?? '').localeCompare(imya.get(b.id) ?? '', 'ru') || a.task_no - b.task_no,
+    (a, b) =>
+      (imya.get(a.id) ?? '').localeCompare(imya.get(b.id) ?? '', 'ru') || a.task_no - b.task_no,
   );
   return [
     [...PROGRESS.excel.klass],
@@ -50,6 +51,10 @@ export function strokiKlassa(k: KlassView): Cell[][] {
 
 /** Имя файла без знаков, которые не любят файловые системы. */
 export function imyaFayla(chto: string, from: string, to: string): string {
-  const chisto = chto.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const chisto = chto
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
   return `${chisto} ${from}_${to}.xlsx`;
 }

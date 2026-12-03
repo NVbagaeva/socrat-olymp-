@@ -138,19 +138,32 @@ export function novayaZapis(z: NovayaZadacha, at: number): ZapisZadachi {
   if (z.uslovie_tex !== undefined && z.uslovie_tex.length <= PREDELY.uslovie) {
     out.uslovie_tex = z.uslovie_tex;
   }
-  if (z.risunok !== undefined && /^\/[A-Za-z0-9_./-]{1,200}$/.test(z.risunok)) out.risunok = z.risunok;
+  if (z.risunok !== undefined && /^\/[A-Za-z0-9_./-]{1,200}$/.test(z.risunok))
+    out.risunok = z.risunok;
   return out;
 }
 
 /** Попытка ответа. Закрытая задача попыток не принимает. */
-export function sPopytkoy(z: ZapisZadachi, answer: string, ok: boolean, vid: VidPopytki, at: number): ZapisZadachi {
+export function sPopytkoy(
+  z: ZapisZadachi,
+  answer: string,
+  ok: boolean,
+  vid: VidPopytki,
+  at: number,
+): ZapisZadachi {
   if (z.outcome !== null || z.popytki.length >= PREDELY.popytok) return z;
   return {
     ...z,
     attempts_n: vid === 'answer' ? z.attempts_n + 1 : z.attempts_n,
     popytki: [
       ...z.popytki,
-      { n: z.popytki.length + 1, answer: answer.slice(0, PREDELY.otvet), ok, vid, at: new Date(at).toISOString() },
+      {
+        n: z.popytki.length + 1,
+        answer: answer.slice(0, PREDELY.otvet),
+        ok,
+        vid,
+        at: new Date(at).toISOString(),
+      },
     ],
   };
 }
@@ -177,11 +190,18 @@ export function sOtmetkoy(
 export function sVremenem(z: ZapisZadachi, activeMs: number, totalMs: number): ZapisZadachi {
   const total = Math.max(z.total_ms, Math.round(totalMs));
   const active = Math.min(total, Math.max(z.active_ms, Math.round(activeMs)));
-  return active === z.active_ms && total === z.total_ms ? z : { ...z, active_ms: active, total_ms: total };
+  return active === z.active_ms && total === z.total_ms
+    ? z
+    : { ...z, active_ms: active, total_ms: total };
 }
 
 /** Закрыть задачу. Уже закрытая не меняется: первое закрытие главное. */
-export function zakryta(z: ZapisZadachi, outcome: Iskhod, at: number, answerKey?: string): ZapisZadachi {
+export function zakryta(
+  z: ZapisZadachi,
+  outcome: Iskhod,
+  at: number,
+  answerKey?: string,
+): ZapisZadachi {
   if (z.outcome !== null) return z;
   const out: ZapisZadachi = { ...z, outcome, closed_at: new Date(at).toISOString() };
   if (outcome === 'skipped') out.skipped = true;
@@ -228,7 +248,8 @@ export function idIz(stroka: string): string {
 
 /** Случайный id для записи без естественного ключа. */
 export function sluchaynyyId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+    return crypto.randomUUID();
   return idIz(`${Date.now()}:${Math.random()}`);
 }
 
@@ -253,7 +274,9 @@ export function vOchered(q: Ochered, z: ZapisZadachi): Ochered {
   if (ids.length > PREDEL_OCHEREDI) {
     const lishnie = ids
       .filter((id) => id !== z.id)
-      .sort((a, b) => (zadachi[a]?.z.started_at ?? '').localeCompare(zadachi[b]?.z.started_at ?? ''))
+      .sort((a, b) =>
+        (zadachi[a]?.z.started_at ?? '').localeCompare(zadachi[b]?.z.started_at ?? ''),
+      )
       .slice(0, ids.length - PREDEL_OCHEREDI);
     zadachi = Object.fromEntries(Object.entries(zadachi).filter(([id]) => !lishnie.includes(id)));
   }
@@ -305,7 +328,8 @@ export function bezOtpravlennogo(q: Ochered, p: Pachka): Ochered {
 export function razobratOchered(raw: unknown): Ochered {
   if (typeof raw !== 'object' || raw === null) return PUSTAYA_OCHERED;
   const v = raw as Partial<Ochered>;
-  if (v.v !== 1 || typeof v.zadachi !== 'object' || typeof v.varianty !== 'object') return PUSTAYA_OCHERED;
+  if (v.v !== 1 || typeof v.zadachi !== 'object' || typeof v.varianty !== 'object')
+    return PUSTAYA_OCHERED;
   return { v: 1, zadachi: v.zadachi ?? {}, varianty: v.varianty ?? {} };
 }
 

@@ -9,5 +9,5 @@ import { SUPABASE_URL } from '@/lib/auth/config';
 export const LID_VKL = process.env.NEXT_PUBLIC_LID_MAGNIT === '1' && SUPABASE_URL !== '';
 
 /** Где стоит форма — пишется к лиду и в событие lead_submit. */
-export type LidMesto = 'dlya-uchitelya' | 'paywall' | 'razdel' | 'tarify';
+export type LidMesto = 'dlya-uchitelya' | 'paywall' | 'razdel' | 'tarify' | 'stranica';
 export type LidRol = 'uchitel' | 'uchenik';

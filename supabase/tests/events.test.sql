@@ -174,6 +174,61 @@ select pg_temp.ok((select (n ->> 'pokazov')::int = 1 and (n ->> 'otkryli')::int 
                      from jsonb_array_elements(:'v'::jsonb -> 'nomera') n where n ->> 'nomer' = '7'),
   'разбивка по номеру задания');
 
+/* ── 6а. Этап 1: первый результат и продление ─────────────────── */
+
+-- Гость a1 (он же t1) собрал лист вчера и сегодня: первый результат —
+-- вчера, в сегодняшний период не попадает. Гость a2 (t2) решил задачу
+-- сегодня впервые. Новый гость — тоже сегодня.
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select public.track('generation_done', :'a1', '{"nomer":"variant","probnaya":true}', '{"source":"telegram"}', null, 'mobile', '/variant/');
+select public.track('task_solved', :'a2', '{"nomer":"1","mesto":"trenazher"}', '{"source":"email"}', null, 'mobile', '/');
+select public.track('task_solved', 'dddddddddddddddddddd', '{"nomer":"1"}', '{"source":"threads"}', null, 'mobile', '/');
+select public.track('generation_done', 'dddddddddddddddddddd', '{"nomer":"variant"}', '{"source":"threads"}', null, 'mobile', '/');
+reset role;
+select pg_temp.ok((select count(*) from public.events where event in ('generation_done', 'task_solved')) = 4,
+  'generation_done и task_solved с сайта');
+update public.events set ts = now() - interval '1 day'
+ where event = 'generation_done' and anon_id = :'a1';
+set role anon;
+select public.track('generation_done', :'a1', '{"nomer":"variant"}', '{"source":"telegram"}', null, 'mobile', '/variant/');
+reset role;
+
+-- Вторая оплата t1 — продление.
+set role authenticated;
+select pg_temp.as_user(:'t1');
+select public.oplata_sozdat('d30') as p3 \gset
+reset role;
+set role service_role;
+select public.oplata_provesti((:'p3'::jsonb ->> 'inv')::bigint, (:'p3'::jsonb ->> 'summa')::numeric);
+reset role;
+select pg_temp.ok((select count(*) from public.events where event = 'renewal' and user_id = :'t1') = 1, 'renewal');
+select pg_temp.ok((select count(*) from public.events where event = 'payment_success'
+                     and (props ->> 'prodlenie')::boolean) = 1, 'prodlenie у второй оплаты');
+select pg_temp.ok((select count(*) from public.events where event = 'payment_success'
+                     and not (props ->> 'prodlenie')::boolean) = 2, 'первые оплаты не продление');
+-- С сайта продление не подделать.
+set role anon;
+select public.track('renewal', :'a1');
+reset role;
+select pg_temp.ok((select count(*) from public.events where event = 'renewal') = 1, 'renewal с сайта');
+
+set role authenticated;
+select pg_temp.as_user(:'adm');
+select public.admin_voronka(public.segodnya_msk(), public.segodnya_msk()) as v2 \gset
+select public.admin_voronka(public.segodnya_msk() - 1, public.segodnya_msk()) as v3 \gset
+reset role;
+select pg_temp.ok((:'v2'::jsonb #>> '{shagi,pervyy_rezultat,lyudi}')::int = 2, 'первый результат за сегодня: ' || (:'v2'::jsonb ->> 'shagi'));
+select pg_temp.ok((:'v3'::jsonb #>> '{shagi,pervyy_rezultat,lyudi}')::int = 3, 'первый результат за два дня');
+select pg_temp.ok((:'v2'::jsonb #>> '{shagi,renewal,lyudi}')::int = 1, 'продления: люди');
+select pg_temp.ok((:'v2'::jsonb ->> 'prodleniy')::int = 1, 'продлений');
+select pg_temp.ok((select (u -> 'shagi' ->> 'pervyy_rezultat')::int = 1
+                     from jsonb_array_elements(:'v2'::jsonb -> 'utm') u where u ->> 'utm_source' = 'threads'),
+  'первый результат по источнику');
+select pg_temp.ok((select (u -> 'shagi' ->> 'pervyy_rezultat') is null
+                     from jsonb_array_elements(:'v2'::jsonb -> 'utm') u where u ->> 'utm_source' = 'telegram'),
+  'повторный результат не первый');
+
 /* ── 7. Защита от накрутки ─────────────────────────────────────── */
 
 set role anon;

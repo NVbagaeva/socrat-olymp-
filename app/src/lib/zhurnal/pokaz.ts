@@ -42,7 +42,8 @@ export async function pokazatZadachu(z: ZadachaView): Promise<PokazZadachi> {
     const s = sobrat8(z.task_ref);
     const task = taskById(z.task_ref);
     if (s === null || task === null) return izZapisi(z, true);
-    if (z.gen_hash !== undefined && otpechatokUsloviya(s.uslovie) !== z.gen_hash) return izZapisi(z, true);
+    if (z.gen_hash !== undefined && otpechatokUsloviya(s.uslovie) !== z.gen_hash)
+      return izZapisi(z, true);
     return { uslovieHtml: task.questionHtml, risunok: null, otvet: s.otvet, poZapisi: false };
   }
   /* №5 — задачи банка: условие и картинка сохранены в записи при решении. */

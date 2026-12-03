@@ -5,6 +5,8 @@
  * scripts/build-lid-pdf.mjs.
  */
 
+import { assetUrl } from '@/lib/assetUrl';
+
 /** Код партии «Собрать вариант», из которой собран PDF. */
 export const LID_KOD = 'PR7T-407ZZ-R5';
 
@@ -13,6 +15,16 @@ export const LID_PDF = '/materials/variant/variant-ege-bagaeva.pdf';
 
 /** Telegram-канал, где ещё два варианта. */
 export const LID_TELEGRAM = 'https://t.me/budet_na_ege_math';
+
+/** Ссылка на PDF с версией (assetUrl): кнопка «Открыть вариант» на странице. */
+export const LID_PDF_HREF = assetUrl('/materials/variant/variant-ege-bagaeva.pdf');
+
+/** Кнопка на PDF после почты или Telegram. Отдельно от LID_STRANICA —
+ *  форма стоит на многих страницах, а тексты страницы ей не нужны. */
+export const LID_PDF_TEXT = {
+  otkryt: 'Открыть вариант (PDF)',
+  kopiya: 'Копия со ссылкой уже идёт на почту.',
+} as const;
 
 /** Якорь формы на /dlya-uchitelya/: туда ведёт страница «Ссылка устарела». */
 export const LID_YAKOR = 'variant-pdf';
