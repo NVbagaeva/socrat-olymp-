@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { HELP, HOWTO_HREF } from '@/content/onboarding';
 import { useDismiss } from '@/lib/dismiss';
 import { requestIntro, useOnboarding } from '@/lib/onboarding';
+import { Popugaj } from '@/components/landing/Popugaj';
 import { TourButtons } from './TourButtons';
 
 /**
@@ -13,6 +14,10 @@ import { TourButtons } from './TourButtons';
  * шага, начать заново) и инструкция. Пока идёт тур,
  * кнопки нет — тур закрывается своим крестиком. На телефоне в кабинете
  * кнопка стоит над нижней панелью навигации (onboarding.css).
+ *
+ * Кнопка оранжевая с сиянием, её держит клювом попугайчик с главной
+ * (Popugaj.tsx). Птица — украшение: скрыта от скринридеров, нажатия
+ * проходят сквозь неё.
  *
  * Место кнопки — только CSS (position: fixed и токены --fab-*), JS
  * координат не считает. Кнопка выводится порталом прямо в body: внутри
@@ -98,6 +103,9 @@ export function HelpFab() {
           </Link>
         </div>
       ) : null}
+      <span className="help-fab__ptica" aria-hidden="true">
+        <Popugaj naKnopke />
+      </span>
       <button
         ref={button}
         type="button"
