@@ -19,6 +19,8 @@
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
+  /* Долгое касание пером или пальцем — без лупы и меню «Скопировать» поверх доски */
+  -webkit-touch-callout: none;
 }
 .lab input,
 .lab textarea,
