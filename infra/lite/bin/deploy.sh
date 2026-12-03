@@ -55,6 +55,9 @@ done
 "$LITE_DIR/bin/free-ports.sh"
 
 log "Контейнеры"
+# Какие из сервисов со своим кодом уже работали: новый контейнер up
+# создаст сам, и пересоздавать его следом незачем.
+byli=" $(dc ps --services --status running 2>/dev/null | tr '\n' ' ') "
 dc up -d --wait --wait-timeout 180 --remove-orphans
 # Caddyfile подключён в контейнер одним файлом, а копирование на сервер
 # кладёт на его место новый файл: работающий Caddy продолжает читать
@@ -67,5 +70,21 @@ if [ "$want" != "$have" ]; then
   log "Caddyfile изменился — пересоздаю caddy"
   dc up -d --no-deps --force-recreate --wait --wait-timeout 180 caddy
 fi
+# Рассыльщик и Realtime читают свой код (папку или файл из набора) один
+# раз при старте. Код изменился с запуска контейнера — пересоздаём его
+# (секунды); хеш кода, с которым он запущен, — в state/kod-<сервис>.
+for pair in $KOD_SERVISOV; do
+  service=${pair%%:*}
+  want=$(kod_hash "${pair#*:}")
+  have=$(cat "$STATE_DIR/kod-$service" 2>/dev/null || true)
+  case "$byli" in *" $service "*) bylo=1 ;; *) bylo=0 ;; esac
+  if [ "$bylo" = 0 ]; then
+    printf '%s\n' "$want" > "$STATE_DIR/kod-$service"
+  elif [ "$want" != "$have" ]; then
+    log "Код $service изменился — пересоздаю $service"
+    dc up -d --no-deps --force-recreate --wait --wait-timeout 180 "$service"
+    printf '%s\n' "$want" > "$STATE_DIR/kod-$service"
+  fi
+done
 dc ps --format 'table {{.Service}}\t{{.Status}}'
 docker image prune -f >/dev/null

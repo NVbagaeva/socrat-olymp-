@@ -68,6 +68,14 @@ print(d["registracij_24ch"], d["pisem_24ch"], d["zhdut"], d["zhdut_davno"], d["p
     fi
   fi
 fi
+# Контейнер работает на коде из набора: deploy.sh пересоздаёт его после
+# правки и записывает хеш в state/kod-<сервис>.
+for pair in $KOD_SERVISOV; do
+  service=${pair%%:*}
+  if [ "$(kod_hash "${pair#*:}")" != "$(cat "$STATE_DIR/kod-$service" 2>/dev/null || true)" ]; then
+    bad "контейнер $service: работает на старом коде — нажмите «Сервер: развернуть»"
+  fi
+done
 # Последние сбои рассыльщика — адресов в журнале нет (bezAdresov).
 sboi=$(dc logs --no-color --since 24h notifier 2>/dev/null \
   | grep -E 'не ушло|не удался|со сбоем|не настроена' | tail -n 5 | sed 's/^[^|]*| //')

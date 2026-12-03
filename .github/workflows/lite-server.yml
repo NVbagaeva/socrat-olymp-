@@ -220,9 +220,20 @@ jobs:
       - name: Повторное «Развернуть» доносит новый Caddyfile
         run: |
           echo '# проверка повторного развёртывания' >> infra/lite/Caddyfile
+          # Код рассыльщика тоже меняется: Node держит его в памяти, и без
+          # пересоздания контейнер работал бы на старом (письма «Подтвердите
+          # почту» не уходили двое суток). Realtime не менялся — не трогаем.
+          echo '// проверка повторного развёртывания' >> infra/lite/notifier/notifier.mjs
+          dc_srv() { sudo -u deploy /opt/budetege-api/bin/dc "$@"; }
+          start() { sudo docker inspect -f '{{.State.StartedAt}}' "$(dc_srv ps -q "$1")"; }
+          bylo_n=$(start notifier); bylo_r=$(start realtime)
           infra/lite/actions/deploy.sh | tee "$RUNNER_TEMP/deploy-again.log"
-          git checkout -- infra/lite/Caddyfile
+          git checkout -- infra/lite/Caddyfile infra/lite/notifier/notifier.mjs
           grep -q 'пересоздаю caddy' "$RUNNER_TEMP/deploy-again.log"
+          grep -q 'пересоздаю notifier' "$RUNNER_TEMP/deploy-again.log"
+          ! grep -q 'пересоздаю realtime' "$RUNNER_TEMP/deploy-again.log"
+          [ "$(start notifier)" != "$bylo_n" ]
+          [ "$(start realtime)" = "$bylo_r" ]
           sudo -u deploy /opt/budetege-api/bin/dc exec -T caddy \
             grep -q 'проверка повторного развёртывания' /etc/caddy/Caddyfile
           # После пересоздания сервер отвечает как прежде.

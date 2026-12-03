@@ -51,3 +51,16 @@ s3_env() {
   # shellcheck disable=SC2034 # корень копий для backup.sh и restore-check.sh
   S3_ROOT=":s3:${S3_BUCKET:?нет S3_BUCKET}/${S3_PREFIX:-budetege-api}"
 }
+
+# Код, который контейнер читает один раз при старте и держит в памяти:
+# сервис → файл или папка в наборе. `dc up -d` такой контейнер не
+# трогает, если compose.yml не менялся, — и он работает на старом коде
+# (так рассыльщик двое суток не знал про письма «Подтвердите почту»).
+# deploy.sh пересоздаёт сервис, если код изменился с его запуска;
+# health.sh ругается, если всё же не пересоздан.
+KOD_SERVISOV="notifier:notifier realtime:realtime/entrypoint.sh"
+
+# Хеш файла или всех файлов папки (имена и содержимое), одной строкой.
+kod_hash() {
+  (cd "$LITE_DIR" && find "$1" -type f | LC_ALL=C sort | xargs sha256sum) | sha256sum | cut -d' ' -f1
+}
