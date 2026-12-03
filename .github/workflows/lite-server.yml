@@ -234,6 +234,10 @@ jobs:
           ! grep -q 'пересоздаю realtime' "$RUNNER_TEMP/deploy-again.log"
           [ "$(start notifier)" != "$bylo_n" ]
           [ "$(start realtime)" = "$bylo_r" ]
+          # Вернуть прежний код рассыльщика: «Миграции» и проверка здоровья
+          # ниже должны видеть сервер, развёрнутый из репозитория.
+          infra/lite/actions/deploy.sh | tee "$RUNNER_TEMP/deploy-back.log"
+          grep -q 'пересоздаю notifier' "$RUNNER_TEMP/deploy-back.log"
           sudo -u deploy /opt/budetege-api/bin/dc exec -T caddy \
             grep -q 'проверка повторного развёртывания' /etc/caddy/Caddyfile
           # После пересоздания сервер отвечает как прежде.

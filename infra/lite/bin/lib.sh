@@ -58,6 +58,7 @@ s3_env() {
 # (так рассыльщик двое суток не знал про письма «Подтвердите почту»).
 # deploy.sh пересоздаёт сервис, если код изменился с его запуска;
 # health.sh ругается, если всё же не пересоздан.
+# shellcheck disable=SC2034 # нужен deploy.sh и health.sh
 KOD_SERVISOV="notifier:notifier realtime:realtime/entrypoint.sh"
 
 # Хеш файла или всех файлов папки (имена и содержимое), одной строкой.
