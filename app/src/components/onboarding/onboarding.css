@@ -395,6 +395,18 @@
   inset: min(0px, calc((var(--fab-size) - 44px) / 2));
   border-radius: 50%;
 }
+/* Слой сияния: статичная тень, дышит только opacity. */
+.help-fab__button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--terracotta) 22%, transparent),
+    0 0 34px color-mix(in srgb, var(--amber-600) 55%, transparent);
+  opacity: 0.35;
+}
 .help-fab__button[aria-expanded='true'] {
   background: var(--terracotta-600);
   color: var(--white);
@@ -457,26 +469,27 @@ html[data-sezon='zima'] .help-fab__ptica .popugaj__hoholok {
 @media (prefers-reduced-motion: no-preference) {
   /* Сияние дышит, птица чуть покачивается на клюве. На слабых
      устройствах (data-motion-level='lite') — без движения. */
-  html:not([data-motion-level='lite']) .help-fab__button {
+  html:not([data-motion-level='lite']) .help-fab__button::after {
     animation: help-fab-siyanie 2.8s ease-in-out infinite;
   }
+}
+/* Покачивание птицы — только там, где есть мышь: на телефоне тень-фильтр
+   на движущемся слое перерисовывается в каждом кадре и мешает прокрутке. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:not([data-motion-level='lite']) .help-fab__ptica {
     animation: help-fab-ptica 3.6s ease-in-out infinite alternate;
   }
 }
+/* Сияние дышит прозрачностью отдельного слоя: тень не перерисовывается
+   в каждом кадре (так было — WebKit на телефоне не успевал прокрутить
+   страницу, пока шла анимация). */
 @keyframes help-fab-siyanie {
   0%,
   100% {
-    box-shadow:
-      0 0 0 0 color-mix(in srgb, var(--terracotta) 45%, transparent),
-      0 6px 20px color-mix(in srgb, var(--terracotta) 45%, transparent),
-      0 0 26px color-mix(in srgb, var(--amber-600) 40%, transparent);
+    opacity: 0.35;
   }
   50% {
-    box-shadow:
-      0 0 0 10px color-mix(in srgb, var(--terracotta) 0%, transparent),
-      0 6px 24px color-mix(in srgb, var(--terracotta) 55%, transparent),
-      0 0 38px color-mix(in srgb, var(--amber-600) 60%, transparent);
+    opacity: 1;
   }
 }
 @keyframes help-fab-ptica {
