@@ -486,7 +486,7 @@
 
 @media (max-width: 767.98px) {
   .sm__in {
-    padding: var(--space-8) var(--space-4) calc(var(--space-6) + var(--sm-duga, 0px));
+    padding: var(--space-6) var(--space-4) calc(var(--space-6) + var(--sm-duga, 0px));
   }
   .sm {
     margin-bottom: 32px;
@@ -506,13 +506,16 @@
     font-size: clamp(2rem, 1.2rem + 4.4vw, 2.5rem);
     line-height: 1.06;
   }
+  /* Кристалл и лид — плотнее: «Начать бесплатно» видна на первом
+     экране без прокрутки на 360–430 (docs/pervye-minuty.md). */
   .sm-kr {
-    max-width: 220px;
-    margin-top: var(--space-10);
+    max-width: 176px;
+    margin-top: var(--space-4);
   }
   .sm__lid {
     margin-top: var(--space-2);
-    font-size: 20px;
+    font-size: 17px;
+    line-height: 1.4;
   }
   .sm__knopki {
     flex-direction: column;

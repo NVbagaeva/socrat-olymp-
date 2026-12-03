@@ -65,6 +65,9 @@ import type { ZnakPodtipa } from './okno/znakiPodtipov';
 import { Znak } from '@/components/tasks/steklo';
 import './variant-steklo.css';
 import { VariantPreview } from './VariantPreview';
+import { ChtoDalshe } from './ChtoDalshe';
+import { CHTO_DALSHE_POKAZAN } from '@/content/pervyyShag';
+import { storage } from '@/lib/storage';
 import { OnlinePanel, readSettings } from './online/OnlinePanel';
 import { ONLINE_TEXT } from '@/content/variantOnline/text';
 import { reshatHref } from '@/lib/variant/online/link';
@@ -143,6 +146,13 @@ export function VariantScreen({
   const [copied, setCopied] = useState(false);
   const [dev, setDev] = useState(false);
   const restored = useRef(false);
+  /* Первые минуты (docs/pervye-minuty.md): к листам — после «Сформировать»;
+     «Что дальше» — после первого листа в этом браузере; ?sobrat=1 из
+     мастера учителя — собрать лист сразу. */
+  const kitRef = useRef<HTMLElement>(null);
+  const prokrutit = useRef(false);
+  const [chtoDalshe, setChtoDalshe] = useState(false);
+  const [avto, setAvto] = useState(false);
   const user = useSessionUser();
   /* Без тарифа — одна пробная генерация (lib/tarify/dostup.ts). */
   const polnyy = usePolnyyDostup();
@@ -169,10 +179,18 @@ export function VariantScreen({
       setConfig(sanitizeConfig(loadConfig()));
       setMeta(sanitizeMeta(loadMeta()));
       setSpace(loadSpace());
-      setDev(
-        process.env.NODE_ENV === 'development' ||
-          new URLSearchParams(window.location.search).get('dev') === '1',
-      );
+      const q = new URLSearchParams(window.location.search);
+      setDev(process.env.NODE_ENV === 'development' || q.get('dev') === '1');
+      if (q.get('sobrat') === '1') {
+        setAvto(true);
+        q.delete('sobrat');
+        const ost = q.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${ost === '' ? '' : `?${ost}`}`,
+        );
+      }
       restored.current = true;
     });
     return () => window.cancelAnimationFrame(frame);
@@ -212,14 +230,42 @@ export function VariantScreen({
     }
   }
 
+  /** Новый лист: прокрутить к нему; первый в этом браузере — с «Что дальше». */
+  function kListu() {
+    prokrutit.current = true;
+    if (!storage.get<boolean>(CHTO_DALSHE_POKAZAN, false)) {
+      storage.set(CHTO_DALSHE_POKAZAN, true);
+      setChtoDalshe(true);
+    }
+  }
+
   function sformirovat() {
     if (nuzhenTarif()) return;
+    kListu();
     if (!polnyy) potratitProbnuyu(SOBRAT_VARIANT);
     track('generation_done', { nomer: SOBRAT_VARIANT, probnaya: !polnyy });
     setNotice(null);
     dostignuta(CELI.generaciya);
     void run(config, newSeed(), {});
   }
+
+  /* Мастер учителя: собрать, как только известно, есть ли пробная генерация. */
+  useEffect(() => {
+    if (!avto || !restored.current || (!polnyy && ostalos === null)) return;
+    setAvto(false);
+    sformirovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sformirovat новая на каждой отрисовке; запуск один (avto)
+  }, [avto, polnyy, ostalos]);
+
+  /* Лист собран: показать его. */
+  useEffect(() => {
+    if (set === null || !prokrutit.current) return;
+    prokrutit.current = false;
+    const tiho = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.requestAnimationFrame(() =>
+      kitRef.current?.scrollIntoView({ behavior: tiho ? 'auto' : 'smooth', block: 'start' }),
+    );
+  }, [set]);
 
   function zamenit(variant: number, ege: EgeNo) {
     if (set === null || nuzhenTarif()) return;
@@ -237,6 +283,7 @@ export function VariantScreen({
     const now = currentVersion();
     setNotice(d.version === now ? null : T.codeOld(d.version, now));
     setConfig(d.config);
+    kListu();
     /* Код с хвостом места для решения — лист воспроизводится тем же. */
     if (d.space !== undefined && d.space !== '') setSpace(decodeSpace(d.space));
     void run(d.config, d.seed, d.zameny);
@@ -252,6 +299,7 @@ export function VariantScreen({
   function seriya(n: number) {
     if (nuzhenTarif()) return;
     if (!polnyy) potratitProbnuyu(SOBRAT_VARIANT);
+    kListu();
     setNotice(null);
     const next = { ...config, count: Math.min(MAX_VARIANTS, Math.max(2, n)), parallel: false };
     setConfig(next);
@@ -544,7 +592,15 @@ export function VariantScreen({
 
       {/* ── Набор: код и листы ─────────────────────────────────── */}
       {set === null ? null : (
-        <section className="var-panel var-kit" aria-label={T.downloads}>
+        <section className="var-panel var-kit" aria-label={T.downloads} ref={kitRef}>
+          {chtoDalshe ? (
+            <ChtoDalshe
+              set={set}
+              onPdf={() => pechat('uchenik')}
+              onOtvety={() => pechat('uchitel')}
+              onOnlayn={onlayn}
+            />
+          ) : null}
           <div className="var-kit__code">
             <span className="var-field__label">{T.code}</span>
             <code className="var-kit__value">{fullCode}</code>

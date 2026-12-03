@@ -14,6 +14,7 @@ import {
   Tabs,
 } from '@/components/ui';
 import { AUTH_UI, FORGOT_FORM, LOGIN_FORM, REGISTER_FORM, emailLooksValid } from '@/content/auth';
+import { VARIANT_HREF } from '@/content/variant';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { AUTH_ERRORS, describeAuthError } from '@/lib/auth/errors';
 import { pochtaPrinimaetsya } from '@/lib/auth/pochtaMx';
@@ -26,6 +27,7 @@ import { RegistraciyaGalochki, type Galochki } from './RegistraciyaGalochki';
 import { CELI, dostignuta } from '@/lib/metrika/celi';
 import { istochnikDlyaRegistracii } from '@/lib/voronka/otpravka';
 import { track, trackOdinRaz } from '@/lib/voronka/track';
+import { PERVAYA_ZADACHA_HREF } from '@/lib/vychisleniya/links';
 
 type Tab = 'login' | 'register';
 
@@ -60,7 +62,9 @@ function useCooldown(): [number, () => void] {
 export function posleVhoda(): string {
   if (typeof window === 'undefined') return AUTH_HREF.kabinet;
   const next = new URLSearchParams(window.location.search).get('next') ?? '';
-  return /^\/oplata\/(\?srok=(d30|ege))?$/.test(next) ? next : AUTH_HREF.kabinet;
+  if (/^\/oplata\/(\?srok=(d30|ege))?$/.test(next)) return next;
+  /* Гость собрал лист и зарегистрировался из «Что дальше» — обратно к листу. */
+  return next === VARIANT_HREF ? next : AUTH_HREF.kabinet;
 }
 
 export function VoytiScreen() {
@@ -324,12 +328,16 @@ function ForgotForm({ initialEmail, onBack }: { initialEmail: string; onBack: ()
 /* ── Регистрация ───────────────────────────────────────────────── */
 
 /**
- * Куда после регистрации: на оплату, если пришли с неё, иначе — на экран
- * «что делать первым» (docs/registraciya.md).
+ * Куда после регистрации (docs/pervye-minuty.md): на оплату или к листу,
+ * если пришли оттуда; иначе учитель — в мастер «Соберите первый вариант»,
+ * ученик — сразу в одну задачу тренажёра с подсказкой.
  */
-function posleRegistracii(): string {
+function posleRegistracii(rol: UserRole | null): string {
   const next = posleVhoda();
-  return next === AUTH_HREF.kabinet ? AUTH_HREF.pervyeShagi : next;
+  if (next !== AUTH_HREF.kabinet) return next;
+  if (rol === 'tutor') return AUTH_HREF.pervyyVariant;
+  if (rol === 'student') return PERVAYA_ZADACHA_HREF;
+  return AUTH_HREF.pervyeShagi;
 }
 
 /**
@@ -483,7 +491,11 @@ function RegisterForm({ onLogin }: { onLogin: () => void }) {
       dostignuta(CELI.registraciya);
       if (data.session !== null) {
         /* Вход сразу, письмо с подтверждением ушло в фоне. */
-        router.push(posleRegistracii());
+        const kuda = posleRegistracii(role);
+        /* Тренажёр читает ?zadacha= при загрузке страницы (Trenazher8,
+           readIntent) — к первой задаче ученика обычный переход. */
+        if (kuda === PERVAYA_ZADACHA_HREF) window.location.assign(kuda);
+        else router.push(kuda);
         return;
       }
       /* Служба входа ещё требует подтверждения до входа (старые настройки сервера). */

@@ -11,7 +11,7 @@ import { useEffect } from 'react';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import { KARTOCHKI_UCHENIKA, KARTOCHKI_UCHITELYA, PERVYE_SHAGI as T } from '@/content/pervyeShagi';
 import { AUTH_HREF } from '@/lib/auth/config';
-import { useSessionUser } from '@/lib/auth/session';
+import { currentUser, useSessionUser } from '@/lib/auth/session';
 import { DZ2_ON } from '@/lib/dz2/config';
 import './pervye-shagi.css';
 
@@ -19,7 +19,9 @@ export function PervyeShagi() {
   const user = useSessionUser();
   const router = useRouter();
   useEffect(() => {
-    if (user === null) router.replace(AUTH_HREF.voyti);
+    /* При гидратации хук ещё отдаёт null — смотрим само хранилище, иначе
+       прямой заход или обновление страницы уводили бы на вход. */
+    if (user === null && currentUser() === null) router.replace(AUTH_HREF.voyti);
   }, [user, router]);
   if (user === null) return null;
 
