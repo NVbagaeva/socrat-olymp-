@@ -53,3 +53,4 @@ supabase/migrations/20261206120000_pisma_soglasie.sql
 supabase/migrations/20261207120000_pochta_kod.sql
 supabase/migrations/20261207120000_voronka_shagi.sql
 supabase/migrations/20261208120000_privetstvie.sql
+supabase/migrations/20261209120000_promokody.sql

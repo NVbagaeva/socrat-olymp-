@@ -1168,3 +1168,14 @@
     transform: none;
   }
 }
+
+/* Колонка «Платный» (флаг trial_7_days): две цены и две кнопки. */
+.tf-plashka__tsena--vtoraya {
+  margin-top: var(--space-2);
+}
+.tf-plashka__tsena--vtoraya .tf-plashka__summa {
+  font-size: 30px;
+}
+.tf-plashka__niz .tf-knopka + .tf-knopka {
+  margin-top: var(--space-2);
+}

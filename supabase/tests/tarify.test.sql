@@ -362,4 +362,72 @@ select pg_temp.ok((select count(*) from public.oplata_napominaniya_zabrat(10)) =
   'напоминание о счёте трёхдневной давности');
 reset role;
 
+/* ── Промокоды и письмо «Оплата получена» (…_promokody.sql) ───── */
+
+-- Один тариф, как на сайте сейчас: флаги выключены.
+update public.flagi set vkl = false;
+
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.fails('select public.admin_promokod(''ZIMA'', now() + interval ''1 day'', 20)', 'tolko_admin');
+select pg_temp.fails('select public.admin_promokody()', 'tolko_admin');
+select pg_temp.fails('select * from public.promokody', 'permission denied');
+select pg_temp.as_user(:'t1');
+select pg_temp.ok(public.admin_promokod(' zima ', now() + interval '1 day', 20) ->> 'kod' = 'ZIMA',
+  'код не приведён к заглавным');
+select public.admin_promokod('RUB300', now() + interval '1 day', null, 300, 1, array['d30']);
+select public.admin_promokod('STARYY', now() - interval '1 minute', 10);
+select pg_temp.fails('select public.admin_promokod(''DVA'', now() + interval ''1 day'', 10, 100)',
+  'violates check constraint');
+select pg_temp.fails('select public.admin_promokod(''x'', now() + interval ''1 day'', 10)',
+  'violates check constraint');
+select pg_temp.ok((select count(*) from public.admin_promokody()) = 3, 'список кодов администратора');
+select pg_temp.as_user(:'s1');
+select pg_temp.ok(public.promokod_proverit('zima', 'ege') @> '{"ok": true, "summa": 2792, "bez": 3490}',
+  '20% от 3 490');
+select pg_temp.ok(public.promokod_proverit('staryy', 'd30') @> '{"ok": false, "prichina": "istek"}', 'срок кода истёк');
+select pg_temp.ok(public.promokod_proverit('net-takogo', 'd30') @> '{"ok": false, "prichina": "net"}', 'нет кода');
+select pg_temp.ok(public.promokod_proverit('RUB300', 'ege') @> '{"ok": false, "prichina": "srok"}',
+  'код только на месяц');
+select pg_temp.ok(public.promokod_proverit('RUB300', 'd30') @> '{"ok": true, "summa": 590}', 'минус 300 ₽');
+select pg_temp.fails('select public.oplata_sozdat(''d30'', ''staryy'')', 'promokod_istek');
+select public.oplata_sozdat('d30', ' rub300 ') as q1 \gset
+select pg_temp.ok((:'q1'::jsonb ->> 'summa')::numeric = 590 and :'q1'::jsonb ->> 'promokod' = 'RUB300',
+  'счёт по цене со скидкой');
+select pg_temp.ok((public.oplata_sozdat('d30', '') ->> 'summa')::numeric = 890, 'пустой код — полная цена');
+select pg_temp.ok(public.moy_platezh((:'q1'::jsonb ->> 'inv')::bigint) @> '{"promokod": "RUB300", "bez": 890}',
+  'страница оплаты видит скидку');
+reset role;
+set role service_role;
+select pg_temp.fails(format('select public.oplata_provesti(%s, 890)', :'q1'::jsonb ->> 'inv'), 'summa_ne_ta');
+select public.oplata_provesti((:'q1'::jsonb ->> 'inv')::bigint, 590);
+select public.oplata_provesti((:'q1'::jsonb ->> 'inv')::bigint, 590);
+reset role;
+select pg_temp.ok((select oplat from public.promokody where kod = 'RUB300') = 1, 'оплата по коду не засчитана один раз');
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.ok(public.promokod_proverit('RUB300', 'd30') @> '{"ok": false, "prichina": "limit"}', 'лимит оплат');
+reset role;
+
+-- Письмо-чек: каждый оплаченный счёт — одно письмо, со скидкой и сроком.
+set role authenticated;
+select pg_temp.fails('select * from public.oplata_cheki_zabrat(5)', 'permission denied');
+reset role;
+set role service_role;
+create temp table cheki as select * from public.oplata_cheki_zabrat(100);
+select pg_temp.ok((select count(*) from cheki where inv = (:'q1'::jsonb ->> 'inv')::bigint
+                     and summa = 590 and bez = 890 and promokod = 'RUB300' and email = 's1@x.ru'
+                     and konets > now()) = 1, 'письмо о счёте по коду');
+select pg_temp.ok((select count(*) from cheki where inv = (:'p1'::jsonb ->> 'inv')::bigint) = 1,
+  'письмо об обычной оплате');
+select pg_temp.ok((select count(*) from public.oplata_cheki_zabrat(100)) = 0, 'второе письмо о том же счёте');
+select public.oplata_chek_itog((:'q1'::jsonb ->> 'inv')::bigint, true);
+select pg_temp.ok((select count(*) from public.oplata_cheki_zabrat(100)) = 0, 'повтор раньше 15 минут');
+reset role;
+update public.platezhi set chek_povtor_s = now() - interval '1 minute' where id = (:'q1'::jsonb ->> 'inv')::bigint;
+set role service_role;
+select pg_temp.ok((select array_agg(inv) from public.oplata_cheki_zabrat(100)) = array[(:'q1'::jsonb ->> 'inv')::bigint],
+  'повтор после сбоя почты');
+reset role;
+
 select 'tarify: всё прошло' as itog;

@@ -23,9 +23,10 @@ export class OplataError extends Error {
 /**
  * Создать счёт и получить ссылку на оплату. Вместе со сроком уходит
  * редакция оферты, которую человек принял галочкой: сервер записывает
- * акцепт (редакция, время, IP) в offer_acceptances.
+ * акцепт (редакция, время, IP) в offer_acceptances. Промокод — по
+ * желанию: скидку считает база, неверный код — ошибка promokod_….
  */
-export async function sozdatSchet(srok: Srok): Promise<string> {
+export async function sozdatSchet(srok: Srok, promokod?: string): Promise<string> {
   const supabase = await getClient();
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
@@ -33,7 +34,11 @@ export async function sozdatSchet(srok: Srok): Promise<string> {
   const r = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/oplata/sozdat`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ srok, oferta: prodavets.dataOferty }),
+    body: JSON.stringify({
+      srok,
+      oferta: prodavets.dataOferty,
+      ...(promokod ? { promokod } : {}),
+    }),
   });
   const d = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!r.ok || typeof d.url !== 'string') throw new OplataError(d.error ?? `http_${r.status}`);
@@ -45,6 +50,23 @@ export interface Platezh {
   tarif: 'uchenik' | 'repetitor';
   srok: Srok;
   summa: number;
+  promokod?: string | null;
+  /** Цена без скидки; null — без промокода. */
+  bez?: number | null;
+}
+
+/** Ответ базы на промокод (promokod_proverit, миграция …_promokody.sql). */
+export type Promokod =
+  | { ok: true; kod: string; summa: number; skidka: number; do: string; bez: number }
+  | { ok: false; prichina: PromokodPrichina; bez: number };
+export type PromokodPrichina = 'net' | 'istek' | 'limit' | 'srok';
+
+/** Что будет с ценой по коду. Ошибка сети или базы — OplataError. */
+export async function proveritPromokod(kod: string, srok: Srok): Promise<Promokod> {
+  const supabase = await getClient();
+  const { data, error } = await supabase.rpc('promokod_proverit', { p_kod: kod, p_srok: srok });
+  if (error !== null || data === null) throw new OplataError('oshibka');
+  return data as Promokod;
 }
 
 /** Статус своего платежа; null — не нашёлся (чужой или нет такого). */

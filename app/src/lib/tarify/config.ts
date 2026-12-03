@@ -327,7 +327,12 @@ export function nomeraPlatnyhGeneratorov(): string {
   return `№${[...new Set(nomera)].join(', ')}`;
 }
 
-export type KolonkaId = 'besplatno' | Srok;
+/**
+ * Колонки страницы тарифов. Без пробного доступа — Бесплатно / 30 дней /
+ * До ЕГЭ; с флагом trial_7_days — Бесплатно / Пробная неделя / Платный
+ * (в нём оба срока: месяц и до ЕГЭ).
+ */
+export type KolonkaId = 'besplatno' | Srok | 'probnyy' | 'platnyy';
 
 export interface Kolonka {
   id: KolonkaId;
@@ -387,6 +392,41 @@ export const KOLONKI: readonly Kolonka[] = [
     ],
   },
 ];
+
+/** С пробным доступом (FLAGI.trial7Days): средняя — неделя без карты, справа — оба срока. */
+export const KOLONKI_S_PROBNYM: readonly Kolonka[] = [
+  KOLONKI[0]!,
+  {
+    id: 'probnyy',
+    nazvanie: 'Пробная неделя',
+    dlyaKogo: 'Посмотреть всё в работе, прежде чем платить',
+    vhodit: [
+      `Всё из платного тарифа на ${PROBNYY.dney} дней`,
+      `Генераторы ${nomeraPlatnyhGeneratorov()} и «Собрать вариант» — без ограничений`,
+      'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
+      'Тренажёр, опорные и варианты онлайн — без ограничений',
+    ],
+    net: ['Один раз на аккаунт', `Через ${PROBNYY.dney} дней — снова бесплатный доступ`],
+  },
+  {
+    id: 'platnyy',
+    nazvanie: 'Платный',
+    dlyaKogo: 'Готовить к экзамену без ограничений — на месяц или до ЕГЭ',
+    vhodit: [
+      `Генераторы ${nomeraPlatnyhGeneratorov()} и «Собрать вариант» — без ограничений`,
+      'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
+      PODSKAZKI.punkt,
+      'Тренажёр, опорные и варианты онлайн — без ограничений',
+      'Работа над ошибками, прогресс и история',
+    ],
+    net: ['Без автопродления: доступ заканчивается сам'],
+  },
+];
+
+/** Колонки, которые показывает страница тарифов сейчас. */
+export const kolonki = (): readonly Kolonka[] => (FLAGI.trial7Days ? KOLONKI_S_PROBNYM : KOLONKI);
 
 /** Общие подписи. */
 export const TARIFY_TEXT = {

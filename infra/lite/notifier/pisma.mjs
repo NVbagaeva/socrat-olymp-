@@ -374,6 +374,66 @@ export function pismoOplata(r, cfg) {
   return mime(s, pv, { to: r.email, id: `oplata-${r.inv}`, otpiska: null }, cfg);
 }
 
+/* ── Оплата получена (миграция …_promokody.sql) ────────────────── */
+
+/** «2 января 2027, 14:05 (МСК)» — с годом: доступ бывает и до лета. */
+export function dataSGodom(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const den = d.toLocaleDateString('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const vremya = d.toLocaleTimeString('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${den.replace(/\s?г\.$/, '')}, ${vremya} (МСК)`;
+}
+
+const rub = (n) => `${Math.round(Number(n)).toLocaleString('ru-RU')} ₽`;
+
+/**
+ * Письмо «Оплата получена»: платёж проведён, доступ уже открыт. Сумма,
+ * срок, номер счёта, скидка по промокоду. Кассовый чек (54-ФЗ) присылает
+ * Robokassa — об этом строка в письме. r — строка oplata_cheki_zabrat.
+ */
+export function pismoChek(r, cfg) {
+  const tarif = TARIF_IMYA[r.tarif] ?? 'Ученик';
+  const srokImya = SROK_IMYA[r.srok] ?? SROK_IMYA.d30;
+  const skidka =
+    r.promokod && r.bez && Number(r.bez) > Number(r.summa)
+      ? ` вместо ${rub(r.bez)} — по промокоду ${r.promokod}`
+      : '';
+  const do_ = dataSGodom(r.konets);
+  const oplachen = dataSGodom(r.oplachen_at);
+  const s = {
+    tema: 'Оплата получена — Будет на ЕГЭ',
+    abzacy: [
+      `Здравствуйте! Это Наталия Багаева, автор сайта budetege.ru. Спасибо за оплату — доступ уже открыт.`,
+      `Тариф «${tarif}», ${srokImya}: ${rub(r.summa)}${skidka}.`,
+      ...(do_ ? [`Доступ действует до ${do_}.`] : []),
+      `Счёт № ${r.inv}${oplachen ? `, оплачен ${oplachen}` : ''}. Кассовый чек придёт отдельным письмом от Robokassa.`,
+      VOZVRAT_7_DNEY,
+    ],
+    knopka: {
+      tekst: r.tarif === 'repetitor' ? 'Собрать вариант' : 'Перейти в кабинет',
+      href: `${cfg.sayt}${r.tarif === 'repetitor' ? '/variant/' : '/kabinet/'}`,
+    },
+  };
+  const pv = {
+    pochemu:
+      'Письмо пришло, потому что с этого адреса оплатили доступ на budetege.ru. Сохраните его: здесь номер счёта и срок доступа.',
+    nastroyki: null,
+    otpiska: null,
+  };
+  return mime(s, pv, { to: r.email, id: `chek-${r.inv}`, otpiska: null }, cfg);
+}
+
 /* ── Лид-магнит: вариант в PDF (миграция …_lidy.sql) ───────────── */
 
 /** Файл варианта на сайте (app/public, собирает scripts/build-lid-pdf.mjs). */

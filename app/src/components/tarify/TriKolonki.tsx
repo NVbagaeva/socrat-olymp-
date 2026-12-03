@@ -19,8 +19,9 @@ import { VOZVRAT_7_DNEY } from '@/content/legal/vozvrat';
 import { tasksPage } from '@/content/tasks';
 import { TARIFY, TELEGRAM_KANAL } from '@/content/tarify';
 import { assetUrl } from '@/lib/assetUrl';
+import { AUTH_HREF } from '@/lib/auth/config';
 import {
-  KOLONKI,
+  kolonki,
   PAYMENTS_ENABLED,
   rubli,
   segodnya,
@@ -48,7 +49,20 @@ const VID: Record<Kolonka['id'], { klass: string; kartinka: string; knopka: stri
     kartinka: assetUrl('/images/tarify/kubok-320.webp'),
     knopka: 'tf-knopka--teplaya',
   },
+  probnyy: {
+    klass: 'tf-kolonka--oranzhevyy',
+    kartinka: assetUrl('/images/tarify/kristall-320.webp'),
+    knopka: 'tf-knopka--sinyaya',
+  },
+  platnyy: {
+    klass: 'tf-kolonka--terra',
+    kartinka: assetUrl('/images/tarify/kubok-320.webp'),
+    knopka: 'tf-knopka--teplaya',
+  },
 };
+
+/** Колонка с акцентом и якорем цены: «До ЕГЭ» или «Платный». */
+const AKCENT = (id: Kolonka['id']) => id === 'ege' || id === 'platnyy';
 
 const bezPodpiski = () => () => {};
 
@@ -76,6 +90,19 @@ function Knopka({ k }: { k: Kolonka }) {
       </Link>
     );
   }
+  if (k.id === 'probnyy') {
+    /* Пробный включается кнопкой в кабинете (MoyTarif): гостя кабинет
+       отправит на вход и вернёт. Карта не нужна — оплата тут ни при чём. */
+    return (
+      <Link
+        className={clsx('tf-knopka', vid)}
+        href={AUTH_HREF.kabinet}
+        data-testid="tarify-probnyy"
+      >
+        {T.knopki.probnyy}
+      </Link>
+    );
+  }
   if (!PAYMENTS_ENABLED) {
     /* Оплата выключена: следующий шаг — Telegram-канал, где объявлю открытие. */
     return (
@@ -90,6 +117,29 @@ function Knopka({ k }: { k: Kolonka }) {
       </a>
     );
   }
+  if (k.id === 'platnyy') {
+    /* Оба срока в одной колонке: главный — до ЕГЭ, второй — месяц. */
+    return (
+      <>
+        <Link
+          className={clsx('tf-knopka', vid)}
+          href={`${OPLATA_HREF.oplata}?srok=ege`}
+          data-oplata="vklyuchena"
+          data-testid="tarify-ege"
+        >
+          {T.knopki.ege}
+        </Link>
+        <Link
+          className="tf-knopka tf-knopka--steklo"
+          href={`${OPLATA_HREF.oplata}?srok=d30`}
+          data-oplata="vklyuchena"
+          data-testid="tarify-d30"
+        >
+          {T.knopki.d30}
+        </Link>
+      </>
+    );
+  }
   return (
     <Link
       className={clsx('tf-knopka', vid)}
@@ -99,6 +149,33 @@ function Knopka({ k }: { k: Kolonka }) {
     >
       {k.id === 'd30' ? T.knopki.d30 : T.knopki.ege}
     </Link>
+  );
+}
+
+/** Цена колонки «Платный»: две строки — до ЕГЭ (с якорем) и месяц. */
+function TsenyPlatnogo({ data }: { data: string | undefined }) {
+  const ege = tsena('repetitor', 'ege', data);
+  const d30 = tsena('repetitor', 'd30', data);
+  const yakor = data !== undefined ? yakorDoEge('repetitor', data) : null;
+  return (
+    <div className="tf-plashka__tseny">
+      {ege !== null ? (
+        <p className="tf-plashka__tsena">
+          <span className="tf-plashka__summa">{rubli(ege)}</span>
+          <span className="tf-plashka__srok">{T.ege.srok}</span>
+        </p>
+      ) : null}
+      {yakor && ege !== null ? (
+        <p className="tf-plashka__yakor no-math-check">
+          {T.yakor} <s>{rubli(yakor.pomesyachno)}</s>{' '}
+          {T.yakorRaschet(yakor.oplat, rubli(yakor.tsena30))}
+        </p>
+      ) : null}
+      <p className="tf-plashka__tsena tf-plashka__tsena--vtoraya">
+        <span className="tf-plashka__summa">{d30 === null ? '—' : rubli(d30)}</span>
+        <span className="tf-plashka__srok">{T.d30.srok}</span>
+      </p>
+    </div>
   );
 }
 
@@ -115,8 +192,13 @@ export function TriKolonki() {
         {T.zagolovok}
       </h2>
       <div className="tf-kolonki__ryad">
-        {KOLONKI.map((k) => {
-          const summa = k.id === 'besplatno' ? 0 : tsena('repetitor', k.id, data);
+        {kolonki().map((k) => {
+          const summa =
+            k.id === 'besplatno' || k.id === 'probnyy'
+              ? 0
+              : k.id === 'platnyy'
+                ? null
+                : tsena('repetitor', k.id, data);
           const yakor = k.id === 'ege' && data !== undefined ? yakorDoEge('repetitor', data) : null;
           return (
             <article
@@ -130,17 +212,21 @@ export function TriKolonki() {
                 alt=""
                 width={160}
                 height={160}
-                loading={k.id === 'ege' ? 'eager' : 'lazy'}
+                loading={AKCENT(k.id) ? 'eager' : 'lazy'}
                 decoding="async"
               />
-              {k.id === 'ege' ? <p className="tf-plashka__metka">{T.metka}</p> : null}
+              {AKCENT(k.id) ? <p className="tf-plashka__metka">{T.metka}</p> : null}
               <h3 className="tf-plashka__nazvanie">{k.nazvanie}</h3>
-              <p className="tf-plashka__tsena">
-                <span className="tf-plashka__summa">{summa === null ? '—' : rubli(summa)}</span>
-                <span className="tf-plashka__srok">
-                  {k.id === 'besplatno' ? T.besplatno.srok : T[k.id].srok}
-                </span>
-              </p>
+              {k.id === 'platnyy' ? (
+                <TsenyPlatnogo data={data} />
+              ) : (
+                <p className="tf-plashka__tsena">
+                  <span className="tf-plashka__summa">{summa === null ? '—' : rubli(summa)}</span>
+                  <span className="tf-plashka__srok">
+                    {k.id === 'besplatno' ? T.besplatno.srok : T[k.id].srok}
+                  </span>
+                </p>
+              )}
               {yakor ? (
                 <p className="tf-plashka__yakor no-math-check">
                   {T.yakor} <s>{rubli(yakor.pomesyachno)}</s>{' '}
@@ -164,7 +250,7 @@ export function TriKolonki() {
               </ul>
               <div className="tf-plashka__niz">
                 <Knopka k={k} />
-                {k.id === 'ege' ? (
+                {AKCENT(k.id) ? (
                   <p
                     className="tf-plashka__snoska tf-kolonka__vozvrat"
                     data-testid="tarify-vozvrat"
@@ -172,7 +258,7 @@ export function TriKolonki() {
                     {VOZVRAT_7_DNEY}
                   </p>
                 ) : null}
-                {k.id !== 'besplatno' && !PAYMENTS_ENABLED ? (
+                {k.id !== 'besplatno' && k.id !== 'probnyy' && !PAYMENTS_ENABLED ? (
                   <p className="tf-plashka__snoska">{T.skoroSnoska}</p>
                 ) : null}
               </div>

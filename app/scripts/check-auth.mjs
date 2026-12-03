@@ -221,6 +221,10 @@ const ALLOWED = new Set([
   'master360@yandex.ru',
   'master430@yandex.ru',
   'uchenik390@yandex.ru',
+  /* Промокод на странице оплаты: 360, 390, 430. */
+  'promo360@yandex.ru',
+  'promo390@yandex.ru',
+  'promo430@yandex.ru',
   'oplata@yandex.ru',
   'svoy@yandex.ru',
   'vtoroy@yandex.ru',
@@ -271,7 +275,28 @@ function makeMock() {
     akcepty: new Map(),
     inv: 0,
     trial7Days: false,
+    /* Промокоды (…_promokody.sql): код → скидка, сроки, конец акции. */
+    promokody: new Map([
+      ['ZIMA20', { proc: 20, sroki: ['d30', 'ege'], do: '2099-12-31T20:59:00Z' }],
+      ['LETO', { rub: 300, sroki: ['ege'], do: '2099-08-31T20:59:00Z' }],
+      ['STARYY', { proc: 50, sroki: ['d30', 'ege'], do: '2020-01-01T00:00:00Z' }],
+    ]),
   };
+  /* promokod_tsena из миграции …_promokody.sql. */
+  function promokodTsena(kod, srok, tsenaBez) {
+    const k = String(kod ?? '')
+      .trim()
+      .toUpperCase();
+    const x = tarif.promokody.get(k);
+    if (!x) return { ok: false, prichina: 'net' };
+    if (new Date(x.do).getTime() <= Date.now()) return { ok: false, prichina: 'istek' };
+    if (!x.sroki.includes(srok)) return { ok: false, prichina: 'srok' };
+    const summa = Math.max(
+      1,
+      x.proc ? Math.round((tsenaBez * (100 - x.proc)) / 100) : tsenaBez - x.rub,
+    );
+    return { ok: true, kod: k, summa, skidka: tsenaBez - summa, do: x.do };
+  }
   const users = new Map(); // email → user
   const sessions = new Map(); // access_token → email
   const refreshes = new Map(); // refresh_token → email
@@ -583,15 +608,24 @@ function makeMock() {
       if (!/^\d{2}\.\d{2}\.\d{4}$/.test(String(body.oferta ?? '')))
         return { status: 400, body: { error: 'oferta_ne_prinyata' } };
       const rol = profiles.get(me.id)?.role === 'tutor' ? 'repetitor' : 'uchenik';
-      const inv = ++tarif.inv;
       /* Один тариф: 890 ₽ за 30 дней, 3 490 ₽ до ЕГЭ (лесенка цен выключена). */
-      const summa = body.srok === 'ege' ? 3490 : 890;
+      const bez = body.srok === 'ege' ? 3490 : 890;
+      let summa = bez;
+      let promokod = null;
+      if (typeof body.promokod === 'string' && body.promokod.trim() !== '') {
+        const r = promokodTsena(body.promokod, body.srok, bez);
+        if (!r.ok) return { status: 400, body: { error: `promokod_${r.prichina}` } };
+        summa = r.summa;
+        promokod = r.kod;
+      }
+      const inv = ++tarif.inv;
       tarif.platezhi.set(inv, {
         user: me.id,
         status: 'sozdan',
         tarif: rol,
         srok: body.srok,
         summa,
+        promokod,
       });
       tarif.akcepty.set(inv, { user: me.id, versiya: body.oferta });
       return {
@@ -601,6 +635,11 @@ function makeMock() {
           url: `https://auth.robokassa.ru/Merchant/Index.aspx?InvId=${inv}&OutSum=${summa}.00`,
         },
       };
+    }
+    if (p === '/rest/v1/rpc/promokod_proverit' && method === 'POST') {
+      if (!me) return { status: 401, body: { message: 'not_signed_in' } };
+      const bez = body.p_srok === 'ege' ? 3490 : 890;
+      return { status: 200, body: { ...promokodTsena(body.p_kod, body.p_srok, bez), bez } };
     }
     const TARIF_RPC = ['moy_dostup', 'probnyy_nachat', 'moy_platezh'];
     if (p.startsWith('/rest/v1/rpc/') && me && TARIF_RPC.includes(p.slice(13))) {
@@ -3669,6 +3708,7 @@ async function runEnabled() {
   if (DZ2_ON) await runDz2();
   if (UVED_ON) await runUvedomleniya();
   if (PAYMENTS_ON) await runOplata();
+  if (PAYMENTS_ON) await runPromokod();
   if (PAYMENTS_ON) await runLimity();
 
   sdkOutsideFirstLoad();
@@ -5552,6 +5592,129 @@ async function runDz2Uchenik(mock, errors, snap) {
    переход в Robokassa. Возврат на «Оплата прошла»: ждём уведомления,
    после него — срок доступа. Без входа страница оплаты зовёт войти, после
    входа возвращает на оплату. «Оплата не прошла» — ссылка на тарифы. */
+/* Промокод на странице оплаты, телефоны 360–430 (docs/tarify-oplata.md). */
+async function runPromokod() {
+  const mock = makeMock();
+  for (const width of [360, 390, 430]) {
+    const email = `promo${width}@yandex.ru`;
+    registerInMock(mock, email, 'promo-parol-1', 'Пётр Скидкин', 'student', { birth_year: 2000 });
+    const errors = [];
+    const { context, page } = await newPage(mock, width, errors);
+    await context.route('https://auth.robokassa.ru/**', (r) =>
+      r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Robokassa</h1>' }),
+    );
+    const snap = async (name) => {
+      check(
+        await noHorizontalScroll(page),
+        `промокод ${width} ${name}: без горизонтальной прокрутки`,
+      );
+      if (SHOTS === null) return;
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: path.join(SHOTS, `promokod-${name}-${width}.png`),
+        style: '.help-fab, .help-fab * { visibility: hidden !important; }',
+      });
+    };
+    const stroka = async () => (await page.textContent('[data-testid="oplata-stroka"]')) ?? '';
+    await login(page, email, 'promo-parol-1');
+    await page.goto(`${SITE}/oplata/?srok=d30`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="oplata-promo-otkryt"]');
+    check(
+      (await page.locator('[data-testid="oplata-promo-pole"]').count()) === 0,
+      `промокод ${width}: поле свёрнуто под «Есть промокод?»`,
+    );
+    const ssylka = await page.locator('[data-testid="oplata-promo-otkryt"]').boundingBox();
+    check((ssylka?.height ?? 0) >= 44, `промокод ${width}: «Есть промокод?» не ниже 44 px`);
+    await page.click('[data-testid="oplata-promo-otkryt"]');
+
+    /* Неверный код: причина под полем, цена прежняя. */
+    await page.fill('[data-testid="oplata-promo-pole"]', 'opechatka');
+    await page.click('[data-testid="oplata-promo-primenit"]');
+    await page.waitForSelector('[data-testid="oplata-promo-oshibka"]');
+    check(
+      ((await page.textContent('[data-testid="oplata-promo-oshibka"]')) ?? '').includes(
+        'Такого промокода нет',
+      ),
+      `промокод ${width}: неверный код — понятная причина`,
+    );
+    check(/— 890/.test(await stroka()), `промокод ${width}: с неверным кодом цена прежняя`);
+    await page.fill('[data-testid="oplata-promo-pole"]', 'staryy');
+    await page.click('[data-testid="oplata-promo-primenit"]');
+    await page.waitForSelector('text=Срок этого промокода закончился');
+    check(true, '');
+
+    /* Верный код: цена со скидкой, старая зачёркнута, срок акции. */
+    await page.fill('[data-testid="oplata-promo-pole"]', ' zima20 ');
+    await page.click('[data-testid="oplata-promo-primenit"]');
+    await page.waitForSelector('[data-testid="oplata-promo-ok"]');
+    const ok = (await page.textContent('[data-testid="oplata-promo-ok"]')) ?? '';
+    check(
+      /— 712/.test(await stroka()),
+      `промокод ${width}: цена со скидкой 20% (${await stroka()})`,
+    );
+    check(
+      /890/.test((await page.textContent('[data-testid="oplata-bez-skidki"]')) ?? ''),
+      `промокод ${width}: старая цена зачёркнута`,
+    );
+    check(
+      ok.includes('ZIMA20') && /до 31 декабря 2099, 23:59 \(МСК\)/.test(ok),
+      `промокод ${width}: код и срок акции по Москве (${ok})`,
+    );
+    const ryad = await page.$$eval('.oplata-promo__ryad > *', (els) =>
+      els.map((e) => Math.round(e.getBoundingClientRect().top)),
+    );
+    check(new Set(ryad).size === 1, `промокод ${width}: поле и «Применить» в одну строку`);
+    await page.locator('input[name="accept-oferta"]').check();
+    await snap('primenen');
+    await Promise.all([
+      page.waitForURL(/auth\.robokassa\.ru/),
+      page.click('[data-testid="oplata-knopka"]'),
+    ]);
+    const schet = mock.tarif.platezhi.get(mock.tarif.inv);
+    check(
+      schet?.summa === 712 && schet?.promokod === 'ZIMA20',
+      `промокод ${width}: счёт по цене со скидкой (${schet?.summa}, ${schet?.promokod})`,
+    );
+
+    /* Код из ссылки: подставлен и проверен сам; для 30 дней LETO не подходит. */
+    await page.goto(`${SITE}/oplata/?srok=d30&promokod=LETO`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="oplata-promo-oshibka"]');
+    check(
+      ((await page.textContent('[data-testid="oplata-promo-oshibka"]')) ?? '').includes(
+        'для другого срока',
+      ),
+      `промокод ${width}: код из ссылки не для этого срока — причина`,
+    );
+    await page.goto(`${SITE}/oplata/?srok=ege&promokod=leto`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="oplata-promo-ok"]');
+    check(
+      /— 3\s190/.test(await stroka()),
+      `промокод ${width}: код из ссылки применён (${await stroka()})`,
+    );
+    check(
+      (await page.inputValue('[data-testid="oplata-promo-pole"]')) === 'LETO',
+      `промокод ${width}: поле заполнено кодом из ссылки`,
+    );
+
+    /* Акция кончилась между «Применить» и оплатой: счёта нет, причина видна. */
+    const leto = mock.tarif.promokody.get('LETO');
+    const bylo = leto.do;
+    leto.do = '2020-01-01T00:00:00Z';
+    const inv = mock.tarif.inv;
+    await page.locator('input[name="accept-oferta"]').check();
+    await page.click('[data-testid="oplata-knopka"]');
+    await page.waitForSelector('text=Срок этого промокода закончился');
+    check(mock.tarif.inv === inv, `промокод ${width}: просроченный код — счёта нет`);
+    check(
+      (await page.locator('[data-testid="oplata-bez-skidki"]').count()) === 0,
+      `промокод ${width}: после отказа — цена без скидки`,
+    );
+    leto.do = bylo;
+    check(errors.length === 0, `промокод ${width}: ошибок в консоли нет (${errors.join('; ')})`);
+    await context.close();
+  }
+}
+
 async function runOplata() {
   const mock = makeMock();
   registerInMock(mock, 'oplata@yandex.ru', 'oplata-parol-1', 'Вера Платова', 'student', {
@@ -6648,6 +6811,7 @@ try {
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
   else if (process.argv.includes('--oplata')) {
     await runOplata();
+    await runPromokod();
     await runLimity();
   } else if (TEMA_KABINETY) {
     const { temaKabinety } = await import('./lib/tema-kabinety.mjs');

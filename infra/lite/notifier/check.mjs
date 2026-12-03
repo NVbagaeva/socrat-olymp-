@@ -21,10 +21,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pismaOtpiskaHref, pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo, PRIVETSTVIE } from './privetstvie.mjs';
-import { ADRESA, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
+import { ADRESA, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodCheki, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -318,7 +318,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], cheki: [], chekItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -380,6 +380,11 @@ function restServer() {
       return json(200, true);
     }
     if (imya === 'oplata_napominaniya_zabrat') return json(200, st.oplata.splice(0, args.p_limit));
+    if (imya === 'oplata_cheki_zabrat') return json(200, st.cheki.splice(0, args.p_limit));
+    if (imya === 'oplata_chek_itog') {
+      st.chekItog.push(args);
+      return json(200, null);
+    }
     if (imya === 'oplata_napominanie_itog') {
       st.oplataItog.push(args);
       return json(200, null);
@@ -833,6 +838,48 @@ await ok('брошенная оплата: проход отправляет, к
   assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1 });
   assert.equal(fs1.pisma.length, do_ + 1);
   assert.deepEqual(rs.st.oplataItog, []);
+});
+
+/* ── «Оплата получена» (…_promokody.sql) ──────────────────────── */
+
+await ok('оплата получена: сумма, скидка по коду, срок, счёт, чек от Robokassa, без «мы»', async () => {
+  const r = {
+    inv: 42, user_id: U, email: 'masha@example.test', tarif: 'uchenik', srok: 'd30', summa: 590, bez: 890,
+    promokod: 'ZIMA', oplachen_at: '2026-12-03T11:05:00Z', konets: '2027-01-02T11:05:00Z',
+  };
+  const p = pismoChek(r, cfgPisem);
+  assert.ok(p.tekst.includes('Тариф «Ученик», 30 дней: 590 ₽ вместо 890 ₽ — по промокоду ZIMA.'), p.tekst);
+  assert.ok(p.tekst.includes('Доступ действует до 2 января 2027, 14:05 (МСК).'), p.tekst);
+  assert.ok(p.tekst.includes('Счёт № 42, оплачен 3 декабря 2026, 14:05 (МСК).'), p.tekst);
+  assert.ok(p.tekst.includes('Кассовый чек придёт отдельным письмом от Robokassa.'));
+  assert.ok(p.tekst.includes('Возврат 100% стоимости в течение 7 календарных дней'));
+  assert.ok(p.tekst.includes('https://budetege.ru/kabinet/'));
+  assert.match(p.raw, /Subject: /);
+  assert.ok(!/(^|[^а-яё])(мы|наш[а-яё]*)([^а-яё]|$)/i.test(p.tekst), 'в письме «мы»');
+  // Без кода — без «вместо»; учителю — кнопка «Собрать вариант».
+  const u = pismoChek({ ...r, tarif: 'repetitor', srok: 'ege', summa: 3490, bez: null, promokod: null }, cfgPisem);
+  assert.ok(u.tekst.includes('Тариф «Учитель», до ЕГЭ: 3\u00a0490 ₽.'), u.tekst);
+  assert.ok(!u.tekst.includes('вместо'));
+  assert.ok(u.tekst.includes('https://budetege.ru/variant/'));
+});
+
+await ok('оплата получена: проход отправляет, сбой почты — повтор, кривой адрес — без повтора', async () => {
+  const do_ = fs1.pisma.length;
+  rs.st.cheki.push(
+    { inv: 1, user_id: 'a', email: 'masha@example.test', tarif: 'repetitor', srok: 'd30', summa: 890 },
+    { inv: 2, user_id: 'b', email: 'ne adres\r\nBcc: x@y.z', tarif: 'uchenik', srok: 'd30', summa: 890 },
+  );
+  const it = await prohodCheki(cfg);
+  assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1 });
+  assert.equal(fs1.pisma.length, do_ + 1);
+  assert.deepEqual(rs.st.chekItog, []);
+  rs.st.cheki.push({ inv: 3, user_id: 'c', email: 'masha@example.test', tarif: 'uchenik', srok: 'd30', summa: 890 });
+  const sboy = async () => {
+    throw new Error('сеть упала');
+  };
+  const it2 = await prohodCheki(cfg, sboy);
+  assert.deepEqual(it2, { sent: 0, povtor: 1, failed: 0 });
+  assert.deepEqual(rs.st.chekItog, [{ p_inv: 3, p_povtor: true }]);
 });
 
 /* ── Лид-магнит (…_lidy.sql) ───────────────────────────────────── */

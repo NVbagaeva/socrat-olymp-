@@ -6,7 +6,8 @@
  *        (oplata_sozdat), здесь ссылка подписывается паролем 1 и
  *        возвращается {url} — браузер уходит в Robokassa. В теле —
  *        срок и редакция оферты, которую человек принял галочкой
- *        («ДД.ММ.ГГГГ»): акцепт (редакция, время, IP) пишется в
+ *        («ДД.ММ.ГГГГ»), и по желанию промокод — скидку считает база.
+ *        Акцепт (редакция, время, IP) пишется в
  *        offer_acceptances (oferta_akcept — только service_role). Не
  *        записался акцепт — ссылки на оплату нет.
  *   POST /oplata/result  — Result URL: Robokassa сообщает об оплате.
@@ -185,18 +186,31 @@ export async function oplata(
       req.headers.authorization ?? "",
     )?.[1];
     if (!token) return (json(401, { error: "not_signed_in" }), true);
-    let srok, oferta;
+    let srok, oferta, promokod;
     try {
-      ({ srok, oferta } = JSON.parse((await telo(req)) || "{}"));
+      ({ srok, oferta, promokod } = JSON.parse((await telo(req)) || "{}"));
     } catch {
       return (json(400, { error: "bad_request" }), true);
     }
+    // Промокод — по желанию; проверяет и применяет база (oplata_sozdat).
+    if (
+      promokod !== undefined &&
+      promokod !== null &&
+      (typeof promokod !== "string" || promokod.length > 64)
+    )
+      return (json(400, { error: "promokod_net" }), true);
+    const kod = typeof promokod === "string" ? promokod.trim() : "";
     if (srok !== "d30" && srok !== "ege")
       return (json(400, { error: "srok_neizvesten" }), true);
     if (typeof oferta !== "string" || !/^\d{2}\.\d{2}\.\d{4}$/.test(oferta))
       return (json(400, { error: "oferta_ne_prinyata" }), true);
     try {
-      const schet = await rpcKak(cfg, token, "oplata_sozdat", { p_srok: srok });
+      const schet = await rpcKak(
+        cfg,
+        token,
+        "oplata_sozdat",
+        kod === "" ? { p_srok: srok } : { p_srok: srok, p_promokod: kod },
+      );
       try {
         await rpc(cfg, "oferta_akcept", {
           p_inv: schet.inv,
@@ -208,7 +222,8 @@ export async function oplata(
         return (json(503, { error: "akcept_ne_zapisan" }), true);
       }
       log(
-        `счёт ${schet.inv}: ${schet.tarif}, ${schet.srok}, ${summaStr(schet.summa)}, оферта ${oferta}`,
+        `счёт ${schet.inv}: ${schet.tarif}, ${schet.srok}, ${summaStr(schet.summa)}` +
+          `${schet.promokod ? `, код ${schet.promokod}` : ""}, оферта ${oferta}`,
       );
       return (json(200, { url: ssylkaOplaty(o, schet), inv: schet.inv }), true);
     } catch (e) {
