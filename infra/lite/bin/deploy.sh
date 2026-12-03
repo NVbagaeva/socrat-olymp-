@@ -67,5 +67,12 @@ if [ "$want" != "$have" ]; then
   log "Caddyfile изменился — пересоздаю caddy"
   dc up -d --no-deps --force-recreate --wait --wait-timeout 180 caddy
 fi
+# Код рассыльщика подключён папкой (./notifier:/app): новые файлы на
+# сервере есть, но работающий Node держит в памяти прежний код, а
+# «up -d» контейнер без изменений в compose.yml не пересоздаёт. Так после
+# #591 рассыльщик не слал писем «Подтвердите почту». Перезапуск —
+# секунды; очередь в базе, ничего не теряется.
+log "Перезапускаю notifier с новым кодом"
+dc restart notifier
 dc ps --format 'table {{.Service}}\t{{.Status}}'
 docker image prune -f >/dev/null
