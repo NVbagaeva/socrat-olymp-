@@ -1153,8 +1153,10 @@
 .tf-kolonka .tf-plashka__summa {
   color: var(--tf-ton);
 }
+/* Акцентная цена крупнее остальных (44 px): em здесь считался бы от
+   строки цены (16 px) и давал 20 px — мельче соседних колонок. */
 .tf-kolonka--terra .tf-plashka__summa {
-  font-size: 1.25em;
+  font-size: 52px;
 }
 .tf-kolonka__vozvrat {
   font-weight: 600;
@@ -1162,6 +1164,9 @@
 @media (max-width: 900px) {
   .tf-kolonki__ryad {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .tf-kolonka--terra .tf-plashka__summa {
+    font-size: 46px;
   }
   .tf-kolonka--terra {
     order: -1;
