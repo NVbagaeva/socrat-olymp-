@@ -28,7 +28,7 @@ export const MASTER = {
   },
   skolko: {
     vopros: 'Сколько вариантов?',
-    varianty: [
+    vybor: [
       { n: 1, label: 'Один', note: 'Для себя или на весь класс' },
       { n: 2, label: 'Два', note: 'Соседи по парте не спишут' },
       { n: 4, label: 'Четыре', note: 'Каждому в ряду — свой' },

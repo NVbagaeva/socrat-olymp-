@@ -145,7 +145,7 @@ export function MasterVarianta() {
               name={`${id}-n`}
               value={skolko}
               onPick={setSkolko}
-              options={T.skolko.varianty.map((v) => ({ id: v.n, label: v.label, note: v.note }))}
+              options={T.skolko.vybor.map((v) => ({ id: v.n, label: v.label, note: v.note }))}
             />
           </fieldset>
         ) : null}
