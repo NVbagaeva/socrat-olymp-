@@ -1,4 +1,3 @@
-
 /**
  * Волнистый попугайчик. Чистый SVG из слоёв-групп: хвост, тело, крыло,
  * голова (отдельно хохолок и глаз). Нарисован клювом вправо; на
@@ -12,8 +11,11 @@
  * показывает нужное: зимой новогодний колпак (хохолок прячется под
  * ним), весной цветок у хохолка, летом солнечные очки, осенью кленовый
  * лист на макушке. Всё в группе головы и двигается вместе с ней.
+ *
+ * naKnopke — птица у кнопки «?» (HelpFab.tsx): улыбается, колпак сидит
+ * плотнее на голове.
  */
-export function Popugaj() {
+export function Popugaj({ naKnopke = false }: { naKnopke?: boolean } = {}) {
   return (
     <svg className="popugaj" viewBox="0 0 100 104" aria-hidden="true" focusable="false">
       <defs>
@@ -224,8 +226,15 @@ export function Popugaj() {
                 <circle cx="68.3" cy="18.3" r="1" fill="#fff" />
                 <circle cx="66" cy="21" r="0.45" fill="#fff" opacity="0.8" />
               </g>
+              {naKnopke ? (
+                /* Улыбка: уголок рта у основания клюва. */
+                <g className="popugaj__ulybka" fill="none" strokeLinecap="round">
+                  <path d="M69.6 29.6q2.2 2.6 5.1 1.3" stroke="#8a4b12" strokeWidth="1.1" />
+                  <path d="M68.8 28.6q.4.9 1.2 1.2" stroke="#8a4b12" strokeWidth="0.8" />
+                </g>
+              ) : null}
               <g className="sezon sezon--zima">
-                <Kolpak />
+                <Kolpak plotno={naKnopke} />
               </g>
               <Tsvetok />
               <Ochki />
@@ -244,9 +253,13 @@ export function Popugaj() {
  * Свои координаты: середина опушки — (0, 0), наклон задан снаружи.
  * Помпон покачивается (zherdochka.css, .kolpak__hvost).
  */
-function Kolpak() {
+function Kolpak({ plotno = false }: { plotno?: boolean }) {
+  /* plotno: ниже и ровнее — опушка лежит на макушке, а не над ней. */
   return (
-    <g className="kolpak" transform="translate(59.6 12.6) rotate(-16)">
+    <g
+      className="kolpak"
+      transform={plotno ? 'translate(60.1 13.6) rotate(-13)' : 'translate(59.6 12.6) rotate(-16)'}
+    >
       <defs>
         <linearGradient id="kp-krasnyy" x1="0" y1="0" x2="1" y2="0.35">
           <stop offset="0" stopColor="#ff5a5f" />
@@ -349,7 +362,17 @@ function Tsvetok() {
     <g className="sezon sezon--vesna" transform="translate(52.5 8.5) rotate(-20)">
       <path d="M1 2c3 1 6 0 8-3-3-.6-6 .4-8 3z" fill="#5fbf45" />
       {[0, 72, 144, 216, 288].map((a) => (
-        <ellipse key={a} cx="0" cy="-3.2" rx="2.3" ry="3.4" fill="#ff9ec4" stroke="#f06d9f" strokeWidth="0.4" transform={`rotate(${a})`} />
+        <ellipse
+          key={a}
+          cx="0"
+          cy="-3.2"
+          rx="2.3"
+          ry="3.4"
+          fill="#ff9ec4"
+          stroke="#f06d9f"
+          strokeWidth="0.4"
+          transform={`rotate(${a})`}
+        />
       ))}
       <circle r="2" fill="#ffd23f" stroke="#e8a317" strokeWidth="0.4" />
       <circle cx="-0.6" cy="-0.6" r="0.6" fill="#fff6c2" />
@@ -363,8 +386,23 @@ function Ochki() {
     <g className="sezon sezon--leto">
       <path d="M62 18.6L49.5 15.6" stroke="#ff6b5a" strokeWidth="1.2" strokeLinecap="round" />
       <path d="M71.9 18.2l3.4-1.2" stroke="#ff6b5a" strokeWidth="1.2" strokeLinecap="round" />
-      <circle cx="67" cy="19.6" r="5" fill="#2c3d8f" fillOpacity="0.72" stroke="#ff6b5a" strokeWidth="1.3" />
-      <path d="M64.2 17.6a3.6 3.6 0 0 1 3-1.9" fill="none" stroke="#fff" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+      <circle
+        cx="67"
+        cy="19.6"
+        r="5"
+        fill="#2c3d8f"
+        fillOpacity="0.72"
+        stroke="#ff6b5a"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M64.2 17.6a3.6 3.6 0 0 1 3-1.9"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
       <circle cx="69.2" cy="22" r="0.6" fill="#fff" opacity="0.6" />
     </g>
   );
@@ -381,7 +419,13 @@ function List() {
         strokeWidth="0.5"
         strokeLinejoin="round"
       />
-      <path d="M0 6.5V-5M0 1.5L4.6 .2M0 1.5L-4.6 .2M0-1L2.4-3.6M0-1L-2.4-3.6" fill="none" stroke="#b3471a" strokeWidth="0.45" strokeLinecap="round" />
+      <path
+        d="M0 6.5V-5M0 1.5L4.6 .2M0 1.5L-4.6 .2M0-1L2.4-3.6M0-1L-2.4-3.6"
+        fill="none"
+        stroke="#b3471a"
+        strokeWidth="0.45"
+        strokeLinecap="round"
+      />
     </g>
   );
 }
