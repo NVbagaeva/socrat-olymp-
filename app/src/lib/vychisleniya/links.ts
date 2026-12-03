@@ -22,3 +22,12 @@ export const OSHIBKI8 = `${TRENAZHER8}?rezhim=oshibki`;
 export function opornayaHref(slug: string, no: number): string {
   return `${OPORNYE8}${slug}/?zadacha=${no}`;
 }
+
+/**
+ * Первая задача ученика сразу после регистрации (docs/pervye-minuty.md):
+ * одна задача на степени, базовый уровень — в тренажёре с подсказкой,
+ * решением и похожей задачей. Ключ — из банка (bank.ts), его сверяет
+ * scripts/check-auth.mjs (ученик после регистрации).
+ */
+export const PERVAYA_ZADACHA8 = '8.A|8.A#1|base';
+export const PERVAYA_ZADACHA_HREF = zadachaHref(PERVAYA_ZADACHA8);

@@ -134,6 +134,14 @@ jobs:
         working-directory: app
         run: pnpm test:lid snimki-lid
 
+      # Первые две минуты гостя (docs/pervye-minuty.md): кнопка первого
+      # экрана главной, компактный баннер cookie, прокрутка к листу и
+      # «Что дальше» в «Собрать вариант» на телефонах 360/390/430.
+      - name: Проверить первые минуты на телефоне
+        if: matrix.header == '1'
+        working-directory: app
+        run: pnpm test:pervye-minuty snimki-pervye-minuty
+
       # «← К карте» в обоих кабинетах (ученик — /kabinet/, учитель —
       # /karta/): источник, возврат на то же место карты кнопкой и
       # «назад», кнопки нет с главной и по прямой ссылке; карта списком
@@ -180,4 +188,5 @@ jobs:
           path: |
             app/${{ matrix.shots }}
             app/snimki-lid
+            app/snimki-pervye-minuty
           if-no-files-found: ignore

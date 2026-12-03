@@ -104,3 +104,126 @@
     align-self: stretch;
   }
 }
+
+/* ── Мастер «Соберите первый вариант» (/kabinet/pervyy-variant/) ── */
+.ms {
+  max-width: 640px;
+}
+
+.ms__karta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+
+.ms__shag {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.ms__polosa {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.ms__chast {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.ms__chast[data-gotovo] {
+  background: var(--color-primary);
+}
+
+.ms__vopros {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ms__vopros legend {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.ms__vybor {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ms__variant {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.ms__variant[data-vybran] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.ms__variant input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.ms__variant-tekst {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ms__variant-label {
+  font-weight: 600;
+}
+
+.ms__variant-note {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.ms__klass {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: 0.9375rem;
+}
+
+.ms__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+@media (max-width: 480px) {
+  .ms__karta {
+    padding: var(--space-4);
+  }
+
+  .ms__knopki .btn {
+    flex: 1 1 auto;
+  }
+}

@@ -217,6 +217,10 @@ const SITE = `http://127.0.0.1:${PORT}`;
 /* ── Мок службы входа ──────────────────────────────────────────── */
 
 const ALLOWED = new Set([
+  /* Первые две минуты: мастер учителя (360, 430) и первая задача ученика. */
+  'master360@yandex.ru',
+  'master430@yandex.ru',
+  'uchenik390@yandex.ru',
   'oplata@yandex.ru',
   'svoy@yandex.ru',
   'vtoroy@yandex.ru',
@@ -2280,7 +2284,11 @@ async function runEnabled() {
     );
     await tickConsents(page);
     await page.click('button[type="submit"]');
-    await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
+    /* Учитель после регистрации — сразу в мастер «Соберите первый вариант». */
+    await page.waitForURL(`${SITE}/kabinet/pervyy-variant/`);
+    await page.waitForSelector('[data-testid="master-shag"]');
+    check(true, 'учитель после регистрации: мастер первого варианта');
+    await page.goto(`${SITE}/kabinet/pervye-shagi/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.ps__kartochka');
     check(mock.users.has('zarubezh@gmail.com'), 'gmail.com: аккаунт создан без третьей галочки');
     check(
@@ -2344,6 +2352,130 @@ async function runEnabled() {
     }
     mock.mailbox.splice(0);
   }
+  /* Первые две минуты (docs/pervye-minuty.md): учитель — мастер из трёх
+     шагов с готовыми ответами, вариант собирается сам, над листом —
+     «Что дальше» с двумя действиями; ученик — одна задача с подсказкой. */
+  for (const width of [360, 430]) {
+    const { context, page } = await newPage(mock, width, errors);
+    const email = `master${width}@yandex.ru`;
+    await page.goto(`${SITE}/voyti/?vkladka=registraciya`, { waitUntil: 'networkidle' });
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', 'parol-dlinnyy-1');
+    await page.click('.role-card[data-role="tutor"]');
+    await tickConsents(page);
+    await page.click('button[type="submit"]');
+    await page.waitForURL(`${SITE}/kabinet/pervyy-variant/`);
+    await page.waitForSelector('[data-testid="master-shag"]');
+    check(
+      (await page.locator('[data-testid="master-shag"]').innerText()).includes('1'),
+      `мастер ${width}: шаг 1 из 3`,
+    );
+    check(
+      (await page.locator('.ms__variant[data-vybran]').count()) === 1,
+      `мастер ${width}: ответ уже выбран — можно сразу «Дальше»`,
+    );
+    check(await noHorizontalScroll(page), `мастер ${width}: горизонтальной прокрутки нет`);
+    {
+      const r = await page.locator('[data-testid="master-dalshe"]').boundingBox();
+      check(
+        r !== null && r.y + r.height <= 844 && r.height >= 44,
+        `мастер ${width}: «Дальше» на первом экране`,
+      );
+    }
+    await shot(page, `pervyy-variant-shag1-${width}`);
+    /* Обновить страницу — мастер остаётся (не уводит на вход). */
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="master-shag"]');
+    check(
+      page.url() === `${SITE}/kabinet/pervyy-variant/`,
+      `мастер ${width}: после обновления страница та же`,
+    );
+    await page.click('[data-testid="master-dalshe"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="master-shag"]')?.textContent?.includes('2'),
+    );
+    await page.click('[data-testid="master-dalshe"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="master-shag"]')?.textContent?.includes('3'),
+    );
+    await shot(page, `pervyy-variant-shag3-${width}`);
+    await page.click('[data-testid="master-dalshe"]');
+    await page.waitForURL(/\/variant\/$/);
+    await page.waitForSelector('[data-testid="chto-dalshe"]');
+    check(true, `мастер ${width}: три раза «Дальше» — лист собран без настроек`);
+    {
+      const knopki = await page
+        .locator(
+          '[data-testid="chto-dalshe"] .btn, [data-testid="chto-dalshe"] a, [data-testid="chto-dalshe"] button',
+        )
+        .count();
+      check(knopki <= 2, `«Что дальше» ${width}: не больше двух действий (${knopki})`);
+      check(
+        (await page.locator('[data-testid="chto-dalshe-pdf"]').count()) === 1,
+        `«Что дальше» ${width}: учителю — PDF`,
+      );
+      /* Прокрутка плавная — ждём, пока лист доедет до экрана. */
+      const vidno = await page
+        .waitForFunction(
+          () => {
+            const r = document
+              .querySelector('[data-testid="chto-dalshe"]')
+              ?.getBoundingClientRect();
+            return r !== undefined && r.top >= 0 && r.top < window.innerHeight / 2;
+          },
+          null,
+          { timeout: 5000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+      check(vidno, `«Что дальше» ${width}: после сборки экран прокручен к листу`);
+    }
+    check(!page.url().includes('sobrat'), `мастер ${width}: ?sobrat=1 убран из адреса`);
+    check(await noHorizontalScroll(page), `«Что дальше» ${width}: горизонтальной прокрутки нет`);
+    await shot(page, `chto-dalshe-uchitel-${width}`);
+    /* Второй раз «Что дальше» не показывается. */
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.click('.var-btn--tyoplyy');
+    await page.waitForSelector('.var-kit');
+    check(
+      (await page.locator('[data-testid="chto-dalshe"]').count()) === 0,
+      `«Что дальше» ${width}: только после первого листа`,
+    );
+    await context.close();
+  }
+  {
+    const { context, page } = await newPage(mock, 390, errors);
+    await page.goto(`${SITE}/voyti/?vkladka=registraciya`, { waitUntil: 'networkidle' });
+    await page.fill('input[name="email"]', 'uchenik390@yandex.ru');
+    await page.fill('input[name="password"]', 'parol-dlinnyy-1');
+    await page.click('.role-card[data-role="student"]');
+    await tickConsents(page);
+    await page.click('button[type="submit"]');
+    await page.waitForURL(/\/trenazher\//);
+    await page.waitForSelector('.trn-podskazka-knopka');
+    check(true, 'ученик после регистрации: одна задача тренажёра, кнопка подсказки на месте');
+    await page.click('.trn-podskazka-knopka');
+    await page.waitForSelector('.trn-podskazka');
+    check(
+      (await page.locator('.trn-podskazka').innerText()).trim().length > 10,
+      'ученик: подсказка открывается',
+    );
+    check(await noHorizontalScroll(page), 'первая задача 390: горизонтальной прокрутки нет');
+    await shot(page, 'pervaya-zadacha-uchenik-390');
+    await context.close();
+    /* Как выше: дальше сценарий ждёт пустой ящик и одного нового пользователя. */
+    for (const email of ['master360@yandex.ru', 'master430@yandex.ru', 'uchenik390@yandex.ru']) {
+      const u = mock.users.get(email);
+      mock.users.delete(email);
+      mock.profiles.delete(u.id);
+      for (let i = mock.consents.length - 1; i >= 0; i -= 1) {
+        if (mock.consents[i].user_id === u.id) mock.consents.splice(i, 1);
+      }
+    }
+    mock.mailbox.splice(0);
+  }
   {
     const { context, page } = await newPage(mock, 390, errors);
     await page.goto(`${SITE}/voyti/`, { waitUntil: 'networkidle' });
@@ -2400,8 +2532,9 @@ async function runEnabled() {
     /* Третья галочка — по желанию: письма о подготовке к ЕГЭ. */
     await page.check('input[name="accept-pisma"]');
     await page.click('button[type="submit"]');
-    await page.waitForURL(`${SITE}/kabinet/pervye-shagi/`);
-    check(true, 'разрешённая почта: сразу внутри, экран «Что делать первым»');
+    await page.waitForURL(`${SITE}/kabinet/pervyy-variant/`);
+    await page.waitForSelector('[data-testid="master-shag"]');
+    check(true, 'разрешённая почта: сразу внутри, мастер «Соберите первый вариант»');
     check(
       mock.mailbox.length === 1 && mock.mailbox[0].type === 'pochta',
       'письмо «Подтвердите почту» отправлено в фоне',
@@ -2419,7 +2552,7 @@ async function runEnabled() {
         'форма не шлёт ни IP, ни отметок администратора, ни имени',
       );
     }
-    await shot(page, 'pervye-shagi-uchitel-1440');
+    await shot(page, 'pervyy-variant-uchitel-1440');
 
     await page.waitForSelector(AVATAR);
     check((await page.locator(AVATAR).innerText()).trim() === 'S', 'в шапке кружок по почте: «S»');

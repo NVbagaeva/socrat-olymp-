@@ -67,4 +67,6 @@ export const AUTH_HREF = {
   kabinet: '/kabinet/',
   /** Сразу после регистрации: «что делать первым» (docs/registraciya.md). */
   pervyeShagi: '/kabinet/pervye-shagi/',
+  /** Учитель сразу после регистрации: мастер «Соберите первый вариант». */
+  pervyyVariant: '/kabinet/pervyy-variant/',
 } as const;
