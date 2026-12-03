@@ -2,7 +2,7 @@
 
 import { LC } from '../core/colors';
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore , type ReactNode } from 'react';
 import { Collab, markHost, randomRoom, type Peer, type Role } from '../core/collab';
 import { Icon } from './icons';
 import { useLab, useStore } from '../core/useLab';
@@ -109,11 +109,12 @@ export function PeersLayer() {
   );
 }
 
-export function CollabBadge({ onOpen }: { onOpen: () => void }) {
+/** Верхняя строка над холстом: значок совместной работы, «Вернуться к учителю» и то, что передали (children). */
+export function CollabBadge({ onOpen, children }: { onOpen: () => void; children?: ReactNode }) {
   const ctx = useContext(CollabContext);
   const c = ctx?.collab ?? null;
   useCollabState(c);
-  if (!c) return null;
+  if (!c) return <div className="lab-collab-top">{children}</div>;
   const host = c.hostPeer;
   return (
     <div className="lab-collab-top">
@@ -128,6 +129,7 @@ export function CollabBadge({ onOpen }: { onOpen: () => void }) {
           Вернуться к учителю
         </button>
       )}
+      {children}
     </div>
   );
 }
@@ -231,6 +233,10 @@ function HostControls({ c }: { c: Collab }) {
       <label className="lab-check">
         <input type="checkbox" checked={c.policy.follow} onChange={(e) => c.setPolicy({ follow: e.target.checked })} />
         <span>Все смотрят туда же, куда я: ученики видят ту часть доски, что у вас на экране</span>
+      </label>
+      <label className="lab-check">
+        <input type="checkbox" checked={c.policy.zoomLock} onChange={(e) => c.setPolicy({ zoomLock: e.target.checked })} />
+        <span>Закрепить масштаб всем: у учеников щипок только двигает доску, масштаб не сбивается при письме</span>
       </label>
     </>
   );

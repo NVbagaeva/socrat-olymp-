@@ -36,8 +36,10 @@ export interface Policy {
   per: Record<string, Role>;
   /** Все смотрят туда же, куда ведущий. */
   follow: boolean;
+  /** Ведущий закрепил масштаб всем: щипок у учеников только двигает доску. */
+  zoomLock: boolean;
 }
-export const OPEN_POLICY: Policy = { all: 'write', per: {}, follow: false };
+export const OPEN_POLICY: Policy = { all: 'write', per: {}, follow: false, zoomLock: false };
 
 const hostKey = (room: string) => `lab:host:${room}`;
 /** Этот браузер — ведущий комнаты (и правила, которые он задал). */
@@ -46,7 +48,7 @@ export function savedHost(room: string): Policy | null {
     const raw = localStorage.getItem(hostKey(room));
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<Policy>;
-    return { all: p.all === 'view' ? 'view' : 'write', per: {}, follow: p.follow === true };
+    return { all: p.all === 'view' ? 'view' : 'write', per: {}, follow: p.follow === true, zoomLock: p.zoomLock === true };
   } catch {
     return null;
   }
@@ -54,7 +56,7 @@ export function savedHost(room: string): Policy | null {
 function saveHost(room: string, p: Policy) {
   try {
     // Роли отдельных участников не храним: после перезагрузки у них новые id
-    localStorage.setItem(hostKey(room), JSON.stringify({ all: p.all, follow: p.follow }));
+    localStorage.setItem(hostKey(room), JSON.stringify({ all: p.all, follow: p.follow, zoomLock: p.zoomLock }));
   } catch {
     /* не сохранится — не беда */
   }
@@ -168,7 +170,10 @@ export class Collab {
   private applyPolicy(from: string, policy: Policy) {
     const was = this.myRole;
     const wasFollow = this.policy.follow;
-    this.policy = { all: policy.all === 'view' ? 'view' : 'write', per: policy.per && typeof policy.per === 'object' ? policy.per : {}, follow: policy.follow === true };
+    const wasLock = this.policy.zoomLock;
+    this.policy = { all: policy.all === 'view' ? 'view' : 'write', per: policy.per && typeof policy.per === 'object' ? policy.per : {}, follow: policy.follow === true, zoomLock: policy.zoomLock === true };
+    this.store.setZoomLockHost(this.policy.zoomLock);
+    if (this.policy.zoomLock !== wasLock) this.store.toast(this.policy.zoomLock ? 'Учитель закрепил масштаб: двумя пальцами доска только двигается' : 'Масштаб снова меняется щипком');
     this.policyFrom = from;
     const now = this.myRole;
     if (now !== was || (now === 'view' && !this.store.getState().readOnly)) this.lockRole(now, was !== now);
@@ -221,8 +226,17 @@ export class Collab {
   private onView(m: ViewMsg) {
     if (this.host || m.from !== this.policyFrom) return;
     this.hostView = m;
-    if (this.policy.follow && this.following) this.applyView(m);
+    if (!this.policy.follow || !this.following) return;
+    // Ученик пишет — вид учителя ждёт конца штриха: иначе доска уезжает из-под пера
+    if (this.store.inking) {
+      this.viewLater = m;
+      return;
+    }
+    this.applyView(m);
   }
+  /** Вид учителя, пришедший посреди штриха. */
+  private viewLater: ViewMsg | null = null;
+  private offInk: (() => void) | null = null;
   /** Показать у себя то же, что видит ведущий: его видимая часть целиком влезает в мой экран. */
   private applyView(m: ViewMsg) {
     // Учитель на другой странице — сначала туда
@@ -289,8 +303,9 @@ export class Collab {
         this.applyPolicy(pend.from, pend.policy);
       }
       // Ведущий ушёл — правила остаются, но вести за собой больше некому
-      if (this.policyFrom && !next.has(this.policyFrom) && this.policy.follow) {
-        this.policy = { ...this.policy, follow: false };
+      if (this.policyFrom && !next.has(this.policyFrom) && (this.policy.follow || this.policy.zoomLock)) {
+        this.policy = { ...this.policy, follow: false, zoomLock: false };
+        this.store.setZoomLockHost(false);
       }
       this.emit();
     });
@@ -328,6 +343,13 @@ export class Collab {
       if (this.myRole === 'view') return;
       void this.channel?.send({ type: 'broadcast', event: 'page', payload: { from: this.me, ...op } satisfies PageMsg });
     };
+    // Штрих закончился — показать вид учителя, пришедший, пока ученик писал
+    this.offInk?.();
+    this.offInk = this.store.onInkEnd(() => {
+      const m = this.viewLater;
+      this.viewLater = null;
+      if (m && this.policy.follow && this.following) this.applyView(m);
+    });
     this.unsub = this.store.subscribe(() => {
       const st = this.store.getState();
       const vp = st.board.viewport;
@@ -357,6 +379,10 @@ export class Collab {
 
   disconnect() {
     this.unsub?.();
+    this.offInk?.();
+    this.offInk = null;
+    this.viewLater = null;
+    this.store.setZoomLockHost(false);
     this.store.pageOp = null;
     if (this.timer !== null) window.clearTimeout(this.timer);
     if (this.viewTimer !== null) window.clearTimeout(this.viewTimer);

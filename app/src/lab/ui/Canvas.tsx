@@ -69,6 +69,12 @@ function collect(store: LabStore, ids: readonly string[]): Map<string, Start> {
   return out;
 }
 
+/** Жесты письма: пока идёт такой, второе касание (ладонь, палец) его не рвёт и доску не масштабирует. */
+const INK = new Set(['draw', 'erase', 'line', 'shapeDrag', 'compassSet', 'compassSweep']);
+/** Второй палец позже этого (мс) или после такого хода первого (px) — уже не щипок, а ладонь. */
+const PINCH_WINDOW = 150;
+const PINCH_SLOP = 12;
+
 type Gesture =
   | { kind: 'pan'; vp: Viewport; start: P2; world?: P2 }
   | { kind: 'pinch'; vp: Viewport; dist: number; mid: P2 }
@@ -114,6 +120,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const tap = useRef<{ t: number; n: number; moved: boolean; starts: Map<number, P2> } | null>(null);
   /** Инструмент (линейка, угольник, транспортир) под первым пальцем — для поворота двумя пальцами. */
   const firstInstr = useRef<string | null>(null);
+  /** Первое касание жеста: когда и где — отличить щипок двумя пальцами от ладони посреди письма. */
+  const down0 = useRef<{ t: number; at: P2 } | null>(null);
   /** Удержание на объекте в режиме рисования: через 0,4 с — перемещение вместо рисования. */
   const grabArm = useRef<{ id: string; at: P2 } | null>(null);
   const lastWorld = useRef<P2 | null>(null);
@@ -285,12 +293,17 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         view({ ...v, x: v.x - e.deltaY, y: v.y });
         return;
       }
+      // Масштаб закреплён: колесо прокручивает доску, щипок трекпада (ctrl) ничего не делает
+      if (store.zoomLocked) {
+        if (!e.ctrlKey) view({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY });
+        return;
+      }
       const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
       view(zoomAt(v, p, k));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [view, flush, curVp]);
+  }, [view, flush, curVp, store]);
 
   const toScreen = useCallback((e: { clientX: number; clientY: number }): P2 => {
     const r = (rect.current ??= wrap.current!.getBoundingClientRect());
@@ -321,6 +334,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
   const dropGesture = () => {
     const g = gesture.current;
     gesture.current = null;
+    store.setInking(false);
     job.current = null;
     clearLong();
     grabArm.current = null;
@@ -454,6 +468,15 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       penId.current = e.pointerId;
     } else if (e.pointerType === 'touch' && penId.current !== null) return;
 
+    // Второе касание посреди письма — ладонь или опора, а не щипок: штрих продолжается, вид не меняется.
+    // Щипок — только если оба пальца легли почти вместе (первый ещё не успел повести линию).
+    if (pointers.current.size === 1 && gesture.current && INK.has(gesture.current.kind)) {
+      const d0 = down0.current;
+      const first = [...pointers.current.values()][0]!;
+      const late = !d0 || performance.now() - d0.t > PINCH_WINDOW || Math.hypot(first.x - d0.at.x, first.y - d0.at.y) > PINCH_SLOP;
+      if (late) return;
+    }
+
     settle();
     // Второй палец во время переноса: новое место объектов — в стор, дальше жест считает от него
     if (gesture.current?.kind === 'move') moveEnd(gesture.current, true);
@@ -476,7 +499,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       }
     } else tap.current = null;
 
-    if (pointers.current.size === 1) firstInstr.current = instrAt(target);
+    if (pointers.current.size === 1) {
+      firstInstr.current = instrAt(target);
+      down0.current = { t: performance.now(), at: scr };
+    }
     if (pointers.current.size === 2) {
       clearLong();
       grabArm.current = null;
@@ -516,6 +542,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         gesture.current = { kind: 'twist', id: tool.id, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: tool.rotation, mid: mid(a, b), pos: { x: tool.x, y: tool.y } };
         return;
       }
+      // «Назад» вернёт вид, каким он был до щипка
+      store.pushView(s.board.viewport);
       gesture.current = { kind: 'pinch', vp: s.board.viewport, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: mid(a, b) };
       return;
     }
@@ -835,6 +863,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     const g = gesture.current;
     if (!g) return;
+    if (!store.inking && INK.has(g.kind)) store.setInking(true);
     const shift = e.shiftKey;
     switch (g.kind) {
       case 'pinch': {
@@ -843,7 +872,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         const [a, b] = pts as [P2, P2];
         const m = mid(a, b);
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const k = d / (g.dist || 1);
+        // Масштаб закреплён — двумя пальцами доска только едет
+        const k = store.zoomLocked ? 1 : d / (g.dist || 1);
         view(zoomAt({ ...g.vp, x: g.vp.x + (m.x - g.mid.x), y: g.vp.y + (m.y - g.mid.y) }, m, k));
         return;
       }
@@ -1091,6 +1121,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     }
     if (pointers.current.size) return;
     gesture.current = null;
+    // Конец записи: запомнить место («Вернуться к записи»), отложенный вид учителя — теперь
+    if (g && INK.has(g.kind) && g.kind !== 'erase' && !store.getState().readOnly) store.markInk(toWorld(e));
+    store.setInking(false);
     // Тап двумя пальцами — отменить, тремя — повторить
     const tp = tap.current;
     tap.current = null;
@@ -1231,6 +1264,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     pointers.current.clear();
     tap.current = null;
     penId.current = null;
+    down0.current = null;
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {

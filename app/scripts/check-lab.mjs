@@ -1145,6 +1145,96 @@ async function section(name, fn) {
     ok((await items(page)).length === n0, 'тап тремя пальцами вернул его');
   });
 
+  await section('масштаб не сбивается при письме: ладонь, закрепление, возврат к записи', async () => {
+    await fresh();
+    await st(page, () => {
+      const s = window.__lab.getState().screen;
+      window.__lab.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+      window.__lab.setMode('pen');
+      window.__lab.setBrush('gel');
+    });
+    await page.waitForTimeout(60);
+    const n0 = (await items(page)).length;
+    const v0 = await view();
+    // Пишем пальцем; через 0,25 с на экран ложится ладонь и съезжает в сторону — как при письме на планшете
+    const x0 = cx - 320;
+    const y0 = cy + 120;
+    await t.start([{ x: x0, y: y0, id: 0 }]);
+    for (let i = 1; i <= 6; i++) await t.move([{ x: x0 + i * 8, y: y0, id: 0 }]);
+    await page.waitForTimeout(250);
+    await t.start([{ x: x0 + 48, y: y0, id: 0 }, { x: x0 + 200, y: y0 + 60, id: 1 }]);
+    for (let i = 1; i <= 10; i++) await t.move([{ x: x0 + 48 + i * 8, y: y0 + i * 2, id: 0 }, { x: x0 + 200 + i * 15, y: y0 + 60 + i * 6, id: 1 }]);
+    await page.waitForTimeout(60);
+    await t.end();
+    await page.waitForTimeout(220);
+    const v1 = await view();
+    const after = await items(page);
+    ok(after.length === n0 + 1, 'ладонь посреди штриха: штрих сохранён, а не оборван');
+    ok(after.at(-1).n >= 14, `штрих целый — точки до и после ладони (${after.at(-1).n})`);
+    ok(v1.zoom === v0.zoom && v1.x === v0.x && v1.y === v0.y, 'вид доски не изменился: ни масштаба, ни сдвига');
+    ok(await page.locator('.lab-inkback').count() === 0, 'место записи на экране — кнопки «Вернуться к записи» нет');
+
+    // Два пальца разом — по-прежнему щипок (и «Назад» помнит вид до него)
+    await st(page, () => window.__lab.setMode('select'));
+    await t.start([{ x: cx - 330, y: cy - 150, id: 0 }, { x: cx - 250, y: cy - 150, id: 1 }]);
+    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4, y: cy - 150, id: 0 }, { x: cx - 250 + i * 4, y: cy - 150, id: 1 }]);
+    await page.waitForTimeout(60);
+    await t.end();
+    await page.waitForTimeout(220);
+    const v2 = await view();
+    ok(v2.zoom > v0.zoom * 1.5, 'два пальца разом — щипок, масштаб меняется');
+    ok(await page.locator('.lab-inkback').isVisible(), 'масштаб ушёл от того, при котором писали, — появилась «Вернуться к записи»');
+    await page.locator('.lab-inkback').click();
+    await page.waitForTimeout(320);
+    const v3 = await view();
+    const ink = await st(page, () => window.__lab.getState().lastInk);
+    const sx = ink.x * v3.zoom + v3.x;
+    const sy = ink.y * v3.zoom + v3.y;
+    const scr = await st(page, () => window.__lab.getState().screen);
+    ok(near(v3.zoom, v0.zoom, 1e-6) && near(sx, scr.w / 2, 1) && near(sy, scr.h / 2, 1), '«Вернуться к записи»: конец записи в центре, масштаб тот, при котором писали');
+    ok(await page.locator('.lab-inkback').count() === 0, 'после возврата кнопка пропала');
+    await page.getByRole('button', { name: 'Назад: прежний вид доски' }).click();
+    await page.waitForTimeout(320);
+    const v4 = await view();
+    ok(near(v4.zoom, v2.zoom, 1e-6) && near(v4.x, v2.x, 1), '«Назад» вернул вид, что был до перехода к записи');
+    await page.getByRole('button', { name: 'Назад: прежний вид доски' }).click();
+    await page.waitForTimeout(320);
+    const v5 = await view();
+    ok(near(v5.zoom, v0.zoom, 1e-6) && near(v5.x, v0.x, 1), 'ещё раз «Назад» — вид до щипка');
+
+    // Закреплённый масштаб: щипок только двигает, + и − работают, настройка помнится
+    await page.getByRole('button', { name: /^Закрепить масштаб/ }).click();
+    ok(await st(page, () => window.__lab.getState().zoomLock), 'замок включается одним касанием');
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem('lab:prefs') || '{}').zoomLock === true), 'и запоминается на этом устройстве');
+    const w0 = await view();
+    await t.start([{ x: cx - 330, y: cy - 150, id: 0 }, { x: cx - 250, y: cy - 150, id: 1 }]);
+    for (let i = 1; i <= 12; i++) await t.move([{ x: cx - 330 - i * 4 + i * 5, y: cy - 150 + i * 3, id: 0 }, { x: cx - 250 + i * 4 + i * 5, y: cy - 150 + i * 3, id: 1 }]);
+    await page.waitForTimeout(60);
+    await t.end();
+    await page.waitForTimeout(220);
+    const w1 = await view();
+    ok(w1.zoom === w0.zoom, 'масштаб закреплён: щипок его не меняет');
+    ok(near(w1.x - w0.x, 60, 2) && near(w1.y - w0.y, 36, 2), 'двумя пальцами доска при этом двигается');
+    await page.mouse.move(cx, cy);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(220);
+    const w2 = await view();
+    ok(w2.zoom === w0.zoom && near(w1.y - w2.y, 120, 2), 'колесо при замке прокручивает, а не масштабирует');
+    await page.getByRole('button', { name: 'Приблизить' }).click();
+    await page.waitForTimeout(60);
+    ok((await view()).zoom > w0.zoom * 1.2, 'кнопка «Приблизить» при замке работает');
+    await page.getByRole('button', { name: /^Масштаб \d+ %/ }).click();
+    await page.waitForTimeout(320);
+    ok(near((await view()).zoom, 1, 1e-6), 'касание по «%» — ровно 100 %');
+    await page.getByRole('button', { name: /^Масштаб закреплён/ }).click();
+    ok(!(await st(page, () => window.__lab.getState().zoomLock)), 'повторное касание — открепить');
+    await st(page, () => {
+      const s = window.__lab.getState().screen;
+      window.__lab.setMode('select');
+      window.__lab.setViewport({ x: s.w / 2, y: s.h / 2, zoom: 1 });
+    });
+  });
+
   await section('оборванный жест не оставляет штриха; второй палец — тоже', async () => {
     await fresh();
     await st(page, () => window.__lab.setBrush('gel'));

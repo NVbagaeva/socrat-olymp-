@@ -5,6 +5,7 @@ import { LC } from '../core/colors';
 import { useState } from 'react';
 import { fitViewport, unionRect, itemBounds, zoomAt } from '../core/transform';
 import type { Background } from '../core/types';
+import { pageId } from '../core/pages';
 import { useLab, useStore } from '../core/useLab';
 import { Icon } from './icons';
 import { usePhone } from './usePhone';
@@ -28,6 +29,9 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
   const readOnly = useLab((s) => s.readOnly);
   const zoom = useLab((s) => s.board.viewport.zoom);
   const count = useLab((s) => s.board.items.length);
+  const zoomLock = useLab((s) => s.zoomLock);
+  const lockHost = useLab((s) => s.zoomLockHost);
+  const canBack = useLab((s) => s.canViewBack);
   const [ask, setAsk] = useState(false);
   const phone = usePhone();
   const [menu, setMenu] = useState(false);
@@ -38,9 +42,40 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
   const fit = () => {
     const { screen, board } = store.getState();
     const r = unionRect(board.items.map(itemBounds));
-    if (r) store.setViewport(fitViewport(r, screen.w, screen.h));
-    else store.setViewport({ x: screen.w / 2, y: screen.h / 2, zoom: 1 });
+    store.flyTo(r ? fitViewport(r, screen.w, screen.h) : { x: screen.w / 2, y: screen.h / 2, zoom: 1 });
   };
+  /** 100 % — вокруг центра экрана. */
+  const actual = () => {
+    const { screen, board } = store.getState();
+    store.flyTo(zoomAt(board.viewport, { x: screen.w / 2, y: screen.h / 2 }, 1 / board.viewport.zoom));
+  };
+  const lockLabel = lockHost ? 'Масштаб закрепил учитель' : zoomLock ? 'Масштаб закреплён. Нажмите — открепить' : 'Закрепить масштаб: щипок только двигает доску';
+  const lockBtn = (
+    <button
+      type="button"
+      className="lab-ibtn"
+      aria-label={lockLabel}
+      data-tip={lockLabel}
+      aria-pressed={zoomLock || lockHost}
+      disabled={lockHost}
+      onClick={() => {
+        store.setZoomLock(!zoomLock);
+        store.toast(zoomLock ? 'Масштаб открепён' : 'Масштаб закреплён: двумя пальцами доска только двигается. + и − работают');
+      }}
+    >
+      <Icon name={zoomLock || lockHost ? 'lock' : 'unlock'} />
+    </button>
+  );
+  const backBtn = (
+    <button type="button" className="lab-ibtn" aria-label="Назад: прежний вид доски" data-tip="Назад: прежний вид доски" disabled={!canBack} onClick={store.viewBack}>
+      <Icon name="viewBack" />
+    </button>
+  );
+  const pct = (
+    <button type="button" className="lab-zoom" aria-label={`Масштаб ${Math.round(zoom * 100)} %. Нажмите — 100 %`} data-tip="Нажмите — 100 %" onClick={actual}>
+      {Math.round(zoom * 100)}%
+    </button>
+  );
   const nextBg = BGS[(BGS.findIndex((b) => b.id === bg) + 1) % BGS.length]!;
   /* Телефон: в углу только отмена, повтор и меню вида — вертикальная панель съедала бы полосу письма. */
   if (phone)
@@ -70,6 +105,9 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
             <button type="button" className="lab-ibtn" aria-label="Показать всё" onClick={() => { fit(); setMenu(false); }}>
               <Icon name="fit" />
             </button>
+            {pct}
+            {lockBtn}
+            {backBtn}
             <button type="button" className="lab-ibtn" aria-label="Во весь экран" onClick={() => { onFullscreen(); setMenu(false); }}>
               <Icon name="fullscreen" />
             </button>
@@ -130,15 +168,15 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
       <button type="button" className="lab-ibtn" aria-label="Приблизить" data-tip="Приблизить" onClick={() => zoomBy(1.25)}>
         <Icon name="zoomIn" />
       </button>
-      <span className="lab-zoom" aria-live="polite">
-        {Math.round(zoom * 100)}%
-      </span>
+      {pct}
       <button type="button" className="lab-ibtn" aria-label="Отдалить" data-tip="Отдалить" onClick={() => zoomBy(0.8)}>
         <Icon name="zoomOut" />
       </button>
       <button type="button" className="lab-ibtn" aria-label="Показать всё" data-tip="Показать всё" onClick={fit}>
         <Icon name="fit" />
       </button>
+      {lockBtn}
+      {backBtn}
       {!readOnly && (
         <div className="lab-clear">
           <button type="button" className="lab-ibtn lab-clear__btn" aria-label="Очистить доску" data-tip="Очистить доску" aria-expanded={ask} disabled={!count} onClick={() => setAsk(!ask)}>
@@ -177,3 +215,28 @@ export function SideBar({ onFullscreen }: { onFullscreen: () => void }) {
   );
 }
 
+/**
+ * «Вернуться к записи»: место, где закончилась последняя своя запись, ушло
+ * с экрана или масштаб с тех пор изменился больше чем на четверть.
+ */
+export function InkBack() {
+  const store = useStore();
+  const lastInk = useLab((s) => s.lastInk);
+  const vp = useLab((s) => s.board.viewport);
+  const screen = useLab((s) => s.screen);
+  const page = useLab((s) => pageId(s.board));
+  const readOnly = useLab((s) => s.readOnly);
+  if (!lastInk || readOnly || lastInk.page !== page) return null;
+  const sx = lastInk.x * vp.zoom + vp.x;
+  const sy = lastInk.y * vp.zoom + vp.y;
+  const pad = 40;
+  const off = sx < pad || sy < pad || sx > screen.w - pad || sy > screen.h - pad;
+  const rescaled = Math.abs(Math.log(vp.zoom / lastInk.zoom)) > Math.log(1.25);
+  if (!off && !rescaled) return null;
+  return (
+    <button type="button" className="lab-inkback" onClick={() => store.goToInk()}>
+      <Icon name="toInk" size={18} />
+      Вернуться к записи
+    </button>
+  );
+}

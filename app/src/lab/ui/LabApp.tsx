@@ -16,7 +16,7 @@ import type { Board } from '../core/types';
 import { LabContext, useLab, useStore } from '../core/useLab';
 import { copyPng, download, exportPng, exportThumb, pngToPdf } from '../core/exportPng';
 import { labHref, labTasksHref } from '../paths';
-import { SideBar } from './Bars';
+import { InkBack, SideBar } from './Bars';
 import { Dock } from './Dock';
 import { Canvas, isTyping } from './Canvas';
 import { ContextBar } from './ContextBar';
@@ -341,7 +341,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
           )}
           {readOnly && !embed && <ReadOnlyBar />}
           <Toast />
-          {!embed && <CollabBadge onOpen={() => setDialog('collab')} />}
+          {!embed && <CollabBadge onOpen={() => setDialog('collab')}>{!lesson && <InkBack />}</CollabBadge>}
         </main>
         {aside && !lesson && <aside className="lab-aside">{aside}</aside>}
       </div>
