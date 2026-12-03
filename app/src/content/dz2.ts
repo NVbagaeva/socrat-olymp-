@@ -1,3 +1,5 @@
+import { plural } from '@/lib/plural';
+
 /**
  * Тексты новой выдачи ДЗ (docs/kabinet-dz2.md): кнопка «В домашку»,
  * корзина и мастер выдачи, список ДЗ учителя. Учителю — на «вы», без «мы».
@@ -65,6 +67,11 @@ export const DZ2 = {
       tekst: 'Задачи на выбор из любого раздела — прямо здесь, в кабинете: нажимайте «В домашку» на нужных, как «На доску». Блок, тренажёр или теорию — целиком.',
       knopka: 'Выбрать задачи',
     },
+    ustnyy: {
+      nazvanie: 'Устный счёт',
+      tekst: 'Приёмы устного счёта на выбор, уровень и цель: решить верно N примеров или тренироваться M минут. Ученик решает прямо в ДЗ.',
+      knopka: 'Выбрать приёмы',
+    },
   },
   elementy: {
     trenazher: (nomer: number, tipov: number) =>
@@ -80,7 +87,41 @@ export const DZ2 = {
     kartochki: 'Карточки',
     variant: 'Вариант',
     teoriya: 'Теория',
+    ustnyy: 'Устный счёт',
   } as Record<string, string>,
+  /* Устный счёт в ДЗ: учителю — в мастере, ученику — на экране ДЗ. */
+  ustnyy: {
+    dobavit: '+ Устный счёт',
+    dobavitLead: 'Приёмы, уровень и цель — решить верно N примеров или тренироваться M минут.',
+    nazvanie: 'Устный счёт',
+    priyomy: 'Какие приёмы отрабатывает ученик',
+    vybranoPriyomov: (n: number) => `Отмечено приёмов: ${n}`,
+    vseGruppy: 'Отметить все',
+    snyatGruppy: 'Снять все',
+    uroven: 'Уровень',
+    urovni: { 1: 'Лёгкий', 2: 'Средний', 3: 'Сложный' } as Record<number, string>,
+    cel: 'Цель',
+    celi: { verno: 'Решить верно N примеров', vremya: 'Тренироваться M минут' },
+    n: 'Сколько верных примеров',
+    minut: 'Сколько минут',
+    kratko: (priyomov: number, cel: 'verno' | 'vremya', n: number, minut: number) =>
+      `${priyomov} ${plural(priyomov, 'приём', 'приёма', 'приёмов')} · ` +
+      (cel === 'verno' ? `${n} ${plural(n, 'верный пример', 'верных примера', 'верных примеров')}` : `${minut} мин`),
+    /* Ученику. */
+    tekstVerno: (n: number) =>
+      `Реши верно ${n} ${plural(n, 'пример', 'примера', 'примеров')}. Можно в несколько подходов — верные из каждого подхода складываются.`,
+    tekstVremya: (minut: number) =>
+      `Потренируйся ${minut} мин. Можно в несколько подходов — время складывается.`,
+    nachat: 'Начать подход',
+    prodolzhit: 'Ещё подход',
+    zapisyvayu: 'Записываю подход…',
+    zapisano: (plus: string) => `Подход засчитан: ${plus}.`,
+    plusVerno: (n: number) => `+${n} ${plural(n, 'верный', 'верных', 'верных')}`,
+    plusVremya: (sek: number) => `+${Math.floor(sek / 60)} мин ${sek % 60} с`,
+    neZapisano: 'Подход не записался. Проверьте связь и решите ещё подход — он засчитается.',
+    gotovo: 'Цель выполнена — можно сдавать ДЗ.',
+    nazad: 'К заданиям ДЗ',
+  },
   spisok: {
     zagolovok: 'Домашние задания',
     lead: 'Черновики, шаблоны и выданные ДЗ.',
@@ -203,6 +244,7 @@ export const DZ2 = {
       cel_bolshe_zapasa: 'Цель тренажёра больше, чем задач в запасе.',
       net_vybrannyh_zadach: 'В одном из блоков опорных не отмечено ни одной задачи.',
       net_tipov: 'В одном из тренажёров не отмечено ни одного типа.',
+      net_priyomov: 'В устном счёте не отмечено ни одного приёма.',
     } as Record<string, string>,
     prichina: (s: string) => `Причина: «${s}».`,
     oshibkaBazy: (kod: string) =>
@@ -343,6 +385,7 @@ export const DZ2 = {
       variant: 'Вариант',
       chast2: 'Вторая часть',
       teoriya: 'Теория',
+      ustnyy: 'Устный счёт',
     } as Record<string, string>,
     cel: {
       all: (a: number, b: number) => `решено ${a} из ${b}`,
@@ -350,6 +393,8 @@ export const DZ2 = {
       streak: (a: number, b: number) => `верных подряд: ${a} из ${b}`,
       kartochki: (a: number, b: number) => `карточек пройдено: ${a} из ${b}`,
       teoriya: (prochitano: boolean) => (prochitano ? 'прочитано' : 'не прочитано'),
+      ustnyyVerno: (a: number, b: number) => `верных примеров: ${a} из ${b}`,
+      ustnyyVremya: (a: number, b: number) => `тренировка: ${a} из ${b} мин`,
     },
     gotovo: 'Выполнено',
     zadacha: (i: number, n: number) => `Задача ${i} из ${n}`,

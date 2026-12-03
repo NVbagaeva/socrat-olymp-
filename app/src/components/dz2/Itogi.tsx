@@ -148,7 +148,7 @@ export function Itogi() {
                   <th scope="col" key={e.id} title={e.title}>
                     <span className="dz2-tablica__nomer">{e.position}</span>
                     <span className="dz2-tablica__vid">
-                      {DZ2.uchenik.vidy[e.kind]} №{nomerEgeRazdela(e.task_no)}
+                      {DZ2.uchenik.vidy[e.kind]}{e.task_no === null ? '' : ` №${nomerEgeRazdela(e.task_no)}`}
                     </span>
                   </th>
                 ))}
@@ -313,7 +313,7 @@ function OtvetyUchenika({
             <div key={e.id} className="dz2-otvety__element" data-item={e.id}>
               <p className="dz2-otvety__element-zag">
                 <span className="dz2-element__vid">
-                  {e.position}. {DZ2.uchenik.vidy[e.kind]} · №{nomerEgeRazdela(e.task_no)}
+                  {e.position}. {DZ2.uchenik.vidy[e.kind]}{e.task_no === null ? '' : ` · №${nomerEgeRazdela(e.task_no)}`}
                 </span>
                 <span className="dz2-element__nazvanie">{e.title}</span>
                 <span className="t-caption">{podpisYacheyki(e, u.progress?.[e.id])}</span>

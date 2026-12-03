@@ -39,6 +39,7 @@ import {
 import { displayAnswer, formatHint, fractionRightHint, normalizeAnswer } from '@/lib/otvet';
 import { dataRu, nomerEgeRazdela } from '@/lib/zhurnal/vid';
 import { tonStatusa } from './MoiDomashki';
+import { UstnyyUchenik } from './UstnyyUchenik';
 import 'katex/dist/katex.min.css';
 import './dz2.css';
 
@@ -262,6 +263,11 @@ function podpisCeli(e: ElementUchenika): string {
   if (e.kind === 'teoriya') return t.cel.teoriya(e.progress.completed);
   const { done, need } = cel(e);
   if (e.kind === 'kartochki') return t.cel.kartochki(done, need);
+  if (e.kind === 'ustnyy') {
+    return e.progress.cel === 'vremya'
+      ? t.cel.ustnyyVremya(Math.floor(done / 60), Math.round(need / 60))
+      : t.cel.ustnyyVerno(done, need);
+  }
   if (e.kind === 'opornye' || e.kind === 'trenazher') return t.cel[e.goal_kind](done, need);
   return '';
 }
@@ -302,7 +308,8 @@ function Element({
           </span>
           <span className="dz2-u-element__tekst">
             <span className="dz2-element__vid">
-              {t.vidy[e.kind]} · №{nomerEgeRazdela(e.task_no)}
+              {t.vidy[e.kind]}
+              {e.task_no === null ? null : <> · №{nomerEgeRazdela(e.task_no)}</>}
             </span>
             <span className="dz2-element__nazvanie">{e.title}</span>
             {podpis === '' ? null : <span className="t-caption">{podpis}</span>}
@@ -317,14 +324,16 @@ function Element({
           <div className="dz2-u-element__telo" id={bodyId}>
             {e.kind === 'opornye' || e.kind === 'trenazher' ? (
               <Zadachi dz={dz} e={e} mozhno={mozhno} obnovit={obnovit} />
-            ) : e.kind === 'kartochki' ? (
+            ) : e.kind === 'ustnyy' ? (
+              <UstnyyUchenik e={e} mozhno={mozhno} obnovit={obnovit} />
+            ) : e.kind === 'kartochki' && e.task_no !== null ? (
               <div className="dz2-u-ssylka">
                 <p>{t.kartochkiTekst}</p>
                 <Link
                   className="btn btn--primary"
                   href={dz2KartochkiHref(e.task_no)}
                   onClick={() =>
-                    nachatOtmetku(e.task_no, {
+                    nachatOtmetku(e.task_no ?? 0, {
                       item: e.id,
                       homework: dz.id,
                       title: dz.title,
@@ -335,7 +344,7 @@ function Element({
                   {t.kartochkiOtkryt}
                 </Link>
               </div>
-            ) : e.kind === 'teoriya' ? (
+            ) : e.kind === 'teoriya' && e.task_no !== null ? (
               <Teoriya e={e} mozhno={mozhno} obnovit={obnovit} />
             ) : (
               <p className="t-caption">{e.kind === 'variant' ? t.variantTekst : t.chast2Tekst}</p>
@@ -374,7 +383,7 @@ function Teoriya({
     <div className="dz2-u-ssylka">
       <p>{t.teoriyaTekst}</p>
       <div className="dz2-element__knopki">
-        <Link className="btn btn--secondary" href={dz2TeoriyaHref(e.task_no, glava)}>
+        <Link className="btn btn--secondary" href={dz2TeoriyaHref(e.task_no ?? 0, glava)}>
           {t.teoriyaOtkryt}
         </Link>
         {e.progress.completed ? (

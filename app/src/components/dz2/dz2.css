@@ -862,7 +862,7 @@
 }
 .dz2-vybor__ryad {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--space-5);
 }
 .dz2-vybor__plashka {
@@ -884,6 +884,9 @@
 }
 .dz2-vybor__plashka--zadaniya {
   --dz2-ton: var(--color-accent);
+}
+.dz2-vybor__plashka--ustnyy {
+  --dz2-ton: var(--color-success);
 }
 .dz2-vybor__plashka:hover {
   transform: translateY(-3px);
@@ -1359,4 +1362,33 @@ button.dz2-vybor__plashka {
   .dz2-ptica:hover .popugaj__hvost {
     animation: popugaj-hvost 1.1s ease-in-out both;
   }
+}
+
+/* ── Устный счёт в ДЗ (UstnyyMaster.tsx, UstnyyUchenik.tsx) ─────── */
+.dz2-dobavit--ustnyy {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.dz2-dobavit--ustnyy .t-caption {
+  flex: 1 1 240px;
+  text-align: right;
+}
+.dz2-ustnyy {
+  display: grid;
+  gap: var(--space-3);
+}
+.dz2-ustnyy .dz2-vybor__gruppa .btn {
+  justify-self: start;
+}
+.dz2-ustnyy-igra {
+  display: grid;
+  gap: var(--space-3);
+}
+.dz2-ustnyy__zapis:empty {
+  display: none;
+}
+.dz2-ustnyy__gotovo {
+  color: var(--color-success);
+  font-weight: 600;
 }

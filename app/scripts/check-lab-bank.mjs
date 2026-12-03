@@ -24,7 +24,9 @@
        горизонтальной прокрутки (360, 390, 430, планшет). */
 import path from 'node:path';
 import { chromium, devices } from 'playwright';
-import { APP } from './lib/load-ts.mjs';
+import { APP, requireSrc } from './lib/load-ts.mjs';
+
+const { BESPLATNO } = requireSrc('lib/tarify/config.ts');
 import { bezBanneraCookie, DOSTUP_PROVERKA_KEY } from './lib/cookie-notice.mjs';
 import { serve } from './lab/server.mjs';
 import { realtimeMock } from './lab/realtime-mock.mjs';
@@ -309,35 +311,47 @@ console.log('• доступ без тарифа');
   await otkrytOkno(page);
   await page.waitForSelector('.lab-bk-plitka');
   const kat = await page.evaluate(() => window.__labBank.katalog());
-  const zakrytye = await page.locator('.lab-bk-plitka[data-zakryt]').count();
-  ok(zakrytye > 0, `закрытые номера видны в списке с пометкой (${zakrytye})`);
-  const zakrytyy = kat.find(
-    (n) => n.uroven === 'profil' && !['1', '2', '10', '11'].includes(n.scope),
+  /* Правило генератора (lib/tarify): бесплатные номера — без счётчика,
+     остальные — одна пробная, потом замок и тарифы. */
+  const besplatnye = BESPLATNO.generatorNomera;
+  ok(
+    (await page.locator('.lab-bk-plitka[data-zakryt]').count()) === 0,
+    'без тарифа сначала закрытых нет: у каждого номера пробная',
   );
-  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${zakrytyy.nomer}."]`);
+  const probnyy = kat.find((n) => n.uroven === 'profil' && !besplatnye.includes(n.scope));
+  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${probnyy.nomer}."]`);
+  await vybratTip(page);
+  await page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
+  ok(await zhdatZadachu(page), 'платный номер: пробная вставка работает');
+  await otkrytOkno(page);
+  await page.waitForSelector('.lab-bk-plitka');
+  ok(
+    (await page
+      .locator(`.lab-bk-plitka[data-zakryt] button[aria-label^="Задание ${probnyy.nomer}."]`)
+      .count()) === 1,
+    'после пробной вставки номер закрыт, как генератор после пробного листа',
+  );
+  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${probnyy.nomer}."]`);
   const tarif = page.locator('.lab-bk-zamok a');
   ok(
     (await tarif.getAttribute('href'))?.includes('/tarify/'),
     'закрытый номер ведёт на страницу тарифов',
   );
   await page.click('.lab-bk-nazad');
-  // Открытый без тарифа — одна пробная вставка
-  const otkrytyy = kat.find((n) => n.scope === '1');
-  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${otkrytyy.nomer}."]`);
+  // Бесплатный номер — без счётчика: после вставки не закрывается
+  const besplatnyy = kat.find((n) => n.uroven === 'profil' && besplatnye.includes(n.scope));
+  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${besplatnyy.nomer}."]`);
   await vybratTip(page);
   await page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
-  ok(await zhdatZadachu(page), 'открытый номер: пробная вставка работает');
+  ok(await zhdatZadachu(page, 2), 'бесплатный номер: вставка работает');
   await otkrytOkno(page);
   await page.waitForSelector('.lab-bk-plitka');
   ok(
     (await page
-      .locator(`.lab-bk-plitka[data-zakryt] button[aria-label^="Задание ${otkrytyy.nomer}."]`)
-      .count()) === 1,
-    'после пробной вставки номер закрыт, как генератор после пробного листа',
+      .locator(`.lab-bk-plitka[data-zakryt] button[aria-label^="Задание ${besplatnyy.nomer}."]`)
+      .count()) === 0,
+    'бесплатный номер после вставки открыт',
   );
-  await page.locator(`.lab-bk-plitka button[aria-label^="Задание ${otkrytyy.nomer}."]`).click();
-  ok((await page.locator('.lab-bk-zamok').count()) === 1, 'и ведёт на тарифы');
-  await page.click('.lab-bk-nazad');
   // База — открыта без счётчика
   await page.click('.lab-bk-segm button:has-text("База")');
   ok((await page.locator('.lab-bk-plitka[data-zakryt]').count()) === 0, 'база открыта целиком');
