@@ -361,6 +361,20 @@ const SUITES = [
     ],
   },
   {
+    /* Школы (docs/shkoly.md): заявка на пилот с согласием, honeypot и
+       лимит, письмо о заявке — администраторам сайта; пилот, приглашения,
+       доступ на срок пилота; завуч видит только сводные числа. */
+    name: 'Школы',
+    db: 'shkoly',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['shkoly.test.sql', path.join(SUPA, 'tests', 'shkoly.test.sql')],
+    ],
+  },
+  {
     /* Письма по расписанию (docs/pisma.md): серия лиду по дням, сбой и
        повтор, отписка и оплата её останавливают; брошенный чекаут через
        сутки; пробная — только с согласием; за 3 дня до конца 30 дней. */
@@ -489,7 +503,10 @@ const SUITES = [
 ];
 
 let failed = false;
+// SUITE=shkoly — прогнать один набор (по полю db).
+const ONLY = process.env.SUITE;
 for (const suite of SUITES) {
+  if (ONLY && suite.db !== ONLY) continue;
   console.log(`\n${suite.name}:`);
   must(run('createdb', ['-h', dir, '-p', port, '-U', 'postgres', suite.db]), `база ${suite.db}`);
   for (const [name, src, prefix] of suite.files) {
