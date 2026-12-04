@@ -98,6 +98,7 @@ jobs:
           NEXT_PUBLIC_LID_MAGNIT: '1'
           # Школы (docs/shkoly.md): сценарий runShkoly в check-auth.mjs.
           NEXT_PUBLIC_SHKOLY: '1'
+          NEXT_PUBLIC_REFERALY: '1'
         run: pnpm build
 
       - name: Поставить Chromium
@@ -119,6 +120,7 @@ jobs:
           NEXT_PUBLIC_UVEDOMLENIYA_PUSH: '1'
           NEXT_PUBLIC_PAYMENTS_ENABLED: '1'
           NEXT_PUBLIC_SHKOLY: '1'
+          NEXT_PUBLIC_REFERALY: '1'
         run: pnpm ${{ matrix.test }} ${{ matrix.shots }}
 
       # События воронки (docs/voronka-analitika.md): визит с метками,

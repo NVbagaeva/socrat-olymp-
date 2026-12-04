@@ -102,6 +102,7 @@ jobs:
           # Школы (docs/shkoly.md): «1» — после миграции …_shkoly.sql и
           # «Сервер: развернуть»; без него на /dlya-shkol/ вместо формы — почта.
           NEXT_PUBLIC_SHKOLY: ${{ vars.NEXT_PUBLIC_SHKOLY }}
+          NEXT_PUBLIC_REFERALY: ${{ vars.NEXT_PUBLIC_REFERALY }}
           # Коды подтверждения прав (метатеги на главной): SEO-REPORT.md.
           NEXT_PUBLIC_YANDEX_VERIFICATION: ${{ vars.NEXT_PUBLIC_YANDEX_VERIFICATION }}
           NEXT_PUBLIC_GOOGLE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_VERIFICATION }}
