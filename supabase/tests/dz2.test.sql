@@ -97,7 +97,10 @@ select public.dz2_save(jsonb_build_object(
                        'tasks', jsonb_build_array(pg_temp.t(1, '1'), pg_temp.t(2, '2'), pg_temp.t(3, '3'),
                                                   pg_temp.t(4, '4'))),
     jsonb_build_object('position', 4, 'kind', 'kartochki', 'task_no', 5, 'title', 'Карточки №5',
-                       'spec', jsonb_build_object('kartochek', 3)))))
+                       'spec', jsonb_build_object('kartochek', 3)),
+    jsonb_build_object('position', 5, 'kind', 'ustnyy', 'title', 'Устный счёт: квадраты',
+                       'spec', jsonb_build_object('priyomy', jsonb_build_array('kvadraty-11-30', 'kvadrat-na-5'),
+                                                  'uroven', 2, 'cel', 'verno', 'n', 10)))))
   as hw \gset
 select pg_temp.ok((select status = 'draft' from public.homework2 where id = :'hw'), 'черновик не черновик');
 
@@ -106,6 +109,14 @@ select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 
   jsonb_build_object('position', 1, 'kind', 'teoriya', 'task_no', 6, 'title', 'x'))))$q$, 'bad_task_no');
 select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
   jsonb_build_object('position', 1, 'kind', 'teoriya', 'task_no', 1, 'title', 'x'))))$q$, 'bad_task_no');
+-- Устный счёт: без приёмов или с целью вне пределов — нельзя.
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'ustnyy', 'title', 'x',
+    'spec', jsonb_build_object('priyomy', '[]'::jsonb, 'uroven', 1, 'cel', 'verno', 'n', 10)))))$q$, 'bad_ustnyy');
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'ustnyy', 'title', 'x',
+    'spec', jsonb_build_object('priyomy', '["na-11"]'::jsonb, 'uroven', 1, 'cel', 'vremya', 'minut', 90)))))$q$,
+  'bad_ustnyy');
 -- Ответ не в нормальной записи; чужой класс и чужой ученик.
 select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
   jsonb_build_object('position', 1, 'kind', 'opornye', 'task_no', 8, 'title', 'x',
@@ -169,7 +180,7 @@ select pg_temp.ok((public.dz2_moi() -> 0 ->> 'status') = 'not_started', 'ста�
 select public.dz2_open(:'hw') as o \gset
 select pg_temp.ok(:'o'::jsonb::text not like '%"answer"%' and :'o'::jsonb::text not like '%razbor%',
   'ключ или разбор ушли ученику до ответа');
-select pg_temp.ok(jsonb_array_length(:'o'::jsonb -> 'items') = 4, 'элементов не 4');
+select pg_temp.ok(jsonb_array_length(:'o'::jsonb -> 'items') = 5, 'элементов не 5');
 reset role;
 select id as op1 from public.homework2_tasks t where t.homework_id = :'hw' and t.position = 1
    and t.item_id = (select id from public.homework2_items where homework_id = :'hw' and position = 2) \gset
@@ -180,6 +191,8 @@ select id as op3 from public.homework2_tasks t where t.homework_id = :'hw' and t
 select id as tr_item from public.homework2_items where homework_id = :'hw' and position = 3 \gset
 select id as ka_item from public.homework2_items where homework_id = :'hw' and position = 4 \gset
 select id as te_item from public.homework2_items where homework_id = :'hw' and position = 1 \gset
+select id as us_item from public.homework2_items where homework_id = :'hw' and position = 5 \gset
+select pg_temp.ok((select task_no is null from public.homework2_items where id = :'us_item'), 'у устного счёта есть раздел');
 set role authenticated;
 select pg_temp.as_user(:'s1');
 
@@ -231,6 +244,14 @@ select pg_temp.ok(not (public.dz2_mark(:'ka_item', 2) ->> 'completed')::boolean,
 select pg_temp.ok((public.dz2_mark(:'ka_item', 3) ->> 'completed')::boolean, 'карточки: 3 из 3 — не готово');
 select pg_temp.ok((public.dz2_mark(:'te_item', 1) ->> 'completed')::boolean, 'теория: «прочитано» не отмечено');
 select pg_temp.fails(format('select public.dz2_mark(%L, 1)', :'tr_item'), 'not_your_task');
+
+-- Устный счёт: подходы складываются, засчитываются верные, лишнее не копится.
+select pg_temp.ok((public.dz2_ustnyy(:'us_item', 6, 90) ->> 'done')::int = 6, 'устный: 6 верных не засчитаны');
+select pg_temp.ok(not (public.dz2_ustnyy(:'us_item', 0, 90) ->> 'completed')::boolean, 'устный: 6 из 10 — готово');
+select pg_temp.ok((public.dz2_ustnyy(:'us_item', 9999, 90) ->> 'completed')::boolean, 'устный: 10 из 10 — не готово');
+select pg_temp.ok((public.dz2_ustnyy(:'us_item', 1, 0) ->> 'done')::int = 10, 'устный: сделано больше цели');
+select pg_temp.fails(format('select public.dz2_ustnyy(%L, 1, 1)', :'ka_item'), 'not_your_task');
+select pg_temp.fails(format('select public.dz2_mark(%L, 1)', :'us_item'), 'not_your_task');
 
 -- Чужой ученик не решает чужую задачу; школьник без согласия — нет.
 select pg_temp.as_user(:'s2');
@@ -337,7 +358,7 @@ select pg_temp.as_user(:'t1');
 select public.dz2_copy(:'hw') as kop \gset
 select pg_temp.ok((select status = 'draft' and copied_from = :'hw'::uuid from public.homework2 where id = :'kop'),
   'копия не черновик');
-select pg_temp.ok(pg_temp.n(format('select * from public.homework2_items where homework_id = %L', :'kop')) = 4,
+select pg_temp.ok(pg_temp.n(format('select * from public.homework2_items where homework_id = %L', :'kop')) = 5,
   'копия без элементов');
 select pg_temp.ok(pg_temp.n(format('select * from public.homework2_targets where homework_id = %L', :'kop')) = 0,
   'копия с целями');

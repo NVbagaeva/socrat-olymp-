@@ -13,6 +13,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import type React from 'react';
+import { DobavitUstnyy, dobavitUstnyy, kratkoUstnyy, NastroykaUstnogo } from './UstnyyMaster';
 import { Button, Card, Checkbox, EmptyState, FieldLabel, Input } from '@/components/ui';
 import { NeedLogin } from '@/components/dz/common';
 import { DZ2 } from '@/content/dz2';
@@ -197,6 +198,7 @@ export function Vydacha() {
           {DZ2.vyborVKabinete.dobavitEshche}
         </Button>
       </div>
+      <DobavitUstnyy />
       <Card title={t.korzina}>
         {k.elementy.length === 0 ? (
           <p>{t.korzinaPusto}</p>
@@ -410,6 +412,17 @@ function VyborVida({ onVybor }: { onVybor: (r: RezhimVybora) => void }) {
           <span className="dz2-vybor__tekst">{v.zadaniya.tekst}</span>
           <span className="dz2-vybor__knopka">{v.zadaniya.knopka} →</span>
         </button>
+        <button type="button" className="dz2-vybor__plashka dz2-vybor__plashka--ustnyy" onClick={dobavitUstnyy}>
+          <span className="dz2-vybor__znak" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2.5M10 2h4" />
+            </svg>
+          </span>
+          <span className="dz2-vybor__nazvanie">{v.ustnyy.nazvanie}</span>
+          <span className="dz2-vybor__tekst">{v.ustnyy.tekst}</span>
+          <span className="dz2-vybor__knopka">{v.ustnyy.knopka} →</span>
+        </button>
       </div>
     </section>
   );
@@ -524,6 +537,7 @@ function Element({ e, pervyy, posledniy }: { e: ElementKorziny; pervyy: boolean;
       <div className="dz2-element__verh">
         <span className="dz2-element__vid">{typeof e.spec.variant === 'string' ? DZ2.vidy.variant : (DZ2.vidy[e.vid] ?? e.vid)}</span>
         <span className="dz2-element__nazvanie">{e.title}</span>
+        {e.vid === 'ustnyy' ? <span className="t-caption">{kratkoUstnyy(e)}</span> : null}
         {e.tasks === undefined ? null : (
           <span className="t-caption">
             {e.vybrany === undefined ? t.zadach(e.tasks.length) : t.zadachIz(vybrannye(e).length, e.tasks.length)}
@@ -532,6 +546,7 @@ function Element({ e, pervyy, posledniy }: { e: ElementKorziny; pervyy: boolean;
       </div>
       {e.vid === 'opornye' && e.tasks !== undefined && e.tasks.length > 1 ? <VyborZadach e={e} /> : null}
       {e.vid === 'trenazher' && e.katalog !== undefined && e.katalog.length > 1 ? <VyborTipov e={e} /> : null}
+      {e.vid === 'ustnyy' ? <NastroykaUstnogo e={e} /> : null}
       {e.vid === 'trenazher' ? (
         <div className="dz2-polya">
           <div>

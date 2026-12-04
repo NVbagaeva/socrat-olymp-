@@ -19,8 +19,17 @@
   font-size: 0.95rem;
   white-space: nowrap;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--color-accent) 35%, transparent);
-  cursor: pointer;
+  cursor: grab;
+  /* Палец тянет кнопку, а не страницу. */
+  touch-action: none;
+  user-select: none;
   transition: filter 0.15s, box-shadow 0.15s;
+}
+.lab-bkk[data-tyanu] {
+  cursor: grabbing;
+  filter: brightness(1.04);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 50%, transparent);
+  transition: none;
 }
 .lab-bkk:hover {
   filter: brightness(1.06);

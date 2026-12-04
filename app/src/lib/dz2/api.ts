@@ -124,6 +124,9 @@ export const dz2Check = (task: string, answer: string, seconds: number) =>
 export const dz2Hint = (task: string, step: number) =>
   rpc<{ step: ShagRazbora | null }>('dz2_hint', { p_task: task, p_step: step });
 export const dz2Mark = (item: string, done: number) => rpc<Progress>('dz2_mark', { p_item: item, p_done: done });
+/** Подход устного счёта закончен: база прибавит верные или секунды. */
+export const dz2Ustnyy = (item: string, verno: number, sek: number) =>
+  rpc<Progress>('dz2_ustnyy', { p_item: item, p_verno: verno, p_sek: sek });
 export const dz2Submit = (id: string) => rpc<{ status: 'submitted' | 'late' }>('dz2_submit', { p_id: id });
 
 /* ── Учитель: итоги ДЗ (PR 2г) ──────────────────────────────────── */

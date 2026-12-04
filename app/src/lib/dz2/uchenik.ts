@@ -65,15 +65,18 @@ export interface Progress {
   /** Цель «верных подряд»: сколько задач закрыто и сколько всего. */
   closed?: number;
   total?: number;
+  /** Устный счёт: цель — верные примеры или секунды. */
+  cel?: 'verno' | 'vremya';
 }
 
-export type VidElementa = 'opornye' | 'trenazher' | 'kartochki' | 'variant' | 'chast2' | 'teoriya';
+export type VidElementa = 'opornye' | 'trenazher' | 'kartochki' | 'variant' | 'chast2' | 'teoriya' | 'ustnyy';
 
 export interface ElementUchenika {
   id: string;
   position: number;
   kind: VidElementa;
-  task_no: number;
+  /** Раздел ЕГЭ; у устного счёта — null. */
+  task_no: number | null;
   title: string;
   spec: Record<string, unknown>;
   goal_kind: 'all' | 'count' | 'streak';
