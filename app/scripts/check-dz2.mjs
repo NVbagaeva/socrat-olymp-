@@ -661,6 +661,26 @@ const chertezhiRazdelov = [];
     `глава теории №5: ${L.dz2TeoriyaHref(5, 'koordinatnaya-pryamaya')}`);
 }
 
+/* Устный счёт в ДЗ: приёмы, уровень, цель; раздела нет. */
+{
+  const nast = { ...M.NASTROYKI_PO_UMOLCHANIYU, title: 'x', klassy: ['c'] };
+  const e0 = M.elementUstnyy('us', 'Устный счёт');
+  let k = M.dobavit(M.PUSTAYA_KORZINA, e0);
+  check(M.proverit(k, nast).includes('net_priyomov'), 'устный счёт без приёмов — выдать нельзя');
+  k = M.izmenit(k, 'us', { spec: M.specUstnyyDlyaBazy({ ...M.specUstnyy(e0.spec), priyomy: ['na-11', 'na-11', 'okolo-100'] }) });
+  check(!M.proverit(k, nast).includes('net_priyomov'), 'приёмы отмечены — можно');
+  const s = M.specUstnyy(k.elementy[0].spec);
+  check(s.priyomy.join() === 'na-11,okolo-100', `повтор приёма отброшен: ${s.priyomy.join()}`);
+  check(M.specUstnyy({ cel: 'verno', n: 9999 }).n === 300 && M.specUstnyy({ minut: 0 }).minut === 1,
+    'цель — в пределах базы');
+  const it = M.zapros(k, nast, {}, 'draft').items[0];
+  check(it.kind === 'ustnyy' && it.task_no === null, 'в базу — без раздела');
+  check(it.spec.cel === 'verno' && it.spec.n === 20 && !('minut' in it.spec), `в spec — только число цели: ${JSON.stringify(it.spec)}`);
+  const vr = M.zapros(M.izmenit(k, 'us', { spec: { ...k.elementy[0].spec, cel: 'vremya', minut: 15 } }), nast, {}, 'draft').items[0];
+  check(vr.spec.minut === 15 && !('n' in vr.spec), 'цель «минуты» — только минуты');
+  check(M.razobrat(k).elementy.length === 1, 'устный счёт из хранилища сохраняется');
+}
+
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
 if (failures.length > 0) {
   for (const f of failures) console.error(`  НЕТ ${f}`);

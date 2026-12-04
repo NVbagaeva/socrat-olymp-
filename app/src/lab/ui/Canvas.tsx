@@ -279,6 +279,31 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     };
   }, []);
 
+  /* Apple Pencil в Safari: без отмены касаний пера iPadOS забирает часть штрихов себе —
+     «Рукописный ввод» (Scribble) и двойное касание для зума. Тогда линии пишутся через раз,
+     а следующая — только после паузы в пару секунд. Отменяем только касания стилуса и только
+     на самой доске: кнопки, поля ввода и 3D-объекты получают перо как обычно (иначе нет click). Пальцы не трогаем —
+     их щипок и прокрутку ведёт доска сама. */
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const own = (t: EventTarget | null) =>
+      !(t instanceof Element && t.closest('[data-html], input, textarea, select, button, a[href], label, [role="button"], [contenteditable="true"]'));
+    const onTouch = (e: TouchEvent) => {
+      for (const t of Array.from(e.changedTouches)) {
+        if ((t as Touch & { touchType?: string }).touchType === 'stylus' && own(e.target)) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+      }
+    };
+    const opts = { passive: false } as const;
+    for (const type of ['touchstart', 'touchmove', 'touchend'] as const) el.addEventListener(type, onTouch, opts);
+    return () => {
+      for (const type of ['touchstart', 'touchmove', 'touchend'] as const) el.removeEventListener(type, onTouch);
+    };
+  }, []);
+
   /* Колесо: зум к курсору; трекпад с shift/без ctrl — пан по deltaX. Не пассивный — нужен preventDefault. */
   useEffect(() => {
     const el = wrap.current;

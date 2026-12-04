@@ -17,7 +17,8 @@ export interface ElementItogov {
   id: string;
   position: number;
   kind: VidElementa;
-  task_no: number;
+  /** Раздел ЕГЭ; у устного счёта — null. */
+  task_no: number | null;
   title: string;
   goal_kind: 'all' | 'count' | 'streak';
   goal_n: number | null;
@@ -77,6 +78,10 @@ export function yacheyka(p: Progress | undefined): Yacheyka {
 export function podpisYacheyki(e: ElementItogov, p: Progress | undefined): string {
   if (p === undefined) return '—';
   if (e.kind === 'teoriya') return p.completed ? '✓' : '—';
+  if (e.kind === 'ustnyy' && p.cel === 'vremya') {
+    const need = Math.round((p.need ?? 0) / 60);
+    return `${Math.min(Math.floor(p.done / 60), need)}/${need} мин`;
+  }
   const need = p.need ?? 0;
   return `${Math.min(p.done, need || p.done)}/${need}`;
 }

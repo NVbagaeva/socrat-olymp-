@@ -10,7 +10,60 @@
  * включены «индивидуальные числа»).
  */
 
-export type VidElementa = 'opornye' | 'trenazher' | 'kartochki' | 'variant' | 'teoriya';
+export type VidElementa = 'opornye' | 'trenazher' | 'kartochki' | 'variant' | 'teoriya' | 'ustnyy';
+
+/**
+ * Устный счёт в ДЗ: какие приёмы, уровень и цель — решить верно n
+ * примеров или тренироваться minut минут. Раздела ЕГЭ нет: task_no в
+ * корзине 0, в базу уходит пустым.
+ */
+export interface SpecUstnyy {
+  priyomy: string[];
+  uroven: 1 | 2 | 3;
+  cel: 'verno' | 'vremya';
+  n: number;
+  minut: number;
+}
+export const USTNYY_N = { min: 5, max: 300, po_umolchaniyu: 20 } as const;
+export const USTNYY_MINUT = { min: 1, max: 60, po_umolchaniyu: 10 } as const;
+
+const ogranichit = (x: unknown, min: number, max: number, d: number): number =>
+  typeof x === 'number' && Number.isFinite(x) ? Math.max(min, Math.min(max, Math.round(x))) : d;
+
+/** Спецификация устного счёта из spec элемента (лишнее отбрасывается, числа — в пределах). */
+export function specUstnyy(spec: Record<string, unknown>): SpecUstnyy {
+  const u = spec.uroven;
+  return {
+    priyomy: Array.isArray(spec.priyomy)
+      ? [...new Set(spec.priyomy.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 40)
+      : [],
+    uroven: u === 1 || u === 3 ? u : 2,
+    cel: spec.cel === 'vremya' ? 'vremya' : 'verno',
+    n: ogranichit(spec.n, USTNYY_N.min, USTNYY_N.max, USTNYY_N.po_umolchaniyu),
+    minut: ogranichit(spec.minut, USTNYY_MINUT.min, USTNYY_MINUT.max, USTNYY_MINUT.po_umolchaniyu),
+  };
+}
+
+/** spec для базы: у цели — только её число. */
+export function specUstnyyDlyaBazy(s: SpecUstnyy): Record<string, unknown> {
+  return {
+    priyomy: s.priyomy,
+    uroven: s.uroven,
+    cel: s.cel,
+    ...(s.cel === 'verno' ? { n: s.n } : { minut: s.minut }),
+  };
+}
+
+/** Новый элемент «Устный счёт» в корзину (приёмы учитель отметит в мастере). */
+export function elementUstnyy(key: string, title: string): ElementKorziny {
+  return {
+    key,
+    vid: 'ustnyy',
+    task_no: 0,
+    title,
+    spec: specUstnyyDlyaBazy(specUstnyy({})) as Record<string, unknown>,
+  };
+}
 
 /** Готовая задача для ДЗ: условие, ответ в нормальной записи, разбор. */
 export interface ZadachaDz {
@@ -220,7 +273,7 @@ export function razobrat(raw: unknown): Korzina {
           typeof e.key === 'string' &&
           typeof e.title === 'string' &&
           typeof e.task_no === 'number' &&
-          ['opornye', 'trenazher', 'kartochki', 'variant', 'teoriya'].includes(e.vid),
+          ['opornye', 'trenazher', 'kartochki', 'variant', 'teoriya', 'ustnyy'].includes(e.vid),
       )
       .map((e) =>
         e.vybrany === undefined || (Array.isArray(e.vybrany) && e.vybrany.every((r) => typeof r === 'string'))
@@ -323,7 +376,8 @@ export type OshibkaVydachi =
   | 'reshenia_bez_sroka'
   | 'cel_bolshe_zapasa'
   | 'net_vybrannyh_zadach'
-  | 'net_tipov';
+  | 'net_tipov'
+  | 'net_priyomov';
 
 /** Что мешает выдать. Пусто — можно. */
 export function proverit(k: Korzina, n: Nastroyki, now = Date.now()): OshibkaVydachi[] {
@@ -341,6 +395,7 @@ export function proverit(k: Korzina, n: Nastroyki, now = Date.now()): OshibkaVyd
   if (k.elementy.some((e) => e.vid === 'trenazher' && e.katalog !== undefined && (e.tipy ?? []).length === 0)) {
     out.push('net_tipov');
   }
+  if (k.elementy.some((e) => e.vid === 'ustnyy' && specUstnyy(e.spec).priyomy.length === 0)) out.push('net_priyomov');
   return out;
 }
 
@@ -387,9 +442,9 @@ export function zapros(
       return {
         position: i + 1,
         kind: e.vid,
-        task_no: e.task_no,
+        task_no: e.vid === 'ustnyy' ? null : e.task_no,
         title: e.title,
-        spec: e.spec,
+        spec: e.vid === 'ustnyy' ? specUstnyyDlyaBazy(specUstnyy(e.spec)) : e.spec,
         goal_kind: e.vid === 'trenazher' ? (e.goal_kind ?? 'all') : 'all',
         goal_n: e.vid === 'trenazher' && (e.goal_kind ?? 'all') !== 'all' ? (e.goal_n ?? null) : null,
         variant_work_id: e.vid === 'variant' ? (e.variant_work_id ?? null) : null,

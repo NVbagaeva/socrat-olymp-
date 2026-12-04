@@ -1526,7 +1526,7 @@ function makeMock() {
      базе (supabase/migrations/20261123120000_dz2.sql) — видимость,
      попытки, решения, прогресс по цели, сдача с опозданием. Ключей
      ученику мок не отдаёт так же, как база. */
-  const DZ2_UCHENIK = ['dz2_moi', 'dz2_open', 'dz2_check', 'dz2_hint', 'dz2_mark', 'dz2_submit'];
+  const DZ2_UCHENIK = ['dz2_moi', 'dz2_open', 'dz2_check', 'dz2_hint', 'dz2_mark', 'dz2_ustnyy', 'dz2_submit'];
   function dz2Prepare(d) {
     if (d.u !== undefined) return d.u;
     d.u = {
@@ -1561,6 +1561,12 @@ function makeMock() {
       order: 0,
     };
   function dz2Progress(d, it, uid) {
+    if (it.kind === 'ustnyy') {
+      const cel = it.spec?.cel === 'vremya' ? 'vremya' : 'verno';
+      const need = cel === 'vremya' ? Number(it.spec.minut) * 60 : Number(it.spec?.n ?? 1);
+      const done = Math.min(d.u.marks.get(`${uid}|${it.id}`) ?? 0, need);
+      return { done, need, completed: done >= need, cel };
+    }
     if (it.kind === 'kartochki' || it.kind === 'teoriya') {
       const need = it.kind === 'teoriya' ? 1 : Number(it.spec?.kartochek ?? 1);
       const done = d.u.marks.get(`${uid}|${it.id}`) ?? 0;
@@ -1781,6 +1787,23 @@ function makeMock() {
         key,
         Math.max(d.u.marks.get(key) ?? 0, Math.min(Math.max(body.p_done, 0), 500)),
       );
+      return ok(dz2Progress(d, it, uid));
+    }
+    if (fn === 'dz2_ustnyy') {
+      /* Как в базе: подходы складываются, засчитывается то, что в цели. */
+      const found = dz2Najti(uid, (d, it) =>
+        it.id === body.p_item && it.kind === 'ustnyy' ? { d, it } : undefined,
+      );
+      if (found === null) return pg('42501', 'not_your_task');
+      const { d, it } = found;
+      const why = dz2Zakryto(d, uid);
+      if (why !== null) return pg('23514', why);
+      const key = `${uid}|${it.id}`;
+      const plus =
+        it.spec?.cel === 'vremya'
+          ? Math.min(Math.max(body.p_sek, 0), 3600)
+          : Math.min(Math.max(body.p_verno, 0), 500);
+      d.u.marks.set(key, Math.min((d.u.marks.get(key) ?? 0) + plus, 3600));
       return ok(dz2Progress(d, it, uid));
     }
     return pg('P0001', 'unknown');
@@ -5029,6 +5052,7 @@ async function runDz2() {
   await context.close();
 
   await runDz2Uchenik(mock, errors, snap);
+  await runDz2Ustnyy(mock, errors, snap);
   await runDz2Itogi(mock, errors, snap);
   if (DZ2_RAZDELY.includes(4) && DZ2_RAZDELY.includes(9)) await runDz2Etap4(mock, errors, snap);
   check(
@@ -5310,6 +5334,123 @@ async function runDz2Itogi(mock, errors, snap) {
    Права: чужое ДЗ не открывается, учитель «Мои домашки» не видит
    (ключи и чужие задачи — в SQL-тесте supabase/tests/dz2.test.sql).
    375 и 1280. */
+/* Устный счёт в ДЗ: ученик решает подход прямо на экране ДЗ, база
+   получает верные примеры, цель засчитывается; на 375 и 1280. */
+async function runDz2Ustnyy(mock, errors, snap) {
+  const { vychislit, str } = requireSrc('lib/ustnyySchet/chislo.ts');
+  const tutor = mock.users.get('zhurnal-uchitel@yandex.ru');
+  const dz = (id, uid) => ({
+    id,
+    tutor_id: tutor.id,
+    status: 'published',
+    recipients: [uid],
+    created_at: new Date().toISOString(),
+    p: {
+      title: `Устный счёт ${id}`,
+      after_due: 'late_ok',
+      hints_allowed: true,
+      solutions_when: 'instant',
+      individual: false,
+      kontrol: false,
+      items: [
+        {
+          position: 1,
+          kind: 'ustnyy',
+          task_no: null,
+          title: 'Устный счёт',
+          spec: { priyomy: ['na-11'], uroven: 1, cel: 'verno', n: 5 },
+          goal_kind: 'all',
+          tasks: [],
+        },
+      ],
+    },
+  });
+  /* Учитель: «+ Устный счёт» в мастере — приёмы, цель «минуты». */
+  for (const width of [375, 1280]) {
+    const { context, page } = await newPage(mock, width, errors);
+    await welcomeSeen(context);
+    await login(page, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2');
+    await page.goto(`${SITE}/kabinet/dz2/vydat/`, { waitUntil: 'networkidle' });
+    await page.locator('.dz2-vybor__plashka--ustnyy').click();
+    const el = page.locator('.dz2-element:has(.dz2-ustnyy)');
+    await el.waitFor();
+    await page.locator('.dz2-deystviya button:has-text("Выдать")').click();
+    check(
+      (await page.locator('body').textContent()).includes('не отмечено ни одного приёма'),
+      `ДЗ устный ${width}: без приёмов выдать нельзя`,
+    );
+    const galki = el.locator('.dz2-ustnyy input[type="checkbox"]');
+    await galki.nth(0).check();
+    await galki.nth(1).check();
+    await el.locator('select').nth(1).selectOption('vremya');
+    await el.locator('input[type="number"]').fill('15');
+    await el.locator('input[type="number"]').blur();
+    check(
+      (await el.locator('.dz2-element__verh').textContent()).includes('2 приёма · 15 мин'),
+      `ДЗ устный ${width}: подпись элемента — приёмы и минуты`,
+    );
+    await page.locator('input[placeholder="ДЗ к пятнице"]').fill(`Устный на ${width}`);
+    await page.locator('label:has-text("11 «А» (2)")').click();
+    await snap(page, 'ustnyy-master', width);
+    await page.locator('.dz2-deystviya button:has-text("Выдать")').click();
+    await page.waitForSelector('.dz2-uspeh');
+    const d = mock.dz2.find((x) => x.p.title === `Устный на ${width}`);
+    const it = d?.p.items?.[0];
+    check(
+      it?.kind === 'ustnyy' && it.task_no === null && it.spec.cel === 'vremya' && it.spec.minut === 15 &&
+        it.spec.priyomy.length === 2 && it.spec.n === undefined,
+      `ДЗ устный ${width}: в базу — вид, без раздела, приёмы и минуты (${JSON.stringify(it)})`,
+    );
+    await context.close();
+  }
+
+  for (const [width, email] of [
+    [375, 'zhurnal@yandex.ru'],
+    [1280, 'zhurnal2@yandex.ru'],
+  ]) {
+    const uid = mock.users.get(email).id;
+    const id = `dz2-ustnyy-${width}`;
+    mock.dz2.push(dz(id, uid));
+    const d = mock.dz2.find((x) => x.id === id);
+    const { context, page } = await newPage(mock, width, errors);
+    await welcomeSeen(context);
+    await login(page, email, 'zhurnal-parol-1');
+    await page.goto(`${SITE}/kabinet/domashki/reshat/?id=${id}`, { waitUntil: 'networkidle' });
+    const el = page.locator('.dz2-u-element[data-kind="ustnyy"]');
+    await el.waitFor();
+    check(
+      (await el.locator('.dz2-element__vid').textContent()).trim() === 'Устный счёт',
+      `ДЗ устный ${width}: подпись вида без номера раздела`,
+    );
+    if (!(await el.locator('button:has-text("Начать подход")').isVisible())) {
+      await el.locator('.dz2-u-element__verh').click();
+    }
+    await el.locator('button:has-text("Начать подход")').click();
+    for (let i = 0; i < 5; i += 1) {
+      const vopros = el.locator('.us-igra__vopros');
+      await vopros.waitFor();
+      const expr = await vopros.getAttribute('data-expr');
+      await el.locator('#us-otvet').fill(str(vychislit(expr)).replace('.', ','));
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(
+        ([e]) =>
+          document.querySelector('.us-igra__vopros')?.getAttribute('data-expr') !== e ||
+          document.querySelector('.dz2-ustnyy__zapis') !== null,
+        [expr],
+      );
+    }
+    await el.locator('.dz2-ustnyy__zapis:has-text("засчитан")').waitFor({ timeout: 20000 });
+    check(d.u.marks.get(`${uid}|${d.p.items[0].id}`) === 5, `ДЗ устный ${width}: база получила 5 верных`);
+    await el.locator('.dz2-u-element.is-gotovo, .dz2-u-element__gotovo').first().waitFor().catch(() => undefined);
+    check(
+      (await page.locator('.dz2-u-element[data-kind="ustnyy"].is-gotovo').count()) === 1,
+      `ДЗ устный ${width}: цель выполнена`,
+    );
+    await snap(page, 'ustnyy', width);
+    await context.close();
+  }
+}
+
 async function runDz2Uchenik(mock, errors, snap) {
   const { prep5Pool } = requireSrc('lib/veroyatnost/pool.ts');
   const { otkrytRazbor } = requireSrc('lib/veroyatnost/razbor.ts');
