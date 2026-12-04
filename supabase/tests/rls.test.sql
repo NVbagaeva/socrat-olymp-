@@ -174,8 +174,11 @@ begin
     -- Исключения: снимок доски по коду короткой ссылки (миграция
     -- …_lab_ssylki.sql, проверки — lab-ssylki.test.sql) и приём событий
     -- воронки (миграция …_events.sql, проверки — events.test.sql), форма
-    -- лид-магнита (…_lidy.sql, проверки — lidy.test.sql).
+    -- лид-магнита (…_lidy.sql, проверки — lidy.test.sql), заявка на пилот
+    -- и страница приглашения школы (…_shkoly.sql, проверки — shkoly.test.sql).
     and p.oid <> 'public.lab_share_get(text)'::regprocedure
+    and p.oid <> 'public.shkola_zayavka(text,text,text,text,text,text,boolean,text,text,text,jsonb)'::regprocedure
+    and p.oid <> 'public.shkola_priglashenie(text)'::regprocedure
     and p.oid <> 'public.lead_ostavit(text,text,boolean,text,text,text,jsonb,text)'::regprocedure
     and p.oid <> 'public.track(text,text,jsonb,jsonb,text,text,text)'::regprocedure;
   perform pg_temp.ok(bad is null, 'аноним может вызвать функции: ' || coalesce(bad, ''));

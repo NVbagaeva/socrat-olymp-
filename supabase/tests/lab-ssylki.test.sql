@@ -88,11 +88,13 @@ select pg_temp.ok(public.lab_share_get('%') is null and public.lab_share_get('')
   'шаблон, пустой, неполный код — пусто');
 reset role;
 -- У анонима — снимок доски, приём событий воронки (events.test.sql) и
--- форма лид-магнита (lidy.test.sql).
+-- форма лид-магнита (lidy.test.sql), заявка школы и страница приглашения
+-- (shkoly.test.sql).
 select pg_temp.ok((select string_agg(p.proname, ',' order by p.proname) from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
-    and has_function_privilege('anon', p.oid, 'execute')) = 'lab_share_get,lead_ostavit,track',
-  'анониму открыты только lab_share_get, lead_ostavit и track');
+    and has_function_privilege('anon', p.oid, 'execute'))
+    = 'lab_share_get,lead_ostavit,shkola_priglashenie,shkola_zayavka,track',
+  'анониму открыты только lab_share_get, lead_ostavit, shkola_priglashenie, shkola_zayavka и track');
 select pg_temp.ok(not has_function_privilege('anon', 'public.prepare_lab_share()', 'execute')
   and not has_function_privilege('authenticated', 'public.prepare_lab_share()', 'execute'), 'служебная функция закрыта');
 do $$ begin raise notice 'ok 3: по коду читает любой; перебрать или перечислить снимки нельзя'; end $$;

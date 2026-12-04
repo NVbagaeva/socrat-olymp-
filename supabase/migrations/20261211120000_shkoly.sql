@@ -32,7 +32,7 @@ create table public.shkoly_zayavki (
   soglasie_versiya date not null,
   soglasie_at timestamptz not null default now(),
   ip inet,
-  user_id uuid references auth.users (id) on delete set null,
+  user_id uuid references auth.users (id) on delete cascade,
   anon_id text check (anon_id ~ '^[a-z0-9]{16,40}$'),
   utm_source text,
   utm_medium text,
@@ -76,11 +76,11 @@ create table public.shkola_priglasheniya (
                              and email ~ '^[^\s<>@,;:"''()]+@[^\s<>@,;:"''()]+\.[^\s<>@,;:"''()]+$'),
   -- Код ссылки из письма. Таблица закрыта: читают только функции базы.
   kod text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '14 days',
   used_at timestamptz,
-  used_by uuid references auth.users (id) on delete set null,
+  used_by uuid references auth.users (id) on delete cascade,
   otozvano_at timestamptz,
   pismo_nuzhno_s timestamptz default now(),
   pismo_at timestamptz
