@@ -208,6 +208,8 @@ export function sozdat(host: HTMLElement, az: number, el: number): Model3d {
       okruzhenie.dispose();
       pmrem.dispose();
       renderer.dispose();
+      // Сразу вернуть WebGL браузеру: Safari на iPhone и iPad держит их не больше 16
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };

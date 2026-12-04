@@ -819,6 +819,8 @@ export async function sozdatKotika(canvas: HTMLCanvasElement, opcii: KotikOpcii)
           (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose());
         }
       });
+      // Сразу вернуть WebGL браузеру: Safari на iPhone и iPad держит их не больше 16
+      renderer.forceContextLoss();
     },
   };
 }

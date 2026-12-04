@@ -35,6 +35,77 @@ export function loadThree() {
   return threePromise;
 }
 
+/*
+ * Один WebGL на все тела доски. Safari на iPhone и iPad держит не больше
+ * 16 живых WebGL на странице и лишние гасит молча — тело становится
+ * пустым прямоугольником. Поэтому тело рисует общий рендерер, а картинка
+ * копируется в обычный canvas тела: она остаётся на месте, даже если
+ * браузер WebGL отобрал, — при следующем повороте рендерер создаётся заново.
+ */
+let shared: THREE.WebGLRenderer | null = null;
+function sharedRenderer(T: Three): THREE.WebGLRenderer {
+  if (shared && !shared.getContext().isContextLost()) return shared;
+  shared = null;
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true });
+  r.domElement.addEventListener(
+    'webglcontextlost',
+    (e) => {
+      e.preventDefault();
+      if (shared === r) shared = null;
+    },
+    { once: true },
+  );
+  shared = r;
+  return r;
+}
+
+/** Сколько WebGL занято телами доски — для проверок: всегда не больше одного. */
+export function solidRendererCount(): number {
+  return shared ? 1 : 0;
+}
+
+function pixelRatio() {
+  return Math.min(3, (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1) * 1.5);
+}
+
+/** Нарисовать сцену общим рендерером и перенести картинку в canvas тела. */
+function paint(c: Ctx, w: number, h: number): boolean {
+  const pr = pixelRatio();
+  const W = Math.max(1, Math.round(w * pr));
+  const H = Math.max(1, Math.round(h * pr));
+  if (c.canvas.width !== W) c.canvas.width = W;
+  if (c.canvas.height !== H) c.canvas.height = H;
+  c.canvas.style.width = `${w}px`;
+  c.canvas.style.height = `${h}px`;
+  let r: THREE.WebGLRenderer;
+  try {
+    r = sharedRenderer(c.T);
+  } catch {
+    return false; // WebGL сейчас не дали — прежняя картинка остаётся
+  }
+  r.setPixelRatio(pr);
+  r.setSize(w, h, false);
+  r.render(c.scene, c.camera);
+  // Тот же кадр, до возврата в браузер: буфер рендерера ещё не очищен
+  c.g2.clearRect(0, 0, W, H);
+  c.g2.drawImage(r.domElement, 0, 0, W, H);
+  return true;
+}
+
+/** Убрать прежнюю сцену и освободить её память в рендерере. */
+function clearGroup(group: THREE.Group) {
+  for (const ch of [...group.children]) {
+    group.remove(ch);
+    ch.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose?.();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+      else mat?.dispose?.();
+    });
+  }
+}
+
 export type RenderMode = 'solid' | 'glass' | 'wire';
 
 export interface SceneSpec {
@@ -93,15 +164,19 @@ export function Solid3D({
     loadThree()
       .then(({ T, L }) => {
         if (!alive || !host.current) return;
-        let renderer: THREE.WebGLRenderer;
         try {
-          renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+          sharedRenderer(T);
         } catch {
           setFailed(true);
           return;
         }
-        renderer.setPixelRatio(Math.min(3, (window.devicePixelRatio || 1) * 1.5));
-        host.current.prepend(renderer.domElement);
+        const canvas = document.createElement('canvas');
+        const g2 = canvas.getContext('2d');
+        if (!g2) {
+          setFailed(true);
+          return;
+        }
+        host.current.prepend(canvas);
         const scene = new T.Scene();
         const camera = new T.PerspectiveCamera(28, w / h, 0.01, 100);
         camera.up.set(0, 0, 1);
@@ -111,7 +186,7 @@ export function Solid3D({
         scene.add(dl);
         const group = new T.Group();
         scene.add(group);
-        ctx.current = { T, L, renderer, scene, camera, group };
+        ctx.current = { T, L, canvas, g2, scene, camera, group };
         setReady(true);
       })
       .catch(() => setFailed(true));
@@ -119,8 +194,8 @@ export function Solid3D({
       alive = false;
       const c = ctx.current;
       if (c) {
-        c.renderer.dispose();
-        c.renderer.domElement.remove();
+        clearGroup(c.group);
+        c.canvas.remove();
       }
       ctx.current = null;
     };
@@ -231,7 +306,9 @@ export function Solid3D({
 interface Ctx {
   T: Three;
   L: Lines;
-  renderer: THREE.WebGLRenderer;
+  /** Обычный canvas тела: сюда копируется кадр общего рендерера. */
+  canvas: HTMLCanvasElement;
+  g2: CanvasRenderingContext2D;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   group: THREE.Group;
@@ -281,19 +358,7 @@ function css(name: string, fallback: string) {
 
 function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
   const { T, L, group } = c;
-  for (const ch of [...group.children]) {
-    group.remove(ch);
-    ch.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose?.();
-      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-      else mat?.dispose?.();
-    });
-  }
-  c.renderer.setSize(w, h, false);
-  c.renderer.domElement.style.width = `${w}px`;
-  c.renderer.domElement.style.height = `${h}px`;
+  clearGroup(group);
   placeCamera(c, spec, w, h);
   const ink = css('--color-text', LC.ink);
   const accent = css('--color-accent', LC.amber);
@@ -462,7 +527,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
       addEdges(pairs, ink, 2);
     }
   }
-  c.renderer.render(c.scene, c.camera);
+  paint(c, w, h);
   return info;
 }
 
