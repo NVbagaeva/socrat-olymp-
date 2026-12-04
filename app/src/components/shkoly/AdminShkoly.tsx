@@ -30,11 +30,14 @@ type Sost =
   | { vid: 'ne_admin' }
   | { vid: 'oshibka' };
 
+type Soobshchenie = { ok: boolean; t: string };
+
 const STATUSY: ZayavkaStatus[] = ['novaya', 'v_rabote', 'pilot', 'otkaz'];
 
 export function AdminShkoly() {
   const user = useSessionUser();
   const [sost, setSost] = useState<Sost>({ vid: 'gruzim' });
+  const [soobshcheniya, setSoobshcheniya] = useState<Record<number, Soobshchenie>>({});
 
   const zagruzit = useCallback(() => {
     adminZayavki()
@@ -74,28 +77,42 @@ export function AdminShkoly() {
       {sost.zayavki.length === 0 ? <p>{T.pusto}</p> : null}
       <ul className="shk-zayavki" data-testid="shk-zayavki">
         {sost.zayavki.map((z) => (
-          <Zayavka key={z.id} z={z} onIzmenenie={zagruzit} />
+          /* Ключ со статусом и сроком: после изменения карточка берёт свежие данные. */
+          <Zayavka
+            key={`${z.id}:${z.status}:${z.pilot?.pilot_do ?? ''}:${z.zametka ?? ''}`}
+            z={z}
+            soobshchenie={soobshcheniya[z.id] ?? null}
+            onIzmenenie={(t) => {
+              setSoobshcheniya((x) => ({ ...x, [z.id]: t }));
+              if (t.ok) zagruzit();
+            }}
+          />
         ))}
       </ul>
     </Card>
   );
 }
 
-function Zayavka({ z, onIzmenenie }: { z: ZayavkaAdmin; onIzmenenie: () => void }) {
+function Zayavka({
+  z,
+  soobshchenie,
+  onIzmenenie,
+}: {
+  z: ZayavkaAdmin;
+  soobshchenie: Soobshchenie | null;
+  onIzmenenie: (t: Soobshchenie) => void;
+}) {
   const [status, setStatus] = useState<ZayavkaStatus>(z.status);
   const [zametka, setZametka] = useState(z.zametka ?? '');
   const [busy, setBusy] = useState(false);
-  const [soobshchenie, setSoobshchenie] = useState<{ ok: boolean; t: string } | null>(null);
 
   const sdelat = async (f: () => Promise<unknown>, ok: string) => {
     setBusy(true);
-    setSoobshchenie(null);
     try {
       await f();
-      setSoobshchenie({ ok: true, t: ok });
-      onIzmenenie();
+      onIzmenenie({ ok: true, t: ok });
     } catch (e) {
-      setSoobshchenie({ ok: false, t: e instanceof ShkolaError ? e.code : 'oshibka' });
+      onIzmenenie({ ok: false, t: e instanceof ShkolaError ? e.code : 'oshibka' });
     } finally {
       setBusy(false);
     }

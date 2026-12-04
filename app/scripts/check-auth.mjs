@@ -6085,6 +6085,10 @@ async function runShkoly() {
     await kartochka.locator('[data-testid="shk-otkryt-pilot"]').click();
     await page.waitForSelector('text=пилот открыт');
     check(z?.status === 'pilot', `школы ${width}: заявка — в статусе «Пилот»`);
+    check(
+      (await kartochka.locator('select').inputValue()) === 'pilot',
+      `школы ${width}: после «Открыть пилот» в списке статус «Пилот»`,
+    );
     await snimok(page, 'zayavki');
     const pismo = POCHTA_PISMA(zavuch);
     check(pismo !== undefined, `школы ${width}: приглашение администратора ушло на почту из заявки`);
