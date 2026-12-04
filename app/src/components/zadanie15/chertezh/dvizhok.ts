@@ -522,6 +522,8 @@ export class Dvizhok {
     }
     this.faceMat.dispose();
     this.renderer.dispose();
+    // Сразу вернуть WebGL браузеру: Safari на iPhone и iPad держит их не больше 16
+    this.renderer.forceContextLoss();
     this.host.replaceChildren();
   }
 

@@ -1145,6 +1145,63 @@ async function section(name, fn) {
     ok((await items(page)).length === n0, 'тап тремя пальцами вернул его');
   });
 
+  await section('20 тел на доске — один WebGL на все (Safari держит не больше 16)', async () => {
+    await fresh();
+    await page.evaluate(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      window.__webgl = 0;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        const had = this.__gl;
+        const r = orig.call(this, type, ...rest);
+        if (r && /webgl/.test(type) && !had) {
+          this.__gl = true;
+          window.__webgl++;
+        }
+        return r;
+      };
+      const kinds = ['cube', 'prism', 'pyramid', 'cylinder', 'cone'];
+      for (let i = 0; i < 20; i++) {
+        window.__lab.addItem({ type: 'solid', x: (i % 5) * 320, y: Math.floor(i / 5) * 320, props: { kind: kinds[i % 5] } });
+      }
+    });
+    const drawn = async () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.lab-solid3d canvas')].filter((c) => {
+          const g = c.getContext('2d');
+          if (!g || !c.width) return false;
+          const d = g.getImageData(0, 0, c.width, c.height).data;
+          for (let k = 3; k < d.length; k += 16) if (d[k] > 0) return true;
+          return false;
+        }).length,
+      );
+    let n = 0;
+    for (let t = 0; t < 40 && n < 20; t++) {
+      await page.waitForTimeout(250);
+      n = await drawn();
+    }
+    ok(n === 20, `все 20 тел нарисованы (${n})`);
+    const gl = await page.evaluate(() => window.__webgl);
+    ok(gl <= 1, `WebGL создан не больше одного раза на все тела (${gl})`);
+    // Потеря WebGL: картинки тел остаются, следующий поворот рисует заново
+    await page.evaluate(() => {
+      const c = [...document.querySelectorAll('canvas')].find((x) => x.__gl);
+      c?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext() ??
+        c?.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
+    });
+    await page.waitForTimeout(300);
+    ok((await drawn()) === 20, 'WebGL отобран — картинки тел на месте, пустых прямоугольников нет');
+    await page.evaluate(() => {
+      const it = window.__lab.getState().board.items.find((i) => i.type === 'solid');
+      window.__lab.updateProps(it.id, { yaw: it.props.yaw + 0.5 });
+    });
+    await page.waitForTimeout(500);
+    ok((await drawn()) === 20, 'после потери WebGL тело поворачивается и рисуется снова');
+    await page.evaluate(() => {
+      window.__lab.select(window.__lab.getState().board.items.map((i) => i.id));
+      window.__lab.removeItems(window.__lab.getState().selection);
+    });
+  });
+
   await section('Apple Pencil: касания пера отменены на доске, а в полях ввода — нет', async () => {
     await fresh();
     const r = await page.evaluate(() => {
