@@ -20,11 +20,9 @@ export function PriglasitKartochka() {
   const [s, setS] = useState<MoyaSsylka | null>(null);
   const [oshibka, setOshibka] = useState(false);
   const [skopirovano, setSkopirovano] = useState(false);
-  const [mozhnoPodelitsya, setMozhnoPodelitsya] = useState(false);
 
   useEffect(() => {
     if (!REFERALY_VKL) return undefined;
-    setMozhnoPodelitsya(typeof navigator.share === 'function');
     let zhiv = true;
     moyaSsylka()
       .then((x) => zhiv && setS(x))
@@ -44,6 +42,8 @@ export function PriglasitKartochka() {
   }
 
   const ssylka = lichnayaSsylka(window.location.origin, s.kod);
+  /* Карточка рисуется только в браузере (после ответа базы) — navigator есть. */
+  const mozhnoPodelitsya = typeof navigator.share === 'function';
 
   const kopirovat = async () => {
     try {

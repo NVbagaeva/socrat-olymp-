@@ -25,12 +25,8 @@ export function Druzyam() {
 
   useEffect(() => {
     const kod = new URLSearchParams(window.location.search).get('k') ?? '';
-    if (kod === '') {
-      setEstKod(false);
-      return;
-    }
     void import('@/lib/voronka/otpravka').then(({ zapomnitRef }) => {
-      const ok = zapomnitRef(kod);
+      const ok = kod !== '' && zapomnitRef(kod);
       setEstKod(ok);
       if (ok) trackOdinRaz('druzyam', 'referral_visit');
     });
