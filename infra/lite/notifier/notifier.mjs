@@ -33,7 +33,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
-import { ekran, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
+import { ekran, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, pismoShkolaPriglashenie, pismoShkolaZayavka, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo } from './privetstvie.mjs';
@@ -148,6 +148,7 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   itog.cheki = await pochta('чеки', () => prohodCheki(cfg, smtp));
   itog.lidy = await pochta('лиды', () => prohodLidy(cfg, smtp));
   itog.pisma = await pochta('серия', () => prohodPisma(cfg, smtp));
+  itog.shkoly = await pochta('школы', () => prohodShkoly(cfg, smtp));
   return itog;
 }
 
@@ -232,6 +233,65 @@ export async function prohodLidy(cfg, smtp = otpravit) {
     if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
   }
   itog.udaleno = (await rpc(cfg, 'lead_ochistit', {})) ?? 0;
+  return itog;
+}
+
+/* ── Школы (миграция …_shkoly.sql, docs/shkoly.md) ─────────────── */
+
+/**
+ * Письма о заявках на пилот — администраторам сайта (адреса даёт база:
+ * аккаунты с ролью admin), и приглашения в школьный кабинет.
+ * Временный сбой — повтор через 15 минут; кривой адрес — без повтора.
+ */
+export async function prohodShkoly(cfg, smtp = otpravit) {
+  const itog = { zayavki: 0, priglasheniya: 0, povtor: 0, failed: 0 };
+  const zabrat = async (imya) => {
+    try {
+      return (await rpc(cfg, imya, { p_limit: cfg.pachka })) ?? [];
+    } catch (e) {
+      // До миграции функции нет — тихо пропускаем.
+      if (e.status === 404) return [];
+      throw e;
+    }
+  };
+  const poslat = async (to, raw, chto) => {
+    if (!ADRES_POCHTY.test(String(to ?? ''))) return 'failed';
+    try {
+      await smtp(cfg.smtp, { from: cfg.from, to, raw });
+      return 'ok';
+    } catch (e) {
+      log(`${chto} не ушло:`, bezAdresov(e?.message ?? e));
+      return e instanceof SmtpError && !e.vremennaya ? 'failed' : 'povtor';
+    }
+  };
+
+  for (const r of await zabrat('shkoly_zayavki_zabrat')) {
+    // Хоть одному администратору дошло — заявка доставлена.
+    const rez = [];
+    for (const komu of r.komu ?? []) rez.push(await poslat(komu, pismoShkolaZayavka(r, cfg, komu).raw, 'письмо о заявке школы'));
+    if (rez.includes('ok')) itog.zayavki += 1;
+    else {
+      const povtor = rez.includes('povtor');
+      itog[povtor ? 'povtor' : 'failed'] += 1;
+      await rpc(cfg, 'shkoly_zayavka_itog', { p_id: r.id, p_povtor: povtor });
+    }
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+  }
+  for (const r of await zabrat('shkola_priglasheniya_zabrat')) {
+    const rez = await poslat(r.email, pismoShkolaPriglashenie(r, cfg).raw, 'приглашение в школу');
+    if (rez === 'ok') itog.priglasheniya += 1;
+    else {
+      itog[rez] += 1;
+      await rpc(cfg, 'shkola_priglashenie_itog', { p_id: r.id, p_povtor: rez === 'povtor' });
+    }
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+  }
+  // Сроки хранения: старые заявки и непринятые приглашения (Политика, п. 6.7).
+  try {
+    itog.udaleno = (await rpc(cfg, 'shkoly_ochistit', {})) ?? 0;
+  } catch (e) {
+    if (e.status !== 404) throw e;
+  }
   return itog;
 }
 

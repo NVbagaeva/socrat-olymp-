@@ -60,9 +60,11 @@ fi
 default_privileges grant to
 
 # Сверка: после восстановления анониму не должно быть доступно ничего,
-# кроме справочников, и ни одной функции, кроме двух: lab_share_get —
+# кроме справочников, и ни одной функции, кроме этих: lab_share_get —
 # снимок доски по коду короткой ссылки, track — приём событий воронки
-# (миграция …_events.sql). Если это не так, копия была
+# (миграция …_events.sql), lead_ostavit — лид-магнит, shkola_zayavka и
+# shkola_priglashenie — заявка школы и просмотр приглашения
+# (…_shkoly.sql). Если это не так, копия была
 # снята с базы с лишними правами или восстановление их вернуло —
 # служба входа и PostgREST не запускаются.
 if [ "$status" = 0 ]; then
@@ -71,7 +73,8 @@ select count(*) from (
   select 1 from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
      and has_function_privilege('anon', p.oid, 'execute')
-     and p.proname not in ('lab_share_get', 'track', 'lead_ostavit')
+     and p.proname not in ('lab_share_get', 'track', 'lead_ostavit',
+                            'shkola_zayavka', 'shkola_priglashenie')
   union all
   select 1 from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'p')

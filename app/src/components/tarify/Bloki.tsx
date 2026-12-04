@@ -129,9 +129,7 @@ export function Shkoly() {
   return (
     <p className="tf-shkoly">
       {shkoly.tekst}{' '}
-      <a href={shkoly.href} target="_blank" rel="noopener noreferrer">
-        {shkoly.ssylka}
-      </a>
+      <a href={shkoly.href}>{shkoly.ssylka}</a>
     </p>
   );
 }

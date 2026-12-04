@@ -172,3 +172,10 @@
     flex: 1 1 100%;
   }
 }
+
+/* Строка для школ под формой варианта. */
+.uch-shkoly {
+  max-width: 62ch;
+  margin: calc(-1 * var(--space-4)) 0 var(--space-6);
+  color: var(--color-text-secondary);
+}

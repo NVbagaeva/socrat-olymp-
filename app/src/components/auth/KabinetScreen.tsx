@@ -33,6 +33,7 @@ import { KartaUchenika } from '@/components/karta/KartaUchenika';
 import { DZ2 } from '@/content/dz2';
 import { DZ2_ON } from '@/lib/dz2/config';
 import { DZ2_HREF } from '@/lib/dz2/links';
+import { ShkolaKartochka } from '@/components/shkoly/ShkolaKartochka';
 import { MoiDomashkiKartochka } from '@/components/dz2/MoiDomashki';
 import { PROGRESS } from '@/content/progressUchitel';
 import { PROGRESS_UCHENIK_ON, PROGRESS_UCHITEL_ON } from '@/lib/zhurnal/config';
@@ -398,6 +399,7 @@ function TutorHome({ kits }: { kits: SavedKit[] | null }) {
   const t = KABINET.tutor;
   return (
     <>
+      <ShkolaKartochka />
       {/* Новая выдача ДЗ (кабинет v2, docs/kabinet-dz2.md) — за флагом. */}
       {DZ2_ON ? (
         <Card className="kabinet__card" title={DZ2.spisok.zagolovok} data-section="dz2">

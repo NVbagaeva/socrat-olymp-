@@ -101,7 +101,7 @@ for (const v of t.voprosy.spisok) {
 }
 p('## Строка для школ');
 p();
-p(`${t.shkoly.tekst} ${t.shkoly.ssylka} (ссылка на Telegram-канал).`);
+p(`${t.shkoly.tekst} ${t.shkoly.ssylka} (ссылка на страницу «Для школ»).`);
 p();
 p('## «Мягкая стена» (пока только на /styleguide/tarify/)');
 p();

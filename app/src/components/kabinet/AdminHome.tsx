@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, ErrorState, FieldMessage } from '@/components/ui';
 import { VORONKA, VORONKA_HREF } from '@/content/voronka';
+import { ADMIN_SHKOLY } from '@/content/shkoly';
+import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import { kabinetApi } from '@/lib/kabinet/client';
 import type { KabinetApi } from '@/lib/kabinet/api';
 import type { Me } from '@/lib/kabinet/types';
@@ -45,6 +47,9 @@ export function AdminHome({ me }: { me: Me }) {
         <span className="kab-actions">
           <Link className="btn btn--secondary" href={VORONKA_HREF} data-testid="voronka">
             {VORONKA.title}
+          </Link>
+          <Link className="btn btn--secondary" href={SHKOLY_HREF.admin} data-testid="admin-shkoly">
+            {ADMIN_SHKOLY.title}
           </Link>
           <Button onClick={() => invite('tutor')} data-testid="invite-tutor">
             {t.tutor}

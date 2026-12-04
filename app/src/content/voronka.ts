@@ -36,6 +36,9 @@ export const PODROBNO: readonly { event: string; nazvanie: string; ot?: string }
   { event: 'generation_trial_used', nazvanie: 'Потратили пробную генерацию', ot: 'generator_open' },
   { event: 'paywall_shown', nazvanie: 'Увидели ограничение', ot: 'generator_open' },
   { event: 'task_solved', nazvanie: 'Решили задачу', ot: 'page_view' },
+  { event: 'school_form_open', nazvanie: 'Школы: увидели форму пилота', ot: 'page_view' },
+  { event: 'school_lead', nazvanie: 'Школы: оставили заявку', ot: 'school_form_open' },
+  { event: 'school_join', nazvanie: 'Школы: учитель принял приглашение', ot: 'school_lead' },
 ];
 
 /** События вне цепочки: показываются отдельной таблицей. */
