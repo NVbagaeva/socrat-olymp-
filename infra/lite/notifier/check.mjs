@@ -369,6 +369,7 @@ function restServer() {
       st.shkItog.push({ imya, ...args });
       return json(200, null);
     }
+    if (imya === 'shkoly_ochistit') return json(200, 0);
     if (imya === 'lead_zabrat') return json(200, st.lidy.splice(0, args.p_limit));
     if (imya === 'lead_itog') {
       st.lidItog.push(args);
@@ -967,7 +968,7 @@ await ok('школы: проход — письма всем администр�
   fs1.otkazy.set('net@example.test', '550 5.1.1 <net@example.test> user unknown\r\n');
   rs.st.shkPr.push(PRIGL, { ...PRIGL, id: 'p2', email: 'net@example.test' });
   const it = await prohodShkoly(cfg);
-  assert.deepEqual(it, { zayavki: 1, priglasheniya: 1, povtor: 1, failed: 1 });
+  assert.deepEqual(it, { zayavki: 1, priglasheniya: 1, povtor: 1, failed: 1, udaleno: 0 });
   assert.equal(fs1.pisma.length - do_, 3, 'двум администраторам и одно приглашение');
   assert.deepEqual(rs.st.shkItog, [
     { imya: 'shkoly_zayavka_itog', p_id: 4, p_povtor: true },

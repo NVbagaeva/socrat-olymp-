@@ -275,6 +275,27 @@ as $$
    where id = p_id
 $$;
 
+-- Сроки хранения (Политика, п. 6.7): заявка — год с даты подачи, а
+-- если по ней идёт пилот — до его конца; почта в непринятом приглашении —
+-- 30 дней после того, как оно истекло или его отозвали. Зовёт рассыльщик.
+create or replace function public.shkoly_ochistit()
+returns int
+language sql volatile security definer set search_path = ''
+as $$
+  with pr as (
+    delete from public.shkola_priglasheniya
+     where used_at is null
+       and (expires_at < now() - interval '30 days' or otozvano_at < now() - interval '30 days')
+    returning 1
+  ), z as (
+    delete from public.shkoly_zayavki z
+     where z.created_at < now() - interval '1 year'
+       and not exists (select 1 from public.shkoly s where s.zayavka_id = z.id and s.pilot_do > now())
+    returning 1
+  )
+  select ((select count(*) from pr) + (select count(*) from z))::int
+$$;
+
 /* ── Пилот: администратор сайта ────────────────────────────────── */
 
 create or replace function public.admin_shkoly_zayavki()
@@ -635,7 +656,7 @@ begin
                                 from public.homework2_targets t join public.classes k on k.id = t.class_id
                                where t.homework_id = h.id),
                    'vydano_at', coalesce(h.publish_at, h.created_at), 'srok', h.due_at,
-                   'zadaniy', (select count(*) from public.homework2_items where homework_id = h.id),
+                   'zadaniy', (select count(*) from public.homework2_tasks where homework_id = h.id),
                    'poluchateley', (select count(*) from public.homework2_recipients where homework_id = h.id),
                    'sdali', (select count(*) from public.homework2_recipients
                               where homework_id = h.id and submitted_at is not null),
@@ -653,6 +674,7 @@ revoke execute on function
   public.shkola_zayavka(text, text, text, text, text, text, boolean, text, text, text, jsonb),
   public.shkoly_zayavki_zabrat(int), public.shkoly_zayavka_itog(bigint, boolean),
   public.shkola_priglasheniya_zabrat(int), public.shkola_priglashenie_itog(uuid, boolean),
+  public.shkoly_ochistit(),
   public.admin_shkoly_zayavki(), public.admin_shkola_zayavka(bigint, text, text),
   public.admin_shkola_pilot(bigint, int, text), public.shkola_moya(uuid),
   public.shkola_priglasit(text, text), public.shkola_priglashenie_otozvat(uuid), public.shkola_ubrat(uuid),
@@ -672,5 +694,6 @@ grant execute on function
   to authenticated;
 grant execute on function
   public.shkoly_zayavki_zabrat(int), public.shkoly_zayavka_itog(bigint, boolean),
-  public.shkola_priglasheniya_zabrat(int), public.shkola_priglashenie_itog(uuid, boolean)
+  public.shkola_priglasheniya_zabrat(int), public.shkola_priglashenie_itog(uuid, boolean),
+  public.shkoly_ochistit()
   to service_role;

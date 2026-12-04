@@ -286,6 +286,12 @@ export async function prohodShkoly(cfg, smtp = otpravit) {
     }
     if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
   }
+  // Сроки хранения: старые заявки и непринятые приглашения (Политика, п. 6.7).
+  try {
+    itog.udaleno = (await rpc(cfg, 'shkoly_ochistit', {})) ?? 0;
+  } catch (e) {
+    if (e.status !== 404) throw e;
+  }
   return itog;
 }
 

@@ -322,4 +322,24 @@ select pg_temp.as_user(:'u2');
 select pg_temp.ok((public.moy_dostup() ->> 'est')::boolean is false, 'продление вернуло доступ убранному');
 reset role;
 
+/* ── 8. Сроки хранения ───────────────────────────────────────── */
+
+set role authenticated;
+select pg_temp.fails('select public.shkoly_ochistit()', 'permission denied');
+reset role;
+update public.shkoly set pilot_do = now() + interval '1 day' where zayavka_id = :zid;
+-- Старая заявка без пилота и давно истёкшее приглашение — удаляются;
+-- заявка с идущим пилотом остаётся.
+update public.shkoly_zayavki set created_at = now() - interval '13 months';
+insert into public.shkoly_zayavki (shkola, dolzhnost, imya, email, soglasie_versiya, created_at)
+values ('Старая школа', 'Завуч', 'Имя', 'old@x.ru', '2026-12-02', now() - interval '13 months');
+update public.shkola_priglasheniya set expires_at = now() - interval '31 days' where email = 'kto-to@x.ru';
+set role service_role;
+select pg_temp.ok(public.shkoly_ochistit() = 2, 'очистка: не то число строк');
+reset role;
+select pg_temp.ok((select count(*) from public.shkoly_zayavki) = 1
+                  and exists (select 1 from public.shkoly_zayavki where id = :zid), 'удалена заявка с пилотом');
+select pg_temp.ok(not exists (select 1 from public.shkola_priglasheniya where email = 'kto-to@x.ru'),
+  'истёкшее приглашение не удалено');
+
 select 'Школы: все проверки прошли' as itog;
