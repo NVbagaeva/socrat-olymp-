@@ -20,6 +20,7 @@ export interface ArhivnayaRedakciya {
 
 /** От новых к старым. */
 export const ARHIV_OFERTY: readonly ArhivnayaRedakciya[] = [
+  { slug: '2026-12-03', data: '03.12.2026', deystvovalaDo: '03.12.2026' },
   { slug: '2026-12-02', data: '02.12.2026', deystvovalaDo: '02.12.2026' },
   { slug: '2026-11-22', data: '22.11.2026', deystvovalaDo: '01.12.2026' },
 ];
