@@ -14,7 +14,7 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { DRUZYAM as T } from '@/content/referaly';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
-import { OFERTA_HREF } from '@/lib/legal/prodavets';
+import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
 import { trackOdinRaz } from '@/lib/voronka/track';
 import './referaly.css';
 
@@ -82,7 +82,8 @@ export function Druzyam() {
           </ol>
           <p className="ref-pravila">
             {T.pravila.nachalo}
-            <a href={OFERTA_HREF}>{T.pravila.ssylka}</a>
+            {/* Оферта ещё не опубликована — пункт называется без ссылки. */}
+            {rekvizityVidny ? <a href={OFERTA_HREF}>{T.pravila.ssylka}</a> : T.pravila.ssylka}
             {T.pravila.konec}
           </p>
         </section>

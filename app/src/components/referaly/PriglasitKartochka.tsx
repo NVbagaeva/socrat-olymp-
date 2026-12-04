@@ -9,7 +9,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Button, Card, FieldMessage } from '@/components/ui';
 import { PRIGLASIT as T } from '@/content/referaly';
-import { OFERTA_HREF } from '@/lib/legal/prodavets';
+import { OFERTA_HREF, rekvizityVidny } from '@/lib/legal/prodavets';
 import { moyaSsylka, type MoyaSsylka } from '@/lib/referaly/api';
 import { lichnayaSsylka, REFERALY_VKL } from '@/lib/referaly/config';
 import { track } from '@/lib/voronka/track';
@@ -100,11 +100,13 @@ export function PriglasitKartochka() {
       {s.menya_priglasili ? (
         <p className="t-caption">{s.moy_bonus ? T.moyBonus : T.menyaPriglasili}</p>
       ) : null}
-      <p className="t-caption">
-        <a href={OFERTA_HREF} target="_blank" rel="noopener">
-          {T.pravila}
-        </a>
-      </p>
+      {rekvizityVidny ? (
+        <p className="t-caption">
+          <a href={OFERTA_HREF} target="_blank" rel="noopener">
+            {T.pravila}
+          </a>
+        </p>
+      ) : null}
     </Card>
   );
 }

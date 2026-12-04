@@ -6072,8 +6072,9 @@ async function runReferaly() {
       `рекомендации ${width}: в карточке — сколько дней получат оба`,
     );
     check(
-      (await karta.locator('a[href="/oferta/"]').count()) === 1,
-      `рекомендации ${width}: ссылка на условия в оферте`,
+      (await karta.locator('a[href="/oferta/"]').count()) ===
+        (process.env.NEXT_PUBLIC_LEGAL_READY === '1' ? 1 : 0),
+      `рекомендации ${width}: ссылка на условия — только если оферта опубликована`,
     );
     await karta.scrollIntoViewIfNeeded();
     await snimok(page, 'kartochka', '[data-section="priglasit"]');
