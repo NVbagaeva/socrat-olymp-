@@ -90,7 +90,7 @@ export const PRIMER_SHKOLY: MoyaShkola = {
   raboty: [
     {
       id: 'r1',
-      nazvanie: 'Вариант № 3 — первая часть',
+      nazvanie: 'Пробный вариант — первая часть',
       uchitel: 'Ольга Николаевна',
       klassy: ['11 «А», профиль'],
       vydano_at: '2026-12-08T07:00:00Z',
