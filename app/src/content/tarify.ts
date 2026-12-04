@@ -8,6 +8,7 @@ import { VOZVRAT_7_DNEY } from '@/content/legal/vozvrat';
 import { ofertaDoc } from '@/content/legal/documents';
 import { site } from '@/content/site';
 import { OFERTA_HREF, prodavets, rekvizityVidny } from '@/lib/legal/prodavets';
+import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import {
   BESPLATNO,
   DO_EGE,
@@ -183,10 +184,11 @@ export const TARIFY = {
     ],
   },
 
+  /** Школам — на страницу пилота (docs/shkoly.md). */
   shkoly: {
     tekst: 'Школам и учебным центрам —',
-    ssylka: 'напишите мне',
-    href: TELEGRAM_KANAL,
+    ssylka: 'пилот для всей кафедры на две недели',
+    href: SHKOLY_HREF.dlyaShkol,
   },
 
   /** Карточка «мягкой стены»: на боевых страницах пока не включена. */

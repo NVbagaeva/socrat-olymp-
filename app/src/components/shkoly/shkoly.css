@@ -1,0 +1,495 @@
+/* Школы (docs/shkoly.md): кабинет завуча, страница «Для школ», форма
+   пилота, приглашение, заявки у владельца. «Стеклянная сцена» как у
+   /dlya-uchitelya/; строки — карточками, чтобы на 360 px не было таблиц
+   с прокруткой вбок. */
+
+/* ── Кабинет завуча ───────────────────────────────────────────── */
+
+.shk-kab {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  border-radius: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+  min-width: 0;
+}
+.shk-kab__shapka {
+  display: grid;
+  gap: var(--space-1);
+}
+.shk-kab__nad {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-text);
+}
+.shk-kab__h {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.shk-kab__h3 {
+  margin: var(--space-2) 0 var(--space-2);
+  font-size: 1.0625rem;
+}
+.shk-kab__vkladki {
+  overflow-x: auto;
+}
+.shk-kab__panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.shk-plashka {
+  justify-self: start;
+  width: fit-content;
+  margin: var(--space-1) 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.shk-plashka--konec {
+  background: var(--color-accent-soft-surface);
+  color: var(--color-accent);
+}
+
+/* Числа в ряд: на узком экране — по два в строке. */
+.shk-chisla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.shk-chisla > div {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  background: var(--color-surface-soft);
+}
+.shk-chisla dt {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+.shk-chisla dd {
+  margin: 2px 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.shk-stroka .shk-chisla dd {
+  font-size: 1rem;
+}
+.shk-stroka .shk-chisla:has(> div:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Четыре числа на узком экране — два ряда по два; три остаются в ряд. */
+@media (max-width: 520px) {
+  .shk-chisla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shk-stroka .shk-chisla:has(> div:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.shk-spisok {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shk-stroka {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  min-width: 0;
+}
+.shk-stroka--ryad {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.shk-stroka__verh {
+  min-width: 0;
+}
+.shk-stroka__imya {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.shk-stroka__pochta {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.shk-stroka__ubrat {
+  margin: 0;
+  justify-self: end;
+}
+.shk-metka {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: 2px;
+  background: var(--color-surface-info);
+  color: var(--color-primary-text);
+}
+.shk-metka--ya {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.shk-polosa {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+.shk-polosa > span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+.shk-pusto {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.shk-priglasit {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: 14px;
+  background: var(--color-surface-soft);
+}
+.shk-priglasit .shk-kab__h3 {
+  margin: 0;
+}
+.shk-priglasit__lead {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+.shk-priglasit__ryad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+.shk-priglasit__ryad .btn {
+  min-height: 44px;
+}
+@media (max-width: 400px) {
+  .shk-priglasit__ryad {
+    grid-template-columns: 1fr;
+  }
+  .shk-priglasit__ryad .btn {
+    justify-self: start;
+  }
+}
+
+/* Пример на /dlya-shkol/: рамка-«экран». */
+.shk-kab--demo {
+  border: 1px solid var(--color-border-strong);
+}
+
+/* ── Страница /dlya-shkol/ ────────────────────────────────────── */
+
+.shk-geroy {
+  max-width: 820px;
+  padding-top: var(--space-2);
+}
+.shk-geroy__nad {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+.shk-geroy__h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+.shk-geroy__lead {
+  margin: var(--space-4) 0 var(--space-5);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  max-width: 62ch;
+}
+.shk-geroy__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.shk-blok {
+  margin-top: var(--flow-section);
+  scroll-margin-top: 96px;
+}
+.shk-h2 {
+  margin: 0 0 var(--space-3);
+}
+.shk-lead {
+  margin: 0 0 var(--space-5);
+  max-width: 62ch;
+  color: var(--color-text-secondary);
+}
+
+.shk-karty {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shk-karta {
+  padding: var(--space-5);
+  border-radius: 20px;
+  background: var(--glass-tint-blue);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+.shk-karta h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+}
+.shk-karta p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.shk-primer {
+  max-width: 760px;
+}
+.shk-primer figcaption {
+  margin-top: var(--space-2);
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+
+.shk-shagi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shk-shag {
+  padding: var(--space-5);
+  border-radius: 20px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.shk-shag__n {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--space-3);
+  border-radius: 50%;
+  font-weight: 700;
+  background: var(--color-primary-fill);
+  color: var(--white);
+}
+.shk-shag h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+}
+.shk-shag p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.shk-voprosy {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 760px;
+  margin: 0;
+}
+.shk-voprosy dt {
+  font-weight: 600;
+}
+.shk-voprosy dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 900px) {
+  .shk-shagi {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .shk-karty {
+    grid-template-columns: 1fr;
+  }
+  .shk-kab {
+    padding: var(--space-4) var(--space-3);
+  }
+}
+
+/* ── Форма пилота ─────────────────────────────────────────────── */
+
+.shk-forma {
+  margin-block: var(--space-8);
+  padding: var(--space-6) var(--space-5);
+  border-radius: 20px;
+  background: var(--glass-tint-warm);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring-warm), var(--glass-hi), var(--glass-shadow);
+  border-top: 4px solid var(--color-accent);
+  scroll-margin-top: 96px;
+}
+.shk-forma__h {
+  margin: 0 0 var(--space-2);
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+.shk-forma__lead {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
+}
+.shk-forma__polya {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  max-width: 720px;
+}
+.shk-forma__pole {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.shk-forma__pole--shiroko {
+  grid-column: 1 / -1;
+}
+.shk-forma__metka {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.shk-forma__metka small {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+.shk-forma__polya textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.shk-forma__niz {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 720px;
+  margin-top: var(--space-3);
+}
+.shk-forma__niz > .btn {
+  justify-self: start;
+  min-height: 48px;
+}
+.shk-forma__lovushka {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .shk-forma {
+    padding: var(--space-5) var(--space-4);
+  }
+  .shk-forma__polya {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Заявки у владельца ───────────────────────────────────────── */
+
+.shk-zayavki {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shk-zayavka {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+.shk-zayavka__verh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.shk-zayavka__shkola {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+.shk-zayavka__data {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+.shk-zayavka__kto,
+.shk-zayavka__kom {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.shk-zayavka__kom {
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+}
+.shk-zayavka__deystviya {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+.shk-zayavka__deystviya .select,
+.shk-zayavka__deystviya select {
+  min-width: 140px;
+}
+.shk-zayavka__zametka {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* ── Приглашение и кабинет учителя ────────────────────────────── */
+
+.shk-vstupit,
+.shk-uchitel {
+  max-width: 640px;
+}
+.shk-vstupit p,
+.shk-uchitel p {
+  margin: 0 0 var(--space-3);
+}
+.shk-vstupit__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui';
 import { AUTH_UI, FORGOT_FORM, LOGIN_FORM, REGISTER_FORM, emailLooksValid } from '@/content/auth';
 import { VARIANT_HREF } from '@/content/variant';
+import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import { AUTH_HREF } from '@/lib/auth/config';
 import { AUTH_ERRORS, describeAuthError } from '@/lib/auth/errors';
 import { pochtaPrinimaetsya } from '@/lib/auth/pochtaMx';
@@ -56,13 +57,16 @@ function useCooldown(): [number, () => void] {
  * первой — сброс пароля. SDK грузится при первом отправлении формы.
  */
 /**
- * Куда после входа: в кабинет или обратно на оплату (?next=/oplata/…).
- * Только адреса оплаты на этом сайте — чужой адрес в next не уводит.
+ * Куда после входа: в кабинет или обратно на оплату (?next=/oplata/…),
+ * к приглашению в школу. Только эти адреса сайта — чужой адрес в next не уводит.
  */
 export function posleVhoda(): string {
   if (typeof window === 'undefined') return AUTH_HREF.kabinet;
   const next = new URLSearchParams(window.location.search).get('next') ?? '';
   if (/^\/oplata\/(\?srok=(d30|ege))?$/.test(next)) return next;
+  /* Приглашение в школьный кабинет (docs/shkoly.md) — обратно к нему. */
+  if (next.startsWith(SHKOLY_HREF.vstupit) && /^\?k=[0-9a-f]{64}$/.test(next.slice(SHKOLY_HREF.vstupit.length)))
+    return next;
   /* Гость собрал лист и зарегистрировался из «Что дальше» — обратно к листу. */
   return next === VARIANT_HREF ? next : AUTH_HREF.kabinet;
 }

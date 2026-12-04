@@ -668,6 +668,19 @@ begin
            limit 100) q), '[]'::jsonb));
 end $$;
 
+/* ── Воронка: событие с сайта school_form_open ─────────────────── */
+
+-- Форму пилота увидели (/admin/funnel, «Подробно»); заявка — school_lead,
+-- принятое приглашение — school_join: их пишет база.
+create or replace function public.events_s_sayta(p_event text)
+returns boolean language sql immutable
+as $$
+  select p_event in ('page_view', 'pricing_view', 'lead_magnet_open', 'lead_telegram', 'signup_start', 'login',
+                     'generator_open', 'generation_trial_used', 'generation_done', 'task_solved',
+                     'paywall_shown', 'payment_fail', 'school_form_open')
+$$;
+revoke execute on function public.events_s_sayta(text) from public, anon, authenticated;
+
 /* ── Права ─────────────────────────────────────────────────────── */
 
 revoke execute on function

@@ -21,7 +21,8 @@ export type Sobytie =
   | 'generation_done'
   | 'task_solved'
   | 'paywall_shown'
-  | 'payment_fail';
+  | 'payment_fail'
+  | 'school_form_open';
 
 export type Svoystva = Record<string, string | number | boolean>;
 

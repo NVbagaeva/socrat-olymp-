@@ -99,6 +99,13 @@ select pg_temp.ok((select shkola = 'Школа № 5' and email = 'zavuch@school
 select pg_temp.ok(exists (select 1 from public.events where event = 'school_lead' and anon_id = :'a1'),
   'нет события school_lead');
 
+-- Форму увидели — событие с сайта принимается.
+set role anon;
+select public.track('school_form_open', :'a1', '{}', '{}', null, 'mobile', '/dlya-shkol/');
+reset role;
+select pg_temp.ok(exists (select 1 from public.events where event = 'school_form_open' and anon_id = :'a1'),
+  'нет события school_form_open');
+
 -- Лимит: пять заявок в час с одного адреса.
 set role anon;
 select set_config('request.headers', '{"x-forwarded-for": "198.51.100.7"}', false);

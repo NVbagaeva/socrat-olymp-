@@ -12,6 +12,7 @@ import { ONLINE_TEXT } from '@/content/variantOnline/text';
 import { levelInfo, type Level } from '@/lib/level';
 import { AUTH_HREF, AUTH_IN_HEADER, REGISTRATION_OPEN } from '@/lib/auth/config';
 import { LID_STRANICA_HREF } from '@/lib/lid/href';
+import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import type { NavIconName } from '@/components/ui/NavIcons';
 import { nomeraChasti } from '@/content/struktura';
@@ -264,6 +265,8 @@ export const site = {
       { label: 'Тарифы', href: TARIFY_HREF },
       /* Лид-магнит: вариант с ответами за почту или Telegram. */
       { label: 'Бесплатный вариант', href: LID_STRANICA_HREF },
+      /* Пилот для кафедры (docs/shkoly.md). */
+      { label: 'Для школ', href: SHKOLY_HREF.dlyaShkol },
       /* Подпись автора — со всех страниц на /about/ (запрос по фамилии). */
       { label: AVTOR_PODPIS.label, href: AVTOR_PODPIS.href },
       { label: 'Контакты', href: `${LINKS.avtor.href}#oa-svyaz` },

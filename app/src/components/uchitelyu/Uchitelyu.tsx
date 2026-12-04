@@ -6,6 +6,8 @@ import { LidForma } from '@/components/lid/LidForma';
 import { SeoTekstBlok } from '@/components/seo/SeoTekst';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { LID_YAKOR } from '@/content/lidMagnit';
+import { SHKOLY_PRIZYV } from '@/content/shkoly';
+import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import { UCHITELYU as T } from '@/content/seo/uchitelyu';
 import { UCHITELYU_SNIMKI } from '@/content/uchitelyuSnimki';
 import { assetUrl } from '@/lib/assetUrl';
@@ -123,6 +125,13 @@ export function Uchitelyu() {
         <TarifyKratko vnutri />
 
         <LidForma mesto="dlya-uchitelya" id={LID_YAKOR} rolPoUmolchaniyu="uchitel" />
+
+        <p className="uch-shkoly">
+          {SHKOLY_PRIZYV.tekst}{' '}
+          <Link href={SHKOLY_HREF.dlyaShkol} data-testid="uch-shkoly">
+            {SHKOLY_PRIZYV.ssylka}
+          </Link>
+        </p>
 
         <section className="uch-avtor" aria-labelledby="uch-avtor">
           <h2 id="uch-avtor" className="sr-only">
