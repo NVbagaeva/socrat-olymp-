@@ -487,6 +487,80 @@ export function pismoLid(r, cfg) {
   return mime(s, pv, { to: r.email, id: `lid-${r.id}`, otpiska }, cfg);
 }
 
+/* ── Школы (миграция …_shkoly.sql, docs/shkoly.md) ─────────────── */
+
+/** Адреса страниц школ — повторяют app/src/lib/shkoly/links.ts (сверяет check.mjs). */
+export const SHKOLY_ADRESA = {
+  vstupit: '/kabinet/shkola/vstupit/',
+  admin: '/admin/shkoly/',
+};
+
+/** Ссылка из приглашения: страница «Вступить в школу» с кодом. */
+export function shkolaVstupitHref(sayt, kod) {
+  return `${sayt}${SHKOLY_ADRESA.vstupit}?k=${encodeURIComponent(kod)}`;
+}
+
+const DOLZHNOST_PUSTO = '—';
+
+/**
+ * Письмо владельцу сайта о заявке на пилот. r — строка
+ * shkoly_zayavki_zabrat; komu — один из администраторов сайта.
+ */
+export function pismoShkolaZayavka(r, cfg, komu) {
+  const stroka = (k, v) => `${k}: ${v === null || v === undefined || v === '' ? DOLZHNOST_PUSTO : v}`;
+  const s = {
+    tema: `Заявка на пилот: ${r.shkola}`,
+    abzacy: [
+      'Новая заявка со страницы «Для школ и учебных центров».',
+      stroka('Школа или центр', r.shkola),
+      stroka('Должность', r.dolzhnost),
+      stroka('Имя', r.imya),
+      stroka('Почта', r.email),
+      stroka('Телефон', r.telefon),
+      stroka('Комментарий', r.kommentariy),
+      ...(r.utm_source ? [stroka('Источник', r.utm_source)] : []),
+      'Открыть пилот на две недели — на странице заявок: школа появится в базе, а на почту из заявки уйдёт приглашение администратора школы.',
+    ],
+    knopka: { tekst: 'Открыть заявки', href: `${cfg.sayt}${SHKOLY_ADRESA.admin}` },
+  };
+  const pv = {
+    pochemu: 'Письмо пришло, потому что этот адрес — у администратора budetege.ru.',
+    nastroyki: null,
+    otpiska: null,
+  };
+  return mime(s, pv, { to: komu, id: `shkola-zayavka-${r.id}`, otpiska: null }, cfg);
+}
+
+/**
+ * Приглашение учителя (или администратора школы) в школьный кабинет.
+ * r — строка shkola_priglasheniya_zabrat: { id, email, rol, kod, shkola, kto, expires_at }.
+ */
+export function pismoShkolaPriglashenie(r, cfg) {
+  const admin = r.rol === 'admin';
+  const do_ = dataSGodom(r.expires_at);
+  const s = {
+    tema: `Приглашение в школьный кабинет «${r.shkola}» — Будет на ЕГЭ`,
+    abzacy: [
+      admin
+        ? `Здравствуйте! Это Наталия Багаева, автор сайта budetege.ru. Для «${r.shkola}» открыт пилот: вы — администратор школьного кабинета.`
+        : `Здравствуйте! ${r.kto ? `${r.kto} приглашает` : 'Вас приглашают'} вас в школьный кабинет «${r.shkola}» на budetege.ru.`,
+      admin
+        ? 'В кабинете вы приглашаете учителей по почте и видите классы, выданные работы и результаты — сводными цифрами, без ответов и имён учеников.'
+        : 'Пока идёт пилот, у вас открыт тариф «Учитель»: варианты с ответами и разбором, выдача ДЗ классу, итоги учеников. Платить не нужно.',
+      'Принять приглашение можно с аккаунтом учителя: войдите или зарегистрируйтесь по кнопке ниже — на ту же почту или на другую.',
+      ...(do_ ? [`Ссылка действует до ${do_}.`] : []),
+    ],
+    knopka: { tekst: 'Принять приглашение', href: shkolaVstupitHref(cfg.sayt, r.kod) },
+  };
+  const pv = {
+    pochemu:
+      'Письмо пришло, потому что этот адрес указали, приглашая учителя в школьный кабинет на budetege.ru. Если вы не ждали письма, просто удалите его: без вашего согласия ничего не изменится.',
+    nastroyki: null,
+    otpiska: null,
+  };
+  return mime(s, pv, { to: r.email, id: `shkola-pr-${r.id}`, otpiska: null }, cfg);
+}
+
 export function mime(s, pv, { to, id, otpiska }, cfg) {
   const tekst = tekstPisma(s, pv);
   const html = htmlPisma(s, pv);

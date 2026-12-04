@@ -21,10 +21,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pismaOtpiskaHref, pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo, PRIVETSTVIE } from './privetstvie.mjs';
-import { ADRESA, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, soderzhanie, srok, zagolovok } from './pisma.mjs';
+import { ADRESA, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, pismoShkolaPriglashenie, pismoShkolaZayavka, SHKOLY_ADRESA, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodCheki, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodRoditeli, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodCheki, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodRoditeli, prohodShkoly, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -318,7 +318,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], cheki: [], chekItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], cheki: [], chekItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [], shkZayavki: [], shkPr: [], shkItog: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -362,6 +362,12 @@ function restServer() {
       if (args.p_t !== 'c'.repeat(32)) return json(400, { code: '23514', message: 'bad_link' });
       st.pismaOtpiski.push(args);
       return json(200, true);
+    }
+    if (imya === 'shkoly_zayavki_zabrat') return json(200, st.shkZayavki.splice(0, args.p_limit));
+    if (imya === 'shkola_priglasheniya_zabrat') return json(200, st.shkPr.splice(0, args.p_limit));
+    if (imya === 'shkoly_zayavka_itog' || imya === 'shkola_priglashenie_itog') {
+      st.shkItog.push({ imya, ...args });
+      return json(200, null);
     }
     if (imya === 'lead_zabrat') return json(200, st.lidy.splice(0, args.p_limit));
     if (imya === 'lead_itog') {
@@ -913,6 +919,60 @@ await ok('лид-магнит: проход отправляет, кривой �
   assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1, udaleno: 0 });
   assert.equal(fs1.pisma.length, do_ + 1);
   assert.deepEqual(rs.st.lidItog, [{ p_id: 2, p_povtor: false }]);
+});
+
+/* ── Школы (…_shkoly.sql) ───────────────────────────────────────── */
+
+await ok('школы: адреса писем совпадают с сайтом', () => {
+  const l = fs.readFileSync(path.join(ROOT, 'app/src/lib/shkoly/links.ts'), 'utf8');
+  assert.ok(l.includes(`vstupit: '${SHKOLY_ADRESA.vstupit}'`), 'vstupit');
+  assert.ok(l.includes(`admin: '${SHKOLY_ADRESA.admin}'`), 'admin');
+});
+
+const ZAYAVKA = {
+  id: 3, shkola: 'Лицей № 2', dolzhnost: 'Завуч', imya: 'Анна', email: 'zavuch@example.test',
+  telefon: null, kommentariy: 'Две параллели', utm_source: 'vk', created_at: '2026-12-04T10:00:00Z',
+  komu: ['owner@example.test', 'vtoroy@example.test'],
+};
+const PRIGL = {
+  id: '9a8b7c6d-0000-4000-8000-0000000000aa', email: 'uchitel@example.test', rol: 'uchitel',
+  kod: 'a'.repeat(64), shkola: 'Лицей № 2', kto: 'Анна Завуч', expires_at: '2026-12-18T10:00:00Z',
+};
+
+await ok('школы: письмо о заявке — все поля, кнопка к заявкам; приглашение — ссылка с кодом, без «мы»', () => {
+  const z = pismoShkolaZayavka(ZAYAVKA, cfgPisem, 'owner@example.test');
+  assert.ok(z.raw.includes('To: <owner@example.test>'));
+  for (const t of ['Лицей № 2', 'Завуч', 'Анна', 'zavuch@example.test', 'Телефон: —', 'Две параллели', 'Источник: vk'])
+    assert.ok(z.tekst.includes(t), t);
+  assert.ok(z.tekst.includes(`${SAYT}${SHKOLY_ADRESA.admin}`));
+  const u = pismoShkolaPriglashenie(PRIGL, cfgPisem);
+  assert.ok(u.tekst.includes(`${SAYT}${SHKOLY_ADRESA.vstupit}?k=${'a'.repeat(64)}`));
+  assert.ok(u.tekst.includes('Анна Завуч приглашает'));
+  assert.ok(u.tekst.includes('18 декабря 2026'), 'срок ссылки');
+  assert.ok(!/(^|[^а-яё])(мы|наш[а-яё]*)([^а-яё]|$)/i.test(u.tekst), 'в письме «мы»');
+  const a = pismoShkolaPriglashenie({ ...PRIGL, rol: 'admin' }, cfgPisem);
+  assert.ok(a.tekst.includes('вы — администратор'), 'завучу — про администратора');
+  assert.ok(a.tekst.includes('без ответов и имён учеников'));
+  // Название школы в HTML экранируется.
+  assert.ok(!pismoShkolaPriglashenie({ ...PRIGL, shkola: '<b>x</b>' }, cfgPisem).html.includes('<b>x</b>'));
+});
+
+await ok('школы: проход — письма всем администраторам, сбои с повтором и без', async () => {
+  const do_ = fs1.pisma.length;
+  rs.st.shkZayavki.push(
+    ZAYAVKA,
+    // Временный сбой у одного и кривой адрес у другого — повтор.
+    { ...ZAYAVKA, id: 4, komu: ['vremenno@example.test', 'ne adres'] },
+  );
+  fs1.otkazy.set('net@example.test', '550 5.1.1 <net@example.test> user unknown\r\n');
+  rs.st.shkPr.push(PRIGL, { ...PRIGL, id: 'p2', email: 'net@example.test' });
+  const it = await prohodShkoly(cfg);
+  assert.deepEqual(it, { zayavki: 1, priglasheniya: 1, povtor: 1, failed: 1 });
+  assert.equal(fs1.pisma.length - do_, 3, 'двум администраторам и одно приглашение');
+  assert.deepEqual(rs.st.shkItog, [
+    { imya: 'shkoly_zayavka_itog', p_id: 4, p_povtor: true },
+    { imya: 'shkola_priglashenie_itog', p_id: 'p2', p_povtor: false },
+  ]);
 });
 
 await ok('лид-магнит: ссылка ведёт на файл, чужая — страница «устарела»', async () => {
