@@ -6068,7 +6068,7 @@ async function runReferaly() {
     const kod = /\/druzyam\/\?k=([a-z2-9]{8})$/.exec(ssylka)?.[1];
     check(kod !== undefined && ssylka.startsWith(SITE), `рекомендации ${width}: личная ссылка /druzyam/?k=<код>`);
     check(
-      (await karta.innerText()).includes('по 14 дней доступа'),
+      (await karta.innerText()).includes('по 14\u00a0дней доступа'),
       `рекомендации ${width}: в карточке — сколько дней получат оба`,
     );
     check(
@@ -6090,7 +6090,7 @@ async function runReferaly() {
     ({ context, page } = await newPage(mock, width, errors));
     await page.goto(ssylka, { waitUntil: 'networkidle' });
     check(
-      (await page.locator('[data-testid="ref-geroy"]').innerText()).includes('по 14 дней'),
+      (await page.locator('[data-testid="ref-geroy"]').innerText()).includes('по 14\u00a0дней'),
       `рекомендации ${width}: страница приглашения — про бонус обоим`,
     );
     await page.waitForFunction(() => document.cookie.includes('bn_ref='));
@@ -6133,7 +6133,7 @@ async function runReferaly() {
     await itogi.waitFor();
     const t = await itogi.innerText();
     check(
-      t.includes('Зарегистрировались по ссылке: 1') && t.includes('Оплатили: 1') && t.includes('14 дней'),
+      t.includes('Зарегистрировались по ссылке: 1') && t.includes('Оплатили: 1') && t.includes('14\u00a0дней'),
       `рекомендации ${width}: итоги — зарегистрировался, оплатил, получено 14 дней`,
     );
     await page.locator('[data-section="priglasit"]').scrollIntoViewIfNeeded();
