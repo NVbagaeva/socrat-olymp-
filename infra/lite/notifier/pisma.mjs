@@ -561,6 +561,35 @@ export function pismoShkolaPriglashenie(r, cfg) {
   return mime(s, pv, { to: r.email, id: `shkola-pr-${r.id}`, otpiska: null }, cfg);
 }
 
+/* ── Рекомендации (миграция …_referaly.sql, docs/referaly.md) ─────── */
+
+/** Адрес кабинета, где ссылка-приглашение; повторяет app/src/lib/referaly/links.ts. */
+export const REFERALY_ADRESA = { kabinet: '/kabinet/' };
+
+/**
+ * Письмо пригласившему: приглашённый впервые оплатил тариф, обоим
+ * добавлено r.dney дней. r — строка referaly_pisma_zabrat. Голос автора.
+ */
+export function pismoReferal(r, cfg) {
+  const do_ = poslednyDen(r.dostup_do);
+  const s = {
+    tema: `Вам +${r.dney} дней доступа — Будет на ЕГЭ`,
+    abzacy: [
+      `Здравствуйте${r.imya ? `, ${r.imya}` : ''}! Это Наталия Багаева, автор сайта budetege.ru. Человек, которого вы пригласили по своей ссылке, оплатил тариф — спасибо за рекомендацию!`,
+      `Вам добавлено ${r.dney} дней доступа, приглашённому — тоже.${do_ ? ` Теперь доступ открыт до ${do_}.` : ''}`,
+      'Своя ссылка и итоги приглашений — в личном кабинете.',
+    ],
+    knopka: { tekst: 'Открыть кабинет', href: `${cfg.sayt}${REFERALY_ADRESA.kabinet}` },
+  };
+  const pv = {
+    pochemu:
+      'Письмо пришло, потому что по вашей ссылке-приглашению на budetege.ru зарегистрировались и оплатили тариф. Такое письмо приходит только когда вам добавлен срок доступа.',
+    nastroyki: null,
+    otpiska: null,
+  };
+  return mime(s, pv, { to: r.email, id: `referal-${r.priglashennyy}`, otpiska: null }, cfg);
+}
+
 export function mime(s, pv, { to, id, otpiska }, cfg) {
   const tekst = tekstPisma(s, pv);
   const html = htmlPisma(s, pv);

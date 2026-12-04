@@ -21,10 +21,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pismaOtpiskaHref, pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo, PRIVETSTVIE } from './privetstvie.mjs';
-import { ADRESA, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, pismoShkolaPriglashenie, pismoShkolaZayavka, SHKOLY_ADRESA, soderzhanie, srok, zagolovok } from './pisma.mjs';
+import { ADRESA, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, pismoReferal, pismoShkolaPriglashenie, pismoShkolaZayavka, REFERALY_ADRESA, SHKOLY_ADRESA, soderzhanie, srok, zagolovok } from './pisma.mjs';
 import { otpravit, SmtpError } from './smtp.mjs';
 import crypto from 'node:crypto';
-import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodCheki, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodRoditeli, prohodShkoly, soderzhaniePush } from './notifier.mjs';
+import { bezAdresov, klyuchiVapid, obrabotchik, prohod, prohodCheki, prohodLidy, prohodPisma, prohodOplata, prohodPochta, prohodReferaly, prohodRoditeli, prohodShkoly, soderzhaniePush } from './notifier.mjs';
 import { ADRES_PUSH, b64u, izB64u, otpravitPush, vapidKlyuchi, vapidZagolovok, zashifrovat } from './webpush.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -318,7 +318,7 @@ await ok('SMTP: STARTTLS предложен, но не вышел — ошибк
 
 function restServer() {
   const vyzovy = [];
-  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], cheki: [], chekItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [], shkZayavki: [], shkPr: [], shkItog: [] };
+  const st = { ochered: [], itogi: [], otpiski: [], klyuch: 'service-key', pushOchered: [], vapid: null, pushRez: [], roditeli: [], roditelItog: [], soglasiya: [], podtverzhdeniya: [], pochtaItog: [], pochtaOk: [], oplata: [], oplataItog: [], cheki: [], chekItog: [], lidy: [], lidItog: [], lidPdf: [], lidOtpiski: [], seriya: [], razovye: [], itogiPisem: [], pismaOtpiski: [], shkZayavki: [], shkPr: [], shkItog: [], ref: [], refItog: [] };
   const server = http.createServer(async (req, res) => {
     let telo = '';
     for await (const ch of req) telo += ch;
@@ -370,6 +370,11 @@ function restServer() {
       return json(200, null);
     }
     if (imya === 'shkoly_ochistit') return json(200, 0);
+    if (imya === 'referaly_pisma_zabrat') return json(200, st.ref.splice(0, args.p_limit));
+    if (imya === 'referal_pismo_itog') {
+      st.refItog.push(args);
+      return json(200, null);
+    }
     if (imya === 'lead_zabrat') return json(200, st.lidy.splice(0, args.p_limit));
     if (imya === 'lead_itog') {
       st.lidItog.push(args);
@@ -973,6 +978,38 @@ await ok('школы: проход — письма всем администр�
   assert.deepEqual(rs.st.shkItog, [
     { imya: 'shkoly_zayavka_itog', p_id: 4, p_povtor: true },
     { imya: 'shkola_priglashenie_itog', p_id: 'p2', p_povtor: false },
+  ]);
+});
+
+/* ── Рекомендации (…_referaly.sql) ──────────────────────────────── */
+
+const REF = {
+  priglashennyy: 'c1000000-0000-0000-0000-000000000000', email: 'katya@example.test', imya: 'Катя',
+  dney: 14, dostup_do: '2027-01-17T21:00:00Z',
+};
+
+await ok('рекомендации: письмо — сколько дней и до какого дня, кнопка в кабинет, без «мы»', () => {
+  const p = pismoReferal(REF, cfgPisem);
+  assert.ok(p.raw.includes('To: <katya@example.test>'));
+  assert.ok(p.tekst.includes('Катя'));
+  assert.ok(p.tekst.includes('добавлено 14 дней'));
+  assert.ok(p.tekst.includes('17 января 2027'), 'до какого дня');
+  assert.ok(p.tekst.includes(`${SAYT}${REFERALY_ADRESA.kabinet}`));
+  assert.ok(!/(^|[^а-яё])(мы|наш[а-яё]*)([^а-яё]|$)/i.test(p.tekst), 'в письме «мы»');
+  assert.ok(!pismoReferal({ ...REF, imya: '<b>x</b>' }, cfgPisem).html.includes('<b>x</b>'));
+  const l = fs.readFileSync(path.join(ROOT, 'app/src/lib/referaly/links.ts'), 'utf8');
+  assert.ok(l.includes(`kabinet: '${REFERALY_ADRESA.kabinet}'`), 'адрес кабинета совпадает с сайтом');
+});
+
+await ok('рекомендации: проход — письмо и отказ почты без повтора', async () => {
+  const do_ = fs1.pisma.length;
+  fs1.otkazy.set('net@example.test', '550 5.1.1 <net@example.test> user unknown\r\n');
+  rs.st.ref.push(REF, { ...REF, priglashennyy: 'p2', email: 'net@example.test' });
+  const it = await prohodReferaly(cfg);
+  assert.deepEqual(it, { sent: 1, povtor: 0, failed: 1 });
+  assert.equal(fs1.pisma.length - do_, 1);
+  assert.deepEqual(rs.st.refItog, [
+    { p_priglashennyy: 'p2', p_povtor: false },
   ]);
 });
 
