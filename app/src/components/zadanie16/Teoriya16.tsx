@@ -22,6 +22,7 @@ import { ZhivyeZnaki15 } from '@/components/zhivye/znaki15/Znaki15';
 import { Chertezh16 } from './Chertezh16';
 import { Rabota16 } from './Rabota16';
 import { VkladkiGlavy16 } from './VkladkiGlavy16';
+import { Razlozhenie16 } from './Razlozhenie16';
 
 /** Формула крупно (display), набранная на сервере. */
 function Krupno({ tex }: { tex: string }) {
@@ -208,6 +209,7 @@ function Telo({ g, nomer }: { g: Glava16; nomer: number }) {
   const punkty = punktyGlavy16(g, nomer);
   const teoriya = (
     <div className="z16-punkty">
+      {['intervaly', 'kvadratichnye', 'drobnye'].includes(g.id) ? <Razlozhenie16 /> : null}
       {g.teoriya.map((t, i) => {
         const p = punkty[i];
         return (
@@ -310,6 +312,26 @@ export function Teoriya16({ vkladka }: { vkladka: string }) {
       tela={tela}
       dekor={{ kartinka: <Dekor />, note: 'Знаки — по промежуткам, ответ — по штриховке' }}
       trackKey={PROGRESS_16.teoriyaKey}
+    />
+  );
+}
+
+/** Общие данные практики доступны также из самостоятельных вкладок раздела. */
+export function Praktika16({ vkladka, vid }: { vkladka: string; vid: 'opornye' | 'raboty' }) {
+  const glavy = GLAVY_16.filter((g) => vid === 'opornye'
+    ? g.opornye.length > 0
+    : g.raboty.some((r) => r.zadaniya.length > 0));
+  return (
+    <TeoriyaShell
+      vkladka={vkladka}
+      razdely={glavy.map((g) => ({ id: g.id, title: g.title }))}
+      tela={Object.fromEntries(glavy.map((g) => [g.id,
+        <div className="z16-punkty" key={g.id}>
+          {vid === 'opornye'
+            ? g.opornye.map((o) => <Opornaya key={o.id} o={o} />)
+            : g.raboty.filter((r) => r.zadaniya.length > 0).map((r) => <Rabota key={r.id} r={r} odna={false} />)}
+        </div>,
+      ]))}
     />
   );
 }
