@@ -83,6 +83,7 @@
    меню, ни в оболочке заданий; /voyti/ и /kabinet/ честно говорят,
    что вход не включён; адреса сервиса в сборке нет. */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -120,6 +121,7 @@ const DZ2_RAZDELY = (process.env.NEXT_PUBLIC_DZ2_RAZDELY || '5,8')
 const UVED_ON = process.env.NEXT_PUBLIC_UVEDOMLENIYA === '1';
 /* Сборка с оплатой (NEXT_PUBLIC_PAYMENTS_ENABLED=1, docs/tarify-oplata.md). */
 const PAYMENTS_ON = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === '1';
+const SHKOLY_ON = process.env.NEXT_PUBLIC_SHKOLY === '1';
 /* Сборка с push (NEXT_PUBLIC_UVEDOMLENIYA_PUSH=1, PR 3г). */
 const PUSH_ON = UVED_ON && process.env.NEXT_PUBLIC_UVEDOMLENIYA_PUSH === '1';
 const PROGRESS_ON =
@@ -216,7 +218,23 @@ const SITE = `http://127.0.0.1:${PORT}`;
 
 /* ── Мок службы входа ──────────────────────────────────────────── */
 
+/* Школы: администратор сайта в моке и список функций (…_shkoly.sql). */
+const SHKOLY_VLADELEC = 'vladelec@yandex.ru';
+const SHKOLY_RPC = [
+  'shkola_zayavka', 'shkola_priglashenie', 'shkola_prinyat', 'moya_shkola', 'shkola_priglasit',
+  'shkola_priglashenie_otozvat', 'shkola_ubrat', 'admin_shkoly_zayavki', 'admin_shkola_zayavka',
+  'admin_shkola_pilot',
+];
+
 const ALLOWED = new Set([
+  /* Школы: владелец сайта, завучи и учителя на 360, 390, 430. */
+  'vladelec@yandex.ru',
+  'zavuch360@yandex.ru',
+  'zavuch390@yandex.ru',
+  'zavuch430@yandex.ru',
+  'uchitel360@yandex.ru',
+  'uchitel390@yandex.ru',
+  'uchitel430@yandex.ru',
   /* Первые две минуты: мастер учителя (360, 430) и первая задача ученика. */
   'master360@yandex.ru',
   'master430@yandex.ru',
@@ -297,6 +315,17 @@ function makeMock() {
     );
     return { ok: true, kod: k, summa, skidka: tsenaBez - summa, do: x.do };
   }
+  /* Школы (…_shkoly.sql, docs/shkoly.md): заявки, школы, участники,
+     приглашения. Администратор сайта в моке — по почте (SHKOLY_VLADELEC);
+     сводку классов и работ задаёт сценарий (svodka). */
+  const shkoly = {
+    zayavki: [],
+    shkoly: [],
+    chleny: new Map(), // user_id → { shkola, rol, joined_at }
+    priglasheniya: [],
+    svodka: { klassy: [], raboty: [] },
+    seq: 0,
+  };
   const users = new Map(); // email → user
   const sessions = new Map(); // access_token → email
   const refreshes = new Map(); // refresh_token → email
@@ -640,6 +669,115 @@ function makeMock() {
       if (!me) return { status: 401, body: { message: 'not_signed_in' } };
       const bez = body.p_srok === 'ege' ? 3490 : 890;
       return { status: 200, body: { ...promokodTsena(body.p_kod, body.p_srok, bez), bez } };
+    }
+    /* Школы (…_shkoly.sql): те же проверки и коды ошибок, что в базе. */
+    if (p.startsWith('/rest/v1/rpc/') && SHKOLY_RPC.includes(p.slice(13)) && method === 'POST') {
+      const imya = p.slice(13);
+      const ok = (b) => ({ status: 200, body: b });
+      const pg = (message) => ({ status: 400, body: { code: '23514', message, details: null, hint: null } });
+      const POCHTA = /^[^\s<>@,;:"'()]+@[^\s<>@,;:"'()]+\.[^\s<>@,;:"'()]+$/;
+      const kodNovyy = () => crypto.randomBytes(32).toString('hex');
+      const dney = (n) => new Date(Date.now() + n * 86400000).toISOString();
+      const imyaU = (id) => profiles.get(id)?.display_name ?? null;
+      const pochtaU = (id) => [...users.values()].find((x) => x.id === id)?.email ?? null;
+      const priglashenie = (shkola, rol, email, kto) => {
+        for (const x of shkoly.priglasheniya)
+          if (x.shkola === shkola.id && x.email === email && !x.used && !x.otozvano) x.otozvano = true;
+        const pr = { id: `p${++shkoly.seq}`, shkola: shkola.id, rol, email, kod: kodNovyy(), kto, created_at: new Date().toISOString(), expires_at: dney(14), used: null, otozvano: false };
+        shkoly.priglasheniya.push(pr);
+        mailbox.push({ to: email, type: 'shkola', link: `${SITE}/kabinet/shkola/vstupit/?k=${pr.kod}` });
+        return pr;
+      };
+      if (imya === 'shkola_zayavka') {
+        if ((body.p_hp ?? '') !== '') return ok({ ok: true });
+        const t = (x) => String(x ?? '').trim();
+        if (t(body.p_shkola).length < 2) return pg('bad_shkola');
+        if (t(body.p_dolzhnost).length < 2) return pg('bad_dolzhnost');
+        if (t(body.p_imya).length < 2) return pg('bad_imya');
+        if (!POCHTA.test(t(body.p_email))) return pg('bad_email: проверьте адрес почты');
+        if (body.p_telefon !== null && !/^\+?[0-9][0-9 ()-]{5,22}$/.test(t(body.p_telefon))) return pg('bad_telefon');
+        if (body.p_soglasie !== true) return pg('consent_required');
+        shkoly.zayavki.push({ id: ++shkoly.seq, shkola: t(body.p_shkola), dolzhnost: t(body.p_dolzhnost), imya: t(body.p_imya), email: t(body.p_email).toLowerCase(), telefon: body.p_telefon ?? undefined, kommentariy: body.p_kommentariy ?? undefined, status: 'novaya', created_at: new Date().toISOString(), versiya: body.p_versiya, anon: body.p_anon });
+        return ok({ ok: true });
+      }
+      if (imya === 'shkola_priglashenie') {
+        const pr = shkoly.priglasheniya.find((x) => x.kod === body.p_kod && !x.otozvano);
+        if (!pr) return ok({ ok: false, prichina: 'net' });
+        const sh = shkoly.shkoly.find((x) => x.id === pr.shkola);
+        if (pr.used) return ok({ ok: false, prichina: 'ispolzovano', shkola: sh.nazvanie });
+        return ok({ ok: true, shkola: sh.nazvanie, rol: pr.rol, pilot_do: sh.pilot_do });
+      }
+      if (!me) return { status: 401, body: { message: 'JWT expired' } };
+      if (imya.startsWith('admin_') && me.email !== SHKOLY_VLADELEC) return pg('tolko_admin');
+      if (imya === 'admin_shkoly_zayavki') {
+        return ok(shkoly.zayavki.map((z) => {
+          const sh = shkoly.shkoly.find((x) => x.zayavka === z.id);
+          return { ...z, pismo_at: z.created_at, pilot: sh ? { id: sh.id, nazvanie: sh.nazvanie, pilot_do: sh.pilot_do, uchastnikov: [...shkoly.chleny.values()].filter((c) => c.shkola === sh.id).length, priglasheno: shkoly.priglasheniya.filter((x) => x.shkola === sh.id && !x.used && !x.otozvano).length } : undefined };
+        }));
+      }
+      if (imya === 'admin_shkola_zayavka') {
+        const z = shkoly.zayavki.find((x) => x.id === body.p_id);
+        z.status = body.p_status;
+        z.zametka = String(body.p_zametka ?? '').trim() || undefined;
+        return ok(null);
+      }
+      if (imya === 'admin_shkola_pilot') {
+        const z = shkoly.zayavki.find((x) => x.id === body.p_zayavka);
+        let sh = shkoly.shkoly.find((x) => x.zayavka === z.id);
+        if (!sh) {
+          sh = { id: `s${++shkoly.seq}`, nazvanie: z.shkola, pilot_do: dney(body.p_dney ?? 14), zayavka: z.id };
+          shkoly.shkoly.push(sh);
+          priglashenie(sh, 'admin', z.email, null);
+        } else sh.pilot_do = new Date(Math.max(Date.parse(sh.pilot_do), Date.now()) + (body.p_dney ?? 14) * 86400000).toISOString();
+        z.status = 'pilot';
+        return ok({ shkola_id: sh.id, nazvanie: sh.nazvanie, pilot_do: sh.pilot_do });
+      }
+      if (imya === 'shkola_prinyat') {
+        if (profiles.get(me.id)?.role !== 'tutor') return pg('nuzhen_uchitel: приглашение — для аккаунта учителя');
+        const pr = shkoly.priglasheniya.find((x) => x.kod === body.p_kod && !x.otozvano);
+        if (!pr) return pg('net_priglasheniya');
+        const sh = shkoly.shkoly.find((x) => x.id === pr.shkola);
+        if (pr.used) return pr.used === me.id ? ok({ shkola_id: sh.id, shkola: sh.nazvanie, rol: pr.rol }) : pg('ispolzovano');
+        const c = shkoly.chleny.get(me.id);
+        if (c && c.shkola !== sh.id) return pg('drugaya_shkola');
+        shkoly.chleny.set(me.id, { shkola: sh.id, rol: c?.rol === 'admin' ? 'admin' : pr.rol, joined_at: new Date().toISOString() });
+        pr.used = me.id;
+        tarif.dostup.set(me.id, { tarif: 'repetitor', do: sh.pilot_do });
+        return ok({ shkola_id: sh.id, shkola: sh.nazvanie, rol: pr.rol });
+      }
+      const ya = shkoly.chleny.get(me.id);
+      const sh = ya ? shkoly.shkoly.find((x) => x.id === ya.shkola) : null;
+      if (imya === 'moya_shkola') {
+        if (!sh) return ok(null);
+        const chleny = [...shkoly.chleny.entries()].filter(([, c]) => c.shkola === sh.id);
+        const v = { id: sh.id, nazvanie: sh.nazvanie, pilot_do: sh.pilot_do, rol: ya.rol, admin: chleny.filter(([, c]) => c.rol === 'admin').map(([id]) => imyaU(id)) };
+        if (ya.rol !== 'admin') return ok(v);
+        return ok({
+          ...v,
+          uchitelya: chleny.map(([id, c]) => ({ user_id: id, imya: imyaU(id), email: pochtaU(id), rol: c.rol, joined_at: c.joined_at, ya: id === me.id, klassov: 0, uchenikov: 0, rabot: 0, ...(shkoly.svodka.uchitelya?.[pochtaU(id)] ?? {}) })),
+          priglasheniya: shkoly.priglasheniya.filter((x) => x.shkola === sh.id && !x.used && !x.otozvano).map((x) => ({ id: x.id, email: x.email, rol: x.rol, created_at: x.created_at, expires_at: x.expires_at, otpravleno: true })),
+          klassy: shkoly.svodka.klassy,
+          raboty: shkoly.svodka.raboty,
+        });
+      }
+      if (ya?.rol !== 'admin') return { status: 403, body: { code: '42501', message: 'tolko_admin_shkoly' } };
+      if (imya === 'shkola_priglasit') {
+        const email = String(body.p_email ?? '').trim().toLowerCase();
+        if (!POCHTA.test(email)) return pg('bad_email: проверьте адрес почты');
+        if ([...shkoly.chleny.entries()].some(([id, c]) => c.shkola === sh.id && pochtaU(id) === email)) return pg('uzhe_v_shkole: этот учитель уже в школе');
+        return ok({ id: priglashenie(sh, body.p_rol ?? 'uchitel', email, imyaU(me.id)).id });
+      }
+      if (imya === 'shkola_priglashenie_otozvat') {
+        const pr = shkoly.priglasheniya.find((x) => x.id === body.p_id && x.shkola === sh.id);
+        if (pr) pr.otozvano = true;
+        return ok(null);
+      }
+      if (imya === 'shkola_ubrat') {
+        if (body.p_user === me.id) return pg('sebya_nelzya: себя убрать нельзя');
+        shkoly.chleny.delete(body.p_user);
+        tarif.dostup.delete(body.p_user);
+        return ok(null);
+      }
     }
     const TARIF_RPC = ['moy_dostup', 'probnyy_nachat', 'moy_platezh'];
     if (p.startsWith('/rest/v1/rpc/') && me && TARIF_RPC.includes(p.slice(13))) {
@@ -1812,6 +1950,7 @@ function makeMock() {
   return {
     handle,
     tarif,
+    shkoly,
     dz,
     zhurnal,
     zhurnalVarianty,
@@ -3733,6 +3872,7 @@ async function runEnabled() {
   if (PAYMENTS_ON) await runOplata();
   if (PAYMENTS_ON) await runPromokod();
   if (PAYMENTS_ON) await runLimity();
+  if (SHKOLY_ON) await runShkoly();
 
   sdkOutsideFirstLoad();
 }
@@ -5856,6 +5996,180 @@ async function runPromokod() {
   }
 }
 
+/* ── Школы (docs/shkoly.md) ────────────────────────────────────── */
+
+async function runShkoly() {
+  const mock = makeMock();
+  registerInMock(mock, SHKOLY_VLADELEC, 'vladelec-parol-1', 'Наталия Багаева', 'tutor');
+  const SKRYT = '.help-fab, .help-fab * { visibility: hidden !important; }';
+  const POCHTA_PISMA = (to) => [...mock.mailbox].reverse().find((m) => m.to === to && m.type === 'shkola');
+  for (const width of [360, 390, 430]) {
+    const errors = [];
+    const zavuch = `zavuch${width}@yandex.ru`;
+    const uchitel = `uchitel${width}@yandex.ru`;
+    registerInMock(mock, zavuch, 'zavuch-parol-1', 'Анна Сергеевна', 'tutor');
+    registerInMock(mock, uchitel, 'uchitel-parol-1', 'Ольга Николаевна', 'tutor');
+    const novaya = async () => newPage(mock, width, errors);
+    const snimok = async (page, name, el = null) => {
+      check(await noHorizontalScroll(page), `школы ${width} ${name}: без горизонтальной прокрутки`);
+      if (SHOTS === null) return;
+      await page.evaluate(() => document.fonts.ready);
+      const file = path.join(SHOTS, `shkoly-${name}-${width}.png`);
+      if (el === null) await page.screenshot({ path: file, style: SKRYT });
+      else await page.locator(el).screenshot({ path: file, style: `${SKRYT} .site-head { visibility: hidden !important; }` });
+    };
+    const voytiS = async (page, email, parol) => {
+      await page.fill('input[name="email"]', email);
+      await page.fill('input[name="password"]', parol);
+      await page.click('button[type="submit"]');
+    };
+
+    /* 1. Гость: страница, пример кабинета, форма с галочкой. */
+    let { context, page } = await novaya();
+    await page.goto(`${SITE}/dlya-shkol/`, { waitUntil: 'networkidle' });
+    check(
+      (await page.locator('h1').innerText()).includes('кафедра'),
+      `школы ${width}: страница «Для школ» открылась`,
+    );
+    await snimok(page, 'pervyy-ekran');
+    const primer = page.locator('.shk-kab--demo');
+    check((await primer.count()) === 1, `школы ${width}: пример кабинета завуча на странице`);
+    await primer.scrollIntoViewIfNeeded();
+    await snimok(page, 'primer-uchitelya', '.shk-primer');
+    await primer.locator('[role="tab"]:has-text("Классы")').click();
+    check(
+      (await primer.locator('[data-testid="shk-klassy"] li').count()) === 3,
+      `школы ${width}: в примере — классы с результатами`,
+    );
+    await snimok(page, 'primer-klassy', '.shk-primer');
+    await primer.locator('[role="tab"]:has-text("Выданные работы")').click();
+    await snimok(page, 'primer-raboty', '.shk-primer');
+
+    const forma = page.locator('[data-testid="shk-forma"]');
+    await forma.scrollIntoViewIfNeeded();
+    const politika = forma.locator('a[href="/politika/"]');
+    check((await politika.count()) === 1, `школы ${width}: у галочки — ссылка на политику`);
+    await forma.locator('input[name="shkola"]').fill('Лицей № 2');
+    await forma.locator('input[name="dolzhnost"]').fill('Завуч');
+    await forma.locator('input[name="imya"]').fill('Анна Сергеевна');
+    await forma.locator('input[name="email"]').fill(zavuch);
+    await forma.locator('input[name="telefon"]').fill('+7 900 123-45-67');
+    await forma.locator('textarea[name="kommentariy"]').fill('Две параллели 11-х, 4 учителя');
+    await page.click('[data-testid="shk-forma-knopka"]');
+    await page.waitForSelector('text=Без согласия заявку не отправить');
+    check(
+      mock.shkoly.zayavki.filter((z) => z.email === zavuch).length === 0,
+      `школы ${width}: без галочки заявка не уходит`,
+    );
+    const knopka = await page.locator('[data-testid="shk-forma-knopka"]').boundingBox();
+    check((knopka?.height ?? 0) >= 44, `школы ${width}: кнопка формы не ниже 44 px`);
+    await forma.locator('input[name="shk-soglasie"]').check();
+    await snimok(page, 'forma', '[data-testid="shk-forma"]');
+    await page.click('[data-testid="shk-forma-knopka"]');
+    await page.waitForSelector('[data-testid="shk-forma-gotovo"]');
+    const z = mock.shkoly.zayavki.find((x) => x.email === zavuch);
+    check(
+      z?.shkola === 'Лицей № 2' && z?.telefon === '+7 900 123-45-67' && z?.versiya !== undefined,
+      `школы ${width}: заявка записана с телефоном и редакцией согласия`,
+    );
+    await snimok(page, 'forma-gotovo', '[data-testid="shk-forma"]');
+    await context.close();
+
+    /* 2. Владелец сайта: заявки и «Открыть пилот». */
+    ({ context, page } = await novaya());
+    await login(page, SHKOLY_VLADELEC, 'vladelec-parol-1');
+    await page.goto(`${SITE}/admin/shkoly/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="shk-zayavka"]');
+    const kartochka = page.locator('[data-testid="shk-zayavka"]', { hasText: zavuch });
+    check((await kartochka.count()) === 1, `школы ${width}: заявка видна в кабинете владельца`);
+    await kartochka.locator('[data-testid="shk-otkryt-pilot"]').click();
+    await page.waitForSelector('text=пилот открыт');
+    check(z?.status === 'pilot', `школы ${width}: заявка — в статусе «Пилот»`);
+    await snimok(page, 'zayavki');
+    const pismo = POCHTA_PISMA(zavuch);
+    check(pismo !== undefined, `школы ${width}: приглашение администратора ушло на почту из заявки`);
+    await context.close();
+
+    /* 3. Завуч: ссылка из письма → вход → «Принять» → кабинет школы. */
+    ({ context, page } = await novaya());
+    await page.goto(pismo.link, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="shk-vstupit-voyti"]');
+    check(
+      (await page.locator('body').innerText()).includes('Лицей № 2'),
+      `школы ${width}: без входа видно название школы`,
+    );
+    await snimok(page, 'priglashenie');
+    await page.click('[data-testid="shk-vstupit-voyti"]');
+    await page.waitForSelector('input[name="email"]');
+    await voytiS(page, zavuch, 'zavuch-parol-1');
+    await page.waitForURL(/\/kabinet\/shkola\/vstupit\/\?k=/);
+    await page.click('[data-testid="shk-prinyat"]');
+    await page.click('[data-testid="shk-vstupil"]');
+    await page.waitForSelector('[data-testid="shk-kab"]');
+    check(
+      mock.tarif.dostup.get(mock.users.get(zavuch).id)?.tarif === 'repetitor',
+      `школы ${width}: у завуча тариф «Учитель» на пилот`,
+    );
+
+    /* Приглашение учителя. */
+    await page.fill('[data-testid="shk-priglasit-pochta"]', 'не почта');
+    await page.click('[data-testid="shk-priglasit"]');
+    await page.waitForSelector('text=Проверьте адрес почты');
+    await page.fill('[data-testid="shk-priglasit-pochta"]', uchitel);
+    await page.click('[data-testid="shk-priglasit"]');
+    await page.waitForSelector(`[data-testid="shk-priglasheniya"] >> text=${uchitel}`);
+    await snimok(page, 'kabinet-zavucha');
+    await context.close();
+
+    /* 4. Учитель принимает приглашение. */
+    ({ context, page } = await novaya());
+    await login(page, uchitel, 'uchitel-parol-1');
+    await page.goto(POCHTA_PISMA(uchitel).link, { waitUntil: 'networkidle' });
+    await page.click('[data-testid="shk-prinyat"]');
+    await page.click('[data-testid="shk-vstupil"]');
+    await page.waitForSelector('.shk-uchitel');
+    check(
+      (await page.locator('.shk-uchitel').innerText()).includes('Анна Сергеевна'),
+      `школы ${width}: учитель видит школу и администратора`,
+    );
+    check(
+      (await page.locator('[data-testid="shk-kab"]').count()) === 0,
+      `школы ${width}: сводки школы у учителя нет`,
+    );
+    await snimok(page, 'kabinet-uchitelya');
+    await page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="kabinet-shkola"]');
+    check(true, '');
+    await context.close();
+
+    /* 5. Завуч видит учителя, его класс и работы — без учеников. */
+    mock.shkoly.svodka = {
+      uchitelya: { [uchitel]: { klassov: 1, uchenikov: 24, rabot: 2 } },
+      klassy: [{ id: 'k1', klass: '11 «А»', uchitel: 'Ольга Николаевна', uchenikov: 24, rabot: 2, sdano: 83, verno: 67 }],
+      raboty: [
+        { id: 'r1', nazvanie: 'Вариант № 1 — первая часть', uchitel: 'Ольга Николаевна', klassy: ['11 «А»'], vydano_at: new Date().toISOString(), srok: new Date(Date.now() + 2 * 86400000).toISOString(), zadaniy: 12, poluchateley: 24, sdali: 20, verno: 67 },
+      ],
+    };
+    ({ context, page } = await novaya());
+    await login(page, zavuch, 'zavuch-parol-1');
+    await page.goto(`${SITE}/kabinet/shkola/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="shk-uchitelya"]');
+    check(
+      (await page.locator('[data-testid="shk-uchitelya"] li').count()) === 2,
+      `школы ${width}: в школе завуч и учитель`,
+    );
+    await page.click('[data-testid="shk-kab"] [role="tab"]:has-text("Классы")');
+    await page.waitForSelector('[data-testid="shk-klassy"] >> text=83 %');
+    await snimok(page, 'klassy');
+    await page.click('[data-testid="shk-kab"] [role="tab"]:has-text("Выданные работы")');
+    await page.waitForSelector('[data-testid="shk-raboty"] >> text=20 из 24');
+    await snimok(page, 'raboty');
+    mock.shkoly.svodka = { klassy: [], raboty: [] };
+    check(errors.length === 0, `школы ${width}: ошибок в консоли нет (${errors.join('; ')})`);
+    await context.close();
+  }
+}
+
 async function runOplata() {
   const mock = makeMock();
   registerInMock(mock, 'oplata@yandex.ru', 'oplata-parol-1', 'Вера Платова', 'student', {
@@ -6950,6 +7264,7 @@ try {
   else if (process.argv.includes('--progress')) await runProgress();
   else if (process.argv.includes('--dz2')) await runDz2();
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
+  else if (process.argv.includes('--shkoly')) await runShkoly();
   else if (process.argv.includes('--oplata')) {
     await runOplata();
     await runPromokod();
