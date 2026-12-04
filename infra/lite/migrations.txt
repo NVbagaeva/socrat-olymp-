@@ -54,3 +54,4 @@ supabase/migrations/20261207120000_pochta_kod.sql
 supabase/migrations/20261207120000_voronka_shagi.sql
 supabase/migrations/20261208120000_privetstvie.sql
 supabase/migrations/20261209120000_dz2_ustnyy.sql
+supabase/migrations/20261210120000_promokody.sql

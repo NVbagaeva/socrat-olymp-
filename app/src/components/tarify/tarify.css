@@ -1153,8 +1153,10 @@
 .tf-kolonka .tf-plashka__summa {
   color: var(--tf-ton);
 }
+/* Акцентная цена крупнее остальных (44 px): em здесь считался бы от
+   строки цены (16 px) и давал 20 px — мельче соседних колонок. */
 .tf-kolonka--terra .tf-plashka__summa {
-  font-size: 1.25em;
+  font-size: 52px;
 }
 .tf-kolonka__vozvrat {
   font-weight: 600;
@@ -1163,8 +1165,22 @@
   .tf-kolonki__ryad {
     grid-template-columns: minmax(0, 1fr);
   }
+  .tf-kolonka--terra .tf-plashka__summa {
+    font-size: 46px;
+  }
   .tf-kolonka--terra {
     order: -1;
     transform: none;
   }
+}
+
+/* Колонка «Платный» (флаг trial_7_days): две цены и две кнопки. */
+.tf-plashka__tsena--vtoraya {
+  margin-top: var(--space-2);
+}
+.tf-plashka__tsena--vtoraya .tf-plashka__summa {
+  font-size: 30px;
+}
+.tf-plashka__niz .tf-knopka + .tf-knopka {
+  margin-top: var(--space-2);
 }

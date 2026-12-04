@@ -278,6 +278,26 @@ await ok("создание счёта", async () => {
   assert.equal(bezAkcepta.status, 503);
   assert.equal((await bezAkcepta.json()).url, undefined);
   assert.equal((await fetch(`${H}/oplata/sozdat`)).status, 405);
+  // Промокод уходит в базу как есть (без пробелов по краям); пустой — не уходит.
+  for (const [kod, zhdem] of [
+    [" ZIMA ", { p_srok: "ege", p_promokod: "ZIMA" }],
+    ["", { p_srok: "ege" }],
+  ]) {
+    const sk = await fetch(`${H}/oplata/sozdat`, {
+      method: "POST",
+      headers: { Authorization: "Bearer token-uchenika" },
+      body: JSON.stringify({ srok: "ege", oferta: "02.12.2026", promokod: kod }),
+    });
+    assert.equal(sk.status, 200);
+    const vk = rs.st.vyzovy.filter((x) => x.imya === "oplata_sozdat").at(-1);
+    assert.deepEqual(vk.args, zhdem);
+  }
+  const dlinnyy = await fetch(`${H}/oplata/sozdat`, {
+    method: "POST",
+    headers: { Authorization: "Bearer token-uchenika" },
+    body: JSON.stringify({ srok: "ege", oferta: "02.12.2026", promokod: "X".repeat(65) }),
+  });
+  assert.equal(dlinnyy.status, 400);
 });
 
 await ok("уведомление об оплате", async () => {

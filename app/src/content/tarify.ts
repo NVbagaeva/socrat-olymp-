@@ -13,6 +13,7 @@ import {
   DO_EGE,
   nomeraGeneratorov,
   PERIOD_DNEY,
+  PROBNYY,
   rubli,
   TARIFY_HREF,
   TSENA_30,
@@ -42,6 +43,8 @@ export const TARIFY = {
     besplatno: { tsena: rubli(0), srok: 'навсегда' },
     d30: { srok: `за ${PERIOD_DNEY} дней` },
     ege: { srok: DO_EGE.podpis },
+    probnyy: { srok: `${PROBNYY.dney} дней, без карты` },
+    platnyy: { srok: 'месяц или до ЕГЭ' },
     metka: 'Выгоднее всего',
     /** Якорь под ценой «До ЕГЭ»: «помесячно вышло бы ~~6 230 ₽~~ (7 × 890 ₽)». */
     yakor: 'помесячно вышло бы',
@@ -50,6 +53,9 @@ export const TARIFY = {
       besplatno: 'Начать заниматься',
       d30: `Попробовать за ${rubli(TSENA_30)}`,
       ege: `Открыть за ${rubli(TSENA_DO_EGE)} до ЕГЭ`,
+      probnyy: 'Попробовать неделю бесплатно',
+      /** В колонке «Платный» рядом с пробной неделей — без слова «попробовать». */
+      mesyats: `Месяц за ${rubli(TSENA_30)}`,
       uznat: 'Узнать об открытии',
     },
     skoroSnoska: 'Оплата откроется скоро — напишу в Telegram-канале. Пока занимайтесь бесплатно.',

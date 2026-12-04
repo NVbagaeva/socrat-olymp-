@@ -33,7 +33,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
-import { ekran, LID_PDF, pismo, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
+import { ekran, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo } from './privetstvie.mjs';
@@ -145,6 +145,7 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   itog.roditeli = await pochta('родителям', () => prohodRoditeli(cfg, smtp));
   itog.podtverzhdeniya = await pochta('подтверждения', () => prohodPochta(cfg, smtp));
   itog.oplata = await pochta('оплата', () => prohodOplata(cfg, smtp));
+  itog.cheki = await pochta('чеки', () => prohodCheki(cfg, smtp));
   itog.lidy = await pochta('лиды', () => prohodLidy(cfg, smtp));
   itog.pisma = await pochta('серия', () => prohodPisma(cfg, smtp));
   return itog;
@@ -456,6 +457,40 @@ export async function prohodOplata(cfg, smtp = otpravit) {
     else if (povtor) itog.povtor += 1;
     else itog.failed += 1;
     if (povtor) await rpc(cfg, 'oplata_napominanie_itog', { p_inv: r.inv, p_povtor: true });
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
+  }
+  return itog;
+}
+
+/* ── Оплата получена (миграция …_promokody.sql) ──────────────────── */
+
+/** Письма «Оплата получена» по проведённым платежам. */
+export async function prohodCheki(cfg, smtp = otpravit) {
+  const itog = { sent: 0, povtor: 0, failed: 0 };
+  let pachka;
+  try {
+    pachka = (await rpc(cfg, 'oplata_cheki_zabrat', { p_limit: cfg.pachka })) ?? [];
+  } catch (e) {
+    // До миграции функции нет — тихо пропускаем.
+    if (e.status === 404) return itog;
+    throw e;
+  }
+  for (const r of pachka) {
+    let povtor = false;
+    let ok = false;
+    if (ADRES_POCHTY.test(String(r.email ?? ''))) {
+      try {
+        await smtp(cfg.smtp, { from: cfg.from, to: r.email, raw: pismoChek(r, cfg).raw });
+        ok = true;
+      } catch (e) {
+        povtor = !(e instanceof SmtpError && !e.vremennaya);
+        log('письмо «Оплата получена» не ушло:', bezAdresov(e?.message ?? e));
+      }
+    }
+    if (ok) itog.sent += 1;
+    else if (povtor) itog.povtor += 1;
+    else itog.failed += 1;
+    if (povtor) await rpc(cfg, 'oplata_chek_itog', { p_inv: r.inv, p_povtor: true });
     if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
   }
   return itog;

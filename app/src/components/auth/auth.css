@@ -551,3 +551,43 @@
 .oplata-podrobno > p {
   margin: 0;
 }
+
+/* Промокод на странице оплаты: ссылка-раскрывашка, поле с кнопкой в ряд
+   (на 360 кнопка не уходит под поле), старая цена зачёркнута. */
+.oplata-bez-skidki {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+.oplata-promo {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+}
+.oplata-promo__ssylka {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.oplata-promo__forma {
+  display: grid;
+  gap: var(--space-1, 4px);
+}
+.oplata-promo__ryad {
+  display: flex;
+  gap: var(--space-2);
+}
+.oplata-promo__ryad .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-transform: uppercase;
+}
+.oplata-promo__ryad .btn {
+  flex: 0 0 auto;
+}
