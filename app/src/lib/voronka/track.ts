@@ -22,7 +22,9 @@ export type Sobytie =
   | 'task_solved'
   | 'paywall_shown'
   | 'payment_fail'
-  | 'school_form_open';
+  | 'school_form_open'
+  | 'referral_visit'
+  | 'referral_link_copy';
 
 export type Svoystva = Record<string, string | number | boolean>;
 

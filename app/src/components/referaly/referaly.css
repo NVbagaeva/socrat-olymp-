@@ -1,0 +1,134 @@
+/* Рекомендации (docs/referaly.md): страница /druzyam/ и карточка
+   «Пригласить друга» в кабинете. На 360 px — одна колонка, кнопки во
+   всю ширину, ссылка не вылезает за край. */
+
+.ref {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.ref-geroy {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border-radius: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+}
+.ref-geroy__nad {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-text);
+}
+.ref-geroy__h1 {
+  margin: 0;
+}
+.ref-geroy__lead {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  max-width: 60ch;
+}
+.ref-geroy__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ref-blok {
+  display: grid;
+  gap: var(--space-3);
+}
+.ref-h2 {
+  margin: 0;
+}
+
+.ref-shagi,
+.ref-karty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ref-shag,
+.ref-karta {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--glass-edge);
+}
+.ref-shag h3,
+.ref-karta h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.ref-shag p,
+.ref-karta p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+.ref-shag__n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.ref-pravila {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+
+/* ── Карточка в кабинете ──────────────────────────────────────── */
+
+.ref-kart__metka {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ref-kart__ssylka {
+  width: 100%;
+  min-width: 0;
+  margin-top: var(--space-1);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+}
+.ref-kart__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.ref-kart__status {
+  min-height: 1.25em;
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-success);
+}
+
+@media (max-width: 720px) {
+  .ref-shagi,
+  .ref-karty {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ref-geroy__knopki > .btn,
+  .ref-kart__knopki > .btn {
+    flex: 1 1 100%;
+  }
+}

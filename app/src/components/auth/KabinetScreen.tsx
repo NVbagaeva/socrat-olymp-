@@ -34,6 +34,7 @@ import { DZ2 } from '@/content/dz2';
 import { DZ2_ON } from '@/lib/dz2/config';
 import { DZ2_HREF } from '@/lib/dz2/links';
 import { ShkolaKartochka } from '@/components/shkoly/ShkolaKartochka';
+import { PriglasitKartochka } from '@/components/referaly/PriglasitKartochka';
 import { MoiDomashkiKartochka } from '@/components/dz2/MoiDomashki';
 import { PROGRESS } from '@/content/progressUchitel';
 import { PROGRESS_UCHENIK_ON, PROGRESS_UCHITEL_ON } from '@/lib/zhurnal/config';
@@ -268,6 +269,7 @@ export function KabinetScreen() {
           {/* «Мой тариф» — под картой и классами: он грузится позже и не
               должен сдвигать карту (возврат на то же место прокрутки). */}
           {PAYMENTS_ENABLED ? <MoyTarif /> : null}
+          {profile.role === 'student' || profile.role === 'tutor' ? <PriglasitKartochka /> : null}
         </>
       ) : (
         <>
