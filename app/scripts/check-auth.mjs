@@ -6001,7 +6001,7 @@ async function runPromokod() {
 async function runShkoly() {
   const mock = makeMock();
   registerInMock(mock, SHKOLY_VLADELEC, 'vladelec-parol-1', 'Наталия Багаева', 'tutor');
-  const SKRYT = '.help-fab, .help-fab * { visibility: hidden !important; }';
+  const SKRYT = '.help-fab, .help-fab *, .bnav, .bnav * { visibility: hidden !important; }';
   const POCHTA_PISMA = (to) => [...mock.mailbox].reverse().find((m) => m.to === to && m.type === 'shkola');
   for (const width of [360, 390, 430]) {
     const errors = [];
@@ -6042,7 +6042,7 @@ async function runShkoly() {
       `школы ${width}: в примере — классы с результатами`,
     );
     await snimok(page, 'primer-klassy', '.shk-primer');
-    await primer.locator('[role="tab"]:has-text("Выданные работы")').click();
+    await primer.locator('[role="tab"]:has-text("Работы")').click();
     await snimok(page, 'primer-raboty', '.shk-primer');
 
     const forma = page.locator('[data-testid="shk-forma"]');
@@ -6161,7 +6161,7 @@ async function runShkoly() {
     await page.click('[data-testid="shk-kab"] [role="tab"]:has-text("Классы")');
     await page.waitForSelector('[data-testid="shk-klassy"] >> text=83 %');
     await snimok(page, 'klassy');
-    await page.click('[data-testid="shk-kab"] [role="tab"]:has-text("Выданные работы")');
+    await page.click('[data-testid="shk-kab"] [role="tab"]:has-text("Работы")');
     await page.waitForSelector('[data-testid="shk-raboty"] >> text=20 из 24');
     await snimok(page, 'raboty');
     mock.shkoly.svodka = { klassy: [], raboty: [] };

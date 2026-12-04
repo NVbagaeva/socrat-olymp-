@@ -61,10 +61,16 @@ export function KabinetZavucha({
   const idet = demo || pilotIdet(shkola.pilot_do);
   const sdano = klassy.filter((k) => k.sdano !== null);
   const sdanoSrednee =
-    sdano.length === 0 ? null : Math.round(sdano.reduce((a, k) => a + (k.sdano ?? 0), 0) / sdano.length);
+    sdano.length === 0
+      ? null
+      : Math.round(sdano.reduce((a, k) => a + (k.sdano ?? 0), 0) / sdano.length);
 
   return (
-    <section className={demo ? 'shk-kab shk-kab--demo' : 'shk-kab'} aria-labelledby={`${uid}-h`} data-testid="shk-kab">
+    <section
+      className={demo ? 'shk-kab shk-kab--demo' : 'shk-kab'}
+      aria-labelledby={`${uid}-h`}
+      data-testid="shk-kab"
+    >
       <header className="shk-kab__shapka">
         <p className="shk-kab__nad">{T.zagolovok}</p>
         <h2 id={`${uid}-h`} className="shk-kab__h">
@@ -72,7 +78,9 @@ export function KabinetZavucha({
         </h2>
         <p className={idet ? 'shk-plashka' : 'shk-plashka shk-plashka--konec'}>
           {podpisPilota ??
-            (idet ? T.pilotDo(posledniyDen(shkola.pilot_do)) : T.pilotKonchilsya(posledniyDen(shkola.pilot_do)))}
+            (idet
+              ? T.pilotDo(posledniyDen(shkola.pilot_do))
+              : T.pilotKonchilsya(posledniyDen(shkola.pilot_do)))}
         </p>
       </header>
 
@@ -110,7 +118,9 @@ export function KabinetZavucha({
                     {u.rol === 'admin' ? <span className="shk-metka">{T.rol.admin}</span> : null}
                     {u.ya ? <span className="shk-metka shk-metka--ya">{T.ya}</span> : null}
                   </p>
-                  {u.email !== null && u.imya !== null ? <p className="shk-stroka__pochta">{u.email}</p> : null}
+                  {u.email !== null && u.imya !== null ? (
+                    <p className="shk-stroka__pochta">{u.email}</p>
+                  ) : null}
                 </div>
                 <Chisla
                   items={[
@@ -120,7 +130,10 @@ export function KabinetZavucha({
                   ]}
                 />
                 {!u.ya && deystviya !== undefined ? (
-                  <Ubrat imya={u.imya ?? u.email ?? ''} onUbrat={() => deystviya.ubrat(u.user_id)} />
+                  <Ubrat
+                    imya={u.imya ?? u.email ?? ''}
+                    onUbrat={() => deystviya.ubrat(u.user_id)}
+                  />
                 ) : null}
               </li>
             ))}
@@ -136,7 +149,11 @@ export function KabinetZavucha({
                       {p.rol === 'admin' ? <span className="shk-metka">{T.rol.admin}</span> : null}
                     </p>
                     {deystviya !== undefined ? (
-                      <Button size="sm" variant="ghost" onClick={() => void deystviya.otozvat(p.id)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void deystviya.otozvat(p.id)}
+                      >
                         {T.otozvat}
                       </Button>
                     ) : null}
@@ -186,7 +203,9 @@ export function KabinetZavucha({
                 <div className="shk-stroka__verh">
                   <p className="shk-stroka__imya">{r.nazvanie}</p>
                   <p className="shk-stroka__pochta">
-                    {[r.uchitel, (r.klassy ?? []).join(', '), den(r.vydano_at)].filter(Boolean).join(' · ')}
+                    {[r.uchitel, (r.klassy ?? []).join(', '), den(r.vydano_at)]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <Chisla
@@ -227,7 +246,9 @@ function Priglasit({ deystviya }: { deystviya: Deystviya | undefined }) {
       setEmail('');
     } catch (err) {
       const kod = (err as { code?: string }).code ?? 'oshibka';
-      setOshibka(T.priglasit.oshibki[kod as keyof typeof T.priglasit.oshibki] ?? T.priglasit.oshibki.oshibka);
+      setOshibka(
+        T.priglasit.oshibki[kod as keyof typeof T.priglasit.oshibki] ?? T.priglasit.oshibki.oshibka,
+      );
     } finally {
       setBusy(false);
     }

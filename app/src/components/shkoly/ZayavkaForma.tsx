@@ -61,7 +61,8 @@ export function ZayavkaForma({ id }: { id: string }) {
   const pole = (p: Pole) => ({
     value: polya[p],
     disabled: busy,
-    onChange: (e: { target: { value: string } }) => setPolya((x) => ({ ...x, [p]: e.target.value })),
+    onChange: (e: { target: { value: string } }) =>
+      setPolya((x) => ({ ...x, [p]: e.target.value })),
   });
 
   const otpravit = async (e: FormEvent) => {
@@ -72,7 +73,8 @@ export function ZayavkaForma({ id }: { id: string }) {
     if (p.dolzhnost.trim().length < 2) return setOshibka(T.oshibki.bad_dolzhnost);
     if (p.imya.trim().length < 2) return setOshibka(T.oshibki.bad_imya);
     if (!POCHTA.test(p.email.trim())) return setOshibka(T.oshibki.bad_email);
-    if (p.telefon.trim() !== '' && !TELEFON.test(p.telefon.trim())) return setOshibka(T.oshibki.bad_telefon);
+    if (p.telefon.trim() !== '' && !TELEFON.test(p.telefon.trim()))
+      return setOshibka(T.oshibki.bad_telefon);
     if (p.kommentariy.length > 1000) return setOshibka(T.oshibki.bad_kommentariy);
     if (!soglasie) return setOshibka(T.oshibki.consent_required);
     setBusy(true);
@@ -92,7 +94,13 @@ export function ZayavkaForma({ id }: { id: string }) {
   };
 
   return (
-    <section ref={blok} id={id} className="shk-forma" aria-labelledby={`${uid}-z`} data-testid="shk-forma">
+    <section
+      ref={blok}
+      id={id}
+      className="shk-forma"
+      aria-labelledby={`${uid}-z`}
+      data-testid="shk-forma"
+    >
       <h2 id={`${uid}-z`} className="shk-forma__h">
         {T.title}
       </h2>
@@ -108,25 +116,58 @@ export function ZayavkaForma({ id }: { id: string }) {
           <div className="shk-forma__polya">
             <label className="shk-forma__pole shk-forma__pole--shiroko">
               <span className="shk-forma__metka">{T.shkola}</span>
-              <Input name="shkola" autoComplete="organization" placeholder={T.shkolaPlaceholder} maxLength={200} {...pole('shkola')} />
+              <Input
+                name="shkola"
+                autoComplete="organization"
+                placeholder={T.shkolaPlaceholder}
+                maxLength={200}
+                {...pole('shkola')}
+              />
             </label>
             <label className="shk-forma__pole">
               <span className="shk-forma__metka">{T.dolzhnost}</span>
-              <Input name="dolzhnost" autoComplete="organization-title" placeholder={T.dolzhnostPlaceholder} maxLength={100} {...pole('dolzhnost')} />
+              <Input
+                name="dolzhnost"
+                autoComplete="organization-title"
+                placeholder={T.dolzhnostPlaceholder}
+                maxLength={100}
+                {...pole('dolzhnost')}
+              />
             </label>
             <label className="shk-forma__pole">
               <span className="shk-forma__metka">{T.imya}</span>
-              <Input name="imya" autoComplete="name" placeholder={T.imyaPlaceholder} maxLength={100} {...pole('imya')} />
+              <Input
+                name="imya"
+                autoComplete="name"
+                placeholder={T.imyaPlaceholder}
+                maxLength={100}
+                {...pole('imya')}
+              />
             </label>
             <label className="shk-forma__pole">
               <span className="shk-forma__metka">{T.pochta}</span>
-              <Input name="email" type="email" inputMode="email" autoComplete="email" placeholder={T.pochtaPlaceholder} {...pole('email')} />
+              <Input
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder={T.pochtaPlaceholder}
+                {...pole('email')}
+              />
             </label>
             <label className="shk-forma__pole">
               <span className="shk-forma__metka">
                 {T.telefon} <small>— {T.neobyazatelno}</small>
               </span>
-              <Input name="telefon" type="tel" inputMode="tel" autoComplete="tel" placeholder={T.telefonPlaceholder} maxLength={24} {...pole('telefon')} />
+              <Input
+                name="telefon"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder={T.telefonPlaceholder}
+                maxLength={24}
+                {...pole('telefon')}
+              />
             </label>
             <label className="shk-forma__pole shk-forma__pole--shiroko">
               <span className="shk-forma__metka">
@@ -146,11 +187,26 @@ export function ZayavkaForma({ id }: { id: string }) {
           <div className="shk-forma__lovushka" aria-hidden="true">
             <label>
               Сайт
-              <input type="text" name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={hp}
+                onChange={(e) => setHp(e.target.value)}
+              />
             </label>
           </div>
           <div className="shk-forma__niz">
-            <Checkbox name="shk-soglasie" checked={soglasie} onChange={(e) => setSoglasie(e.target.checked)} disabled={busy}>
+            <Checkbox
+              name="shk-soglasie"
+              checked={soglasie}
+              onChange={(e) => {
+                setSoglasie(e.target.checked);
+                setOshibka(null);
+              }}
+              disabled={busy}
+            >
               {T.galochka.nachalo}{' '}
               <a href={legalDocs.politika.href} target="_blank" rel="noopener">
                 {T.galochka.politika}

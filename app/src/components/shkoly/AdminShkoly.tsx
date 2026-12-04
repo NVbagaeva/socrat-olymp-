@@ -24,7 +24,11 @@ import { SHKOLY_VKL } from '@/lib/shkoly/config';
 import { den, pilotIdet, posledniyDen } from '@/lib/shkoly/daty';
 import './shkoly.css';
 
-type Sost = { vid: 'gruzim' } | { vid: 'gotovo'; zayavki: ZayavkaAdmin[] } | { vid: 'ne_admin' } | { vid: 'oshibka' };
+type Sost =
+  | { vid: 'gruzim' }
+  | { vid: 'gotovo'; zayavki: ZayavkaAdmin[] }
+  | { vid: 'ne_admin' }
+  | { vid: 'oshibka' };
 
 const STATUSY: ZayavkaStatus[] = ['novaya', 'v_rabote', 'pilot', 'otkaz'];
 
@@ -36,7 +40,9 @@ export function AdminShkoly() {
     adminZayavki()
       .then((zayavki) => setSost({ vid: 'gotovo', zayavki }))
       .catch((e: unknown) =>
-        setSost({ vid: e instanceof ShkolaError && e.code === 'tolko_admin' ? 'ne_admin' : 'oshibka' }),
+        setSost({
+          vid: e instanceof ShkolaError && e.code === 'tolko_admin' ? 'ne_admin' : 'oshibka',
+        }),
       );
   }, []);
   const userId = user?.id ?? null;
@@ -115,8 +121,11 @@ function Zayavka({ z, onIzmenenie }: { z: ZayavkaAdmin; onIzmenenie: () => void 
       </p>
       {z.kommentariy !== undefined ? <p className="shk-zayavka__kom">{z.kommentariy}</p> : null}
       {z.pilot !== undefined ? (
-        <p className={pilotIdet(z.pilot.pilot_do) ? 'shk-plashka' : 'shk-plashka shk-plashka--konec'}>
-          {T.pilotDo(posledniyDen(z.pilot.pilot_do))}: {T.uchastnikov(z.pilot.uchastnikov, z.pilot.priglasheno)}
+        <p
+          className={pilotIdet(z.pilot.pilot_do) ? 'shk-plashka' : 'shk-plashka shk-plashka--konec'}
+        >
+          {T.pilotDo(posledniyDen(z.pilot.pilot_do))}:{' '}
+          {T.uchastnikov(z.pilot.uchastnikov, z.pilot.priglasheno)}
         </p>
       ) : null}
       <div className="shk-zayavka__deystviya">
@@ -154,7 +163,12 @@ function Zayavka({ z, onIzmenenie }: { z: ZayavkaAdmin; onIzmenenie: () => void 
           size="sm"
           disabled={busy}
           data-testid="shk-otkryt-pilot"
-          onClick={() => void sdelat(() => adminPilot(z.id, 14), z.pilot === undefined ? T.pilotOtkryt : T.prodleno)}
+          onClick={() =>
+            void sdelat(
+              () => adminPilot(z.id, 14),
+              z.pilot === undefined ? T.pilotOtkryt : T.prodleno,
+            )
+          }
         >
           {z.pilot === undefined ? T.otkrytPilot : T.prodlit}
         </Button>

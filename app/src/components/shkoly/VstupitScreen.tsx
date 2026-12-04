@@ -19,7 +19,8 @@ import { posledniyDen } from '@/lib/shkoly/daty';
 import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import './shkoly.css';
 
-type Sost = { vid: 'gruzim' } | { vid: 'info'; kod: string; info: PriglashenieInfo } | { vid: 'oshibka' };
+type Sost =
+  { vid: 'gruzim' } | { vid: 'info'; kod: string; info: PriglashenieInfo } | { vid: 'oshibka' };
 
 const vernutsya = (kod: string, vkladka?: string) => {
   const q = new URLSearchParams({ next: `${SHKOLY_HREF.vstupit}?k=${kod}` });
@@ -37,7 +38,10 @@ export function VstupitScreen() {
   useEffect(() => {
     const kod = (queryParam('k') ?? '').trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(kod)) {
-      const t = window.setTimeout(() => setSost({ vid: 'info', kod, info: { ok: false, prichina: 'net' } }), 0);
+      const t = window.setTimeout(
+        () => setSost({ vid: 'info', kod, info: { ok: false, prichina: 'net' } }),
+        0,
+      );
       return () => window.clearTimeout(t);
     }
     let zhiv = true;
@@ -103,7 +107,11 @@ export function VstupitScreen() {
         <>
           <p>{T.nuzhenVhod}</p>
           <p className="shk-vstupit__knopki">
-            <Link className="btn btn--primary" href={vernutsya(kod)} data-testid="shk-vstupit-voyti">
+            <Link
+              className="btn btn--primary"
+              href={vernutsya(kod)}
+              data-testid="shk-vstupit-voyti"
+            >
               {T.voyti}
             </Link>
             <Link className="btn btn--secondary" href={vernutsya(kod, 'registraciya')}>
@@ -115,7 +123,12 @@ export function VstupitScreen() {
         <>
           {oshibka !== null ? <FieldMessage tone="error">{oshibka}</FieldMessage> : null}
           <p>
-            <Button size="lg" loading={busy} onClick={() => void prinyatPriglashenie()} data-testid="shk-prinyat">
+            <Button
+              size="lg"
+              loading={busy}
+              onClick={() => void prinyatPriglashenie()}
+              data-testid="shk-prinyat"
+            >
               {T.prinyat}
             </Button>
           </p>

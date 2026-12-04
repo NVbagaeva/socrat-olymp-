@@ -75,7 +75,8 @@ export class ShkolaError extends Error {
   }
 }
 
-const kodOshibki = (message: unknown): string => /^([a-z_]+)/.exec(String(message ?? ''))?.[1] ?? 'oshibka';
+const kodOshibki = (message: unknown): string =>
+  /^([a-z_]+)/.exec(String(message ?? ''))?.[1] ?? 'oshibka';
 
 async function rpc<T>(imya: string, args: Record<string, unknown> = {}): Promise<T> {
   const { getClient } = await import('@/lib/auth/client');
@@ -175,7 +176,13 @@ export interface ZayavkaAdmin {
   utm_source?: string;
   created_at: string;
   pismo_at?: string;
-  pilot?: { id: string; nazvanie: string; pilot_do: string; uchastnikov: number; priglasheno: number };
+  pilot?: {
+    id: string;
+    nazvanie: string;
+    pilot_do: string;
+    uchastnikov: number;
+    priglasheno: number;
+  };
 }
 
 export const adminZayavki = () => rpc<ZayavkaAdmin[]>('admin_shkoly_zayavki');
