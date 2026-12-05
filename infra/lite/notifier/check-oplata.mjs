@@ -20,6 +20,8 @@ import {
   opisanie,
   podpisRezultataVerna,
   ssylkaOplaty,
+  urlencodePhp,
+  nastroykiOplaty,
   summaStr,
 } from "./oplata.mjs";
 
@@ -64,14 +66,17 @@ await ok("ссылка на оплату", () => {
   assert.equal(p.get("InvId"), "42");
   assert.equal(p.get("IsTest"), "1");
   assert.equal(p.get("Email"), "a@x.ru");
-  assert.equal(p.get("Description"), "Будет на ЕГЭ: тариф «Ученик», 30 дней");
+  assert.equal(p.get("Description"), "Будет на ЕГЭ, тариф Ученик, 30 дней");
+  assert.ok(!/[«»:]/.test(p.get("Description")), "в описании спецсимволы");
   // searchParams раскодировал один раз: остался один слой кодирования.
   const receipt = p.get("Receipt");
   assert.match(receipt, /^%7B/);
-  const chek = JSON.parse(decodeURIComponent(receipt));
+  // Как PHP urlencode: пробел — «+», без «%20».
+  assert.ok(receipt.includes("+") && !receipt.includes("%20"), receipt);
+  const chek = JSON.parse(decodeURIComponent(receipt.replace(/\+/g, " ")));
   assert.deepEqual(chek.items, [
     {
-      name: "Будет на ЕГЭ: тариф «Ученик», 30 дней",
+      name: "Будет на ЕГЭ, тариф Ученик, 30 дней",
       quantity: 1,
       sum: 390,
       payment_method: "full_payment",
@@ -95,9 +100,17 @@ await ok("ссылка на оплату", () => {
   assert.equal(boevaya.searchParams.get("OutSum"), "4990.00");
   assert.equal(
     opisanie("repetitor", "ege"),
-    "Будет на ЕГЭ: тариф «Учитель», до ЕГЭ",
+    "Будет на ЕГЭ, тариф Учитель, до ЕГЭ",
   );
   assert.equal(summaStr("1290.5"), "1290.50");
+  // Пароль с пробелом или переводом строки после вставки — обрезан.
+  const n = nastroykiOplaty({
+    ROBOKASSA_LOGIN: " budetege\n",
+    ROBOKASSA_PASS1: "abc \n",
+    ROBOKASSA_PASS2: "\tdef",
+  });
+  assert.deepEqual([n.login, n.pass1, n.pass2], ["budetege", "abc", "def"]);
+  assert.equal(urlencodePhp("a b!'()*~-_.«"), "a+b%21%27%28%29%2A%7E-_.%C2%AB");
 });
 
 await ok("подпись уведомления", () => {
@@ -286,7 +299,11 @@ await ok("создание счёта", async () => {
     const sk = await fetch(`${H}/oplata/sozdat`, {
       method: "POST",
       headers: { Authorization: "Bearer token-uchenika" },
-      body: JSON.stringify({ srok: "ege", oferta: "02.12.2026", promokod: kod }),
+      body: JSON.stringify({
+        srok: "ege",
+        oferta: "02.12.2026",
+        promokod: kod,
+      }),
     });
     assert.equal(sk.status, 200);
     const vk = rs.st.vyzovy.filter((x) => x.imya === "oplata_sozdat").at(-1);
@@ -295,7 +312,11 @@ await ok("создание счёта", async () => {
   const dlinnyy = await fetch(`${H}/oplata/sozdat`, {
     method: "POST",
     headers: { Authorization: "Bearer token-uchenika" },
-    body: JSON.stringify({ srok: "ege", oferta: "02.12.2026", promokod: "X".repeat(65) }),
+    body: JSON.stringify({
+      srok: "ege",
+      oferta: "02.12.2026",
+      promokod: "X".repeat(65),
+    }),
   });
   assert.equal(dlinnyy.status, 400);
 });
