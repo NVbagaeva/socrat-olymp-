@@ -261,9 +261,30 @@ select pg_temp.fails(format('select public.dz2_hint(%L, 1)', :'op3'), 'not_your_
 /* ── 4. Сдача, итоги, возврат ──────────────────────────────────── */
 
 select pg_temp.as_user(:'s1');
+-- Работа над ошибками (…_dz2_voprosy.sql): до сдачи вопросов к ошибке нет.
+select pg_temp.fails(format('select public.dz2_voprosy(%L)', :'op2'), 'not_submitted');
 select pg_temp.ok((public.dz2_submit(:'hw') ->> 'status') = 'submitted', 'сдача');
 select pg_temp.fails(format($q$select public.dz2_check(%L, '12')$q$, :'op3'), 'already_submitted');
 select pg_temp.fails(format('select public.dz2_submit(%L)', :'hw'), 'already_submitted');
+
+-- После сдачи: вопросы своей ошибки — да; верной задачи и чужой — нет.
+select pg_temp.ok((public.dz2_voprosy(:'op2') ->> 'voprosy') is null, 'вопросы у задачи без вопросов в ключе');
+reset role;
+update public.homework2_keys
+   set razbor = coalesce(razbor, '{}'::jsonb) || jsonb_build_object('voprosy', jsonb_build_array(
+     jsonb_build_object('question', 'Что ищем?', 'options', jsonb_build_array('a', 'b'), 'correct', 1, 'comment', null)))
+ where task_id = :'op2';
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select pg_temp.ok((public.dz2_voprosy(:'op2') -> 'voprosy' -> 0 ->> 'question') = 'Что ищем?',
+  'вопросы к ошибке после сдачи не пришли');
+select pg_temp.fails(format('select public.dz2_voprosy(%L)', :'op1'), 'not_a_mistake');
+select pg_temp.as_user(:'s2');
+select pg_temp.fails(format('select public.dz2_voprosy(%L)', :'op2'), 'not_your_task');
+set role anon;
+select pg_temp.fails(format('select public.dz2_voprosy(%L)', :'op2'), 'permission denied');
+set role authenticated;
+select pg_temp.as_user(:'s1');
 
 select pg_temp.as_user(:'t1');
 select public.dz2_itogi(:'hw') as it \gset
