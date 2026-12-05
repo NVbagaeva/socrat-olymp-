@@ -122,6 +122,8 @@ const UVED_ON = process.env.NEXT_PUBLIC_UVEDOMLENIYA === '1';
 /* Сборка с оплатой (NEXT_PUBLIC_PAYMENTS_ENABLED=1, docs/tarify-oplata.md). */
 const PAYMENTS_ON = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === '1';
 const SHKOLY_ON = process.env.NEXT_PUBLIC_SHKOLY === '1';
+/* Рекомендации (NEXT_PUBLIC_REFERALY=1, docs/referaly.md): только вместе с оплатой. */
+const REFERALY_ON = process.env.NEXT_PUBLIC_REFERALY === '1' && PAYMENTS_ON;
 /* Сборка с push (NEXT_PUBLIC_UVEDOMLENIYA_PUSH=1, PR 3г). */
 const PUSH_ON = UVED_ON && process.env.NEXT_PUBLIC_UVEDOMLENIYA_PUSH === '1';
 const PROGRESS_ON =
@@ -227,6 +229,13 @@ const SHKOLY_RPC = [
 ];
 
 const ALLOWED = new Set([
+  /* Рекомендации: пригласившие и приглашённые на 360, 390, 430. */
+  'drug360@yandex.ru',
+  'drug390@yandex.ru',
+  'drug430@yandex.ru',
+  'novyy360@yandex.ru',
+  'novyy390@yandex.ru',
+  'novyy430@yandex.ru',
   /* Школы: владелец сайта, завучи и учителя на 360, 390, 430. */
   'vladelec@yandex.ru',
   'zavuch360@yandex.ru',
@@ -326,6 +335,10 @@ function makeMock() {
     svodka: { klassy: [], raboty: [] },
     seq: 0,
   };
+  /* Рекомендации (…_referaly.sql, docs/referaly.md): коды ссылок и кто
+     кого пригласил. Как в базе: код — по первому обращению, связь — при
+     регистрации с istochnik.ref; свой браузер не засчитывается. */
+  const referaly = { kody: new Map(), svyazi: [], oplatili: new Set() };
   const users = new Map(); // email → user
   const sessions = new Map(); // access_token → email
   const refreshes = new Map(); // refresh_token → email
@@ -500,6 +513,11 @@ function makeMock() {
           accepted_at: user.createdAt,
         });
       }
+      {
+        const ref = String(user.meta.istochnik?.ref ?? '').toLowerCase();
+        const kto = [...referaly.kody].find(([, k]) => k === ref)?.[0];
+        if (kto !== undefined && kto !== user.id) referaly.svyazi.push({ priglashennyy: user.id, priglasil: kto });
+      }
       /* Письмо «Подтвердите почту» шлёт рассыльщик — сразу кладём его в ящик. */
       pismoPochta(user);
       return { status: 200, body: session(user) };
@@ -617,6 +635,26 @@ function makeMock() {
 
     /* PostgREST */
     const me = bearer(headers);
+    if (p === '/rest/v1/rpc/moya_ssylka' && method === 'POST') {
+      if (!me) return { status: 401, body: { message: 'JWT expired' } };
+      const rol = profiles.get(me.id)?.role;
+      if (rol !== 'student' && rol !== 'tutor') return { status: 200, body: null };
+      if (!referaly.kody.has(me.id)) {
+        const bukvy = 'abcdefghjkmnpqrstuvwxyz23456789';
+        referaly.kody.set(me.id, [...crypto.randomBytes(8)].map((b) => bukvy[b % 31]).join(''));
+      }
+      const moi = referaly.svyazi.filter((x) => x.priglasil === me.id);
+      const oplatili = moi.filter((x) => referaly.oplatili.has(x.priglashennyy)).length;
+      const ya = referaly.svyazi.find((x) => x.priglashennyy === me.id);
+      return {
+        status: 200,
+        body: {
+          kod: referaly.kody.get(me.id), dney: 14, limit: 10, priglasheno: moi.length, oplatili,
+          bonusov: Math.min(oplatili, 10), dney_polucheno: Math.min(oplatili, 10) * 14,
+          menya_priglasili: ya !== undefined, moy_bonus: ya !== undefined && referaly.oplatili.has(me.id),
+        },
+      };
+    }
     if (p === '/rest/v1/rpc/moya_pochta_podtverzhdena' && method === 'POST') {
       if (!me) return { status: 401, body: { message: 'JWT expired' } };
       return { status: 200, body: me.pochtaOk === true };
@@ -1951,6 +1989,7 @@ function makeMock() {
     handle,
     tarif,
     shkoly,
+    referaly,
     dz,
     zhurnal,
     zhurnalVarianty,
@@ -3873,6 +3912,7 @@ async function runEnabled() {
   if (PAYMENTS_ON) await runPromokod();
   if (PAYMENTS_ON) await runLimity();
   if (SHKOLY_ON) await runShkoly();
+  if (REFERALY_ON) await runReferaly();
 
   sdkOutsideFirstLoad();
 }
@@ -5998,6 +6038,124 @@ async function runPromokod() {
 
 /* ── Школы (docs/shkoly.md) ────────────────────────────────────── */
 
+/* Рекомендации (docs/referaly.md): своя ссылка в кабинете, гость по
+   ссылке — код в cookie и в форме регистрации, итоги после оплаты. */
+async function runReferaly() {
+  const mock = makeMock();
+  const SKRYT = '.help-fab, .help-fab *, .bnav, .bnav * { visibility: hidden !important; }';
+  for (const width of [360, 390, 430]) {
+    const errors = [];
+    const drug = `drug${width}@yandex.ru`;
+    const novyy = `novyy${width}@yandex.ru`;
+    registerInMock(mock, drug, 'drug-parol-1', 'Катя', 'student');
+    const drugId = mock.users.get(drug).id;
+    const snimok = async (page, name, el = null) => {
+      check(await noHorizontalScroll(page), `рекомендации ${width} ${name}: без горизонтальной прокрутки`);
+      if (SHOTS === null) return;
+      await page.evaluate(() => document.fonts.ready);
+      const file = path.join(SHOTS, `referaly-${name}-${width}.png`);
+      if (el === null) await page.screenshot({ path: file, style: SKRYT, fullPage: true });
+      else await page.locator(el).screenshot({ path: file, style: SKRYT });
+    };
+
+    /* 1. Пригласившая: карточка со ссылкой, «Скопировать». */
+    let { context, page } = await newPage(mock, width, errors);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
+    await login(page, drug, 'drug-parol-1');
+    const karta = page.locator('[data-section="priglasit"]');
+    await karta.waitFor();
+    const ssylka = await page.locator('[data-testid="ref-ssylka"]').inputValue();
+    const kod = /\/druzyam\/\?k=([a-z2-9]{8})$/.exec(ssylka)?.[1];
+    check(kod !== undefined && ssylka.startsWith(SITE), `рекомендации ${width}: личная ссылка /druzyam/?k=<код>`);
+    check(
+      (await karta.innerText()).includes('по 14\u00a0дней доступа'),
+      `рекомендации ${width}: в карточке — сколько дней получат оба`,
+    );
+    check(
+      (await karta.locator('a[href="/oferta/"]').count()) ===
+        (process.env.NEXT_PUBLIC_LEGAL_READY === '1' ? 1 : 0),
+      `рекомендации ${width}: ссылка на условия — только если оферта опубликована`,
+    );
+    await karta.scrollIntoViewIfNeeded();
+    await snimok(page, 'kartochka', '[data-section="priglasit"]');
+    await page.click('[data-testid="ref-kopirovat"]');
+    await page.waitForSelector('text=Ссылка скопирована');
+    check(
+      (await page.evaluate(() => navigator.clipboard.readText())) === ssylka,
+      `рекомендации ${width}: «Скопировать» кладёт ссылку в буфер`,
+    );
+    await context.close();
+
+    /* 2. Гость по ссылке: страница, cookie, регистрация с кодом. */
+    ({ context, page } = await newPage(mock, width, errors));
+    await page.goto(ssylka, { waitUntil: 'networkidle' });
+    check(
+      (await page.locator('[data-testid="ref-geroy"]').innerText()).includes('по 14\u00a0дней'),
+      `рекомендации ${width}: страница приглашения — про бонус обоим`,
+    );
+    await page.waitForFunction(() => document.cookie.includes('bn_ref='));
+    check(
+      (await context.cookies()).find((c) => c.name === 'bn_ref')?.value === kod,
+      `рекомендации ${width}: код ссылки запомнен в cookie bn_ref`,
+    );
+    await snimok(page, 'stranitsa');
+    await page.click('[data-testid="ref-registraciya"]');
+    await page.waitForURL(/\/voyti\//);
+    await page.waitForSelector('input[name="email"]');
+    await page.fill('input[name="email"]', novyy);
+    await page.fill('input[name="password"]', 'parol-dlinnyy-1');
+    await page.click('.role-card[data-role="student"]');
+    await tickConsents(page);
+    await page.click('button[type="submit"]');
+    await page.waitForURL((u) => !u.pathname.startsWith('/voyti/'));
+    const novyyId = mock.users.get(novyy)?.id;
+    check(
+      mock.referaly.svyazi.some((x) => x.priglashennyy === novyyId && x.priglasil === drugId),
+      `рекомендации ${width}: регистрация по ссылке связала аккаунт с пригласившей`,
+    );
+    check(
+      mock.users.get(novyy)?.meta?.istochnik?.ref === kod,
+      `рекомендации ${width}: код ушёл с формой регистрации`,
+    );
+    await page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
+    await page.locator('[data-section="priglasit"]').waitFor();
+    check(
+      (await page.locator('[data-section="priglasit"]').innerText()).includes('Вас пригласил друг'),
+      `рекомендации ${width}: приглашённый видит, что получит бонус после оплаты`,
+    );
+    await context.close();
+
+    /* 3. Приглашённый оплатил — итоги у пригласившей. */
+    mock.referaly.oplatili.add(novyyId);
+    ({ context, page } = await newPage(mock, width, errors));
+    await login(page, drug, 'drug-parol-1');
+    const itogi = page.locator('[data-testid="ref-itogi"]');
+    await itogi.waitFor();
+    const t = await itogi.innerText();
+    check(
+      t.includes('Зарегистрировались по ссылке: 1') && t.includes('Оплатили: 1') && t.includes('14\u00a0дней'),
+      `рекомендации ${width}: итоги — зарегистрировался, оплатил, получено 14 дней`,
+    );
+    await page.locator('[data-section="priglasit"]').scrollIntoViewIfNeeded();
+    await snimok(page, 'itogi', '[data-section="priglasit"]');
+    await context.close();
+
+    /* 4. Без кода — страница объясняет, где взять свою ссылку. */
+    ({ context, page } = await newPage(mock, width, errors));
+    await page.goto(`${SITE}/druzyam/`, { waitUntil: 'networkidle' });
+    check(
+      (await page.locator('[data-testid="ref-geroy"]').innerText()).includes('в своём кабинете'),
+      `рекомендации ${width}: без кода — где взять ссылку`,
+    );
+    check(
+      !(await context.cookies()).some((c) => c.name === 'bn_ref'),
+      `рекомендации ${width}: без кода cookie не ставится`,
+    );
+    await context.close();
+    check(errors.length === 0, `рекомендации ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  }
+}
+
 async function runShkoly() {
   const mock = makeMock();
   registerInMock(mock, SHKOLY_VLADELEC, 'vladelec-parol-1', 'Наталия Багаева', 'tutor');
@@ -7269,6 +7427,7 @@ try {
   else if (process.argv.includes('--dz2')) await runDz2();
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
   else if (process.argv.includes('--shkoly')) await runShkoly();
+  else if (process.argv.includes('--referaly')) await runReferaly();
   else if (process.argv.includes('--oplata')) {
     await runOplata();
     await runPromokod();

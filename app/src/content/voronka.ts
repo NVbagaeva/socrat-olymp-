@@ -39,6 +39,10 @@ export const PODROBNO: readonly { event: string; nazvanie: string; ot?: string }
   { event: 'school_form_open', nazvanie: 'Школы: увидели форму пилота', ot: 'page_view' },
   { event: 'school_lead', nazvanie: 'Школы: оставили заявку', ot: 'school_form_open' },
   { event: 'school_join', nazvanie: 'Школы: учитель принял приглашение', ot: 'school_lead' },
+  { event: 'referral_link_copy', nazvanie: 'Рекомендации: скопировали свою ссылку', ot: 'page_view' },
+  { event: 'referral_visit', nazvanie: 'Рекомендации: пришли по ссылке друга', ot: 'page_view' },
+  { event: 'referral_signup', nazvanie: 'Рекомендации: зарегистрировались по ссылке', ot: 'referral_visit' },
+  { event: 'referral_bonus', nazvanie: 'Рекомендации: первая оплата, бонус обоим', ot: 'referral_signup' },
 ];
 
 /** События вне цепочки: показываются отдельной таблицей. */

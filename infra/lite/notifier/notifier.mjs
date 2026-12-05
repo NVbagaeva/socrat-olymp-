@@ -33,7 +33,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { otpravit, SmtpError } from './smtp.mjs';
-import { ekran, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, pismoShkolaPriglashenie, pismoShkolaZayavka, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
+import { ekran, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, pismoRoditelyu, pismoReferal, pismoShkolaPriglashenie, pismoShkolaZayavka, DOKUMENTY, SAYT, ADRESA } from './pisma.mjs';
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo } from './privetstvie.mjs';
@@ -149,6 +149,7 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
   itog.lidy = await pochta('лиды', () => prohodLidy(cfg, smtp));
   itog.pisma = await pochta('серия', () => prohodPisma(cfg, smtp));
   itog.shkoly = await pochta('школы', () => prohodShkoly(cfg, smtp));
+  itog.referaly = await pochta('рекомендации', () => prohodReferaly(cfg, smtp));
   return itog;
 }
 
@@ -291,6 +292,38 @@ export async function prohodShkoly(cfg, smtp = otpravit) {
     itog.udaleno = (await rpc(cfg, 'shkoly_ochistit', {})) ?? 0;
   } catch (e) {
     if (e.status !== 404) throw e;
+  }
+  return itog;
+}
+
+/* ── Рекомендации (миграция …_referaly.sql, docs/referaly.md) ─────── */
+
+/** Письма пригласившим: приглашённый оплатил — обоим добавлен срок. */
+export async function prohodReferaly(cfg, smtp = otpravit) {
+  const itog = { sent: 0, povtor: 0, failed: 0 };
+  let pachka;
+  try {
+    pachka = (await rpc(cfg, 'referaly_pisma_zabrat', { p_limit: cfg.pachka })) ?? [];
+  } catch (e) {
+    // До миграции функции нет — тихо пропускаем.
+    if (e.status === 404) return itog;
+    throw e;
+  }
+  for (const r of pachka) {
+    let rez = 'failed';
+    if (ADRES_POCHTY.test(String(r.email ?? ''))) {
+      try {
+        await smtp(cfg.smtp, { from: cfg.from, to: r.email, raw: pismoReferal(r, cfg).raw });
+        rez = 'sent';
+      } catch (e) {
+        log('письмо о бонусе за приглашение не ушло:', bezAdresov(e?.message ?? e));
+        rez = e instanceof SmtpError && !e.vremennaya ? 'failed' : 'povtor';
+      }
+    }
+    itog[rez] += 1;
+    if (rez !== 'sent')
+      await rpc(cfg, 'referal_pismo_itog', { p_priglashennyy: r.priglashennyy, p_povtor: rez === 'povtor' });
+    if (cfg.pauzaMs > 0) await spat(cfg.pauzaMs);
   }
   return itog;
 }

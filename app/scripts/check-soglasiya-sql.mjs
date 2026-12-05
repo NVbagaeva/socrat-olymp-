@@ -375,6 +375,19 @@ const SUITES = [
     ],
   },
   {
+    /* Рекомендации (docs/referaly.md): личная ссылка, регистрация по ней,
+       бонус обоим после первой оплаты приглашённого, лимит, письмо. */
+    name: 'Рекомендации',
+    db: 'referaly',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['referaly.test.sql', path.join(SUPA, 'tests', 'referaly.test.sql')],
+    ],
+  },
+  {
     /* Письма по расписанию (docs/pisma.md): серия лиду по дням, сбой и
        повтор, отписка и оплата её останавливают; брошенный чекаут через
        сутки; пробная — только с согласием; за 3 дня до конца 30 дней. */

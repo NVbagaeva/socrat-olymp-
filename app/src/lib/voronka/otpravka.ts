@@ -32,6 +32,9 @@ export const ANON_COOKIE = 'bn_aid';
 export const ISTOCHNIK_COOKIE = 'bn_ft';
 const ANON_DNEY = 365;
 export const ISTOCHNIK_DNEY = 90;
+/** Код личной ссылки-приглашения (docs/referaly.md): 90 дней, до регистрации. */
+export const REF_COOKIE = 'bn_ref';
+const REF_KOD = /^[a-z2-9]{8}$/;
 
 export interface Istochnik {
   source?: string;
@@ -132,9 +135,29 @@ export function istochnik(): Istochnik {
   return novyy;
 }
 
+let refVPamyati: string | null = null;
+
+/**
+ * Пришли по личной ссылке /druzyam/?k=<код>: код запоминается на 90 дней
+ * и уходит с формой регистрации. Последняя ссылка важнее прежней.
+ */
+export function zapomnitRef(kod: string): boolean {
+  const k = kod.trim().toLowerCase();
+  if (!REF_KOD.test(k)) return false;
+  refVPamyati = k;
+  pisatCookie(REF_COOKIE, k, ISTOCHNIK_DNEY);
+  return true;
+}
+
+function refKod(): string | undefined {
+  const k = refVPamyati ?? chitatCookie(REF_COOKIE);
+  return k !== null && REF_KOD.test(k) ? k : undefined;
+}
+
 /** Источник для формы регистрации: база запишет его к аккаунту. */
-export function istochnikDlyaRegistracii(): Istochnik & { anon_id: string } {
-  return { ...istochnik(), anon_id: anonId() };
+export function istochnikDlyaRegistracii(): Istochnik & { anon_id: string; ref?: string } {
+  const ref = refKod();
+  return { ...istochnik(), anon_id: anonId(), ...(ref !== undefined ? { ref } : {}) };
 }
 
 function ustroystvo(): 'mobile' | 'tablet' | 'desktop' {
