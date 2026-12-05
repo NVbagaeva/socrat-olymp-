@@ -1,0 +1,30 @@
+name: 'Сервер: проверить Robokassa'
+
+# Почему ссылка на оплату даёт ошибку (например, 29). Берёт логин и
+# пароли из окружения server и открывает пробные ссылки на 1 ₽ — ничего
+# не платит и не меняет. В журнале — только коды ответа, без паролей.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Проверить ссылку на оплату
+    runs-on: ubuntu-24.04
+    environment: server
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Проверить
+        env:
+          ROBOKASSA_LOGIN: ${{ vars.ROBOKASSA_LOGIN }}
+          ROBOKASSA_TEST: ${{ vars.ROBOKASSA_TEST }}
+          ROBOKASSA_PASS1: ${{ secrets.ROBOKASSA_PASS1 }}
+          ROBOKASSA_PASS2: ${{ secrets.ROBOKASSA_PASS2 }}
+        run: node infra/lite/actions/robokassa-check.mjs | tee -a "$GITHUB_STEP_SUMMARY"
