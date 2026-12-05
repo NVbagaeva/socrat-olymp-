@@ -365,12 +365,12 @@ T.GLAVY_16.forEach((g, i) => {
       tg.text.includes('\\mathbb{Z}'),
     'tg и ctg: x ≠ π/2 + πn и x ≠ πn, n ∈ ℤ',
   );
-  const vyvod = kartochki.find((k) => k.ton === 'vyvod');
+  const vyvod = kartochki.find((k) => k.ton === 'vyvod' && k.yakor === 'algoritm');
   ok(
     vyvod && /стандартному виду/.test(vyvod.shagi[0]) && /до конца/.test(vyvod.shagi[0]),
     'вывод: первый шаг — стандартный вид',
   );
-  const osh = kartochki.find((k) => k.ton === 'oshibka');
+  const osh = kartochki.find((k) => k.ton === 'oshibka' && k.sravnenie);
   ok(
     osh?.sravnenie?.neverno.chertezh.znaki.join('') === '+-+',
     'частая ошибка: неверное чередование + − +',
