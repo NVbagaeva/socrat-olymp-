@@ -25,9 +25,11 @@ const KASSA = "https://auth.robokassa.ru/Merchant/Index.aspx";
 
 export function nastroykiOplaty(env = process.env) {
   return {
-    login: env.ROBOKASSA_LOGIN || "",
-    pass1: env.ROBOKASSA_PASS1 || "",
-    pass2: env.ROBOKASSA_PASS2 || "",
+    // Пробел или перевод строки при вставке пароля с телефона ломает
+    // подпись (ошибка 29 Robokassa) — обрезаем.
+    login: (env.ROBOKASSA_LOGIN || "").trim(),
+    pass1: (env.ROBOKASSA_PASS1 || "").trim(),
+    pass2: (env.ROBOKASSA_PASS2 || "").trim(),
     test: env.ROBOKASSA_TEST === "1",
   };
 }
@@ -55,8 +57,27 @@ export function ipKlienta(req) {
 const NAZVANIE = { uchenik: "Ученик", repetitor: "Учитель" };
 const SROK = { d30: "30 дней", ege: "до ЕГЭ" };
 
+/**
+ * Описание и название позиции чека. Robokassa просит «без
+ * спецсимволов» — поэтому без кавычек «» и двоеточия.
+ */
 export function opisanie(tarif, srok) {
-  return `Будет на ЕГЭ: тариф «${NAZVANIE[tarif] ?? tarif}», ${SROK[srok] ?? srok}`;
+  return `Будет на ЕГЭ, тариф ${NAZVANIE[tarif] ?? tarif}, ${SROK[srok] ?? srok}`;
+}
+
+/**
+ * URL-кодирование как у PHP urlencode — так кодируют Receipt примеры
+ * Robokassa: пробел — «+», ! ' ( ) * ~ — процентами. С ним подпись
+ * совпадает и когда Robokassa берёт Receipt как пришёл, и когда
+ * перекодирует его сама.
+ */
+export function urlencodePhp(s) {
+  return encodeURIComponent(s)
+    .replace(
+      /[!'()*~]/g,
+      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+    )
+    .replace(/%20/g, "+");
 }
 
 /**
@@ -67,7 +88,7 @@ export function opisanie(tarif, srok) {
 export function ssylkaOplaty(o, { inv, summa, tarif, srok, email }) {
   const out = summaStr(summa);
   const nazv = opisanie(tarif, srok);
-  const receipt = encodeURIComponent(
+  const receipt = urlencodePhp(
     JSON.stringify({
       items: [
         {

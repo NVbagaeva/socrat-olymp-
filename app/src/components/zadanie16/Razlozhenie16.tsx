@@ -26,17 +26,17 @@ export function Razlozhenie16() {
       ))}
       <figure>
         <svg viewBox="0 0 320 270" role="img" aria-label="Квадрат суммы, разделённый на четыре части" style={{ width: '100%', maxWidth: 320 }}>
-          <rect x="40" y="25" width="150" height="150" fill="#dceee6" stroke="currentColor" />
-          <rect x="190" y="25" width="70" height="150" fill="#fff0ce" stroke="currentColor" />
-          <rect x="40" y="175" width="150" height="70" fill="#fff0ce" stroke="currentColor" />
-          <rect x="190" y="175" width="70" height="70" fill="#dde8f5" stroke="currentColor" />
+          <rect x="40" y="25" width="150" height="150" style={{ fill: 'var(--color-success-soft)' }} stroke="currentColor" />
+          <rect x="190" y="25" width="70" height="150" style={{ fill: 'var(--color-warning-soft)' }} stroke="currentColor" />
+          <rect x="40" y="175" width="150" height="70" style={{ fill: 'var(--color-warning-soft)' }} stroke="currentColor" />
+          <rect x="190" y="175" width="70" height="70" style={{ fill: 'var(--color-spr-def-soft)' }} stroke="currentColor" />
           <g fill="currentColor" fontSize="22" textAnchor="middle">
             <text x="115" y="110">a²</text><text x="225" y="110">ab</text>
             <text x="115" y="218">ab</text><text x="225" y="218">b²</text>
             <text x="115" y="20">a</text><text x="225" y="20">b</text>
           </g>
         </svg>
-        <figcaption>Площадь квадрата со стороной a + b равна сумме четырёх площадей. Геометрическое объяснение использует положительные длины, тождество верно для любых действительных a и b.</figcaption>
+        <figcaption><Tex text="Площадь квадрата со стороной $a+b$ равна сумме четырёх площадей. Геометрическое объяснение использует положительные длины, тождество верно для любых действительных $a$ и $b$." /></figcaption>
       </figure>
       <details className="z16-card">
         <summary className="z16-card__title">Куб суммы — восемь объёмов</summary>
@@ -47,11 +47,12 @@ export function Razlozhenie16() {
             const w = bits[0] ? 42 : 70;
             const h = bits[1] ? 42 : 70;
             const d = bits[2] ? 14 : 26;
-            const fill = ['#dceee6', '#fff0ce', '#dde8f5', '#ead6e7'][bits.reduce((a, b) => a + b, 0)];
+            /* Мягкие заливки из палитры: работают и в тёмной теме (pnpm test:tsveta). */
+            const fill = ['var(--color-success-soft)', 'var(--color-warning-soft)', 'var(--color-spr-def-soft)', 'var(--color-spr-pri-soft)'][bits.reduce((a, b) => a + b, 0)];
             return <g key={i} transform={`translate(${25 + (i % 4) * 155},${45 + Math.floor(i / 4) * 150})`}>
-              <path d={`M0 0 L${d} ${-d} H${w + d} L${w} 0 Z`} fill={fill} stroke="currentColor" />
-              <path d={`M${w} 0 L${w + d} ${-d} V${h - d} L${w} ${h} Z`} fill={fill} stroke="currentColor" />
-              <rect width={w} height={h} fill={fill} stroke="currentColor" />
+              <path d={`M0 0 L${d} ${-d} H${w + d} L${w} 0 Z`} style={{ fill }} stroke="currentColor" />
+              <path d={`M${w} 0 L${w + d} ${-d} V${h - d} L${w} ${h} Z`} style={{ fill }} stroke="currentColor" />
+              <rect width={w} height={h} style={{ fill }} stroke="currentColor" />
               <text x={w / 2} y={h + 30} textAnchor="middle" fill="currentColor" fontSize="22">{label}</text>
             </g>;
           })}
@@ -62,10 +63,10 @@ export function Razlozhenie16() {
         <summary className="z16-card__title">Геометрия квадрата разности</summary>
         <p><Tex text="При $a>b>0$ из квадрата площади $a^2$ убираем две полосы площади $ab$. Их пересечение площадью $b^2$ вычтено дважды, поэтому возвращаем его один раз: $(a-b)^2=a^2-2ab+b^2$." /></p>
         <svg viewBox="0 0 280 260" role="img" aria-label="Квадрат a со снятыми полосами ширины b и их общим пересечением" style={{ width: '100%', maxWidth: 280 }}>
-          <rect x="20" y="20" width="220" height="220" fill="#dceee6" stroke="currentColor" />
-          <rect x="170" y="20" width="70" height="220" fill="#fff0ce" stroke="currentColor" />
-          <rect x="20" y="170" width="220" height="70" fill="#fff0ce" stroke="currentColor" />
-          <rect x="170" y="170" width="70" height="70" fill="#ead6e7" stroke="currentColor" />
+          <rect x="20" y="20" width="220" height="220" style={{ fill: 'var(--color-success-soft)' }} stroke="currentColor" />
+          <rect x="170" y="20" width="70" height="220" style={{ fill: 'var(--color-warning-soft)' }} stroke="currentColor" />
+          <rect x="20" y="170" width="220" height="70" style={{ fill: 'var(--color-warning-soft)' }} stroke="currentColor" />
+          <rect x="170" y="170" width="70" height="70" style={{ fill: 'var(--color-spr-pri-soft)' }} stroke="currentColor" />
           <g fill="currentColor" textAnchor="middle" fontSize="20">
             <text x="95" y="100">(a − b)²</text><text x="205" y="210">b²</text>
             <text x="205" y="100">b</text><text x="95" y="210">b</text>
