@@ -430,4 +430,39 @@ select pg_temp.ok((select array_agg(inv) from public.oplata_cheki_zabrat(100)) =
   'повтор после сбоя почты');
 reset role;
 
+
+/* ── Сверка оплат с Robokassa (…_oplata_sverka.sql) ─────────────── */
+
+set role authenticated;
+select pg_temp.as_user(:'s1');
+select public.oplata_sozdat('d30') as sv \gset
+select pg_temp.fails('select * from public.oplata_na_sverku()', 'permission denied');
+reset role;
+select (:'sv'::jsonb ->> 'inv')::bigint as sv_inv \gset
+update public.platezhi set status = 'sozdan' where id = :sv_inv;
+-- Только что созданный счёт ещё не сверяется.
+set role service_role;
+select pg_temp.ok(not exists (select 1 from public.oplata_na_sverku(100) where inv = :sv_inv), 'сверка сразу после создания');
+reset role;
+update public.platezhi set created_at = now() - interval '5 minutes' where id = :sv_inv;
+set role service_role;
+select pg_temp.ok(exists (select 1 from public.oplata_na_sverku(100) where inv = :sv_inv and summa = 890), 'счёт не попал на сверку');
+-- Повторно — не раньше чем через 2 минуты.
+select pg_temp.ok(not exists (select 1 from public.oplata_na_sverku(100) where inv = :sv_inv), 'сверка без паузы');
+reset role;
+update public.platezhi set sverka_at = now() - interval '3 minutes' where id = :sv_inv;
+set role service_role;
+select pg_temp.ok(exists (select 1 from public.oplata_na_sverku(100) where inv = :sv_inv), 'сверка после паузы');
+-- Оплаченный и старше 7 дней — не сверяются.
+select public.oplata_provesti(:sv_inv, 890);
+reset role;
+update public.platezhi set sverka_at = null where id = :sv_inv;
+set role service_role;
+select pg_temp.ok(not exists (select 1 from public.oplata_na_sverku(100) where inv = :sv_inv), 'оплаченный на сверке');
+reset role;
+update public.platezhi set status = 'sozdan', created_at = now() - interval '8 days', sverka_at = null where id = :sv_inv;
+set role service_role;
+select pg_temp.ok(not exists (select 1 from public.oplata_na_sverku(100) where inv = :sv_inv), 'старый счёт на сверке');
+reset role;
+
 select 'tarify: всё прошло' as itog;

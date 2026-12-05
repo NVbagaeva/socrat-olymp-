@@ -37,7 +37,7 @@ import { ekran, LID_PDF, pismo, pismoChek, pismoLid, pismoOplata, pismoPochta, p
 import { otpravitPush, vapidKlyuchi } from './webpush.mjs';
 import { pismoChekaut24, pismoKonets, pismoProbnaya, pismoSerii } from './seriya.mjs';
 import { gotovoDo } from './privetstvie.mjs';
-import { nastroykiOplaty, oplata } from './oplata.mjs';
+import { nastroykiOplaty, oplata, prohodSverka } from './oplata.mjs';
 import { pochtaMx } from './mx.mjs';
 
 export function nastroyki(env = process.env) {
@@ -141,6 +141,9 @@ export async function prohod(cfg, smtp = otpravit, fetchPush = fetch) {
     }
   });
   itog.push = await etap(itog, 'push', () => prohodPush(cfg, fetchPush));
+  // Сверка с Robokassa — до письма «Оплата не завершена»: оплаченный, но
+  // не проведённый счёт сначала проводится, и напоминание не уходит.
+  if (cfg.oplata) itog.sverka = await etap(itog, 'сверка оплат', () => prohodSverka(cfg, rpc, log, cfg.oplata));
   const pochta = (imya, f) => (pochtaEst(cfg) ? etap(itog, imya, f) : null);
   itog.roditeli = await pochta('родителям', () => prohodRoditeli(cfg, smtp));
   itog.podtverzhdeniya = await pochta('подтверждения', () => prohodPochta(cfg, smtp));
