@@ -664,10 +664,16 @@ div.sheet-task-question > * + * { margin-top: calc(var(--sheet-step) * 1.5); }
    и svg формулы — знак корня сплющивается, черта пропадает. Внутри
    формулы — размеры KaTeX (как styles/base.css на сайте). */
 foreignObject .katex svg {
-  width: 100% !important;
   height: inherit !important;
   max-width: none !important;
   max-height: none !important;
+}
+/* Ширина 100% — только svg без своей ширины (корень, растяжимые
+   \overrightarrow, \widehat). У стрелки \vec ширина задана KaTeX в
+   style="width:0.471em", а 100% от обёртки нулевой ширины — это ноль:
+   !important перебивал её, и стрелка над вектором на доске пропадала. */
+foreignObject .katex svg:not([style*='width']) {
+  width: 100% !important;
 }
 
 .sheet-task--double .sheet-figure { align-self: center; }

@@ -119,10 +119,16 @@ svg {
    сплющиваются в ноль, черта корня пропадает. Внутри формулы — размеры
    KaTeX, сильнее любых правил контейнеров. */
 foreignObject .katex svg {
-  width: 100% !important;
   height: inherit !important;
   max-width: none !important;
   max-height: none !important;
+}
+/* Ширина 100% — только svg без своей ширины (корень, растяжимые
+   \overrightarrow, \widehat). У стрелки \vec ширина задана KaTeX в
+   style="width:0.471em", а 100% от обёртки нулевой ширины — это ноль:
+   !important перебивал её, и стрелка над вектором на доске пропадала. */
+foreignObject .katex svg:not([style*='width']) {
+  width: 100% !important;
 }
 
 :focus-visible {
