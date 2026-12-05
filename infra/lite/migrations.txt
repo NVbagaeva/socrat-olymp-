@@ -57,3 +57,4 @@ supabase/migrations/20261209120000_dz2_ustnyy.sql
 supabase/migrations/20261210120000_promokody.sql
 supabase/migrations/20261211120000_shkoly.sql
 supabase/migrations/20261212120000_oplata_sverka.sql
+supabase/migrations/20261213120000_dz2_voprosy.sql

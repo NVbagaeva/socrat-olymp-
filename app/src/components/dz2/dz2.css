@@ -1392,3 +1392,114 @@ button.dz2-vybor__plashka {
   color: var(--color-success);
   font-weight: 600;
 }
+
+/* ── «Работа над ошибками» после сдачи (RabotaNadOshibkami.tsx) ─────
+   Стеклянная карточка раздела; у каждой ошибки — условие и два шага:
+   «Разобраться» (подсказки-вопросы) и «Закрепить» (похожие задачи). */
+.dz2-oshibki {
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+.dz2-oshibki__zag {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  letter-spacing: -0.02em;
+}
+.dz2-oshibki__lead {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.dz2-oshibki__itog {
+  display: inline-block;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-weight: 600;
+}
+.dz2-oshibki__spisok {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dz2-oshibka {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.dz2-oshibka__nomer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  font-weight: 640;
+}
+.dz2-oshibka__uslovie,
+.dz2-pohozhaya__uslovie {
+  overflow-x: auto;
+  line-height: var(--lh-body);
+}
+.dz2-oshibka__shag {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+}
+.dz2-oshibka__pohozhie {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz2-pohozhaya {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  border: 1px solid transparent;
+  transition: border-color var(--dur-hover) var(--ease);
+}
+.dz2-pohozhaya.is-verno {
+  border-color: color-mix(in srgb, var(--color-success) 45%, transparent);
+  background: var(--color-success-soft);
+}
+.dz2-pohozhaya__nomer {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.dz2-pohozhaya__otvet {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.dz2-pohozhaya__verno {
+  margin: var(--space-3) 0 0;
+  font-weight: 640;
+  color: var(--color-success);
+}
+.dz2-pohozhaya__reshenie {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+@media (max-width: 767.98px) {
+  .dz2-oshibki {
+    padding: var(--space-4);
+  }
+  .dz2-oshibka {
+    padding: var(--space-4);
+  }
+}

@@ -23,6 +23,7 @@ import { requireSrc, SRC } from './lib/load-ts.mjs';
 
 const M = requireSrc('lib/dz2/model.ts');
 const Z = requireSrc('lib/dz2/zadachi.ts');
+const O = requireSrc('lib/dz2/oshibki.ts');
 
 let checks = 0;
 const failures = [];
@@ -679,6 +680,42 @@ const chertezhiRazdelov = [];
   const vr = M.zapros(M.izmenit(k, 'us', { spec: { ...k.elementy[0].spec, cel: 'vremya', minut: 15 } }), nast, {}, 'draft').items[0];
   check(vr.spec.minut === 15 && !('n' in vr.spec), 'цель «минуты» — только минуты');
   check(M.razobrat(k).elementy.length === 1, 'устный счёт из хранилища сохраняется');
+}
+
+
+/* ── Работа над ошибками (lib/dz2/oshibki.ts, razborZadachi) ─────── */
+{
+  const hint = { question: 'Что ищем?', options: ['a', 'b'], correct: 1, comment: null };
+  const r = Z.razborZadachi('решение', [hint, { ...hint, options: ['x'] }]);
+  check(r.razbor.shagi.length === 1 && r.razbor.voprosy.length === 1, 'в ключ — решение и только годные вопросы');
+  check(JSON.stringify(Z.razborZadachi(null, undefined)) === '{}', 'нет ни решения, ни вопросов — разбора нет');
+  const tolkoVoprosy = Z.razborZadachi(null, [hint]);
+  check(tolkoVoprosy.razbor.shagi.length === 0 && tolkoVoprosy.razbor.voprosy.length === 1,
+    'вариант: только вопросы, без шагов решения');
+  const zap = Z.zapasTrenazhera(['8.A'], 1, () => ({
+    taskId: '8.A-1', prototypeId: '8.A', statement: '<p>x</p>', answer: '2', solutionStudent: null, hints: [hint],
+  }), () => 1);
+  check(zap[0]?.razbor?.voprosy?.length === 1, 'тренажёр: вопросы раздела уходят в ключ задачи');
+
+  const z = (id, pos, state, ref = `8.A-${id}`) => ({ id, position: pos, kind: '8.A', task_ref: ref, question_html: '', state, attempts: 1, hint_steps: 0 });
+  const dz = {
+    id: 'hw', kontrol: false,
+    items: [
+      { id: 'e2', position: 2, kind: 'trenazher', task_no: 8, tasks: [z('t3', 1, 'wrong'), z('t4', 2, 'right')] },
+      { id: 'e1', position: 1, kind: 'opornye', task_no: 9, tasks: [z('t1', 1, 'revealed', 'blok@seed'), z('t2', 2, 'open')] },
+      { id: 'e3', position: 3, kind: 'opornye', task_no: 1, tasks: [z('t5', 1, 'wrong', 'v1.12:12.B-7')] },
+      { id: 'e4', position: 4, kind: 'kartochki', task_no: 3, tasks: [z('t6', 1, 'wrong')] },
+    ],
+  };
+  const o = O.oshibkiDz(dz);
+  check(o.map((x) => x.zadacha.id).join() === 't1,t3,t5', `ошибки — неверные и показанные, по порядку ДЗ: ${o.map((x) => x.zadacha.id)}`);
+  check(o[0].prototip === null, 'опорные своего генератора — без похожих, только разбор');
+  check(o[1].prototip === '8.A' && o[1].razdel === 8, 'тренажёр — похожие того же прототипа в разделе элемента');
+  check(o[2].razdel === 12 && o[2].prototip === '8.A', 'задача варианта — раздел из ссылки');
+  check(O.oshibkiDz({ ...dz, kontrol: true }).length === 0, 'контрольная — без работы над ошибками');
+  const uzhe = O.zadachiDz(dz);
+  check(uzhe.has('8.A-t3') && uzhe.has('12.B-7'), 'похожая не совпадёт с задачами ДЗ (и из варианта)');
+  check(O.solPohozhey('hw', o[1], 1) !== O.solPohozhey('hw', o[1], 2), 'у похожих одной ошибки — разные задачи');
 }
 
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
