@@ -1,0 +1,162 @@
+/* Пульт учителя (UchitelPult.tsx): приветствие и четыре плитки действий.
+   Стекло — токены --glass-*; у каждой плитки свой тон значка из палитры,
+   текст — цветом текста. Ниже пульта карточки кабинета учителя тоже
+   стеклянные (правило .kabinet[data-role='tutor'] в конце файла). */
+
+.pult {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--color-primary) 16%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 120% at 100% 0%,
+      color-mix(in srgb, var(--terracotta) 14%, transparent),
+      transparent 55%
+    ),
+    var(--glass-bg-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+
+.pult__zag {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+}
+
+.pult__lead {
+  max-width: 60ch;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.pult__deystviya {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pult__plitka {
+  --ton: var(--color-primary);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: 150px;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    transform var(--dur-hover) var(--ease),
+    box-shadow var(--dur-hover) var(--ease),
+    border-color var(--dur-hover) var(--ease);
+}
+.pult__plitka:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ton) 45%, transparent);
+  box-shadow: var(--glass-shadow-hover);
+}
+.pult__plitka:focus-visible {
+  outline: 2px solid var(--ton);
+  outline-offset: 2px;
+}
+.pult__plitka--dz {
+  --ton: var(--color-primary);
+}
+.pult__plitka--variant {
+  --ton: var(--terracotta);
+}
+.pult__plitka--klassy {
+  --ton: var(--green-600);
+}
+.pult__plitka--itogi {
+  --ton: var(--amber-600);
+}
+
+.pult__ikonka {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ton) 14%, var(--color-surface));
+  color: var(--ton);
+}
+
+.pult__nazvanie {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pult__opisanie {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.pult__strelka {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  color: var(--color-text-tertiary);
+  transition:
+    transform var(--dur-hover) var(--ease),
+    color var(--dur-hover) var(--ease);
+}
+.pult__plitka:hover .pult__strelka {
+  transform: translateX(3px);
+  color: var(--ton);
+}
+
+@media (max-width: 767.98px) {
+  .pult {
+    padding: var(--space-5) var(--space-4);
+  }
+  .pult__deystviya {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pult__plitka {
+    min-height: 132px;
+    padding: var(--space-4);
+  }
+  .pult__opisanie {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pult__plitka,
+  .pult__strelka {
+    transition: none;
+  }
+  .pult__plitka:hover {
+    transform: none;
+  }
+}
+
+/* Карточки кабинета учителя — тем же стеклом, что пульт. */
+.kabinet[data-role='tutor'] .kabinet__card {
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
