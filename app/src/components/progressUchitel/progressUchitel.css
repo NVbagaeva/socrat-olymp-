@@ -781,3 +781,232 @@ thead .pu-zh__itog {
     display: none;
   }
 }
+
+/* ── Карточка ученика: шапка, плитки, освоение, динамика ───────────
+   Стекло — токены --glass-*, цвета — палитра (tokens.css). Освоение —
+   те же ступени .pu-cell--N, что в карте класса: одна шкала на сайте. */
+.pu-uchenik {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+.pu-uchenik__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-primary) 70%, var(--white)),
+    var(--color-primary)
+  );
+  color: var(--white);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+}
+.pu-uchenik__imya {
+  margin: 0;
+}
+
+.pu-geroy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-3);
+}
+.pu-geroy__plitka {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 112px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-hi), var(--glass-shadow);
+}
+.pu-geroy__plitka--koltso {
+  align-items: flex-start;
+}
+.pu-geroy__chislo {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.pu-geroy__podpis {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+.pu-geroy__delta {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.pu-geroy__delta.is-up {
+  color: var(--color-success);
+}
+.pu-geroy__delta.is-down {
+  color: var(--color-accent-text);
+}
+
+.pu-koltso {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+.pu-koltso svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.pu-koltso__fon,
+.pu-koltso__duga {
+  fill: none;
+  stroke-width: 7;
+}
+.pu-koltso__fon {
+  stroke: var(--color-track);
+}
+.pu-koltso__duga {
+  stroke: var(--color-primary);
+  stroke-linecap: round;
+}
+.pu-koltso__chislo {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pu-plitki__lead {
+  margin: 0 0 var(--space-3);
+}
+.pu-plitki {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Плитка задания: фон — ступень точности; цвет текста задаёт ступень. */
+.pu-plitka {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  gap: 2px var(--space-2);
+  align-items: baseline;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-surface);
+}
+.pu-plitka__nomer {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.pu-plitka__imya {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+.pu-plitka__chislo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pu-plitka__n {
+  font-size: 0.75rem;
+  opacity: 0.85;
+  justify-self: end;
+}
+
+.pu-dinamika {
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--space-3);
+  overflow: visible;
+}
+.pu-dinamika__stop {
+  stop-color: var(--color-primary);
+}
+.pu-dinamika__liniya {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.pu-dinamika__krug {
+  fill: var(--color-primary);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+.pu-dinamika__setka {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.pu-dinamika__os {
+  fill: var(--color-text-tertiary);
+  font-size: 11px;
+}
+.pu-dinamika__metka {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pu-dinamika__tochka:hover .pu-dinamika__krug {
+  r: 6;
+}
+
+.pu-legenda {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: var(--space-2) 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+}
+.pu-legenda .pu-den {
+  display: inline-block;
+}
+.pu-legenda .pu-den:first-of-type {
+  margin-left: var(--space-1);
+}
+.pu-legenda .pu-den:last-of-type {
+  margin-right: var(--space-1);
+}
+.pu-den {
+  transition: transform var(--dur-hover) var(--ease);
+}
+.pu-kalendar .pu-den:hover {
+  transform: scale(1.25);
+}
+@media (max-width: 480px) {
+  /* График сжат по ширине экрана — подписи в единицах рисунка крупнее. */
+  .pu-dinamika__os {
+    font-size: 20px;
+  }
+  .pu-dinamika__metka {
+    font-size: 24px;
+  }
+  .pu-geroy__chislo {
+    font-size: 1.625rem;
+  }
+  .pu-uchenik__avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 1.25rem;
+  }
+}
