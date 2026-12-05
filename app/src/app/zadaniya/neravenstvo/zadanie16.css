@@ -184,6 +184,9 @@
   gap: var(--space-3);
   align-content: start;
   min-width: 0;
+  /* Колонка не шире карточки: иначе длинная формула в одну строку
+     растягивает её за экран телефона (pnpm test:mobile-overflow). */
+  grid-template-columns: minmax(0, 1fr);
   padding: var(--space-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -591,4 +594,12 @@
   .vteor [id^='t16-'] {
     scroll-margin-top: calc(var(--topic-sticky-top, 0px) + var(--h-topic-open) + var(--space-4));
   }
+}
+
+/* Формула шире карточки (на телефоне 320 px) прокручивается внутри
+   своего абзаца или шага, а не тянет страницу вбок. */
+.z16-card__text,
+.z16-shagi > li {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
