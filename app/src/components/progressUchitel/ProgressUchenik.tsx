@@ -16,7 +16,12 @@ import { PROGRESS } from '@/content/progressUchitel';
 import { useSessionUser } from '@/lib/auth/session';
 import { klassHref } from '@/lib/dz/links';
 import { downloadXlsx, xlsx } from '@/lib/xlsx';
-import type { DzUchenika as DzView, UchenikMesta, UchenikView, ZadachaView } from '@/lib/zhurnal/api';
+import type {
+  DzUchenika as DzView,
+  UchenikMesta,
+  UchenikView,
+  ZadachaView,
+} from '@/lib/zhurnal/api';
 import { progressPechatHref, progressVariantHref, progressZadachaHref } from '@/lib/zhurnal/links';
 import { PERIODY, dataRu, periodIz, type PeriodId } from '@/lib/zhurnal/vid';
 import { imyaFayla, strokiUchenika } from '@/lib/zhurnal/vygruzka';
@@ -30,7 +35,15 @@ import './progressUchitel.css';
 const t = PROGRESS.uchenik;
 
 type Vkladka = 'obzor' | 'poseshcheniya' | 'trenazher' | 'opornye' | 'drugoe' | 'dz' | 'lenta';
-const VKLADKI: Vkladka[] = ['obzor', 'poseshcheniya', 'trenazher', 'opornye', 'drugoe', 'dz', 'lenta'];
+const VKLADKI: Vkladka[] = [
+  'obzor',
+  'poseshcheniya',
+  'trenazher',
+  'opornye',
+  'drugoe',
+  'dz',
+  'lenta',
+];
 
 export function ProgressUchenik() {
   const user = useSessionUser();
@@ -128,7 +141,7 @@ export function ProgressUchenik() {
   }
 
   return (
-    <div className="pu kab-stack">
+    <div className="pu pu--uchenik kab-stack">
       <div className="kab-title-row">
         <div>
           {klass === null ? null : (
@@ -136,8 +149,15 @@ export function ProgressUchenik() {
               ← {t.nazad}
             </Link>
           )}
-          <h1 className="t-h2">{data.name}</h1>
-          <p className="t-caption">{t.sMomenta(dataRu(data.s))}</p>
+          <div className="pu-uchenik">
+            <span className="pu-uchenik__avatar" aria-hidden="true">
+              {initsialy(data.name)}
+            </span>
+            <div>
+              <h1 className="t-h2 pu-uchenik__imya">{data.name}</h1>
+              <p className="t-caption">{t.sMomenta(dataRu(data.s))}</p>
+            </div>
+          </div>
         </div>
         <div className="kab-actions">
           <Button variant="secondary" size="sm" onClick={() => void excel()}>
@@ -186,7 +206,11 @@ export function ProgressUchenik() {
         </Card>
       ) : vkladka === 'dz' ? (
         <Card title={t.vkladki.dz}>
-          {dz === null ? <p className="pu-zagruzka">{PROGRESS.zagruzka}</p> : <DzUchenika spisok={dz} />}
+          {dz === null ? (
+            <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>
+          ) : (
+            <DzUchenika spisok={dz} />
+          )}
         </Card>
       ) : mesta === null ? (
         <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>
@@ -201,4 +225,13 @@ export function ProgressUchenik() {
       )}
     </div>
   );
+}
+
+/** Инициалы для кружка: «Мария Иванова» → «МИ», «maria» → «M». */
+function initsialy(imya: string): string {
+  const slova = imya.trim().split(/\s+/).filter(Boolean);
+  return slova
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
 }
