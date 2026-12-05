@@ -365,12 +365,17 @@ T.GLAVY_16.forEach((g, i) => {
       tg.text.includes('\\mathbb{Z}'),
     'tg и ctg: x ≠ π/2 + πn и x ≠ πn, n ∈ ℤ',
   );
-  const vyvod = kartochki.find((k) => k.ton === 'vyvod');
+  /* «Вывод» и «ошибка» макета — в главе «Метод интервалов»: такие же
+     карточки есть и в других главах, ищем только в своей. */
+  const vIntervalah = T.GLAVY_16.find((g) => g.id === 'intervaly').teoriya.flatMap(
+    (t) => t.kartochki,
+  );
+  const vyvod = vIntervalah.find((k) => k.ton === 'vyvod');
   ok(
     vyvod && /стандартному виду/.test(vyvod.shagi[0]) && /до конца/.test(vyvod.shagi[0]),
     'вывод: первый шаг — стандартный вид',
   );
-  const osh = kartochki.find((k) => k.ton === 'oshibka');
+  const osh = vIntervalah.find((k) => k.ton === 'oshibka');
   ok(
     osh?.sravnenie?.neverno.chertezh.znaki.join('') === '+-+',
     'частая ошибка: неверное чередование + − +',
