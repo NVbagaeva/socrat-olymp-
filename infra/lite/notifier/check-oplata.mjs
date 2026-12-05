@@ -22,6 +22,8 @@ import {
   ssylkaOplaty,
   urlencodePhp,
   nastroykiOplaty,
+  prohodSverka,
+  sostoyanieScheta,
   summaStr,
 } from "./oplata.mjs";
 
@@ -357,6 +359,71 @@ await ok("уведомление об оплате", async () => {
   assert.equal((await otpravit(pole)).status, 503);
   rs.st.lomaem = false;
   assert.equal((await otpravit({ ...pole, InvId: "7; drop" })).status, 400);
+  // Result URL со слешем на конце (так его легко вписать в настройках
+  // магазина) — тоже проводит, а не 404.
+  const soSleshem = await fetch(`${H}/oplata/result/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(pole).toString(),
+  });
+  assert.equal(soSleshem.status, 200);
+  assert.equal(await soSleshem.text(), "OK7");
+});
+
+const XML = (rez, st) =>
+  `\uFEFF<?xml version="1.0" encoding="utf-8"?><OperationStateResponse xmlns="http://merchant.roboxchange.com/WebService/"><Result><Code>${rez}</Code></Result>` +
+  (st === undefined ? "" : `<State><Code>${st}</Code><RequestDate>2026-12-05T16:00:00+03:00</RequestDate></State><Info><OutSum>890.000000</OutSum></Info>`) +
+  `</OperationStateResponse>`;
+
+await ok("состояние счёта в Robokassa", async () => {
+  let adres = "";
+  const st = await sostoyanieScheta(O, 77, async (u) => {
+    adres = u;
+    return new Response(XML(0, 100));
+  });
+  assert.deepEqual(st, { rezultat: 0, sostoyanie: 100 });
+  const u = new URL(adres);
+  assert.equal(u.pathname, "/Merchant/WebService/Service.asmx/OpStateExt");
+  assert.equal(u.searchParams.get("MerchantLogin"), "budetege");
+  assert.equal(u.searchParams.get("InvoiceID"), "77");
+  assert.equal(u.searchParams.get("Signature"), hesh("budetege:77:parol-dva"));
+  const net = await sostoyanieScheta(O, 78, async () => new Response(XML(3)));
+  assert.equal(net.rezultat, 3);
+  assert.ok(Number.isNaN(net.sostoyanie));
+});
+
+await ok("сверка проводит оплаченные счета", async () => {
+  const vyzovy = [];
+  const rpc = async (_cfg, imya, args) => {
+    vyzovy.push({ imya, args });
+    if (imya === "oplata_na_sverku")
+      return [
+        { inv: 1, summa: 890 },
+        { inv: 2, summa: 3490 },
+        { inv: 3, summa: 890 },
+        { inv: 4, summa: 890 },
+      ];
+    if (imya === "oplata_provesti") return { ok: true, povtor: false };
+    throw new Error("неизвестно");
+  };
+  const otvety = { 1: XML(0, 100), 2: XML(0, 5), 3: XML(3), 4: null };
+  const fetchFn = async (u) => {
+    const inv = new URL(u).searchParams.get("InvoiceID");
+    if (otvety[inv] === null) throw new Error("timeout");
+    return new Response(otvety[inv]);
+  };
+  const itog = await prohodSverka({}, rpc, () => {}, O, fetchFn);
+  assert.deepEqual(itog, { provereno: 4, provedeno: 1, oshibki: 1 });
+  const provedeny = vyzovy.filter((v) => v.imya === "oplata_provesti");
+  assert.deepEqual(provedeny.map((v) => v.args), [{ p_inv: 1, p_summa: 890 }]);
+  // Без паролей — не спрашивает ни базу, ни Robokassa.
+  const pusto = await prohodSverka({}, async () => assert.fail("база вызвана"), () => {}, { login: "", pass1: "", pass2: "" });
+  assert.equal(pusto.provereno, 0);
+  // До миграции функции нет — тихо пропускаем.
+  const doMigracii = await prohodSverka({}, async () => {
+    throw Object.assign(new Error("no"), { status: 404 });
+  }, () => {}, O);
+  assert.equal(doMigracii.provereno, 0);
 });
 
 await ok("без паролей оплата выключена", async () => {

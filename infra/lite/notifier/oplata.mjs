@@ -184,6 +184,11 @@ export async function oplata(
   o = nastroykiOplaty(),
 ) {
   if (!url.pathname.startsWith("/oplata/")) return false;
+  // Адрес и со слешем на конце, и без: в настройках магазина Robokassa
+  // Result URL легко вписать как …/oplata/result/ — без этого уведомление
+  // об оплате получало 404, и доступ не включался.
+  const put =
+    url.pathname.length > 8 ? url.pathname.replace(/\/+$/, "") : url.pathname;
   const json = (kod, dannye) => {
     res.writeHead(kod, {
       "Content-Type": "application/json; charset=utf-8",
@@ -199,7 +204,7 @@ export async function oplata(
     res.end(s);
   };
 
-  if (url.pathname === "/oplata/sozdat") {
+  if (put === "/oplata/sozdat") {
     if (req.method !== "POST") return (json(405, { error: "method" }), true);
     if (!oplataEst(o))
       return (json(503, { error: "oplata_ne_nastroena" }), true);
@@ -258,7 +263,7 @@ export async function oplata(
     }
   }
 
-  if (url.pathname === "/oplata/result") {
+  if (put === "/oplata/result") {
     if (req.method !== "POST" && req.method !== "GET")
       return (tekst(405, "method"), true);
     if (!oplataEst(o)) return (tekst(503, "not configured"), true);
@@ -291,4 +296,84 @@ export async function oplata(
   }
 
   return (tekst(404, "not found"), true);
+}
+
+/* ── Сверка с Robokassa (миграция …_oplata_sverka.sql) ─────────────── */
+
+const SOSTOYANIE =
+  "https://auth.robokassa.ru/Merchant/WebService/Service.asmx/OpStateExt";
+
+/**
+ * Состояние счёта в Robokassa (OpStateExt, подпись логин:InvId:Пароль2).
+ * Возвращает { rezultat, sostoyanie }: rezultat 0 — ответ есть, 3 — такой
+ * операции нет (человек не дошёл до оплаты); sostoyanie 100 — оплачено.
+ */
+export async function sostoyanieScheta(o, inv, fetchFn = fetch) {
+  const q = new URLSearchParams({
+    MerchantLogin: o.login,
+    InvoiceID: String(inv),
+    Signature: hesh(`${o.login}:${inv}:${o.pass2}`),
+  });
+  const r = await fetchFn(`${SOSTOYANIE}?${q}`, {
+    signal: AbortSignal.timeout(20000),
+  });
+  const xml = await r.text();
+  const kod = (teg) =>
+    Number(
+      new RegExp(`<${teg}>\\s*<Code>(\\d+)</Code>`).exec(xml)?.[1] ?? NaN,
+    );
+  return { rezultat: kod("Result"), sostoyanie: kod("State") };
+}
+
+/**
+ * Проход сверки: неоплаченные счета последних 7 дней (база сама решает,
+ * какие пора спросить), оплаченные в Robokassa — провести. Страховка на
+ * случай, если уведомление на Result URL не дошло.
+ */
+export async function prohodSverka(
+  cfg,
+  rpc,
+  log,
+  o = nastroykiOplaty(),
+  fetchFn = fetch,
+) {
+  const itog = { provereno: 0, provedeno: 0, oshibki: 0 };
+  if (!oplataEst(o)) return itog;
+  let pachka;
+  try {
+    pachka = (await rpc(cfg, "oplata_na_sverku", { p_limit: 20 })) ?? [];
+  } catch (e) {
+    // До миграции функции нет — тихо пропускаем.
+    if (e.status === 404) return itog;
+    throw e;
+  }
+  for (const s of pachka) {
+    itog.provereno += 1;
+    let st;
+    try {
+      st = await sostoyanieScheta(o, s.inv, fetchFn);
+    } catch (e) {
+      itog.oshibki += 1;
+      log(`сверка ${s.inv}: Robokassa не ответила: ${e.message}`);
+      continue;
+    }
+    if (st.rezultat !== 0 && st.rezultat !== 3) {
+      itog.oshibki += 1;
+      log(`сверка ${s.inv}: ответ Robokassa с кодом ${st.rezultat}`);
+      continue;
+    }
+    if (st.sostoyanie !== 100) continue;
+    try {
+      const r = await rpc(cfg, "oplata_provesti", {
+        p_inv: Number(s.inv),
+        p_summa: Number(s.summa),
+      });
+      if (!r?.povtor) itog.provedeno += 1;
+      log(`сверка ${s.inv}: оплачен в Robokassa — ${r?.povtor ? "уже проведён" : "проведён"}`);
+    } catch (e) {
+      itog.oshibki += 1;
+      log(`сверка ${s.inv}: не проведён: ${e.message}`);
+    }
+  }
+  return itog;
 }
