@@ -114,6 +114,12 @@ export interface Zadanie16 {
   otvet: string;
 }
 
+/**
+ * Вариант задания работы — то же неравенство с другими числами
+ * (content/varianty16): условие и ответ, без разбора.
+ */
+export type Analog16 = Omit<Zadanie16, 'id'>;
+
 /** Тренировочная работа: десять заданий. */
 export interface Rabota16 {
   id: string;

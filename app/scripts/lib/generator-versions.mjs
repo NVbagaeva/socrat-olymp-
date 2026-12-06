@@ -61,6 +61,7 @@ export const GENERATOR_SOURCES = {
     'content/generator16.ts',
     'content/teoriya16.ts',
     'content/razbory16',
+    'content/varianty16',
     'lib/generator/obshchiy/klyuchi.ts',
   ],
   18: [

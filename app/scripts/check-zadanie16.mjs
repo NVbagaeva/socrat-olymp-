@@ -30,6 +30,7 @@ const P = requireSrc('lib/zadanie16/primery.ts');
 const T = requireSrc('content/teoriya16.ts');
 const M = requireSrc('lib/zadanie16/metod.ts');
 const R = requireSrc('content/razbory16/index.ts');
+const V = requireSrc('content/varianty16/index.ts');
 
 const problems = [];
 let checks = 0;
@@ -700,16 +701,75 @@ for (const g of T.GLAVY_16) {
   ok(O.ravny16(M.otvetMetoda16(r), mn('[-\\frac{1}{2};\\,3]')), 'ответ схемы: [−1/2; 3]');
 }
 
+/* ── Варианты заданий работ (content/varianty16) ───────────
+   К каждому заданию — 10 вариантов: условие того же вида (текст вне
+   формулы, знаки сравнения по порядку, логарифмы, корни, модули,
+   дроби, показательные степени, системы), ответ сверяется с условием
+   численно, условия не повторяются. */
+const VARIANTOV = 10;
+const vid16 = (text) => {
+  const f = [...text.matchAll(/\$([^$]+)\$/g)].map((m) => m[1]).join(' ');
+  const priznaki = [
+    ['лог', /\\log|\\lg/],
+    ['корень', /\\sqrt/],
+    ['модуль', /\|/],
+    ['дробь', /\\[dt]?frac/],
+    ['система', /\\begin\{cases\}/],
+    ['совокупность', /\\begin\{aligned\}/],
+    ['x в показателе', /\^\{[^{}]*x|\^x/],
+    ['степень x', /x\^|\)\^/],
+  ]
+    .filter(([, re]) => re.test(f))
+    .map(([n]) => n);
+  const znaki = [...f.matchAll(/\\ge(?![a-zA-Z])|\\le(?![a-zA-Z])|(?<!\\)[<>]/g)].map((m) => m[0]);
+  return `${text.replace(/\$[^$]*\$/g, '$').trim()} | ${znaki.join(' ')} | ${priznaki.join(', ')}`;
+};
+{
+  const vseZadaniya = new Map();
+  const vstrecheno = new Map();
+  const klyuch = (u) => u.replace(/\s+/g, '').replace(/\\[,;!]/g, '');
+  for (const g of T.GLAVY_16) {
+    for (const r of g.raboty)
+      for (const zd of r.zadaniya) {
+        vseZadaniya.set(zd.id, zd);
+        vstrecheno.set(klyuch(zd.uslovie), zd.id);
+      }
+  }
+  for (const [id, zd] of vseZadaniya) {
+    const vs = V.varianty16(id);
+    ok(vs.length === VARIANTOV, `${id}: вариантов ${vs.length}, нужно ${VARIANTOV}`);
+    const vid = vid16(zd.uslovie);
+    vs.forEach((v, i) => {
+      const gde = `${id}-v${i + 1}`;
+      strogo(v.uslovie, gde);
+      try {
+        otvet(v.otvet, gde);
+      } catch (e) {
+        problems.push(`${gde}: ответ ${v.otvet} — ${e.message}`);
+        return;
+      }
+      ok(vid16(v.uslovie) === vid, `${gde}: вид условия «${vid16(v.uslovie)}», у задания «${vid}»`);
+      const k = klyuch(v.uslovie);
+      ok(!vstrecheno.has(k), `${gde}: условие уже есть у ${vstrecheno.get(k)}`);
+      vstrecheno.set(k, gde);
+      sveritOtvet(v.uslovie, v.otvet, gde);
+    });
+  }
+  for (const id of Object.keys(V.VARIANTY_16)) {
+    ok(vseZadaniya.has(id), `варианты ${id}: нет такого задания в работах`);
+  }
+}
+
 /* Потерянная косая в строке TS: '\;' — это просто ';', и KaTeX
    печатает точку с запятой вместо пробела. В строках данных команды
    TeX пишутся с двойной косой: '\;', '\\,'. */
 {
   const fs = await import('node:fs');
-  const dir = new URL('../src/content/razbory16/', import.meta.url);
-  const faily = [
-    new URL('../src/content/teoriya16.ts', import.meta.url),
-    ...fs.readdirSync(dir).map((f) => new URL(f, dir)),
-  ];
+  const faily = [new URL('../src/content/teoriya16.ts', import.meta.url)];
+  for (const papka of ['razbory16', 'varianty16']) {
+    const dir = new URL(`../src/content/${papka}/`, import.meta.url);
+    faily.push(...fs.readdirSync(dir).map((f) => new URL(f, dir)));
+  }
   for (const fail of faily) {
     const imya = fail.pathname.split('/src/content/')[1];
     const src = fs.readFileSync(fail, 'utf8');
