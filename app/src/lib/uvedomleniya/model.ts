@@ -4,7 +4,10 @@
  * счётчик. Проверяет scripts/check-uvedomleniya.mjs.
  */
 
+import { DZ_HREF } from '@/lib/dz/links';
 import { dz2ItogiHref, dz2ReshatHref } from '@/lib/dz2/links';
+import { plural } from '@/lib/plural';
+import { nomerEgeRazdela } from '@/lib/zhurnal/vid';
 
 export type Sobytie =
   | 'dz_novoe'
@@ -14,7 +17,8 @@ export type Sobytie =
   | 'dz_sdano'
   | 'dz_napominanie'
   | 'dz_srok'
-  | 'dz_ne_sdali';
+  | 'dz_ne_sdali'
+  | 'zanyatiya';
 
 export const SOBYTIYA: readonly Sobytie[] = [
   'dz_novoe',
@@ -25,6 +29,7 @@ export const SOBYTIYA: readonly Sobytie[] = [
   'dz_napominanie',
   'dz_srok',
   'dz_ne_sdali',
+  'zanyatiya',
 ];
 
 /** Строка колокольчика (moi_uvedomleniya). */
@@ -32,11 +37,34 @@ export interface Uvedomlenie {
   id: number;
   event: Sobytie;
   homework_id?: string;
-  payload: { za?: number; pozdno?: boolean; skolko?: number; vsego?: number; uchenik?: string };
+  payload: {
+    za?: number;
+    pozdno?: boolean;
+    skolko?: number;
+    vsego?: number;
+    uchenik?: string;
+    /** «Пора позаниматься»: план на сегодня, дней без задач, номер фразы. */
+    plan?: PunktPlana[];
+    dney?: number;
+    motiv?: number;
+  };
   visible_at: string;
   read: boolean;
   title?: string;
   uchenik_name?: string;
+}
+
+/**
+ * Пункт плана «Пора позаниматься» (zanyatiya_plan в базе): n — номер
+ * хранения раздела, k — сколько задач; oshibki — были ошибки в ДЗ
+ * (kogda — дата последней), davno — раздел не открывался nedel недель.
+ */
+export interface PunktPlana {
+  n: number;
+  k: number;
+  why: 'oshibki' | 'davno';
+  kogda?: string;
+  nedel?: number;
 }
 
 export type Kanal = 'pochta' | 'push';
@@ -90,13 +118,48 @@ export function tekst(u: Uvedomlenie): string {
     }
     case 'dz_ne_sdali':
       return `ДЗ ${dz}: не сдали ${u.payload.skolko ?? 0} из ${u.payload.vsego ?? 0}`;
+    case 'zanyatiya':
+      return tekstZanyatiy(u.payload.plan ?? [], u.payload.dney ?? 2);
     default:
       return 'Уведомление';
   }
 }
 
+const DNI = [
+  'В воскресенье',
+  'В понедельник',
+  'Во вторник',
+  'В среду',
+  'В четверг',
+  'В пятницу',
+  'В субботу',
+];
+
+const SLOVAMI: Record<number, string> = { 2: 'Две', 3: 'Три' };
+
+/**
+ * «Пора позаниматься» — первый пункт плана одной фразой (тот же текст
+ * в push; письмо — infra/lite/notifier/pisma.mjs). Номер раздела — ЕГЭ.
+ */
+export function tekstZanyatiy(plan: readonly PunktPlana[], dney: number): string {
+  const p = plan[0];
+  if (p === undefined) {
+    return `${dney} ${plural(dney, 'день', 'дня', 'дней')} без задач. Пять минут сегодня — и серия продолжается.`;
+  }
+  const nomer = `№${nomerEgeRazdela(p.n)}`;
+  const skolko = SLOVAMI[p.k] ?? String(p.k);
+  if (p.why === 'oshibki') {
+    const d = p.kogda === undefined ? Number.NaN : new Date(`${p.kogda}T12:00:00Z`).getUTCDay();
+    const kogda = (Number.isNaN(d) ? undefined : DNI[d]) ?? 'Недавно';
+    return `${skolko} ${plural(p.k, 'задача', 'задачи', 'задач')} из ${nomer} на 10 минут. ${kogda} там были ошибки — закрепи, пока свежо.`;
+  }
+  const n = p.nedel ?? 3;
+  return `${nomer} не открывался ${n} ${plural(n, 'неделю', 'недели', 'недель')}. ${skolko} ${plural(p.k, 'задача', 'задачи', 'задач')} — проверить, что всё на месте.`;
+}
+
 /** Куда ведёт уведомление: ученику — в ДЗ, учителю — в итоги. */
 export function ssylka(u: Uvedomlenie): string | null {
+  if (u.event === 'zanyatiya') return DZ_HREF.kabinet;
   if (u.homework_id === undefined) return null;
   return u.event === 'dz_sdano' || u.event === 'dz_ne_sdali'
     ? dz2ItogiHref(u.homework_id)

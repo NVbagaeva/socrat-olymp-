@@ -11,6 +11,7 @@
  * app/src/lib/uvedomleniya/links.ts; совпадение проверяет check.mjs.
  */
 
+import { nomerEge } from './nomera.mjs';
 import { PRIVETSTVIE } from './privetstvie.mjs';
 import crypto from 'node:crypto';
 
@@ -19,6 +20,7 @@ export const ADRESA = {
   itogi: '/kabinet/dz2/itogi/',
   spisok: '/kabinet/dz2/',
   nastroyki: '/kabinet/uvedomleniya/?vkladka=nastroyki',
+  kabinet: '/kabinet/',
 };
 
 export const SAYT = 'Будет на ЕГЭ';
@@ -135,6 +137,8 @@ export function soderzhanie(u, sayt) {
         ],
         knopka: vItogi,
       };
+    case 'zanyatiya':
+      return pismoZanyatiy(p, sayt);
     case 'digest': {
       const za = u.period === 'week' ? 'неделю' : 'день';
       const spisok = Array.isArray(u.svodka) ? u.svodka : [];
@@ -160,6 +164,63 @@ export function soderzhanie(u, sayt) {
   }
 }
 
+/* ── «Пора позаниматься» ─────────────────────────────────────────── */
+
+/** Мотивирующие фразы; номер — payload.motiv (свой на каждый день). */
+export const MOTIV = [
+  'Пятнадцать минут сегодня экономят час в апреле.',
+  'Баллы на ЕГЭ складываются из таких вечеров, а не из одной ночи перед экзаменом.',
+  'Ошибка, разобранная сразу, на экзамене уже не повторится.',
+  'Серия не прерывается: каждый день по чуть-чуть надёжнее, чем рывок раз в неделю.',
+];
+
+const plural = (n, a, b, c) => {
+  const t = Math.abs(n) % 100;
+  const o = t % 10;
+  if (t > 10 && t < 20) return c;
+  if (o === 1) return a;
+  if (o >= 2 && o <= 4) return b;
+  return c;
+};
+const zadach = (k) => `${k} ${plural(k, 'задача', 'задачи', 'задач')}`;
+const DNI = ['в воскресенье', 'в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу'];
+
+function punktPlana(x) {
+  const nomer = `№${nomerEge(x.n)}`;
+  if (x.why === 'oshibki') {
+    const d = typeof x.kogda === 'string' ? new Date(`${x.kogda}T12:00:00Z`).getUTCDay() : Number.NaN;
+    const kogda = Number.isNaN(d) ? 'недавно' : DNI[d];
+    return { nazvanie: `${nomer}: ${zadach(x.k)}`, tekst: `${kogda} в ДЗ здесь были ошибки — закрепить, пока свежо`, vazhnoe: true };
+  }
+  const n = x.nedel ?? 3;
+  return { nazvanie: `${nomer}: ${zadach(x.k)}`, tekst: `не открывался ${n} ${plural(n, 'неделю', 'недели', 'недель')} — проверить, что всё на месте` };
+}
+
+/** Письмо ученику: план на сегодня, почему сегодня, кнопка «Начать». */
+export function pismoZanyatiy(p, sayt) {
+  const plan = Array.isArray(p.plan) ? p.plan : [];
+  const dney = Number.isInteger(p.dney) && p.dney > 0 ? p.dney : 2;
+  const motiv = MOTIV[Number.isInteger(p.motiv) ? Math.abs(p.motiv) % MOTIV.length : 0];
+  const vsego = plan.reduce((s, x) => s + (Number.isInteger(x.k) ? x.k : 0), 0);
+  const tema =
+    plan.length === 0
+      ? `${dney} ${plural(dney, 'день', 'дня', 'дней')} без задач — пять минут сегодня?`
+      : `На сегодня: №${nomerEge(plan[0].n)}, ${zadach(vsego)}`;
+  const kabinet = `${sayt}${ADRESA.kabinet}`;
+  return {
+    tema,
+    abzacy: [
+      'Привет! Это Наталия Багаева, budetege.ru.',
+      plan.length === 0
+        ? `Уже ${dney} ${plural(dney, 'день', 'дня', 'дней')} без задач. Пяти минут сегодня хватит, чтобы серия продолжилась.`
+        : 'На сегодня подобрано:',
+    ],
+    stroki: plan.map((x) => ({ ...punktPlana(x), href: kabinet })),
+    posle: [`Почему сегодня: ${motiv}`],
+    knopka: { tekst: 'Начать', href: kabinet },
+  };
+}
+
 /** Подвал: почему пришло письмо, настройки, «Отписаться». */
 function podval(u, sayt, otpiska) {
   return {
@@ -177,6 +238,7 @@ export function otpiskaHref(apiDomain, u) {
 function tekstPisma(s, pv) {
   const linii = [...s.abzacy];
   for (const st of s.stroki ?? []) linii.push(`— ${st.nazvanie}: ${st.tekst}. ${st.href}`);
+  if (s.posle) linii.push('', ...s.posle);
   if (s.knopka) linii.push('', `${s.knopka.tekst}: ${s.knopka.href}`);
   linii.push('', '—', `${SAYT}`, pv.pochemu);
   if (pv.nastroyki) linii.push(`Настройки уведомлений: ${pv.nastroyki}`);
@@ -197,6 +259,9 @@ function htmlPisma(s, pv) {
         `<span style="color:${st.vazhnoe ? CVET.oranzhevyy : CVET.seryy}">${ekran(st.tekst)}</span></td></tr>`,
     )
     .join('');
+  const posle = (s.posle ?? [])
+    .map((t) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${CVET.tekst}">${ekran(t)}</p>`)
+    .join('');
   const tabl = stroki === '' ? '' : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px">${stroki}</table>`;
   const knopka = s.knopka
     ? `<p style="margin:20px 0 4px"><a href="${ekran(s.knopka.href)}" style="display:inline-block;padding:12px 22px;border-radius:12px;background:${CVET.siniy};color:#ffffff;font-size:16px;font-weight:600;text-decoration:none">${ekran(s.knopka.tekst)}</a></p>`
@@ -216,6 +281,7 @@ function htmlPisma(s, pv) {
     `<h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:${CVET.tekst}">${ekran(s.tema)}</h1>` +
     abz +
     tabl +
+    posle +
     knopka +
     '</td></tr>' +
     `<tr><td style="padding:16px 4px 0;font-size:13px;line-height:1.5;color:${CVET.seryy}">${ekran(pv.pochemu)}<br>` +

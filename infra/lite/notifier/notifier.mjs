@@ -623,7 +623,9 @@ const VAZHNOE = new Set(['dz_srok', 'dz_vozvrat']);
 export function soderzhaniePush(u) {
   const id = u.homework_id === undefined || u.homework_id === null ? null : encodeURIComponent(u.homework_id);
   const put =
-    id === null ? '/kabinet/uvedomleniya/' : `${UCHITELYU.has(u.event) ? ADRESA.itogi : ADRESA.reshat}?id=${id}`;
+    u.event === 'zanyatiya'
+      ? ADRESA.kabinet
+      : id === null ? '/kabinet/uvedomleniya/' : `${UCHITELYU.has(u.event) ? ADRESA.itogi : ADRESA.reshat}?id=${id}`;
   const s = { t: u.event, u: put };
   if (u.za === 3 || u.za === 24) s.za = u.za;
   if (u.pozdno === true) s.pozdno = true;
