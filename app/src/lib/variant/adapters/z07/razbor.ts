@@ -28,15 +28,32 @@ function vid(e: Etap): string {
   return 'z7-razbor__etap';
 }
 
+/** Строки этапа без строки ответа. */
+function stroki(e: Etap): string {
+  return e.lines
+    .filter((l) => !OTVET.test(l))
+    .map((l) => `<p class="z7-razbor__line"><span>${typeset(l)}</span></p>`)
+    .join('');
+}
+
+/**
+ * Этапы разбора для доски (GenTask.shagi): подпись и строки этапа той же
+ * разметкой, что в razbor7Html. Этап, где была только строка ответа,
+ * пропускается; панель «Считаем с умом» — не этап, её здесь нет.
+ */
+export function razbor7Shagi(s: Solved): { zagolovok: string; html: string }[] {
+  return s.etapy.flatMap((e) => {
+    const html = stroki(e);
+    return html === '' ? [] : [{ zagolovok: esc(e.title.replace(/\.$/, '')), html }];
+  });
+}
+
 export function razbor7Html(s: Solved): string {
   const etapy = s.etapy
     .map(
       (e) =>
         `<section class="${vid(e)}"><h4 class="z7-razbor__title">${esc(e.title)}</h4>` +
-        e.lines
-          .filter((l) => !OTVET.test(l))
-          .map((l) => `<p class="z7-razbor__line"><span>${typeset(l)}</span></p>`)
-          .join('') +
+        stroki(e) +
         `</section>`,
     )
     .join('');

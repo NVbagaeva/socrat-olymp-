@@ -15,6 +15,7 @@
 
 import { SHEET_GEN_18 } from '@/content/generator18';
 import { planPoKlyucham, slotySostava, type SlotShablon } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import answers from '@/lib/sheet/answers.js';
 import { VID_ISHODNYY } from '@/lib/skhemy/tipy';
 import { svgSkhemy } from '@/lib/skhemy/svg';
@@ -38,6 +39,8 @@ export interface ListZadacha18 {
   /** Чертёж учителя: со всеми построениями решения. */
   figureUchitelSvg: string;
   solutionHtml: string;
+  /** Те же пункты по одному — для доски: «Доказательство пункта а)», «Решение пункта б)». */
+  shagi: GenShag[];
   /** Ответ пункта б): «3,6». */
   answer: string;
 }
@@ -144,6 +147,10 @@ function zadachaLista(z: Zadacha18, pos: string, no: number, tema: VersiyaTemy):
     solutionHtml:
       `<p class="sheet-step-head"><b>${SHEET_GEN_18.dokA}</b></p>${shagiHtml(r.a)}` +
       `<p class="sheet-step-head"><b>${SHEET_GEN_18.reshB}</b></p>${shagiHtml(r.b)}`,
+    shagi: [
+      { zagolovok: SHEET_GEN_18.dokA, html: shagiHtml(r.a) },
+      { zagolovok: SHEET_GEN_18.reshB, html: shagiHtml(r.b) },
+    ],
     answer: otkrytTekst18(z.key, z.otvet, z.seal),
   };
 }

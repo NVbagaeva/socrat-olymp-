@@ -8,7 +8,7 @@
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
 import type { GenConfig } from '@/lib/generator/obshchiy/types';
 import { modelListaBazy, parseZaprosBazy, prototipyLista } from './generatorBazy';
-import { otvetBazy, razborBazy, uslovieSRisunkom } from './listBazy';
+import { otvetBazy, razborBazy, shagiBazy, uslovieSRisunkom } from './listBazy';
 import type { Resheno, ZadachaLite } from './types';
 
 /** Задачи листа и решатель: в браузере — файлы раздела, в проверке — с диска. */
@@ -53,6 +53,7 @@ export function sobratListBazy(config: GenConfig, dannye: DannyeBazy): SobratLis
           answer: otvetBazy(r.otvet),
           solution: razborBazy(r.etapy),
           analog: true,
+          shagi: shagiBazy(r.etapy),
         };
       },
       pamyatka: () => '',

@@ -105,6 +105,29 @@ export function teacherHtml(r: Razbor45): string {
     .replace(METKA, (_m, i: string) => mathSpan(formuly[Number(i)] ?? ''));
 }
 
+/**
+ * Те же шаги разбора по этапам — для доски (GenTask.shagi): подпись
+ * этапа отдельно, тело — пояснение и формула той же разметкой, что у
+ * teacherHtml (answers.steps). Формулы — заглушками `.math`, как на
+ * листе; набирает их nabratFormuly. Строки ответа здесь нет.
+ */
+export function teacherShagi(r: Razbor45): { zagolovok: string; html: string }[] {
+  return r.shagi.map((s) => {
+    const formuly: string[] = [];
+    const text = s.text.replace(/\$([^$]+)\$/g, (_m, tex: string) => {
+      formuly.push(tex);
+      return `\u0001${formuly.length - 1}\u0001`;
+    });
+    const telo =
+      (text === '' ? '' : `<span class="sheet-step-text">${typo.text(text)}</span>`) +
+      (s.tex === undefined || s.tex === '' ? '' : ` ${mathSpan(s.tex)}`);
+    return {
+      zagolovok: typo.text(s.etap),
+      html: `<p>${telo.replace(METKA, (_m, i: string) => mathSpan(formuly[Number(i)] ?? ''))}</p>`,
+    };
+  });
+}
+
 /** Разбор для ученика: метод, затем шаги — этап, пояснение, формула. */
 export function studentHtml(r: Razbor45): string {
   const metod =

@@ -11,7 +11,7 @@ import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngi
 import { typeset } from '@/lib/tex';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
 import { parseZapros, parseZaprosKlyuchi, sobratList, sobratListKlyuchi } from './sborka';
-import { otvetText10, ramkiTeorii10, razbor10, uslovie10, type Sborka10 } from './sheet10';
+import { etapy10, otvetText10, ramkiTeorii10, razbor10, uslovie10, type Sborka10 } from './sheet10';
 
 /** Откуда брать банк: в браузере — файлы public/data, в проверке — с диска. */
 export interface Dannye10 {
@@ -54,6 +54,7 @@ export function sobratList10(
           question: vopros10(o, x),
           answer: otvet(x),
           solution: razbor10(o, x).join(''),
+          shagi: etapy10(o, x),
           analog: x.source === 'analog',
         };
       },

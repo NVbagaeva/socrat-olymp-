@@ -38,6 +38,7 @@ import {
   sostavStroka,
   ZADACH_NA_LIST_MAX,
 } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import answers from '@/lib/sheet/answers.js';
 import sheet from '@/lib/sheet/sheet.js';
 import { typesetKrupno as typeset } from '../tex';
@@ -428,6 +429,9 @@ function planPoKlyucham(p: SheetParams1, bank: readonly UslovieBanka[]): PlanLis
 
 /* ── Задачи ─────────────────────────────────────────────────────── */
 
+/** Строка «Ответ: …» в разборе: на доске ответ показывается отдельно. */
+const OTVET = /^\s*Ответ:/;
+
 export interface ListZadacha {
   no: number;
   /** «вариант.позиция» — для кнопки замены. */
@@ -446,6 +450,8 @@ export interface ListZadacha {
   answer: string;
   answerHtml: string;
   solutionHtml: string;
+  /** Этапы того же решения для доски (GenTask.shagi), без строк ответа. */
+  shagi: GenShag[];
   /** Ключевой шаг решения одной строкой — таблица ответов учителя. */
   klyuchShagHtml: string;
 }
@@ -500,6 +506,10 @@ export function sobratList(p: SheetParams1, bank: readonly UslovieBanka[]): Sobr
           solutionHtml: `<ol class="sheet-steps z1-sheet-steps">${z.razbor
             .map((l) => `<li class="sheet-step">${typeset(l)}</li>`)
             .join('')}</ol>`,
+          /* Шаги микрозадачи без подписей: строка — шаг. */
+          shagi: z.razbor
+            .filter((l) => !OTVET.test(l))
+            .map((l) => ({ zagolovok: '', html: typeset(l) })),
           klyuchShagHtml: typeset(z.razbor[z.razbor.length - 1] ?? ''),
         };
       }
@@ -519,6 +529,7 @@ export function sobratList(p: SheetParams1, bank: readonly UslovieBanka[]): Sobr
         answer: chisloOtveta(s.otvet),
         answerHtml: s.razbor.otvetHtml,
         solutionHtml: s.reshenieLista,
+        shagi: s.shagiLista,
         klyuchShagHtml: s.klyuchShag,
       };
     }),
