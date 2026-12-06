@@ -551,7 +551,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
       for (let v = a0; v <= a1 + 1e-9; v += shag) {
         lines.push([[v, a0, 0], [v, a1, 0]], [[a0, v, 0], [a1, v, 0]]);
       }
-      const m = lineMat({ color: css('--color-border', '#d0d6e2'), width: 1 });
+      const m = lineMat({ color: css('--color-border', LC.silver), width: 1 });
       m.opacity = 0.9;
       group.add(segs(lines, m));
     }

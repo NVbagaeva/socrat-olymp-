@@ -1152,9 +1152,9 @@
   color: var(--color-accent);
 }
 /* Оси координат: буквы — цветом оси, числа делений — мелко и прямо */
-.lab-solid3d__labels span.is-os-x { color: #c0392b; }
-.lab-solid3d__labels span.is-os-y { color: #0a9a6e; }
-.lab-solid3d__labels span.is-os-z { color: #1f5fd0; }
+.lab-solid3d__labels span.is-os-x { color: var(--lab-c-c0392b); }
+.lab-solid3d__labels span.is-os-y { color: var(--lab-c-0a9a6e); }
+.lab-solid3d__labels span.is-os-z { color: var(--lab-c-1f5fd0); }
 .lab-solid3d__labels span.is-del {
   font-family: KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
   font-style: normal;
