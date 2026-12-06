@@ -421,7 +421,15 @@ function vyrazhenie(tex) {
     const a1 = skobka(s, i + 5);
     s = `${s.slice(0, i)}Q((${s.slice(i + 6, a1)}))${s.slice(a1 + 1)}`;
   }
-  s = s.replace(/\|([^|]+)\|/g, 'A($1)');
+  /* Модуль, в том числе вложенный: черта закрывает, если перед ней
+     (в уже переведённом) стоит число, x или закрывающая скобка,
+     иначе открывает. */
+  let vyhod = '';
+  for (const ch of s) {
+    const pered = vyhod.trimEnd().at(-1) ?? '';
+    vyhod += ch !== '|' ? ch : /[\dx)}]/.test(pered) ? ')' : 'A(';
+  }
+  s = vyhod;
   s = s
     .replace(/\\cdot/g, '*')
     .replace(/\^\{([^{}]+)\}/g, '^($1)')
