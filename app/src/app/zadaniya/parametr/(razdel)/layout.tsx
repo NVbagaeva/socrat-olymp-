@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { ogRazdela } from '@/lib/og';
 import { Shell19 } from '@/components/zadanie19/Shell19';
 import 'katex/dist/katex.min.css';
 import '../../zadaniya.css';
@@ -13,6 +15,9 @@ import '../../grafiki-funkciy/[type]/prep.css';
 import '../../veroyatnost.css';
 import '../../neravenstvo/zadanie16.css';
 import '../zadanie19.css';
+
+/* Превью ссылки на вкладки раздела (lib/og.ts). */
+export const metadata: Metadata = { openGraph: ogRazdela('parametr') };
 
 /**
  * Оболочка задания №19: крошки, заголовок и лента вкладок. Группа

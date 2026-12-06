@@ -156,6 +156,7 @@ const nextConfig: NextConfig = {
             !file.startsWith('/data/') &&
             !file.startsWith('/images/zadachi/') &&
             !file.startsWith('/images/shapki/') &&
+            !file.startsWith('/og/razdel-') &&
             !file.startsWith('/images/kak-polzovatsya/') &&
             !METODY4.some((dir) => file.startsWith(dir)) &&
             !ILLYUSTRACII.some((prefix) => file.startsWith(prefix)),
@@ -171,6 +172,12 @@ const nextConfig: NextConfig = {
           ILLYUSTRACII.some((prefix) => file.startsWith(prefix)),
         ),
       ),
+    ),
+    // Превью ссылок разделов (public/og/razdel-*.jpg, 19 файлов):
+    // OG_ASSET_VERSIONS, адреса считает только метаданные страниц
+    // (lib/og.ts, на сборке) — в браузер таблица не идёт.
+    OG_ASSET_VERSIONS: JSON.stringify(
+      Object.fromEntries(Object.entries(ASSETS).filter(([file]) => file.startsWith('/og/razdel-'))),
     ),
     SHAPKI_ASSET_VERSIONS: JSON.stringify(
       Object.fromEntries(

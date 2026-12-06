@@ -22,6 +22,7 @@
     "build:karta-fon": "node scripts/build-karta-fon.mjs",
     "build:karta-katalog": "node scripts/build-karta-katalog.mjs",
     "build:hero": "node scripts/build-hero-images.mjs",
+    "build:og-razdely": "node scripts/build-og-razdely.mjs",
     "build:zadanie-hero": "node scripts/build-zadanie-hero.mjs",
     "build:intro-layers": "node scripts/build-intro-layers.mjs",
     "record:intro": "node scripts/record-intro.mjs",

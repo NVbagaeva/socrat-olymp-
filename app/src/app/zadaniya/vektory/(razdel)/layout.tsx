@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { ogRazdela } from '@/lib/og';
 import { VektoryShell } from '@/components/tasks/vektory/VektoryShell';
 import 'katex/dist/katex.min.css';
 import '../../zadaniya.css';
@@ -14,6 +16,9 @@ import '../../grafiki-funkciy/[type]/prep.css';
 import '../../veroyatnost.css';
 import '@/lib/vektory/vektory.css';
 import '../zadanie2.css';
+
+/* Превью ссылки на вкладки раздела (lib/og.ts). */
+export const metadata: Metadata = { openGraph: ogRazdela('vektory') };
 
 /**
  * Оболочка задания №2: крошки, заголовок, кольцо прогресса и лента

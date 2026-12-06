@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { ogRazdela } from '@/lib/og';
 import { Shell1 } from '@/components/tasks/planimetriya/Shell1';
 import 'katex/dist/katex.min.css';
 import '../../zadaniya.css';
@@ -15,6 +17,9 @@ import '../spravochnik1-web.css';
 /* «Стеклянная сцена» №1: пример с закреплённым чертежом, чертёж в
    тренажёре и опорных задачах. */
 import '@/components/tasks/planimetriya/steklo1.css';
+
+/* Превью ссылки на вкладки раздела (lib/og.ts). */
+export const metadata: Metadata = { openGraph: ogRazdela('planimetriya') };
 
 /**
  * Оболочка задания №1: крошки, заголовок, кольцо прогресса и лента
