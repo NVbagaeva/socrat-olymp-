@@ -3,7 +3,8 @@
    (lib/tarify/dostup.ts) в браузере, на собранном сайте (out/).
    Правило владельца от 02.12.2026:
 
-     • Бесплатные навсегда — №1, 3, 4, 10 по ЕГЭ (хранение 1, 3, 4, 11):
+     • Бесплатные навсегда — разделы из BESPLATNO.generatorKody
+       (lib/tarify/config.ts; сейчас №1, 3, 4, 10 по ЕГЭ):
        вторая генерация проходит без окна тарифов, у кнопки — подпись
        «Этот генератор бесплатный».
      • Остальные (№2, №13 хранения): до клика у кнопки «Осталось пробных
@@ -24,9 +25,19 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { APP } from './lib/load-ts.mjs';
+import { APP, requireSrc } from './lib/load-ts.mjs';
 import { nomerRazdela } from '../src/content/struktura.js';
 import { kod } from './lib/adres.mjs';
+
+/* Бесплатные — из единственного источника (BESPLATNO.generatorKody): первый и последний. */
+const { BESPLATNO } = requireSrc('lib/tarify/config.ts');
+const BESPLATNYE = [BESPLATNO.generatorNomera[0], BESPLATNO.generatorNomera.at(-1)];
+/* Платные для проверки — №2 и №13 хранения; если их сделают бесплатными, проверку надо перенацелить. */
+const PLATNYE = ['2', '13'];
+if (PLATNYE.some((no) => BESPLATNO.generatorNomera.includes(no))) {
+  console.error('check-dostup-generatorov: №2 или №13 стали бесплатными — выберите другие платные задания для проверки');
+  process.exit(1);
+}
 
 /* Заголовок окна после пробной генерации (content/generatorUi.ts). */
 const OKNO_TEKST = 'Лист готов — его можно скачать и распечатать';
@@ -100,7 +111,7 @@ const okno = async (page) =>
 /* ── Бесплатные навсегда: без счётчика ─────────────────────────── */
 {
   const { ctx, page } = await posetitel();
-  for (const no of ['1', '11']) {
+  for (const no of BESPLATNYE) {
     await page.goto(`${BASE}/zadaniya/${kod(no)}/generator/`, { waitUntil: 'networkidle' });
     const go = page.locator('.gen-strip .gen-go');
     await go.waitFor();
@@ -119,7 +130,7 @@ const okno = async (page) =>
 const OPLATA = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === '1';
 {
   const { ctx, page } = await posetitel();
-  for (const no of ['2', '13']) {
+  for (const no of PLATNYE) {
     await page.goto(`${BASE}/zadaniya/${kod(no)}/generator/`, { waitUntil: 'networkidle' });
     check(
       (await page.locator('.gen-zamok').count()) === 0,

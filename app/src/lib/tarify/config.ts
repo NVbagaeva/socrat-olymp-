@@ -7,7 +7,7 @@
  * и ничего не включает сам.
  */
 
-import { nomerRazdela } from '@/content/struktura';
+import { nomerRazdela, RAZDELY } from '@/content/struktura';
 import { LISTY_UCHITELYA } from '@/content/paywallListy';
 
 /** Флаг оплаты: «1» — кнопки ведут на регистрацию и оплату. */
@@ -44,6 +44,15 @@ export const DO_EGE = { data: '2027-06-30', podpis: 'до 30 июня 2027' } as
 /** Срок обычной оплаты, дней. */
 export const PERIOD_DNEY = 30;
 
+/** Бесплатные генераторы — коды разделов (описание у BESPLATNO.generatorKody). */
+const BESPLATNYE_KODY = ['planimetriya', 'stereometriya', 'veroyatnost', 'tekstovye-zadachi'] as const;
+
+const BESPLATNYE_NOMERA: readonly string[] = BESPLATNYE_KODY.map((kod) => {
+  const r = RAZDELY.find((x) => x.kod === kod);
+  if (!r) throw new Error(`BESPLATNO.generatorKody: нет раздела с кодом «${kod}»`);
+  return String(r.hranenie);
+});
+
 /** Лимиты бесплатного доступа. */
 export const BESPLATNO = {
   /** Задач тренажёра в день. */
@@ -57,12 +66,15 @@ export const BESPLATNO = {
    */
   generatorProbnyh: 1,
   /**
-   * Задания (номера сайта, то есть хранения), чей генератор бесплатен
-   * навсегда, без счётчика: №1 планиметрия, №3 стереометрия, №4
-   * вероятность, №10 текстовые задачи по номерам ЕГЭ. Решение владельца
-   * от 02.12.2026 (docs/funnel-audit.md).
+   * Единственный источник бесплатных генераторов: коды разделов (как в
+   * адресе /zadaniya/<код>/), чей генератор бесплатен навсегда, без
+   * счётчика. Решение владельца от 02.12.2026 (docs/funnel-audit.md).
+   * Номера хранения (generatorNomera) и подписи «№…» (nomeraGeneratorov)
+   * выводятся отсюда — номеров строкой нигде больше не пишем.
    */
-  generatorNomera: ['1', '3', '4', '11'],
+  generatorKody: BESPLATNYE_KODY,
+  /** Номера хранения тех же разделов — их сравнивают со scope генератора. Выводятся из generatorKody. */
+  generatorNomera: BESPLATNYE_NOMERA,
   /**
    * Генераторы базовой математики (области «baza-N») открыты целиком:
    * без тарифа и без счётчика пробных генераций. Решение владельца.
@@ -81,7 +93,7 @@ export function nomerDlyaPodpisi(nomerHraneniya: string): string {
     : nomerHraneniya;
 }
 
-/** «№1, 3, 4, 10» — номера ЕГЭ бесплатных генераторов для подписей. */
+/** «№1, 3, 4, 10» — номера ЕГЭ бесплатных генераторов для подписей (из BESPLATNO.generatorKody). */
 export function nomeraGeneratorov(): string {
   return `№${BESPLATNO.generatorNomera.map(nomerDlyaPodpisi).join(', ')}`;
 }
