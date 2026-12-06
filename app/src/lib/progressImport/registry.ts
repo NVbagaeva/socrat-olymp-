@@ -219,6 +219,18 @@ export const IMPORT_GROUPS: readonly ImportGroup[] = [
     ],
   },
   {
+    id: 'z20',
+    title: '№19 «Задачи на числа»',
+    keys: [
+      /* Пункты задач тренажёра и глав (lib/zadanie20/progress.ts). */
+      'budetege:zadanie-20:trenazher:v1',
+      /* Журнал попыток тренажёра (lib/zadanie20/progress.ts). */
+      'budetege:zadanie-20:log:v1',
+      /* Решённые опорные задачи (lib/zadanie20/progress.ts). */
+      'budetege:zadanie-20:opornye:v1',
+    ],
+  },
+  {
     id: 'ustnyy',
     title: '«Устный счёт»',
     keys: [

@@ -326,12 +326,13 @@ const VID: Record<RazdelKod, RazdelVid> = {
     status: 'ready',
     icon: 'svg',
   },
-  /* Раздела нет: плашка ведёт на заглушку. */
+  /* Раздел открыт: 12 методов (content/teoriya20), опорные, тренажёр
+     по пунктам а, б, в и генератор (lib/zadanie20). Все задачи
+     проверены перебором — pnpm test:zadanie20. */
   chisla: {
-    name: 'Олимпиадная задача',
-    shortTitle: 'Олимпиадная',
-    status: 'soon',
-    stub: true,
+    name: 'Задачи на числа и их свойства',
+    shortTitle: 'Числа и их свойства',
+    status: 'ready',
     icon: 'svg',
   },
 };

@@ -67,6 +67,7 @@ export const KARTA_ZHURNALY: Readonly<Record<number, string>> = {
   14: 'budetege:zadanie-14:log:v1',
   18: 'budetege:zadanie-18:log:v1',
   19: 'budetege:zadanie-19:log:v1',
+  20: 'budetege:zadanie-20:log:v1',
   21: 'budetege:zadanie-21:log:v1',
 };
 

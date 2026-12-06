@@ -11,6 +11,7 @@ import '@/app/zadaniya/tekstovye-zadachi/pechat/pechat11.css';
 import '@/app/zadaniya/tekstovye-zadachi/procenty.css';
 import '@/app/zadaniya/ekonomika/reshenie13.css';
 import '@/app/zadaniya/naibolshee-naimenshee/pechat/pechat21.css';
+import '@/app/zadaniya/chisla/pechat/pechat20.css';
 import '@/components/tasks/zadanie10/razbor10.css';
 import '@/components/probability/probability.css';
 import '@/components/tasks/zadanie6/zadanie6.css';

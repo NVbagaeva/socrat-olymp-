@@ -243,7 +243,17 @@ dobavit(17, [], null, 'skoro');
   );
 }
 
-dobavit(20, [], null, 'skoro');
+/* №19 ЕГЭ-2027 «Задачи на числа» (номер хранения 20): kind — главный метод
+   задачи m01…m12; группы — методы. Предвыбора по ссылке нет. */
+{
+  const { METODY_20 } = requireSrc('content/teoriya20/metody.ts');
+  const { kind20 } = requireSrc('lib/zadanie20/progress.ts');
+  dobavit(
+    20,
+    METODY_20.map((title, i) => ({ id: kind20(i + 1), nazvanie: title, tipy: [kind20(i + 1)] })),
+    null,
+  );
+}
 
 /* Новый №12 ЕГЭ-2027 (номер хранения 21): прототипы P01… по видам функций;
    kind — прототип. Ссылкой — список прототипов вида. */
