@@ -201,12 +201,34 @@
   white-space: normal;
   min-width: 6em;
 }
+/* Столбец «Месяц/Год» залипает слева при прокрутке — и в шапке тоже,
+   иначе номер строки ложится поверх соседнего столбца. Фон — сплошной. */
+.z13-tablitsa thead th:first-child,
 .z13-tablitsa tbody th {
   position: sticky;
   left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 0 var(--color-border);
+}
+.z13-tablitsa tbody th {
   background: var(--color-surface);
   font-weight: 600;
   color: var(--color-text-brand);
+}
+/* Телефон: таблица помещается целиком, без прокрутки вбок. */
+@media (max-width: 639px) {
+  .z13-tablitsa th,
+  .z13-tablitsa td {
+    padding: var(--space-2) var(--space-1);
+  }
+  .z13-tablitsa thead th {
+    min-width: 0;
+    font-size: 0.78em;
+    hyphens: auto;
+  }
+  .z13-tablitsa .katex {
+    font-size: 1em;
+  }
 }
 .z13-tablitsa__itog th,
 .z13-tablitsa__itog td {
@@ -377,6 +399,87 @@
 }
 .z13-ris__tochka {
   fill: var(--color-text-brand);
+}
+
+/* Лесенка долга. */
+.z13-les {
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--color-surface-info), transparent 60%),
+    var(--color-surface);
+}
+.z13-les__polosa {
+  fill: color-mix(in srgb, var(--color-primary) 5%, transparent);
+}
+.z13-les__mesyac {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  fill: var(--color-text-secondary);
+}
+.z13-les__legenda text {
+  font-size: 10.5px;
+  fill: var(--color-text-secondary);
+}
+.z13-les__grad-verh {
+  stop-color: var(--color-primary);
+  stop-opacity: 0.28;
+}
+.z13-les__grad-niz {
+  stop-color: var(--color-primary);
+  stop-opacity: 0;
+}
+.z13-les__os {
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+.z13-les__vverh,
+.z13-les__vniz {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.z13-les__vverh {
+  stroke: var(--color-accent);
+}
+.z13-les__vniz {
+  stroke: var(--color-primary);
+}
+.z13-les__trend {
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.z13-les__halo {
+  fill: color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+.z13-les__tochka {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 2.2;
+}
+.z13-les__tochka--vverh {
+  stroke: var(--color-accent);
+}
+.z13-les__chislo {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--color-text-brand);
+  font-variant-numeric: tabular-nums;
+}
+.z13-les__chislo--vverh {
+  font-weight: 600;
+  fill: var(--color-accent-text);
+}
+.z13-les__plashka rect {
+  fill: var(--color-primary);
+}
+.z13-les__plashka text {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--color-text-on-accent);
+  font-variant-numeric: tabular-nums;
 }
 .z13-ris-legenda {
   grid-column: 1 / -1;
