@@ -4,6 +4,7 @@
  * прототипы грузятся отдельно, по требованию (lib/baza/zagruzka.ts).
  */
 
+import { RAZDEL_01 } from '@/content/baza/z01';
 import { RAZDEL_05 } from '@/content/baza/z05';
 import { RAZDEL_12 } from '@/content/baza/z12';
 import { RAZDEL_13 } from '@/content/baza/z13';
@@ -14,6 +15,7 @@ import { RAZDEL_17 } from '@/content/baza/z17';
 import type { RazdelBazy } from './types';
 
 const RAZDELY: Readonly<Record<string, RazdelBazy>> = {
+  '1': RAZDEL_01,
   '5': RAZDEL_05,
   '12': RAZDEL_12,
   '13': RAZDEL_13,
