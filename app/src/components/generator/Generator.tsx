@@ -78,6 +78,7 @@ import {
   useProbnyhOstalos,
 } from '@/lib/tarify/dostup';
 import { nomerDlyaPodpisi } from '@/lib/tarify/config';
+import { VodyanoyPlashka } from '@/components/vodyanoy/VodyanoyPlashka';
 import { GenIcon } from './GenIcons';
 import { GenKits } from './GenKits';
 import { GenToast, GenSheet as GenWindow } from './GenOverlay';
@@ -228,8 +229,9 @@ function Podpis({ text, html }: { text: string; html?: string }) {
  * генерацией, потом окно тарифов; аккаунт с полным доступом — всё.
  */
 export function Generator(props: GeneratorProps) {
-  const polnyy = usePolnyyDostup() || generatorBezLimita(props.config.scope);
-  return <GeneratorEkran {...props} polnyy={polnyy} />;
+  const podpiska = usePolnyyDostup();
+  const polnyy = podpiska || generatorBezLimita(props.config.scope);
+  return <GeneratorEkran {...props} polnyy={polnyy} vodyanoy={!podpiska} />;
 }
 
 /**
@@ -251,7 +253,12 @@ function GeneratorEkran({
   engine,
   icons,
   polnyy,
-}: GeneratorProps & { polnyy: boolean }) {
+  vodyanoy,
+}: GeneratorProps & {
+  polnyy: boolean;
+  /** Без подписки: листы печатаются с водяным знаком (VodyanoyZnak). */
+  vodyanoy: boolean;
+}) {
   const config = useMemo(() => sFormulami(ishodnyy), [ishodnyy]);
   /* Воронка: генератор открыт (номер задания — для разбивки). */
   useEffect(() => {
@@ -1322,6 +1329,7 @@ function GeneratorEkran({
               </>
             )}
           </div>
+          {generated && vodyanoy ? <VodyanoyPlashka /> : null}
           {generated && sheet?.note ? (
             <p className="gen-pv__note" role="status">
               {sheet.note}

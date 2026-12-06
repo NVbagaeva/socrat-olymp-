@@ -63,6 +63,11 @@ export const GEN_UI = {
   chey: 'Чей лист',
   skachatPdf: 'Скачать PDF',
   vseOdnim: 'Всё одним файлом',
+  /** Плашка у кнопок печати без тарифа (lib/tarify/config.ts, VODYANOY). */
+  vodyanoy: {
+    tekst: 'Бесплатный лист печатается с водяным знаком budetege.ru.',
+    ssylka: 'Без знака — по подписке',
+  },
   ssylka: 'Ссылка на набор',
   onlayn: 'Решать онлайн',
   moiKomplekty: 'Мои комплекты',

@@ -86,6 +86,20 @@ export function nomeraGeneratorov(): string {
   return `№${BESPLATNO.generatorNomera.map(nomerDlyaPodpisi).join(', ')}`;
 }
 
+/**
+ * Водяной знак на печатных листах (lib/sheet/vodyanoy.css): без тарифа
+ * лист печатается со знаком сайта, по подписке — чистым. Знак ставит
+ * браузер, как и счётчик пробных генераций: это мягкое ограничение
+ * витрины, а не защита.
+ */
+export const VODYANOY = {
+  znak: 'budetege.ru',
+  /** Пункт бесплатной плашки. */
+  besplatno: 'листы — с водяным знаком budetege.ru',
+  /** Пункт платных плашек. */
+  platno: 'Листы без водяного знака — раздавайте как свои',
+} as const;
+
 /** Пробный доступ: полный, без карты. */
 export const PROBNYY = {
   dney: 7,
@@ -238,7 +252,7 @@ const besplatno: Plashka = {
     'Опорные задачи: первый блок каждого навыка',
     `Тренажёр: ${BESPLATNO.trenazherVDen} задач в день`,
     `${BESPLATNO.variantovOnlayn} вариант онлайн`,
-    `Генераторы ${nomeraGeneratorov()} — без ограничений, в остальных — одна пробная генерация`,
+    `Генераторы ${nomeraGeneratorov()} — без ограничений, в остальных — одна пробная генерация; ${VODYANOY.besplatno}`,
   ],
   net: ['Работа над ошибками, прогресс и история', 'Листы учителя с решениями'],
 };
@@ -267,6 +281,7 @@ const probnyy: Record<Rol, Plashka> = {
       PODSKAZKI.punkt,
       'Генератор и «Собрать вариант» без ограничений',
       'Листы учителя с решениями',
+      VODYANOY.platno,
       `Классы до ${KLASS_MAKS} учеников`,
       'Домашние задания и таблица результатов',
     ],
@@ -297,7 +312,7 @@ const platnye: Record<Rol, Plashka> = {
     vhodit: [
       'Всё из «Ученика», включая подсказки во всех задачах',
       'Генератор и «Собрать вариант» без ограничений',
-      'Листы учителя с решениями',
+      'Листы учителя с решениями, без водяного знака',
       `Классы до ${KLASS_MAKS} учеников`,
       'Домашние задания',
       'Таблица результатов',
@@ -352,7 +367,7 @@ export const KOLONKI: readonly Kolonka[] = [
     nazvanie: 'Бесплатно',
     dlyaKogo: 'Попробовать генератор и заниматься в своём темпе',
     vhodit: [
-      `Генераторы ${nomeraGeneratorov()} — без ограничений, с листом учителя`,
+      `Генераторы ${nomeraGeneratorov()} — без ограничений, с листом учителя; ${VODYANOY.besplatno}`,
       `В остальных генераторах и «Собрать вариант» — ${BESPLATNO.generatorProbnyh === 1 ? 'одна пробная генерация' : `${BESPLATNO.generatorProbnyh} пробные генерации`}`,
       PODSKAZKI.punktBesplatno,
       'Теория и «О задании» по всем заданиям',
@@ -368,6 +383,7 @@ export const KOLONKI: readonly Kolonka[] = [
     vhodit: [
       `Генераторы ${nomeraPlatnyhGeneratorov()} и «Собрать вариант» — без ограничений`,
       'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      VODYANOY.platno,
       `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
       PODSKAZKI.punkt,
       'Тренажёр, опорные и варианты онлайн — без ограничений',
@@ -382,6 +398,7 @@ export const KOLONKI: readonly Kolonka[] = [
     vhodit: [
       `Всё, что в «${PERIOD_DNEY} днях»: генераторы ${nomeraPlatnyhGeneratorov()} без ограничений`,
       'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      VODYANOY.platno,
       `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
       PODSKAZKI.punkt,
       `Доступ ${DO_EGE.podpis} — до самого экзамена`,
@@ -404,6 +421,7 @@ export const KOLONKI_S_PROBNYM: readonly Kolonka[] = [
       `Всё из платного тарифа на ${PROBNYY.dney} дней`,
       `Генераторы ${nomeraPlatnyhGeneratorov()} и «Собрать вариант» — без ограничений`,
       'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      VODYANOY.platno,
       `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
       'Тренажёр, опорные и варианты онлайн — без ограничений',
     ],
@@ -416,6 +434,7 @@ export const KOLONKI_S_PROBNYM: readonly Kolonka[] = [
     vhodit: [
       `Генераторы ${nomeraPlatnyhGeneratorov()} и «Собрать вариант» — без ограничений`,
       'Лист учителя к каждому варианту: ответы и пошаговые решения',
+      VODYANOY.platno,
       `Классы до ${KLASS_MAKS} учеников, ДЗ и таблица результатов`,
       PODSKAZKI.punkt,
       'Тренажёр, опорные и варианты онлайн — без ограничений',

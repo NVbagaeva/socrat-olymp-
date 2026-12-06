@@ -1,0 +1,47 @@
+/* sheet/vodyanoy.css — водяной знак бесплатного листа.
+
+   Атрибут data-vodyanoy="1" на <html> ставит components/VodyanoyZnak.tsx
+   на печатных страницах, пока у вошедшего нет тарифа (lib/tarify/config.ts,
+   VODYANOY). По подписке атрибута нет — лист чистый.
+
+   Знак — псевдоэлементы самой страницы листа: он есть и на экране, и на
+   бумаге, и в PDF, на каждой странице, и не сдвигает вёрстку. Лежит поверх
+   задач, но светлый и без событий мыши: читать и писать на листе не мешает,
+   а вырезать его ножницами вместе с задачей не выйдет. */
+
+:root[data-vodyanoy='1'] .sheet-page::after {
+  content: 'budetege.ru';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform: rotate(-32deg);
+  font-family: var(--font-inter, Inter, system-ui, sans-serif);
+  font-size: 96px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--sheet-ink, #101728);
+  opacity: 0.07;
+  white-space: nowrap;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* Строка внизу страницы — внутри нижнего поля, над краем бумаги. */
+:root[data-vodyanoy='1'] .sheet-page::before {
+  content: 'Бесплатный лист · budetege.ru · без водяного знака — по подписке';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3mm;
+  z-index: 2;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--font-inter, Inter, system-ui, sans-serif);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: var(--sheet-ink-3, #97a1b0);
+}
