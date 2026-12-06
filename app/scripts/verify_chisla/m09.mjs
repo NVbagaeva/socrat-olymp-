@@ -100,13 +100,12 @@ const RESHATELI = {
       const vse = [];
       for (let r = 12; r <= 15; r++) for (let t = 30; t <= 36; t++) vse.push([r, t]);
       return {
-        а: vse.some(([r, t]) => 3 * r + 2 * t === 100),
+        а: vse.some(([r, t]) => 3 * r + 2 * t === 95),
         б: vse.some(([r, t]) => 2 * t - 3 * r === 40),
         в: Math.min(...vse.map(([r, t]) => 2 * t - 3 * r)),
       };
     },
     primer: {
-      а: ([r, t]) => r >= 12 && r <= 15 && t >= 30 && t <= 36 && 3 * r + 2 * t === 100,
       в: ([r, t], v) => r >= 12 && r <= 15 && t >= 30 && t <= 36 && 2 * t - 3 * r === v,
     },
   },
@@ -135,13 +134,13 @@ const RESHATELI = {
       for (let n = 1; n <= 1000; n++)
         for (let T = 1; T <= 8000; T++) if (okSazh(n, T)) vse.push([n, T]);
       return {
-        а: vse.some(([n]) => n === 12),
-        б: vse.some(([n]) => n === 10),
+        а: vse.some(([n]) => n === 10),
+        б: vse.some(([, T]) => T === 100),
         в: Math.min(...vse.map(([, T]) => T)),
       };
     },
     primer: {
-      а: ([n, T]) => n === 12 && okSazh(n, T),
+      б: ([n, T]) => T === 100 && okSazh(n, T),
       в: ([n, T], v) => okSazh(n, T) && T === v,
     },
   },

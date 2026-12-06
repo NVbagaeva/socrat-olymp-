@@ -62,14 +62,12 @@ const RESHATELI = {
         10000,
       );
       return {
-        а: c.some(({ v }) => v === 7),
+        а: c.some(({ v }) => v === 5),
         б: c.some(({ v }) => v === 9),
         в: c.map(({ n }) => n),
       };
     },
-    primer: {
-      а: (n) => Number.isInteger(n) && n >= 1 && 5 * n + 38 === 7 * (n + 4),
-    },
+    primer: {},
   },
 
   'm08-z2': {
@@ -137,13 +135,17 @@ const RESHATELI = {
         10000,
       );
       return {
-        а: c.some(({ v }) => v === 4),
-        б: c.some(({ v }) => v > 5),
+        а: c.some(({ v }) => v === 3),
+        б: c.some(({ v }) => v > 4),
         в: c.map(({ n }) => n),
       };
     },
     primer: {
-      а: (n) => Number.isInteger(n) && n >= 1 && 7 * n + 30 === 4 * (2 * n + 3),
+      б: (n) =>
+        Number.isInteger(n) &&
+        n >= 1 &&
+        celoe(7 * n + 30, 2 * n + 3) &&
+        (7 * n + 30) / (2 * n + 3) > 4,
     },
   },
 

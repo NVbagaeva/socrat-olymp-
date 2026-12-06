@@ -144,14 +144,19 @@ const RESHATELI = {
   },
 
   'm07-z4': {
-    proverka: 'рюкзак по числам вида 4k + 1 от 1 до 197: все количества чисел с суммой 200',
+    proverka:
+      'рюкзак по числам вида 4k + 1 от 1 до 197 (и отдельно от 41 до 197): все количества чисел с суммой 200',
     reshit() {
       const chisla = range(0, 49).map((k) => 4 * k + 1);
       const kol = kolichestva(chisla, 200);
-      return { а: kol.includes(4), б: kol.includes(11), в: Math.max(...kol) };
+      const kolBolshe40 = kolichestva(
+        chisla.filter((x) => x > 40),
+        200,
+      );
+      return { а: kol.includes(5), б: kolBolshe40.includes(4), в: Math.max(...kol) };
     },
     primer: {
-      а: (pr) => ok_z4(pr) && pr.length === 4,
+      б: (pr) => ok_z4(pr) && pr.length === 4 && pr.every((x) => x > 40),
       в: (pr, v) => ok_z4(pr) && pr.length === v,
     },
   },
@@ -161,13 +166,16 @@ const RESHATELI = {
       'все разбиения 100 на различные натуральные слагаемые (444 793 штуки); отбираются те, где три наибольших дают 40',
     reshit() {
       const kol = new Set();
+      const lidery = new Set();
       razbieniya(100, (r) => {
-        if (r.length >= 3 && r[0] + r[1] + r[2] === 40) kol.add(r.length);
+        if (r.length >= 3 && r[0] + r[1] + r[2] === 40) {
+          kol.add(r.length);
+          lidery.add(r[0]);
+        }
       });
-      return { а: kol.has(13), б: kol.has(14), в: Math.min(...kol) };
+      return { а: lidery.has(16), б: kol.has(14), в: Math.min(...kol) };
     },
     primer: {
-      а: (pr) => ok_z5(pr) && pr.length === 13,
       в: (pr, v) => ok_z5(pr) && pr.length === v,
     },
   },
