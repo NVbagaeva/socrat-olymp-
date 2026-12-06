@@ -25,7 +25,7 @@ import './stranica.css';
 export const metadata: Metadata = {
   title: TARIFY.meta.title,
   description: TARIFY.meta.description,
-  openGraph: ogStranicy(TARIFY.meta.title, TARIFY.meta.description),
+  openGraph: ogStranicy(TARIFY.meta.title, TARIFY.meta.description, '/og/og-tarify.jpg'),
 };
 
 /**

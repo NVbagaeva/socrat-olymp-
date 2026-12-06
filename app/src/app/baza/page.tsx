@@ -10,7 +10,7 @@ const { meta } = landingOf('base');
 export const metadata: Metadata = {
   title: meta.title,
   description: meta.description,
-  openGraph: ogStranicy(meta.title, meta.description),
+  openGraph: ogStranicy(meta.title, meta.description, '/og/og-baza.jpg'),
   alternates: { canonical: '/baza/' },
 };
 

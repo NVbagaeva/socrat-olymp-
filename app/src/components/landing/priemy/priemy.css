@@ -1,0 +1,123 @@
+/* Приёмы из разбора конкурента (docs/konkurent-el-ed.md):
+   финальный призыв, липкая кнопка на телефоне, вопросы на главной.
+   Только семантические токены — тёмная тема работает сама. */
+
+/* ── финальный призыв ── */
+.pr-final {
+  padding-block: 48px 72px;
+}
+.pr-final__karta {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 56px);
+  border-radius: 28px;
+  background:
+    radial-gradient(60% 80% at 100% 0%, rgb(31 95 208 / 0.14), transparent 70%),
+    radial-gradient(50% 70% at 0% 100%, rgb(245 160 74 / 0.16), transparent 70%),
+    var(--color-surface);
+  box-shadow: var(--glass-shadow);
+  text-align: center;
+}
+.pr-final__z {
+  margin: 0 auto;
+  max-inline-size: 18ch;
+  font-size: clamp(28px, 4.4vw, 44px);
+  line-height: 1.1;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.pr-final__akcent {
+  color: var(--color-primary-text);
+}
+.pr-final__lid {
+  margin: 16px auto 0;
+  max-inline-size: 46ch;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--color-text-lead);
+}
+.pr-final__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 28px;
+}
+.pr-final__start {
+  min-block-size: 48px;
+  padding-inline: 28px;
+}
+.pr-final__tg {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px; /* площадь касания */
+  color: var(--color-primary-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.pr-final__tg:hover {
+  text-decoration-thickness: 2px;
+}
+.pr-final__dok {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+/* ── липкая кнопка: только телефон ── */
+.pr-lipkaya {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  .pr-lipkaya {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 40;
+    display: block;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--color-border);
+    translate: 0 110%;
+    visibility: hidden;
+  }
+  .pr-lipkaya[data-vidna] {
+    translate: 0 0;
+    visibility: visible;
+  }
+  .pr-lipkaya__btn {
+    display: flex;
+    justify-content: center;
+    inline-size: 100%;
+    min-block-size: 48px;
+  }
+}
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  .pr-lipkaya {
+    transition:
+      translate 0.24s cubic-bezier(0.2, 0, 0, 1),
+      visibility 0s linear 0.24s;
+  }
+  .pr-lipkaya[data-vidna] {
+    transition:
+      translate 0.24s cubic-bezier(0.2, 0, 0, 1),
+      visibility 0s;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pr-lipkaya {
+    background: var(--color-bg);
+    backdrop-filter: none;
+  }
+}
+
+/* ── вопросы на главной ── */
+.pr-voprosy {
+  padding-block: 24px 8px;
+}

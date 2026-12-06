@@ -1,0 +1,213 @@
+/* «Кружочки учеников» — components/landing/priemy/Kruzhki.tsx.
+   Только семантические токены (styles/tokens.css): тёмная тема
+   подхватывается сама. */
+
+.kr {
+  --kr-d: 88px; /* диаметр кружка в сетке */
+  --kr-kant: 3px; /* белый кант: отделяет кружок от соседа и фона */
+  --kr-ease: cubic-bezier(0.2, 0, 0, 1); /* кривая сайта */
+}
+
+/* ── кружок ── */
+.kr__punkt {
+  list-style: none;
+  position: relative;
+}
+.kr__ssylka {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+}
+.kr__ssylka:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+.kr__krug {
+  display: grid;
+  place-items: center;
+  inline-size: var(--kr-d);
+  block-size: var(--kr-d);
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 var(--kr-kant) var(--color-surface),
+    var(--glass-shadow);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+/* Четыре мягкие пары фона и текста — все из семантики, контраст
+   текста на своей заливке ≥ 4,5 : 1 в обеих темах. */
+.kr__krug--ton0 {
+  background: var(--color-surface-soft);
+  color: var(--color-primary-text);
+}
+.kr__krug--ton1 {
+  background: var(--color-accent-soft-surface);
+  color: var(--color-accent-text);
+}
+.kr__krug--ton2 {
+  background: var(--color-success-soft);
+  color: var(--color-status-done-text);
+}
+.kr__krug--ton3 {
+  background: var(--color-warning-soft);
+  color: var(--color-status-progress-text);
+}
+.kr__krug--eshche {
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.kr__foto {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.kr__inicialy {
+  font-size: calc(var(--kr-d) * 0.34);
+}
+
+/* Наклейка балла — чуть повёрнута, как стикер на фото. */
+.kr__nakleyka {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  rotate: -6deg;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-fill);
+  color: var(--color-text-inverse);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+.kr__punkt:nth-child(even) .kr__nakleyka {
+  rotate: 5deg;
+}
+
+/* ── stopka: внахлёст рядом с кнопкой ── */
+.kr--stopka {
+  --kr-d: 44px;
+  --kr-kant: 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kr--stopka .kr__ryad {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+.kr--stopka .kr__punkt + .kr__punkt {
+  margin-inline-start: -12px;
+}
+.kr--stopka .kr__inicialy {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.kr__tekst {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+/* ── rossyp и bally: сетка ── */
+.kr--rossyp,
+.kr--bally {
+  padding-block: 24px;
+}
+.kr__zagolovok {
+  margin: 0 0 24px;
+  font-size: clamp(24px, 3.2vw, 32px);
+  line-height: 1.2;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+.kr__setka {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--kr-d) + 24px), 1fr));
+  gap: 28px 16px;
+  margin: 0;
+  padding: 0;
+  justify-items: center;
+}
+/* Россыпь: каждый второй ниже — не ровная таблица, но и без хаоса. */
+.kr--rossyp .kr__punkt:nth-child(even) {
+  translate: 0 14px;
+}
+.kr--rossyp .kr__ssylka {
+  padding-block-end: 14px; /* место под наклейку: она висит на нижнем краю круга */
+}
+
+.kr--bally {
+  --kr-d: 96px;
+}
+.kr__ball-krupno {
+  font-size: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.kr__podpis {
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 639.98px) {
+  .kr--rossyp {
+    --kr-d: 72px;
+  }
+  .kr--bally {
+    --kr-d: 80px;
+  }
+  .kr__ball-krupno {
+    font-size: 32px;
+  }
+  .kr__setka {
+    gap: 24px 8px;
+  }
+}
+
+/* ── движение: только полный уровень сайта и без «Уменьшить движение» ── */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion-level='full'] .kr__krug {
+    transition:
+      transform 0.22s var(--kr-ease),
+      box-shadow 0.22s var(--kr-ease);
+  }
+  /* Лёгкое «дыхание» россыпи: сдвиг 4 px, у каждого своя фаза. */
+  html[data-motion-level='full'] .kr--rossyp .kr__krug {
+    animation: kr-plyvet 6s ease-in-out infinite;
+    animation-delay: calc(var(--kr-i, 0) * -0.7s);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-motion-level='full'] .kr__ssylka:hover .kr__krug,
+  html[data-motion-level='full'] .kr__ssylka:focus-visible .kr__krug {
+    transform: translateY(-4px) scale(1.06);
+    box-shadow:
+      0 0 0 var(--kr-kant) var(--color-surface),
+      var(--glass-shadow-hover);
+  }
+  html[data-motion-level='full'] .kr--stopka .kr__ssylka:hover {
+    z-index: 1;
+  }
+}
+@keyframes kr-plyvet {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}

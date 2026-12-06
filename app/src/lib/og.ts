@@ -19,13 +19,14 @@ export const OG_KARTINKA = { url: '/og/og-budetege.jpg' } as const;
 
 type Og = NonNullable<Metadata['openGraph']>;
 
-/** openGraph для страницы: свой заголовок и описание, общая картинка. */
-export function ogStranicy(title?: string, description?: string): Og {
+/** openGraph для страницы: свой заголовок и описание; картинка — общая
+    или своя (третий аргумент: '/og/og-about.jpg', scripts/build-og.mjs). */
+export function ogStranicy(title?: string, description?: string, kartinka?: string): Og {
   /* Без og:type и og:locale: «website» — значение по умолчанию, язык
      мессенджеры берут из страницы; байты <head> — test:first-load. */
   return {
     siteName: SITE_NAME,
-    images: [OG_KARTINKA],
+    images: [kartinka === undefined ? OG_KARTINKA : { url: kartinka }],
     ...(title === undefined ? {} : { title }),
     ...(description === undefined ? {} : { description }),
   };

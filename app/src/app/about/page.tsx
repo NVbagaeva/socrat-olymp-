@@ -18,7 +18,7 @@ import './about.css';
 export const metadata: Metadata = {
   title: about.meta.title,
   description: about.meta.description,
-  openGraph: ogStranicy(about.meta.title, about.meta.description),
+  openGraph: ogStranicy(about.meta.title, about.meta.description, '/og/og-about.jpg'),
 };
 
 const { hero, imya, podhod, put, korotko, voprosy, sajt, polza, prizyv, svyaz } = about;
