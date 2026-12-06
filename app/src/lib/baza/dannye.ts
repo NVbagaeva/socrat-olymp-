@@ -24,6 +24,8 @@ const PROTOTIPY: Readonly<Record<string, () => Promise<{ prototipy: readonly Pro
   '3': () => import('./z03/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_03 })),
   '4': () => import('./z04/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_04 })),
   '5': () => import('./z05/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_05 })),
+  '6': () => import('./z06/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_06 })),
+  '7': () => import('./z07/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_07 })),
   '8': () => import('./z08/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_08 })),
   '9': () => import('./z09/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_09 })),
   '10': () => import('./z10/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_10 })),

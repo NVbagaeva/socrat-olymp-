@@ -264,11 +264,16 @@ for (const razdel of napolnennyeRazdely()) {
       `${gde}: ответа в отпечатке нет`,
     );
     eq(prochitat(r.otvet, seal).right, true, `${gde}: верный ответ засчитан`);
-    /* Соседний ответ: к числу дописана цифра; к номерам утверждений —
-       номер, которого в ответе нет (повтор номера — ошибка формата). */
-    const lishniy =
-      z.tip === 'nomera' ? ['1', '2', '3', '4', '5'].find((c) => !r.otvet.includes(c)) : '1';
-    eq(prochitat(`${r.otvet}${lishniy}`, seal).right, false, `${gde}: неверный ответ не засчитан`);
+    /* Неверный ответ — верный с лишней цифрой. У номеров (порядок не
+       важен, повтор — ошибка записи) дописывается номер, которого в
+       ответе нет: «13» → «132», а не «131». */
+    const lishnyaya =
+      z.tip === 'nomera' ? ([...'123456789'].find((c) => !r.otvet.includes(c)) ?? '0') : '1';
+    eq(
+      prochitat(`${r.otvet}${lishnyaya}`, seal).right,
+      false,
+      `${gde}: неверный ответ не засчитан`,
+    );
     /* Подсказки: варианты разные, верный на месте. */
     eq(r.hints.length >= 2, true, `${gde}: подсказок не меньше двух`);
     for (const h of r.hints) {
