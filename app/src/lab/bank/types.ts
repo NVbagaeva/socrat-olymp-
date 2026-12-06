@@ -18,6 +18,8 @@ export interface NomerBanka {
   nazvanie: string;
   /** Область доступа генератора (KitScope): '1'…'21', 'baza-…'. */
   scope: string;
+  /** Генератора у номера пока нет: плитка приглушена, «появится позже». */
+  pozzhe?: true;
 }
 
 /**

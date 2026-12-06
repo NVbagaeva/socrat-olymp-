@@ -7,7 +7,7 @@ import { potratitProbnuyu } from '@/lib/tarify/dostup';
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import { typesetText } from '@/lib/tex';
 import { useStore } from '../core/useLab';
-import { istochnik, katalog, type Istochnik } from '../bank/istochniki';
+import { istochnik, katalogVes, type Istochnik } from '../bank/istochniki';
 import { mozhnoNovuyu, type Dostup } from '../bank/pravila';
 import { podhodit } from '../bank/razbor';
 import { dostupScope, useSostoyanieDoski } from '../bank/rol';
@@ -228,10 +228,12 @@ export function BankPicker({ onClose }: { onClose: () => void }) {
     if (d && !d.open) d.showModal();
   }, []);
 
-  const [nomera, setNomera] = useState<NomerBanka[] | null>(null);
+  /** Весь каталог: и номера, где генератора пока нет («появится позже»). */
+  const [vesKatalog, setVesKatalog] = useState<NomerBanka[] | null>(null);
+  const nomera = useMemo(() => vesKatalog?.filter((n) => !n.pozzhe) ?? null, [vesKatalog]);
   const [oshibka, setOshibka] = useState<string | null>(null);
   useEffect(() => {
-    katalog().then(setNomera, () =>
+    katalogVes().then(setVesKatalog, () =>
       setOshibka('Не удалось загрузить банк. Проверьте связь и откройте окно ещё раз.'),
     );
   }, []);
@@ -416,7 +418,7 @@ export function BankPicker({ onClose }: { onClose: () => void }) {
     onClose();
   };
 
-  const nomeraUrovnya = (nomera ?? []).filter((n) => n.uroven === uroven);
+  const nomeraUrovnya = (vesKatalog ?? []).filter((n) => n.uroven === uroven);
   const urovni = ist?.config.taskLevel === false ? [] : (ist?.config.levels ?? []);
   const istochniki = ist?.config.sources ?? [];
   const podtipVybran: GenSubtype | undefined = podtipy
@@ -498,6 +500,20 @@ export function BankPicker({ onClose }: { onClose: () => void }) {
             ) : null}
             <ul className="lab-bk-plitki">
               {nomeraUrovnya.map((n) => {
+                if (n.pozzhe)
+                  return (
+                    <li key={n.id} className="lab-bk-plitka" data-pozzhe="">
+                      <div
+                        className="lab-bk-plitka__pusto"
+                        aria-label={`Задание ${n.nomer}. ${n.nazvanie}. Появится позже`}
+                        role="note"
+                      >
+                        <span className="lab-bk-plitka__no">{n.nomer}</span>
+                        <span className="lab-bk-plitka__name">{n.nazvanie}</span>
+                        <span className="lab-bk-plitka__pozzhe">появится позже</span>
+                      </div>
+                    </li>
+                  );
                 const d = dostupScope(n.scope);
                 const zakryt = !mozhnoNovuyu(d);
                 return (
