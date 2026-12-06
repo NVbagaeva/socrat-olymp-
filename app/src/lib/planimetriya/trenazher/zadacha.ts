@@ -18,6 +18,7 @@
  * подгружает его только по «Начать тренировку».
  */
 
+import type { GenShag } from '../../generator/obshchiy/types';
 import { katex } from '../../graph/katex';
 import { typesetKrupno as typeset } from '../../tex';
 import { rngOf } from '../../vychisleniya/rng';
@@ -382,17 +383,27 @@ export function sostavZadachi(z: RazreshennayaZadacha) {
         };
   const podskazki: Podskazki1 = { voprosy: voprosyHtml, scenariy };
   /* Решение для листа учителя: шаг — строка, выкладки в тексте. */
-  const reshenieLista = `<ol class="sheet-steps z1-sheet-steps">${r.shagi
-    .map((s) => {
-      const tekst = s.tekst.filter((t) => t !== '').map((t) => typeset(ren(t)));
-      const formuly = (s.formuly ?? []).map((f) => typeset(`$${ren(f)}$`));
+  const etapyLista = r.shagi.map((s) => ({
+    sposob: s.sposobNazvanie === undefined ? null : typeset(ren(s.sposobNazvanie)),
+    zagolovok: typeset(ren(s.zagolovok)),
+    telo: [
+      ...s.tekst.filter((t) => t !== '').map((t) => typeset(ren(t))),
+      ...(s.formuly ?? []).map((f) => typeset(`$${ren(f)}$`)),
+    ].join(' '),
+  }));
+  const reshenieLista = `<ol class="sheet-steps z1-sheet-steps">${etapyLista
+    .map((e) => {
       const sposob =
-        s.sposobNazvanie === undefined
-          ? ''
-          : `<li class="sheet-step z1-sheet-sposob"><b>${typeset(ren(s.sposobNazvanie))}</b></li>`;
-      return `${sposob}<li class="sheet-step"><b>${typeset(ren(s.zagolovok))}.</b> ${[...tekst, ...formuly].join(' ')}</li>`;
+        e.sposob === null ? '' : `<li class="sheet-step z1-sheet-sposob"><b>${e.sposob}</b></li>`;
+      return `${sposob}<li class="sheet-step"><b>${e.zagolovok}.</b> ${e.telo}</li>`;
     })
     .join('')}</ol>`;
+  /* Те же этапы для доски (GenTask.shagi): подпись способа — в подписи
+     первого его шага, как у разбора тренажёра. */
+  const shagiLista: GenShag[] = etapyLista.map((e) => ({
+    zagolovok: e.sposob === null ? e.zagolovok : `${e.sposob.replace(/\.$/, '')}. ${e.zagolovok}`,
+    html: e.telo,
+  }));
   /* Ключевой шаг одной строкой — для таблицы ответов листа учителя:
      последняя выкладка решения, а если выкладок нет — текст шага. */
   const sFormuloy = [...r.shagi].reverse().find((s) => (s.formuly ?? []).length > 0);
@@ -405,6 +416,7 @@ export function sostavZadachi(z: RazreshennayaZadacha) {
     title: ren(p.nazvanie),
     uslovie: ren(p.uslovie(z.params)),
     reshenieLista,
+    shagiLista,
     klyuchShag,
     risunokSvg: risunok({ rezhim: 'uchenik' }),
     otvet,

@@ -214,6 +214,7 @@ export function engine1(
               fromBank: z.poz.vid === 'bank',
               figureSvg: z.figureSvg,
               figureTeacherSvg: z.figureUchitelSvg,
+              ...(z.shagi.length === 0 ? {} : { shagi: z.shagi }),
               ...(r === undefined ? {} : { lead: leadHtml(r) }),
             };
           });

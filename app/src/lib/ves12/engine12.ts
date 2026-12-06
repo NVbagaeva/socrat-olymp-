@@ -17,6 +17,7 @@ import type {
   GenConfig,
   GenEngine,
   GenExtras,
+  GenShag,
   GenSheet,
   GenSlot,
   GenState,
@@ -138,6 +139,17 @@ export function engine12(config: GenConfig, base: string, link: (q: string) => s
   return {
     async build(state) {
       const { sheetSpec } = await import('@/lib/generatorSheet');
+      const { solutionStepsList } = await import('@/lib/sheet/answers12.js');
+      const { stepwiseBuilder } = await import('./build');
+      /* Этапы решения для доски — только у типов с разбором по шагам. */
+      const shagi = (t: object): GenShag[] | undefined => {
+        const steps = solutionStepsList(t, stepwiseBuilder) as
+          | { title: string; html: string }[]
+          | null;
+        return steps === null || steps.length === 0
+          ? undefined
+          : steps.map((s) => ({ zagolovok: nabratFormuly(s.title), html: nabratFormuly(s.html) }));
+      };
       const p = paramsIzSostoyaniya(state, config);
       const spec = sheetSpec(p, true, config.sheet.title);
       const variants = spec.variants ?? [{ blocks: spec.blocks }];
@@ -148,6 +160,7 @@ export function engine12(config: GenConfig, base: string, link: (q: string) => s
             b.tasks.map((t, ti) => {
               i += 1;
               const lead = ti === 0 ? leadHtml(b) : '';
+              const sh = shagi(t);
               return {
                 /* У прежнего листа ключей нет — позиция по номеру. */
                 pos: t.pos ?? `${vi + 1}.${i}`,
@@ -159,6 +172,7 @@ export function engine12(config: GenConfig, base: string, link: (q: string) => s
                 figureSvg: t.figureSvg,
                 figureTeacherSvg: t.solutionFigure?.svg ?? t.figureSvg,
                 ...(lead === '' ? {} : { lead }),
+                ...(sh === undefined ? {} : { shagi: sh }),
               };
             }),
           );

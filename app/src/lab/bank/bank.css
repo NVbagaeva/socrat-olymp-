@@ -71,6 +71,12 @@
   width: 100%;
   max-width: 360px;
 }
+/* Ученик повернул чертёж у себя — кнопка под ним возвращает общий ракурс */
+.lab-bank .lab-vid-uchitelya {
+  align-self: flex-start;
+  margin: 0 0 8px;
+  pointer-events: auto;
+}
 .lab-bank__metka {
   color: var(--color-text-secondary);
   font-size: 12px;
@@ -102,6 +108,10 @@
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
+}
+.lab-bank__etap {
+  margin: 0 0 4px;
+  font-weight: 600;
 }
 .lab-bank__shagi > li {
   padding: 6px 0;

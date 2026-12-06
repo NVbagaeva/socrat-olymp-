@@ -46,7 +46,7 @@ export const KARTA_RAZDELY: readonly KartaRazdelInfo[] = KATALOG.razdely
 /**
  * Ключи журналов попыток разделов (lib/progressLog). У разделов,
  * переведённых со счётчиков, ключ собран по одному правилу
- * (lib/progressStore.ts + LEGACY_LOGS); у №3, №8, №10, №12, №19, №21 — свои.
+ * (lib/progressStore.ts + LEGACY_LOGS); у №3, №8, №10, №12, №16, №19, №21 — свои.
  * Строки, а не импорты: модули разделов — 'use client', а каталог нужен
  * и проверкам. Что ключи не разошлись, проверяет pnpm test:karta.
  */
@@ -65,6 +65,7 @@ export const KARTA_ZHURNALY: Readonly<Record<number, string>> = {
   12: 'budetege:zadanie-12:log:v1',
   13: 'budetege:zadanie-13:log:v1',
   14: 'budetege:zadanie-14:log:v1',
+  16: 'budetege:zadanie-16:log:v1',
   18: 'budetege:zadanie-18:log:v1',
   19: 'budetege:zadanie-19:log:v1',
   20: 'budetege:zadanie-20:log:v1',

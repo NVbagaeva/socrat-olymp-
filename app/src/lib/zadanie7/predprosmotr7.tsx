@@ -11,6 +11,7 @@ import { GEN_UI } from '@/content/generatorUi';
 import { TEORIYA_7_DLYA_PROTOTIPA } from '@/content/teoriya7';
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
 import { typeset } from '@/lib/tex';
+import { razbor7Shagi } from '@/lib/variant/adapters/z07/razbor';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
 import { parseZapros, parseZaprosKlyuchi, sobratList, sobratListKlyuchi } from './sborka';
 
@@ -49,6 +50,7 @@ export function sobratList7(dannye: Dannye7 = BRAUZER): SobratListHtml {
           question: uslovie(x),
           answer: typeset(otvetText(s.answer)),
           solution: renderToStaticMarkup(<Razbor7 s={s} />),
+          shagi: razbor7Shagi(s),
           analog: x.source === 'analog',
         };
       },

@@ -5,6 +5,10 @@ import '../../[task]/section.css';
 /* Оболочка теории с содержанием рядом (vteor, vtab, topic-*) — общие
    слои, как у №11. */
 import '../../grafiki-funkciy/[type]/topic.css';
+/* Тренажёр на общей сессии: конфигуратор и экран задания — как у №19. */
+import '../../grafiki-funkciy/[type]/configurator.css';
+import '../../grafiki-funkciy/[type]/trainer.css';
+import '../../grafiki-funkciy/[type]/prep.css';
 import '../../veroyatnost.css';
 import '../zadanie16.css';
 

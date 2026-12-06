@@ -10,6 +10,8 @@ import { flatNet, planNet, coneNet } from '../../math/net';
 import { fmt } from '../../math/vec';
 import type { EdgePoint } from '../../math/section';
 import { Solid3D, type RenderMode, type SceneSpec, type SolidInfo } from './Solid3D';
+import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
+import { VidUchitelya } from '../../ui/VidUchitelya';
 
 export type BodyKind = SolidKind | 'cylinder' | 'cone' | 'sphere';
 
@@ -70,8 +72,30 @@ function title(p: SolidProps) {
   return NAMES[p.kind];
 }
 
-function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (patch: Partial<SolidProps>, commit?: boolean) => void; api: ToolApi }) {
-  const p = item.props;
+function SolidWindow({ item, update: obshcheeIzmenenie, api }: { item: Item<SolidProps>; update: (patch: Partial<SolidProps>, commit?: boolean) => void; api: ToolApi }) {
+  /* Ученик без права вращать для всех крутит фигуру у себя: ракурс живёт
+     здесь и никуда не уходит (core/vrashchenie.ts). */
+  const obshchiy = useVrashchenieObshchee();
+  const [svoy, setSvoy] = useState<{ yaw: number; pitch: number } | null>(null);
+  // Учитель разрешил вращать для всех — свой ракурс больше не нужен
+  const [bylObshchiy, setBylObshchiy] = useState(obshchiy);
+  if (bylObshchiy !== obshchiy) {
+    setBylObshchiy(obshchiy);
+    if (obshchiy) setSvoy(null);
+  }
+  const update = useCallback(
+    (patch: Partial<SolidProps>, commit?: boolean) => {
+      if (obshchiy || (patch.yaw === undefined && patch.pitch === undefined)) {
+        obshcheeIzmenenie(patch, commit);
+        return;
+      }
+      const { yaw, pitch, ...rest } = patch;
+      setSvoy((s) => ({ yaw: yaw ?? s?.yaw ?? item.props.yaw, pitch: pitch ?? s?.pitch ?? item.props.pitch }));
+      if (Object.keys(rest).length > 0) obshcheeIzmenenie(rest, commit);
+    },
+    [obshchiy, obshcheeIzmenenie, item.props.yaw, item.props.pitch],
+  );
+  const p = svoy ? { ...item.props, ...svoy } : item.props;
   const poly = useMemo(() => polyOf(p), [p.kind, p.n, p.a, p.b, p.c, p.h]); // eslint-disable-line react-hooks/exhaustive-deps
   const spec: SceneSpec = useMemo(
     () => ({
@@ -138,7 +162,15 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
   return (
     /* data-title — заголовок окна для Safari: там его рисует HTML (lab.css). */
     <div className="lab-solid" data-html data-title={`${title(p)} · тяните, чтобы вращать`}>
-      <Solid3D spec={spec} w={p.w} h={p.hgt} update={update as (patch: Record<string, unknown>, commit?: boolean) => void} api={api} onInfo={onInfo} />
+      <Solid3D
+        spec={spec}
+        w={p.w}
+        h={p.hgt}
+        update={update as (patch: Record<string, unknown>, commit?: boolean) => void}
+        api={api}
+        onInfo={onInfo}
+        poverh={svoy ? <VidUchitelya onClick={() => setSvoy(null)} /> : null}
+      />
       <div className="lab-solid__info" aria-live="polite">
         {lines.map((l, i) => (
           <div key={i}>{l}</div>
@@ -241,6 +273,8 @@ const SOLID_TOOL = registerTool<SolidProps>({
       </>
     );
   },
+  /* Поворот от ученика принимаем, только если учитель разрешил ученикам вращать */
+  fromGuest: (chuzhoy, svoy) => ({ ...chuzhoy, props: ostavitSvoyRakurs(chuzhoy.props, svoy?.props, ['yaw', 'pitch']) }),
   contextActions: (item) => {
     const p = item.props;
     const poly = !ROUND.has(p.kind);

@@ -155,6 +155,7 @@ export function engine18(config: GenConfig, bank: readonly Zadacha18[], base: st
             answerHtml: z.answer,
             solutionHtml: z.solutionHtml,
             fromBank: false,
+            shagi: z.shagi,
             /* Предпросмотр ученика — как на листе: чертёж только с
                «Чертежом к условию»; у учителя — всегда, с построениями. */
             figureSvg: state.extras.flagi?.includes(FLAG_CHERTEZH) === true ? z.figureSvg : null,

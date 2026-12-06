@@ -606,7 +606,12 @@ export function metodIntervalov16(m: MetodIntervalov16): Pryamaya16 {
   });
   return {
     vid: 'pryamaya',
-    tochki: korni.map((k) => ({ x: k.x, tex: k.tex, zakrashena: nestrogo && !k.znamenatel })),
+    /* Нуль чётной кратности помечается «!»: через него знак не меняется. */
+    tochki: korni.map((k) => ({
+      x: k.x,
+      tex: (k.kratnost ?? 1) % 2 === 0 ? `${k.tex}\\,!` : k.tex,
+      zakrashena: nestrogo && !k.znamenatel,
+    })),
     znaki,
     shtrikh,
     ...(m.dugi ? { dugi: true } : {}),
