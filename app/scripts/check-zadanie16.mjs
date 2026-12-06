@@ -498,8 +498,10 @@ function odno(tex) {
     if (l === null || r === null) return null;
     const f = new Function(
       'x',
-      `const Q=Math.sqrt, A=Math.abs, L=(a,b)=>(a>0&&a!==1&&b>0?Math.log(b)/Math.log(a):NaN); const l=${l}; const r=${r}; return [l, r];`,
+      `const Q=Math.sqrt, A=Math.abs, L=(a,b)=>{ if (!(a>0&&a!==1&&b>0)) return NaN; const v=Math.log(b)/Math.log(a); const n=Math.round(v); return Math.abs(v-n)<1e-12*Math.max(1,Math.abs(n))?n:v; }; const l=${l}; const r=${r}; return [l, r];`,
     );
+    /* L округляет почти целое: log₃9 в двоичной арифметике — 2,0000000000000004,
+       и в произведении с большим множителем ноль превращается в 1e-11. */
     return (x) => {
       const [a, b] = f(x);
       if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
