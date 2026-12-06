@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Tex } from '@/components/ui/Tex';
 import {
   chetnye16,
@@ -6,6 +7,7 @@ import {
   mnozhestvoTex16,
   nuliTex16,
   nuzhnyyZnak16,
+  otvetDoOdz16,
   otvetMetoda16,
   probnaya16,
   probnayaTex16,
@@ -26,7 +28,14 @@ const ZNAK_SLOVOM = { '+': '«$+$»', '-': '«$-$»' } as const;
  * стандартный вид → нули числителя и знаменателя → прямая → знак в
  * крайнем правом промежутке двумя способами → знаки → ответ.
  */
-export function MetodIntervalov16({ r }: { r: MetodIntervalovReshenie16 }) {
+export function MetodIntervalov16({
+  r,
+  pered,
+}: {
+  r: MetodIntervalovReshenie16;
+  /** Шаги до схемы (ОДЗ, другой способ) — в том же списке, нумерация сквозная. */
+  pered?: ReactNode;
+}) {
   const ch = r.mnozhiteli.filter((m) => !m.znamenatel);
   const zn = r.mnozhiteli.filter((m) => m.znamenatel);
   const nuliCh = nuliTex16(ch);
@@ -37,10 +46,12 @@ export function MetodIntervalov16({ r }: { r: MetodIntervalovReshenie16 }) {
   const chetnye = chetnye16(r);
   const korni = korni16(r);
   const otvet = mnozhestvoTex16(otvetMetoda16(r), korni);
+  const doOdz = mnozhestvoTex16(otvetDoOdz16(r), korni);
   const x0 = probnaya16(r);
 
   return (
     <ol className="z16-shagi z16-mi">
+      {pered}
       <li>
         <p className="z16-mi__zag">Стандартный вид</p>
         <p className="z16-card__text">
@@ -148,6 +159,13 @@ export function MetodIntervalov16({ r }: { r: MetodIntervalovReshenie16 }) {
             text={`Нужен знак ${ZNAK_SLOVOM[nuzhen]}${strogo ? '' : ' или ноль'}: берём промежутки со знаком ${ZNAK_SLOVOM[nuzhen]}${strogo ? '' : ' и закрашенные точки'}.`}
           />
         </p>
+        {r.odz === undefined ? null : (
+          <p className="z16-card__text">
+            <Tex
+              text={`Получили $x\\in${doOdz}$. **С учётом ОДЗ** $x\\in${r.odz}$ оставляем только допустимые значения:`}
+            />
+          </p>
+        )}
         <Otvet16 tex={otvet} />
       </li>
     </ol>

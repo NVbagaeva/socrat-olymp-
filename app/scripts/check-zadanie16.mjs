@@ -264,8 +264,8 @@ const otvet = (t, gde) => {
   katex.renderToString(`x\\in${t}`, { throwOnError: true, strict: 'error' });
 };
 
-ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (6 открытых и 5 «Скоро»)`);
-ok(T.GLAVY_16.filter((g) => g.skoro).length === 5, 'глав «Скоро» должно быть пять');
+ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (7 открытых и 4 «Скоро»)`);
+ok(T.GLAVY_16.filter((g) => g.skoro).length === 4, 'глав «Скоро» должно быть четыре');
 ok(
   T.BLOKI_16.razbor === 'Разбор' && T.BLOKI_16.rabota === 'Тренировочная работа (10 заданий)',
   'подписи вкладок главы',
@@ -414,15 +414,23 @@ function vyrazhenie(tex) {
     const b1 = skobka(s, a1 + 1);
     s = `${s.slice(0, i)}((${s.slice(a0 + 1, a1)})/(${s.slice(a1 + 2, b1)}))${s.slice(b1 + 1)}`;
   }
+  /* Корень и модуль — в функции JS; отрицательное под корнем даёт NaN. */
+  for (;;) {
+    const i = s.indexOf('\\sqrt{');
+    if (i < 0) break;
+    const a1 = skobka(s, i + 5);
+    s = `${s.slice(0, i)}Q((${s.slice(i + 6, a1)}))${s.slice(a1 + 1)}`;
+  }
+  s = s.replace(/\|([^|]+)\|/g, 'A($1)');
   s = s
     .replace(/\\cdot/g, '*')
     .replace(/\^\{([^{}]+)\}/g, '^($1)')
     .replace(/\^(\d)/g, '^($1)')
     .replace(/\^/g, '**')
-    .replace(/(\d|x|\))\s*(?=x|\()/g, '$1*')
+    .replace(/(\d|x|\))\s*(?=x|\(|Q|A)/g, '$1*')
     /* Унарный минус перед степенью JS не принимает: −x² → (−1)·x². */
     .replace(/(^|\()\s*-/g, '$1(-1)*');
-  if (/[^\dx+\-*/().\s]/.test(s)) return null;
+  if (/[^\dx+\-*/().\sQA]/.test(s)) return null;
   return s;
 }
 const SRAVN = [
@@ -438,7 +446,10 @@ function odno(tex) {
     const l = vyrazhenie(tex.slice(0, i));
     const r = vyrazhenie(tex.slice(i + t.length));
     if (l === null || r === null) return null;
-    const f = new Function('x', `const l=${l}; const r=${r}; return [l, r];`);
+    const f = new Function(
+      'x',
+      `const Q=Math.sqrt, A=Math.abs; const l=${l}; const r=${r}; return [l, r];`,
+    );
     return (x) => {
       const [a, b] = f(x);
       if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
@@ -519,9 +530,14 @@ const reshenie = (r, gde, otvetTex, uslovieText) => {
   if (otvetTex !== undefined) {
     ok(O.ravny16(otv, mn(otvetTex)), `${gde}: ответ схемы не равен ответу ${otvetTex}`);
   }
-  /* Стандартный вид равносилен условию: тот же ответ. */
-  if (uslovieText !== undefined)
-    sveritOtvet(`$${s}$`, M.mnozhestvoTex16(otv, M.korni16(r)), `${gde} стандартный вид`);
+  /* Стандартный вид даёт промежутки до ОДЗ. */
+  if (uslovieText !== undefined) {
+    sveritOtvet(
+      `$${s}$`,
+      M.mnozhestvoTex16(M.otvetDoOdz16(r), M.korni16(r)),
+      `${gde} стандартный вид`,
+    );
+  }
   /* Записанный ответ схемы разбирается и совпадает с её множеством. */
   ok(
     O.ravny16(mn(M.mnozhestvoTex16(otv, M.korni16(r))), otv),

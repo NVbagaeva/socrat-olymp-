@@ -143,17 +143,33 @@ function Opornaya({ o }: { o: Opornaya16 }) {
         <Tex text={o.uslovie} />
       </p>
       <h5 className="z16-card__title">{BLOKI_16.reshenie}</h5>
-      {o.shagi.length === 0 ? null : (
-        <ol className="z16-shagi">
-          {o.shagi.map((s) => (
+      {o.mi === undefined ? (
+        <>
+          <ol className="z16-shagi">
+            {o.shagi.map((s) => (
+              <li key={s}>
+                <Tex text={s} />
+              </li>
+            ))}
+          </ol>
+          {o.chertezh === undefined ? null : <Chertezh16 spec={o.chertezh} />}
+          <Otvet tex={o.otvet} />
+        </>
+      ) : (
+        /* Шаги до схемы (ОДЗ, другой способ) — пунктами того же списка;
+           чертёж — внутри последнего из них. */
+        <MetodIntervalov16
+          r={o.mi}
+          pered={o.shagi.map((s, i) => (
             <li key={s}>
               <Tex text={s} />
+              {i === o.shagi.length - 1 && o.chertezh !== undefined ? (
+                <Chertezh16 spec={o.chertezh} />
+              ) : null}
             </li>
           ))}
-        </ol>
+        />
       )}
-      {o.chertezh === undefined ? null : <Chertezh16 spec={o.chertezh} />}
-      {o.mi === undefined ? <Otvet tex={o.otvet} /> : <MetodIntervalov16 r={o.mi} />}
     </section>
   );
 }

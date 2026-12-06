@@ -26,7 +26,7 @@ import {
   type Pryamaya16,
   type Znak16,
 } from './chertezh';
-import type { Mnozhestvo16 } from './otvet';
+import { peresechenie16, razobrat16, type Mnozhestvo16 } from './otvet';
 
 /** Множитель стандартного вида: (a·x + b)^stepen, a ≠ 0, a и b целые. */
 export interface Mnozhitel16 {
@@ -56,6 +56,11 @@ export interface MetodIntervalovReshenie16 {
   znak: Neravenstvo16;
   /** Пробная точка правее всех нулей; по умолчанию — ближайшее целое справа. */
   probnaya?: number;
+  /**
+   * ОДЗ исходного неравенства — TeX-запись множества. Задана — в конце
+   * «С учётом ОДЗ»: ответ метода пересекается с ней.
+   */
+  odz?: string;
 }
 
 const gcd = (p: number, q: number): number => (q === 0 ? Math.abs(p) : gcd(q, p % q));
@@ -292,9 +297,28 @@ export function pryamayaZnaki16(r: MetodIntervalovReshenie16): Pryamaya16 {
   });
 }
 
-/** Ответ, который даёт решение. */
-export function otvetMetoda16(r: MetodIntervalovReshenie16): Mnozhestvo16 {
+/** Промежутки нужного знака — ответ рационального неравенства до ОДЗ. */
+export function otvetDoOdz16(r: MetodIntervalovReshenie16): Mnozhestvo16 {
   return otvetPryamoy16(pryamayaZnaki16(r));
+}
+
+/** ОДЗ решения как множество; не задана — null. */
+export function odz16(r: MetodIntervalovReshenie16): Mnozhestvo16 | null {
+  if (r.odz === undefined) {
+    return null;
+  }
+  const o = razobrat16(r.odz);
+  if (!o.ok) {
+    throw new Error(`ОДЗ не разбирается: ${r.odz}`);
+  }
+  return o.mnozhestvo;
+}
+
+/** Ответ, который даёт решение: с учётом ОДЗ, если она задана. */
+export function otvetMetoda16(r: MetodIntervalovReshenie16): Mnozhestvo16 {
+  const o = odz16(r);
+  const otv = otvetDoOdz16(r);
+  return o === null ? otv : peresechenie16(otv, o);
 }
 
 /** Нули чётной кратности, через которые знак не меняется: «3», «-1». */
@@ -309,6 +333,17 @@ export function nuzhnyyZnak16(r: MetodIntervalovReshenie16): Znak16 {
   return r.znak === '>' || r.znak === '>=' ? '+' : '-';
 }
 
+/** Число в TeX: целое или дробь с небольшим знаменателем (концы ОДЗ). */
+export function chisloTex16(x: number): string {
+  for (let q = 1; q <= 12; q += 1) {
+    const p = Math.round(x * q);
+    if (Math.abs(p / q - x) < 1e-9) {
+      return drobTex16(p, q);
+    }
+  }
+  return String(x);
+}
+
 /** Ответ в TeX по множеству и подписям точек. */
 export function mnozhestvoTex16(mn: Mnozhestvo16, korni: readonly Koren16[]): string {
   if (mn.length === 0) {
@@ -317,7 +352,7 @@ export function mnozhestvoTex16(mn: Mnozhestvo16, korni: readonly Koren16[]): st
   const t = (x: number) => {
     if (x === Infinity) return '+\\infty';
     if (x === -Infinity) return '-\\infty';
-    return korni.find((k) => Math.abs(k.x - x) < 1e-9)?.tex ?? String(x);
+    return korni.find((k) => Math.abs(k.x - x) < 1e-9)?.tex ?? chisloTex16(x);
   };
   return mn
     .map((p) =>
