@@ -403,24 +403,66 @@ function center(spec: SceneSpec): { c: V3; r: number } {
   return { c: [0, 0, hh], r: Math.hypot(rd.r, hh) };
 }
 
-/** Длина полуоси (от начала координат) и шаг делений: оси выходят за фигуру. */
-function osiSceny(spec: SceneSpec): { L: number; shag: number } {
-  const { c, r } = center(spec);
-  const L = Math.max(1.2, Math.hypot(c[0], c[1], c[2]) + r) * 1.1;
-  return { L, shag: shagOsi(L) };
+/** Габарит тела (без тела — null). */
+function gabarit(spec: SceneSpec): { min: V3; max: V3 } | null {
+  if (spec.poly) {
+    const vs = spec.poly.vertices;
+    const min = [0, 1, 2].map((k) => Math.min(...vs.map((v) => v[k]!))) as V3;
+    const max = [0, 1, 2].map((k) => Math.max(...vs.map((v) => v[k]!))) as V3;
+    return { min, max };
+  }
+  const rd = spec.round;
+  if (!rd) return null;
+  return { min: [-rd.r, -rd.r, 0], max: [rd.r, rd.r, rd.kind === 'sphere' ? 2 * rd.r : rd.h] };
+}
+
+/**
+ * Оси как на школьном чертеже: положительные полуоси выходят за тело,
+ * отрицательные — короткие. В пустом пространстве — симметрично.
+ * plus и minus — концы осей (minus < 0), shag — шаг делений.
+ */
+function osiSceny(spec: SceneSpec): { plus: number; minus: number; shag: number } {
+  const g = gabarit(spec);
+  if (!g) return { plus: 1.5, minus: -1.5, shag: shagOsi(1.5) };
+  const S = Math.max(g.max[0] - g.min[0], g.max[1] - g.min[1], g.max[2] - g.min[2]);
+  const plus = Math.max(0, ...g.max) + 0.35 * S;
+  const minus = Math.min(0, ...g.min) - 0.25 * S;
+  return { plus, minus, shag: shagOsi(plus) };
 }
 
 const CVET_OSI = [LC.crimson, LC.green, LC.blue] as const;
 
-/** Деления на осях: точки на полуосях без нуля, до длины оси. */
-function deleniya(L: number, shag: number): number[] {
+/** Деления на осях: точки без нуля, не у самых концов. */
+function deleniya(o: { plus: number; minus: number; shag: number }): number[] {
   const out: number[] = [];
-  for (let k = 1; k * shag <= L * 0.92; k++) out.push(k * shag, -k * shag);
-  return out.filter((v) => v > -L * 0.92);
+  for (let k = 1; k * o.shag <= o.plus * 0.92; k++) out.push(k * o.shag);
+  for (let k = 1; -k * o.shag >= o.minus * 0.92; k++) out.push(-k * o.shag);
+  return out;
+}
+
+/** Что держит в кадре камера: тело, а с осями — и концы осей. */
+function kadr(spec: SceneSpec): { c: V3; r: number } {
+  const t = center(spec);
+  if (!spec.osi) return t;
+  const o = osiSceny(spec);
+  const tochki: V3[] = [];
+  for (let a = 0; a < 3; a++)
+    for (const v of [o.plus, o.minus]) tochki.push([a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0]);
+  const g = gabarit(spec);
+  if (g) tochki.push(g.min, g.max);
+  const min = [0, 1, 2].map((k) => Math.min(...tochki.map((v) => v[k]!)));
+  const max = [0, 1, 2].map((k) => Math.max(...tochki.map((v) => v[k]!)));
+  const c: V3 = [(min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2];
+  const r = Math.max(
+    ...tochki.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])),
+    t.r + Math.hypot(t.c[0] - c[0], t.c[1] - c[1], t.c[2] - c[2]),
+  );
+  // Оси — тонкие линии к краям, тело — в середине: чуть плотнее кадр
+  return { c, r: r * 0.9 };
 }
 
 function placeCamera(c: Ctx, spec: SceneSpec, w: number, h: number) {
-  const { c: cc, r } = center(spec);
+  const { c: cc, r } = kadr(spec);
   // При развёртке объект растёт — отодвигаем камеру
   const k = 1 + spec.unfold * 1.4;
   const dist = ((r * k) / Math.sin((c.camera.fov * Math.PI) / 360)) * 1.08 / zum(spec.zoom || 1);
@@ -500,13 +542,14 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
   /* Сетка плоскости xOy и оси координат. Внутри тела оси — пунктиром,
      как невидимые рёбра. */
   if (spec.osi || spec.setka) {
-    const { L, shag } = osiSceny(spec);
+    const o = osiSceny(spec);
+    const { plus, minus, shag } = o;
     if (spec.setka) {
       const lines: [V3, V3][] = [];
-      const n = Math.floor(L / shag);
-      for (let k = -n; k <= n; k++) {
-        const v = k * shag;
-        lines.push([[v, -n * shag, 0], [v, n * shag, 0]], [[-n * shag, v, 0], [n * shag, v, 0]]);
+      const a0 = Math.ceil(minus / shag) * shag;
+      const a1 = Math.floor(plus / shag) * shag;
+      for (let v = a0; v <= a1 + 1e-9; v += shag) {
+        lines.push([[v, a0, 0], [v, a1, 0]], [[a0, v, 0], [a1, v, 0]]);
       }
       const m = lineMat({ color: css('--color-border', '#d0d6e2'), width: 1 });
       m.opacity = 0.9;
@@ -515,12 +558,12 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
     if (spec.osi) {
       const r = center(spec).r;
       const t = r * 0.025;
-      const del = deleniya(L, shag);
+      const del = deleniya(o);
       for (let a = 0; a < 3; a++) {
         const e = (v: number): V3 => [a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0];
         // Делимые штрихи — поперёк оси: у x и y вдоль z, у z вдоль x
         const poperek: V3 = a === 2 ? [t, 0, 0] : [0, 0, t];
-        const pary: [V3, V3][] = [[e(-L), e(L)]];
+        const pary: [V3, V3][] = [[e(minus), e(plus)]];
         for (const v of del) {
           const q = e(v);
           pary.push([
@@ -533,7 +576,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
         // Конус three.js смотрит вдоль +y — разворачиваем вдоль оси
         if (a === 0) strelka.rotation.z = -Math.PI / 2;
         if (a === 2) strelka.rotation.x = Math.PI / 2;
-        const kon = e(L);
+        const kon = e(plus);
         strelka.position.set(kon[0], kon[1], kon[2]);
         group.add(strelka);
       }
@@ -701,7 +744,7 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
   const osi = spec.osi ? osiSceny(spec) : null;
   const os = (a: number, v: number): V3 => [a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0];
   // Подписи вершин обходят и оси
-  if (osi) for (let a = 0; a < 3; a++) otrezki.push([project(c, os(a, -osi.L), w, h), project(c, os(a, osi.L), w, h)]);
+  if (osi) for (let a = 0; a < 3; a++) otrezki.push([project(c, os(a, osi.minus), w, h), project(c, os(a, osi.plus), w, h)]);
   const cc = project(c, center(spec).c, w, h);
   const centr = pts.length
     ? { x: pts.reduce((s, q) => s + q.x, 0) / pts.length, y: pts.reduce((s, q) => s + q.y, 0) / pts.length }
@@ -709,6 +752,8 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
   const zanyato: Box[] = [];
   const add = (text: string, v: V3, cls = '') => {
     const q = project(c, v, w, h);
+    // Подпись оси, ушедшей за край (крупный масштаб), не вылезает на заголовок окна
+    if (cls.startsWith('is-os') || cls === 'is-del') if (q.x < 0 || q.y < 0 || q.x > w || q.y > h) return;
     const s = document.createElement('span');
     s.className = cls;
     // Числа делений — как есть; буквы — буква и индекс (A₁)
@@ -758,9 +803,9 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
     if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(poly, ep), 'is-sec'));
   }
   if (osi) {
-    ['x', 'y', 'z'].forEach((b, a) => add(b, os(a, osi.L), `is-os is-os-${b}`));
+    ['x', 'y', 'z'].forEach((b, a) => add(b, os(a, osi.plus), `is-os is-os-${b}`));
     // Числа — только на положительных полуосях: иначе чертёж в цифрах
-    for (const v of deleniya(osi.L, osi.shag).filter((x) => x > 0))
+    for (const v of deleniya(osi).filter((x) => x > 0))
       for (let a = 0; a < 3; a++) add(String(Math.round(v * 1000) / 1000).replace('.', ',').replace('-', '−'), os(a, v), 'is-del');
   }
 }
