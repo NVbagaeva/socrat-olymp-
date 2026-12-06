@@ -115,12 +115,15 @@ export function tablitsaPeremennyeHtml(t: TablitsaPeremennye): string {
         td(1, t.itog[0] ? stroka(t.itog[0]) : '') +
         td(2, stroka(t.itog[1])) +
         `<td></td></tr>`;
-  /* На телефоне стрелки над шапкой нет — её подпись идёт строкой над карточками. */
+  /* На телефоне таблицу можно переключить в карточки (CSS, :has): у
+     карточек нет стрелки над шапкой — её подпись идёт строкой над ними. */
+  const vid = `<label class="z13-r-tab__vid"><input type="checkbox"> Показать карточками</label>`;
   const strelkaText =
     t.strelka === null ? '' : `<p class="z13-r-tab__strelka">${typeset(t.strelka)}</p>`;
   return (
     `<figure class="z13-r-tab">` +
     (t.podpis ? `<figcaption>${typeset(t.podpis)}</figcaption>` : '') +
+    vid +
     strelkaText +
     `<div class="z13-r-tab__scroll"><table class="z13-r-table">` +
     `<colgroup><col class="z13-r-table__c0"><col><col><col><col></colgroup>` +

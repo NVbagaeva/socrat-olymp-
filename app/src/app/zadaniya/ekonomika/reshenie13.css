@@ -168,72 +168,87 @@
   white-space: nowrap;
 }
 
-/* Подпись стрелки строкой — только на телефоне, когда таблица карточками. */
+/* Переключатель «Показать карточками» и подпись стрелки — только на
+   телефоне; по умолчанию там прежняя таблица с прокруткой вбок. */
+.z13-r-tab__vid,
 .z13-r-tab__strelka {
   display: none;
 }
 
-/* Телефон: таблица шире экрана (до 680px) — каждая строка карточкой
-   «Год 1», внутри пары «столбец — значение». Подписи — data-period и
-   data-label из tablitsaPeremennyeHtml. Печать не трогаем. */
+/* Телефон, переключатель включён: каждая строка — карточка «Год 1»,
+   внутри пары «столбец — значение». Подписи — data-period и data-label
+   из tablitsaPeremennyeHtml. Печать не трогаем. */
 @media screen and (max-width: 639px) {
-  .z13-r-tab__strelka {
+  .z13-r-tab__vid {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    min-height: 32px;
+    font-size: 0.88em;
+    color: var(--z13r-ink-soft);
+    cursor: pointer;
+  }
+  .z13-r-tab__vid input {
+    margin: 0;
+  }
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-tab__strelka {
     display: block;
     margin: 0 0 6px;
     font-size: 0.9em;
     color: var(--z13r-accent);
     font-weight: 600;
   }
-  .z13-r-tab__scroll {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-tab__scroll {
     overflow: visible;
   }
-  .z13-r-table,
-  .z13-r-table tbody,
-  .z13-r-table tr,
-  .z13-r-table th,
-  .z13-r-table td {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tbody,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tr,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table th,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td {
     display: block;
     min-width: 0;
     width: auto;
   }
-  .z13-r-table colgroup,
-  .z13-r-table .z13-r-strelka {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table colgroup,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table .z13-r-strelka {
     display: none;
   }
-  .z13-r-table thead {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .z13-r-table tbody {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tbody {
     display: grid;
     gap: 8px;
   }
   /* Карточка: шапка «Год 1», ниже строки «подпись — значение», как у
      широких таблиц теории (zadanie13.css). */
-  .z13-r-table tr {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tr {
     border: 1px solid var(--z13r-rule);
     border-radius: 12px;
     background: var(--color-surface);
     overflow: hidden;
   }
-  .z13-r-table th,
-  .z13-r-table td {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table th,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td {
     border: 0;
   }
-  .z13-r-table tbody th {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tbody th {
     padding: 6px 12px;
     background: var(--color-surface-2);
     border-bottom: 1px solid var(--z13r-rule);
     text-align: left;
   }
-  .z13-r-table tbody th[data-period]::before {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tbody th[data-period]::before {
     content: attr(data-period) ' ';
   }
   /* Длинная формула переезжает под подпись, вправо. */
-  .z13-r-table td {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -242,39 +257,39 @@
     padding: 6px 12px;
     text-align: right;
   }
-  .z13-r-table td + td {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td + td {
     border-top: 1px solid var(--z13r-rule);
   }
-  .z13-r-table td::before {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td::before {
     content: attr(data-label);
     font-size: 0.85em;
     color: var(--z13r-ink-soft);
     text-align: left;
     white-space: normal;
   }
-  .z13-r-table td > .katex {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td > .katex {
     margin-left: auto;
   }
-  .z13-r-table__itog td:empty + td {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table__itog td:empty + td {
     border-top: 0;
   }
   /* Формула не рвётся: длинная занимает весь ряд карточки. */
-  .z13-r-table td .katex,
-  .z13-r-table td .katex-html {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td .katex,
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td .katex-html {
     white-space: nowrap;
   }
-  .z13-r-table td:empty {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table td:empty {
     display: none;
   }
-  .z13-r-table tbody .z13-r-table__itog th {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tbody .z13-r-table__itog th {
     background: var(--color-surface-soft);
   }
   /* Многоточие между строками — просто «…» без карточки. */
-  .z13-r-table tr.z13-r-table__dots {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tr.z13-r-table__dots {
     border: 0;
     background: none;
   }
-  .z13-r-table tbody .z13-r-table__dots th {
+  .z13-r-tab:has(.z13-r-tab__vid input:checked) .z13-r-table tbody .z13-r-table__dots th {
     padding: 0;
     background: none;
     border: 0;
