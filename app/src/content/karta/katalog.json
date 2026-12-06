@@ -1597,9 +1597,106 @@
   },
   {
    "no": 20,
-   "status": "skoro",
-   "nazvanie": "Олимпиадная",
-   "gruppy": []
+   "status": "gotov",
+   "nazvanie": "Числа и их свойства",
+   "gruppy": [
+    {
+     "id": "m01",
+     "nazvanie": "Оценка плюс пример",
+     "tipy": [
+      "m01"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m02",
+     "nazvanie": "«Заготовка» для всех трёх пунктов",
+     "tipy": [
+      "m02"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m03",
+     "nazvanie": "Строгие неравенства — нестрогими",
+     "tipy": [
+      "m03"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m04",
+     "nazvanie": "Уравнения в целых числах",
+     "tipy": [
+      "m04"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m05",
+     "nazvanie": "Признаки делимости",
+     "tipy": [
+      "m05"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m06",
+     "nazvanie": "Основная теорема арифметики",
+     "tipy": [
+      "m06"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m07",
+     "nazvanie": "Сравнение с суммой арифметической прогрессии",
+     "tipy": [
+      "m07"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m08",
+     "nazvanie": "Выделение целой части",
+     "tipy": [
+      "m08"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m09",
+     "nazvanie": "Работа с неравенствами",
+     "tipy": [
+      "m09"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m10",
+     "nazvanie": "Умный перебор",
+     "tipy": [
+      "m10"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m11",
+     "nazvanie": "Числа на круге",
+     "tipy": [
+      "m11"
+     ],
+     "trenazher": null
+    },
+    {
+     "id": "m12",
+     "nazvanie": "Остатки от деления",
+     "tipy": [
+      "m12"
+     ],
+     "trenazher": null
+    }
+   ]
   },
   {
    "no": 21,
