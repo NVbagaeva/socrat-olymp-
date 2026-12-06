@@ -168,7 +168,9 @@ async function openBank(page, from = '') {
       .click();
   }
   await page.waitForURL((u) => u.pathname === '/zadaniya/', { timeout: 20000 });
-  await page.getByRole('heading', { name: 'Банк заданий ЕГЭ' }).waitFor({ timeout: 20000 });
+  await page
+    .getByRole('heading', { level: 1, name: 'Банк заданий ЕГЭ' })
+    .waitFor({ timeout: 20000 });
   const text = await page.innerText('body');
   return text.trim().length > 200 && !/Не удалось открыть страницу/.test(text);
 }
