@@ -1072,6 +1072,10 @@
 .lab-solid {
   display: flex;
   flex-direction: column;
+  /* Полоса заголовка окна: сам заголовок — SVG-текст под foreignObject;
+     нажатия по ней проходят к окну (перетаскивание за заголовок). */
+  padding-top: 30px;
+  pointer-events: none;
   align-items: stretch;
   font-size: 12.5px;
   color: var(--color-text);
@@ -1081,6 +1085,9 @@
    куб и буквы уезжали за край окна, окно было пустым. Поэтому без слоёв:
    canvas, подписи и сообщение лежат в одной ячейке сетки, буквы сдвинуты
    полями (drawLabels), canvas — программный (willReadFrequently). */
+.lab-solid > * {
+  pointer-events: auto;
+}
 .lab-solid3d {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -3887,4 +3894,33 @@
 }
 .lab-trig__angle {
   fill: var(--color-text);
+}
+
+/* Safari: HTML окна с поправкой webkitFo.ts — слой, а слои WebKit рисует
+   поверх всего SVG, в том числе поверх фона окон, лежащих выше. Свой
+   фон и рамка окна (как у rect.lab-window) закрывают окна под ним. */
+.lab-bank[data-fo-webkit],
+.lab-problem[data-fo-webkit],
+.lab-solid[data-fo-webkit] {
+  background: var(--color-surface);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+.lab-solid[data-fo-webkit] {
+  box-sizing: border-box;
+  height: 100%;
+  padding-top: 0;
+  border-radius: 12px;
+}
+.lab-solid[data-fo-webkit]::before {
+  content: attr(data-title);
+  flex: none;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 7px 12px 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
 }
