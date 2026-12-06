@@ -2,7 +2,7 @@
 /* scripts/build-learning-resource.mjs — разметка LearningResource на
    страницах разделов банка (schema.org, JSON-LD).
 
-   Запускается сам после сборки (postbuild, после canonical):
+   Запускается сам после сборки (postbuild, после canonical и sitemap):
    pnpm build. Отдельно: node scripts/build-learning-resource.mjs [--out <папка>]
 
    Страница раздела — учебный материал к заданию ЕГЭ: теория, опорные
@@ -13,12 +13,18 @@
 
    Почему после сборки, а не в page.tsx: страниц разделов больше двухсот
    файлов, у каждого свой способ задать metadata; правило одно на всех.
-   Страницы с noindex и заглушки переезда пропускаются. */
+   Страницы с noindex и заглушки переезда пропускаются.
+
+   dateModified — тот же день, что lastmod в sitemap.xml: дата из
+   out/seo-manifest.json, который пишет build-sitemap.mjs. Поэтому скрипт
+   идёт после карты сайта; отпечаток страницы (otpechatok) смотрит на
+   <title>, description и <main>, а разметка в <head> его не меняет. Нет
+   манифеста — разметка без даты. */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { siteUrl, stranicySborki } from './build-sitemap.mjs';
+import { MANIFEST, siteUrl, stranicySborki } from './build-sitemap.mjs';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,6 +55,15 @@ const raz = (s) =>
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
 
+/** Даты изменения страниц из манифеста карты сайта; нет файла — пусто. */
+function datyStranic(out) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(out, MANIFEST), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Дописывает LearningResource страницам разделов.
  * @param {string} out Папка сборки.
@@ -56,6 +71,7 @@ const raz = (s) =>
  */
 export function dopisatLearningResource(out) {
   const site = siteUrl();
+  const daty = datyStranic(out);
   let n = 0;
   for (const { url, file } of stranicySborki(out)) {
     if (!RAZDEL.test(url)) continue;
@@ -69,6 +85,7 @@ export function dopisatLearningResource(out) {
     if (title === '') continue;
     const tip = VKLADKI.find(([re]) => re.test(url))?.[1] ?? 'Учебный раздел';
     const baza = url.startsWith('/baza/');
+    const izmeneno = daty[url]?.d;
     const data = {
       '@context': 'https://schema.org',
       '@type': 'LearningResource',
@@ -82,6 +99,7 @@ export function dopisatLearningResource(out) {
       audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
       author: { '@id': `${site}/about/#person` },
       publisher: { '@id': `${site}/#org` },
+      ...(/^\d{4}-\d{2}-\d{2}$/.test(izmeneno ?? '') ? { dateModified: izmeneno } : {}),
     };
     const tag = `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
     fs.writeFileSync(file, html.slice(0, konecHead) + tag + html.slice(konecHead));

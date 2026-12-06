@@ -9,6 +9,11 @@ export interface Crumb {
    * Задан — показывается он, а label остаётся ключом и текстом.
    */
   labelHtml?: string;
+  /**
+   * Полное название пункта для поиска (BreadcrumbList), когда на экране
+   * короткое: «№6» на экране, «Задание 6. Уравнения» в разметке.
+   */
+  poisk?: string;
   /** Без адреса пункт считается текущим: он последний и не ссылка. */
   href?: string;
 }
@@ -40,7 +45,7 @@ function krohkiJsonLd(items: Crumb[]): string {
     itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      name: item.label,
+      name: item.poisk ?? item.label,
       ...(item.href !== undefined && i < items.length - 1
         ? { item: item.href.startsWith('http') ? item.href : `${SITE_URL}${item.href}` }
         : {}),

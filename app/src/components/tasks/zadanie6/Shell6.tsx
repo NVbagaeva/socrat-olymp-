@@ -1,6 +1,7 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { RisunokRazdela, StsenaShapka, tabletkiRazdela } from '@/components/tasks/stsena';
 import { tasksPage } from '@/content/tasks';
+import { SHAPKA_TEKSTY } from '@/content/shapki';
 import { SHAPKA6 } from '@/content/sluchainye6';
 import { STSENA } from '@/content/stsena';
 import { ZADANIE6 } from '@/content/zadanie6';
@@ -29,7 +30,7 @@ export function Shell6({ children }: { children: React.ReactNode }) {
           crumbs={[
             { label: 'Главная', href: '/' },
             { label: 'Банк заданий', href: tasksPage.href },
-            { label: `№${no}` },
+            { label: `№${no}`, poisk: SHAPKA_TEKSTY.krohaPoisk(Number(no), ZADANIE6.title) },
           ]}
           title={ZADANIE6.title}
           lead={ZADANIE6.lead}

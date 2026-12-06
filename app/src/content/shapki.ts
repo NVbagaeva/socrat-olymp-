@@ -264,6 +264,8 @@ export const SHAPKA_TEKSTY = {
   minuty: (n: number) => `≈ ${n} ${forma(n, 'минута', 'минуты', 'минут')}`,
   ball: (n: number) => `${n} ${forma(n, 'балл', 'балла', 'баллов')}`,
   zagolovok: (nomer: number, nazvanie: string) => `Задание №${nomer}. ${nazvanie}`,
+  /** Пункт раздела в разметке крошек (Breadcrumbs, poisk): как ищут — без «№». */
+  krohaPoisk: (nomer: number, nazvanie: string) => `Задание ${nomer}. ${nazvanie}`,
   proydeno: (n: number, iz: number) => `Пройдено ${n} из ${iz}`,
   razbivka: (op: [number, number] | null, tr: [number, number] | null) =>
     [

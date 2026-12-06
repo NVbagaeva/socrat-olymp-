@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
 import { RisunokRazdela, StsenaShapka, tabletkiRazdela } from '@/components/tasks/stsena';
 import { STSENA } from '@/content/stsena';
-import { SHAPKI } from '@/content/shapki';
+import { SHAPKA_TEKSTY, SHAPKI } from '@/content/shapki';
 import { SectionHeader } from './shapka/SectionHeader';
 import { taskBase, taskParts, tasksPage, type ExamTask } from '@/content/tasks';
 import { VKLADKI_ZAGLUSHKI } from '@/content/vkladki';
@@ -40,7 +40,10 @@ export function TaskStub({ task }: { task: ExamTask }) {
             crumbs={[
               { label: stub.crumb, href: tasksPage.href },
               { label: part.title, href: partHref },
-              { label: `Задание №${Number(task.no)}` },
+              {
+                label: `Задание №${Number(task.no)}`,
+                poisk: SHAPKA_TEKSTY.krohaPoisk(Number(task.no), task.name),
+              },
             ]}
             title={stubTitle(task)}
             tabletki={tabletkiRazdela({ chast: stub.badge })}
