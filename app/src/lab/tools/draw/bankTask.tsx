@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FiguraZhivaya } from '@/components/stereo/FiguraZhivaya';
 import { VidSnaruzhiContext, type VidSnaruzhi } from '@/components/stereo/vrashchenie/vidSnaruzhi';
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import { registerTool } from '../../core/registry';
@@ -9,7 +8,9 @@ import type { ContextAction } from '../../core/types';
 import { mozhnoNovuyu, ohranitPolyaUchitelya } from '../../bank/pravila';
 import { dostupScope, sostoyanieDoski } from '../../bank/rol';
 import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
-import { VidUchitelya } from '../../ui/VidUchitelya';
+import { otpustit, ozhivit, useZhivaya } from '../../core/zhivaya3d';
+import { Kartinka, ZhivayaFigura } from '../../ui/FiguraZadachi';
+import { VidUchitelya, Vrashchat } from '../../ui/VidUchitelya';
 import { zadacha } from '../../bank/zadacha';
 import type { SobrannayaZadacha, SsylkaZadachi } from '../../bank/types';
 import '../../bank/bank.css';
@@ -97,10 +98,12 @@ function useVysota(h: number, update: (patch: Partial<BankTaskProps>, commit?: b
 }
 
 function BankTaskView({
+  id,
   p,
   update,
   selected,
 }: {
+  id: string;
   p: BankTaskProps;
   update: (patch: Partial<BankTaskProps>, commit?: boolean) => void;
   selected: boolean;
@@ -137,6 +140,17 @@ function BankTaskView({
     }),
     [p.az, p.el, update, obshchiy, svoy],
   );
+  /* 3D-чертёж по умолчанию — картинка; «Вращать» оживляет его, живой
+     бывает один на доске (core/zhivaya3d.ts). */
+  const zhivaya = useZhivaya(id);
+  useEffect(() => () => otpustit(id), [id]);
+  // Ракурс повернули у всех (учитель) — фигура оживает, иначе поворота не видно
+  const bylRakurs = useRef({ az: p.az, el: p.el });
+  useEffect(() => {
+    const b = bylRakurs.current;
+    bylRakurs.current = { az: p.az, el: p.el };
+    if ((b.az !== p.az || b.el !== p.el) && p.az !== null && p.el !== null) ozhivit(id);
+  }, [id, p.az, p.el]);
   const shagi = z?.shagi ?? [];
   const pokazano = Math.min(p.shagov, shagi.length);
   const reshenie = pokazano > 0;
@@ -159,19 +173,28 @@ function BankTaskView({
           <>
             {p.chertezh && z.figureSvg ? (
               z.figureZhivoy ? (
-                /* 3D: крутится только у выделенной задачи — по невыделенной
-                   можно писать пером, жест не уйдёт в фигуру. */
+                /* 3D: живая фигура крутится только у выделенной задачи — по
+                   невыделенной можно писать пером, жест не уйдёт в фигуру. */
                 <>
                   <figure
                     className="lab-bank__fig lab-bank__fig--3d"
-                    data-zhivoy={selected || undefined}
-                    onPointerDown={selected ? (e) => e.stopPropagation() : undefined}
+                    data-zhivoy={(zhivaya && selected) || undefined}
+                    data-kartinka={!zhivaya || undefined}
+                    onPointerDown={zhivaya && selected ? (e) => e.stopPropagation() : undefined}
                   >
-                    <VidSnaruzhiContext.Provider value={vid}>
-                      <FiguraZhivaya key={pokolenie} svg={z.figureSvg} zhivoy={z.figureZhivoy} />
-                    </VidSnaruzhiContext.Provider>
+                    {zhivaya ? (
+                      <VidSnaruzhiContext.Provider value={vid}>
+                        <ZhivayaFigura key={pokolenie} svg={z.figureSvg} json={z.figureZhivoy} />
+                      </VidSnaruzhiContext.Provider>
+                    ) : (
+                      <Kartinka svg={z.figureSvg} />
+                    )}
                   </figure>
-                  {svoy ? <VidUchitelya onClick={vidUchitelya} /> : null}
+                  {!zhivaya ? (
+                    <Vrashchat onClick={() => ozhivit(id)} />
+                  ) : svoy ? (
+                    <VidUchitelya onClick={vidUchitelya} />
+                  ) : null}
                 </>
               ) : (
                 <figure
@@ -268,13 +291,13 @@ export default registerTool<BankTaskProps>({
     const w = shirinaObekta(p);
     return { x: -p.w / 2, y: 0, w, h: p.h };
   },
-  render: ({ props: p, update, selected }) => {
+  render: ({ item, props: p, update, selected }) => {
     const w = shirinaObekta(p);
     return (
       <>
         <rect x={-p.w / 2} y={0} width={w} height={p.h} rx={14} className="lab-window" />
         <foreignObject x={-p.w / 2} y={0} width={w} height={p.h + 4} pointerEvents="none">
-          <BankTaskView p={p} update={update} selected={selected} />
+          <BankTaskView id={item.id} p={p} update={update} selected={selected} />
         </foreignObject>
       </>
     );

@@ -71,6 +71,23 @@
   width: 100%;
   max-width: 360px;
 }
+.lab-bank__fig--3d {
+  flex-direction: column;
+  align-items: center;
+}
+/* Картинка чертежа на месте живой фигуры: тот же SVG, что на листе */
+.lab-bank__kartinka {
+  display: flex;
+  justify-content: center;
+}
+/* 3D не поднялось — картинка остаётся, подпись под ней */
+.lab-bank__fig--3d > .lab-bank__net-3d {
+  width: auto;
+  margin-top: 4px;
+  font-size: 0.8em;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
 /* Ученик повернул чертёж у себя — кнопка под ним возвращает общий ракурс */
 .lab-bank .lab-vid-uchitelya {
   align-self: flex-start;

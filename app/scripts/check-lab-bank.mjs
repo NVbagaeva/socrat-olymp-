@@ -19,7 +19,10 @@
        полный доступ — всё;
      — вместе: ученик видит ту же задачу с теми же числами; ответ и решение
        открывает только учитель, и тогда их видят все; подделанное
-       учеником «ответ открыт» не принимается; поворот 3D и перенос доходят;
+       учеником «ответ открыт» не принимается; поворот 3D и перенос доходят,
+       повёрнутая учителем фигура у ученика оживает;
+     — 3D-чертёж: по умолчанию картинка, «Вращать» оживляет, живой бывает
+       одна фигура; 3D не поднялось — картинка с подписью;
      — окно на телефоне: шторка снизу, кнопки не меньше 44×44, без
        горизонтальной прокрутки (360, 390, 430, планшет). */
 import path from 'node:path';
@@ -308,6 +311,104 @@ console.log('• вставка из окна, колонка, отмена и �
   await context.close();
 }
 
+/* ── 2б. 3D-чертёж: картинка, «Вращать», живая одна ─────────────── */
+console.log('• 3D-чертёж задачи: картинка по умолчанию, живая одна');
+{
+  const { page, context } = await open();
+  await vybrat(page, { nomer: '3' });
+  await vybratTip(page);
+  for (let i = 0; i < 2; i++) await page.locator('.lab-bk-otmetka input').nth(i).check();
+  await page.click('button:has-text("Вставить отмеченные: 2")');
+  ok(await zhdatZadachu(page, 2), 'две задачи со стереометрией на доске');
+  const figury = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.lab-canvas .lab-bank__fig--3d')].map((f) => ({
+        kartinka: f.hasAttribute('data-kartinka'),
+        svg: !!f.querySelector('svg'),
+      })),
+    );
+  const zhivyh = () => page.evaluate(() => document.querySelectorAll('.lab-canvas .vr').length);
+  const f0 = await figury();
+  ok(f0.length === 2, `у обеих задач 3D-чертёж (${f0.length})`);
+  ok(
+    f0.every((f) => f.kartinka && f.svg) && (await zhivyh()) === 0,
+    'по умолчанию — картинка чертежа, живых нет',
+  );
+  const vrashchat = page.locator('.lab-canvas .lab-bank button:has-text("Вращать")');
+  /* Колонка задач выше экрана, доску Playwright не прокручивает — жмём в странице */
+  const nazhat = (l) => l.evaluate((b) => b.click());
+  ok((await vrashchat.count()) === 2, 'у каждой картинки — «Вращать»');
+  await nazhat(vrashchat.first());
+  ok(
+    await until(page, () => document.querySelectorAll('.lab-canvas .vr').length === 1),
+    '«Вращать» оживляет фигуру',
+  );
+  let f = await figury();
+  ok(!f[0].kartinka && f[1].kartinka, 'ожила та, что нажали; вторая — картинка');
+  ok((await vrashchat.count()) === 1, 'у живой кнопки «Вращать» нет');
+  await nazhat(vrashchat.first());
+  ok(
+    await until(page, () => {
+      const v = [...document.querySelectorAll('.lab-canvas .lab-bank__fig--3d')];
+      return v[1] && !v[1].hasAttribute('data-kartinka') && v[0].hasAttribute('data-kartinka');
+    }),
+    'оживили вторую — первая снова картинка',
+  );
+  ok((await zhivyh()) === 1, 'живая фигура одна');
+  // Ракурс повернули у всех (так приходит поворот учителя) — фигура оживает
+  const id0 = (await tasks(page))[0].id;
+  await page.evaluate((id) => window.__lab.updateProps(id, { az: 50, el: 30 }, false), id0);
+  ok(
+    await until(page, () => {
+      const v = [...document.querySelectorAll('.lab-canvas .lab-bank__fig--3d')];
+      return v[0] && !v[0].hasAttribute('data-kartinka') && v[1].hasAttribute('data-kartinka');
+    }),
+    'фигура, которую повернули у всех, оживает сама',
+  );
+  // Удалили живую — ничего живого не осталось
+  await page.evaluate((id) => window.__lab.removeItems([id]), id0);
+  ok(
+    await until(page, () => document.querySelectorAll('.lab-canvas .vr').length === 0),
+    'живую фигуру убрали с доски — живых нет',
+  );
+  await context.close();
+}
+{
+  /* Данные фигуры не разобрались — картинка остаётся, с подписью. (Кусок
+     кода не приехал — Next сам перезагружает страницу, проверять нечего.) */
+  const { page, context } = await open();
+  await vybrat(page, { nomer: '3' });
+  await vybratTip(page);
+  await page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
+  ok(await zhdatZadachu(page), 'задача со стереометрией на доске');
+  const errDo = errors.length;
+  await page.evaluate(() => {
+    const parse = JSON.parse;
+    JSON.parse = (t, ...r) => {
+      if (typeof t === 'string' && /^\{"(m|sc)"/.test(t)) throw new SyntaxError('битые данные 3D');
+      return parse(t, ...r);
+    };
+  });
+  await page
+    .locator('.lab-canvas .lab-bank button:has-text("Вращать")')
+    .first()
+    .evaluate((b) => b.click());
+  ok(
+    await until(page, () =>
+      /Вращение недоступно на этом устройстве/.test(
+        document.querySelector('.lab-canvas .lab-bank__net-3d')?.textContent ?? '',
+      ),
+    ),
+    '3D не поднялось — подпись «вращение недоступно на этом устройстве»',
+  );
+  ok(
+    await page.evaluate(() => !!document.querySelector('.lab-canvas .lab-bank__fig--3d svg')),
+    'и картинка чертежа на месте',
+  );
+  errors.length = errDo;
+  await context.close();
+}
+
 /* ── 3. Доступ — правилом генератора ────────────────────────────── */
 console.log('• доступ без тарифа');
 {
@@ -411,6 +512,14 @@ console.log('• вместе: учитель вставляет, ученик �
       ),
       'оба в комнате',
     );
+    ok(
+      await t.page.evaluate(() => {
+        const a = document.querySelector('.lab-bkk')?.getBoundingClientRect();
+        const b = document.querySelector('.lab-collab-badge')?.getBoundingClientRect();
+        return !!a && !!b && (a.top >= b.bottom || a.bottom <= b.top || a.left >= b.right || a.right <= b.left);
+      }),
+      'кнопка банка не под строкой «Вместе: 2» — её можно нажать',
+    );
     await vybrat(t.page, { nomer: '3' });
     await vybratTip(t.page);
     await t.page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
@@ -480,6 +589,13 @@ console.log('• вместе: учитель вставляет, ученик �
         id,
       ),
       'поворот фигуры дошёл до ученика',
+    );
+    ok(
+      await until(u.page, () => {
+        const f = document.querySelector('.lab-canvas .lab-bank__fig--3d');
+        return f && !f.hasAttribute('data-kartinka') && !!document.querySelector('.lab-canvas .vr');
+      }),
+      'у ученика повёрнутая учителем фигура ожила — поворот виден',
     );
     await t.page.evaluate((id) => window.__lab.updateItem(id, { x: 333 }), id);
     ok(
