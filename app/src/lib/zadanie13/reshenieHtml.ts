@@ -97,22 +97,31 @@ export function tablitsaPeremennyeHtml(t: TablitsaPeremennye): string {
     `<tr><th scope="col">${esc(h.period[t.period])}</th>` +
     h.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('') +
     `</tr>`;
+  /* Подписи у клеток — для раскладки карточками на телефоне (reshenie13.css). */
+  const period = esc(h.period[t.period]);
+  const td = (j: number, html: string) => `<td data-label="${esc(h.cols[j] ?? '')}">${html}</td>`;
   const body = t.rows
     .map((row) =>
       row === null
         ? /* Многоточие — текстом: \vdots у KaTeX несёт MathML-распорку с чёрным фоном. */
           `<tr class="z13-r-table__dots"><th scope="row">…</th>${'<td></td>'.repeat(4)}</tr>`
-        : `<tr><th scope="row">${stroka(row.label)}</th>${row.cells.map((c) => `<td>${stroka(c)}</td>`).join('')}</tr>`,
+        : `<tr><th scope="row" data-period="${period}">${stroka(row.label)}</th>${row.cells.map((c, j) => td(j, stroka(c))).join('')}</tr>`,
     )
     .join('');
   const itog =
     t.itog === null
       ? ''
       : `<tr class="z13-r-table__itog"><th scope="row">Итого</th><td></td>` +
-        `<td>${t.itog[0] ? stroka(t.itog[0]) : ''}</td><td>${stroka(t.itog[1])}</td><td></td></tr>`;
+        td(1, t.itog[0] ? stroka(t.itog[0]) : '') +
+        td(2, stroka(t.itog[1])) +
+        `<td></td></tr>`;
+  /* На телефоне стрелки над шапкой нет — её подпись идёт строкой над карточками. */
+  const strelkaText =
+    t.strelka === null ? '' : `<p class="z13-r-tab__strelka">${typeset(t.strelka)}</p>`;
   return (
     `<figure class="z13-r-tab">` +
     (t.podpis ? `<figcaption>${typeset(t.podpis)}</figcaption>` : '') +
+    strelkaText +
     `<div class="z13-r-tab__scroll"><table class="z13-r-table">` +
     `<colgroup><col class="z13-r-table__c0"><col><col><col><col></colgroup>` +
     `<thead>${t.strelka === null ? '' : strelka(t.strelka)}${head}</thead><tbody>${body}${itog}</tbody></table></div></figure>`
