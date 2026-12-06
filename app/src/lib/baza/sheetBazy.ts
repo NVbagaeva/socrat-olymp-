@@ -11,7 +11,7 @@ import type { GenConfig } from '@/lib/generator/obshchiy/types';
 import { shirinaRisunka } from '@/lib/planimetriya/shirina';
 import { listSheetSpec, razborKuski, type ListVid } from '@/lib/sheetList';
 import type { ModelListaBazy } from './generatorBazy';
-import { otvetBazy, razborBazy, uslovieBazy } from './listBazy';
+import { otvetBazy, razborBazy, risunokHtml, uslovieBazy } from './listBazy';
 import type { ZadachiBazy } from './predprosmotrBazy';
 import type { ZadachaLite } from './types';
 
@@ -47,7 +47,7 @@ function risunokNaListe(risunok: string | undefined) {
     risunok.startsWith('<ol') ||
     risunok.startsWith('<div class="baza-sootv-blok"')
   )
-    return { svg: risunok, width: SHIRINA_TABLICY_MM };
+    return { svg: risunokHtml(risunok), width: SHIRINA_TABLICY_MM };
   return { svg: risunok, width: shirinaNaListe(risunok) };
 }
 

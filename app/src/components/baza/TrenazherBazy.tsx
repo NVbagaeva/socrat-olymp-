@@ -72,10 +72,16 @@ export function TrenazherBazy({
         istochniki: { vse: 'Все', fipi: 'Исходные', new: 'Сгенерированные' },
       }),
       proverit: prochitat,
-      /* Чертёж условия (№12): SVG строит прототип на сборке. */
+      /* Чертёж условия (№12), таблица соответствия: строит прототип на сборке. */
       pod: (z) =>
         z.risunok === undefined ? null : (
-          <div className="trn-risunok" dangerouslySetInnerHTML={{ __html: z.risunok }} />
+          <div
+            className="trn-risunok"
+            dangerouslySetInnerHTML={{
+              /* Таблица соответствия с формулами $…$ (data-tex) — набрать KaTeX. */
+              __html: z.risunok.includes(' data-tex>') ? b.zagruzka.nabrat(z.risunok) : z.risunok,
+            }}
+          />
         ),
       /* Картинка сюжета (№1): справа от условия, общая у задач с тем же сюжетом. */
       kartinka: (z) => {

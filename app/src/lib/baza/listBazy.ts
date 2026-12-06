@@ -14,11 +14,22 @@ export function uslovieBazy(z: Pick<ZadachaLite, 'text'>): string {
   return `<p class="baza-list__uslovie">${typeset(z.text)}</p>`;
 }
 
+/**
+ * Рисунок условия как HTML. Таблица с меткой data-tex (соответствие
+ * «Числа и неравенства») хранит формулы ячеек как $…$ — их набирает
+ * KaTeX; чертежи SVG и таблица №2 идут как есть.
+ */
+export function risunokHtml(risunok: string): string {
+  return risunok.includes(' data-tex>') ? typeset(risunok) : risunok;
+}
+
 /** Условие с чертежом под ним — для предпросмотра. */
 export function uslovieSRisunkom(z: Pick<ZadachaLite, 'text' | 'risunok'>): string {
   return (
     uslovieBazy(z) +
-    (z.risunok === undefined ? '' : `<div class="baza-list__risunok">${z.risunok}</div>`)
+    (z.risunok === undefined
+      ? ''
+      : `<div class="baza-list__risunok">${risunokHtml(z.risunok)}</div>`)
   );
 }
 
