@@ -216,7 +216,7 @@
   color: var(--color-text-brand);
 }
 /* Телефон: таблица помещается целиком, без прокрутки вбок. */
-@media (max-width: 639px) {
+@media screen and (max-width: 639px) {
   .z13-tablitsa th,
   .z13-tablitsa td {
     padding: var(--space-2) var(--space-1);
@@ -228,10 +228,18 @@
   .z13-tablitsa .katex {
     font-size: 1em;
   }
+  /* Длинные числа решений (≈ 1938,8235) — чуть мельче, чтобы таблица влезла. */
+  .z13-tablitsa td {
+    padding-inline: 3px;
+  }
+  .z13-tablitsa td .katex {
+    font-size: 0.94em;
+  }
 }
 /* Широкая таблица (формулы не влезают в экран): на телефоне каждая
-   строка — карточка «Год 1», внутри пары «столбец — значение». */
-@media (max-width: 639px) {
+   строка — карточка «Год 1», внутри пары «столбец — значение».
+   Класс ставит shirokaya() из lib/zadanie13/html.ts. */
+@media screen and (max-width: 639px) {
   .z13-tablitsa--shirokaya .z13-tablitsa__scroll {
     overflow: visible;
     border: 0;

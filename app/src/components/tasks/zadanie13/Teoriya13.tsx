@@ -12,7 +12,7 @@ import {
 } from '@/content/teoriya13';
 import { katex } from '@/lib/graph/katex';
 import { generate } from '@/lib/zadanie13/generate';
-import { kletkiUsloviya, otvetText } from '@/lib/zadanie13/html';
+import { kletkiUsloviya, otvetText, shirokaya } from '@/lib/zadanie13/html';
 import { reshenieHtml } from '@/lib/zadanie13/reshenieHtml';
 import { TABLE_HEAD } from '@/lib/zadanie13/tablica';
 import { YAKOR_13 } from '@/lib/zadanie13/teoriya-yakorya';
@@ -61,30 +61,6 @@ function PrimerBlok({ primer }: { primer: Primer }) {
   );
 }
 
-/** Примерная ширина формулы в знаках: у дроби — по длинному этажу. */
-function shirinaTex(tex: string): number {
-  let s = tex;
-  const drob = /\\d?frac\{([^{}]*)\}\{([^{}]*)\}/;
-  while (drob.test(s)) {
-    s = s.replace(drob, (_, a: string, b: string) => (a.length >= b.length ? a : b));
-  }
-  return s.replace(/\\[a-zA-Z]+/g, '·').replace(/[{}\s^_]/g, '').length;
-}
-
-/**
- * Таблица шире телефона: сумма самых длинных формул по столбцам.
- * Такая на узком экране раскладывается карточками по строкам.
- */
-const SHIROKAYA_ZNAKOV = 26;
-function shirokaya(labels: string[], rows: string[][]): boolean {
-  const stolbcov = Math.max(0, ...rows.map((r) => r.length));
-  let summa = Math.max(0, ...labels.map(shirinaTex));
-  for (let j = 0; j < stolbcov; j++) {
-    summa += Math.max(0, ...rows.map((r) => shirinaTex(r[j] ?? '')));
-  }
-  return summa > SHIROKAYA_ZNAKOV;
-}
-
 function Tablitsa({
   head,
   labels,
@@ -100,7 +76,11 @@ function Tablitsa({
 }) {
   return (
     <figure
-      className={shirokaya(labels, rows) ? 'z13-tablitsa z13-tablitsa--shirokaya' : 'z13-tablitsa'}
+      className={
+        shirokaya({ head, labels, rows, ...(itog ? { itog } : {}) })
+          ? 'z13-tablitsa z13-tablitsa--shirokaya'
+          : 'z13-tablitsa'
+      }
     >
       <div className="z13-tablitsa__scroll">
         <table>
