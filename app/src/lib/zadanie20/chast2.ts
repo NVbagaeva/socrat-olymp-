@@ -11,7 +11,8 @@ import type { Chast2Zadacha, Etap } from '@/lib/povyshennye/chast2/types';
 function pole(p: Zadacha20['punkty'][number]): Pole | null {
   const o = p.otvet;
   if (o.vid === 'danet') return { vid: 'danet', verno: o.da };
-  if (o.vid === 'chislo') return { vid: 'chislo', verno: o.q === undefined ? String(o.p) : `${o.p}/${o.q}` };
+  if (o.vid === 'chislo')
+    return { vid: 'chislo', verno: o.q === undefined ? String(o.p) : `${o.p}/${o.q}` };
   return null;
 }
 

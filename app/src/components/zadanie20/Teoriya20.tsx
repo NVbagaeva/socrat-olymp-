@@ -69,7 +69,10 @@ function TeoriyaTelo({ g, nomer }: { g: Glava20; nomer: number }) {
           </h4>
           <div className="z16-grid">
             {g.oshibki.map((o) => (
-              <section className="z16-card z19-card z16-card--oshibka z16-shir--6 z20-oshibka" key={o.neverno}>
+              <section
+                className="z16-card z19-card z16-card--oshibka z16-shir--6 z20-oshibka"
+                key={o.neverno}
+              >
                 <dl className="z20-oshibka__dl">
                   <dt>{BLOKI_20.neverno}</dt>
                   <dd>

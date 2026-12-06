@@ -26,7 +26,8 @@ function chetvyorkiPoSummam(summy) {
   return res;
 }
 
-const razlichnyeNat = (n) => n.every((x) => Number.isInteger(x) && x >= 1) && new Set(n).size === n.length;
+const razlichnyeNat = (n) =>
+  n.every((x) => Number.isInteger(x) && x >= 1) && new Set(n).size === n.length;
 
 /* m10-z1: бруски a ≤ b ≤ c с abc = 96; a ≤ b ≤ c ≤ 96 — перебор всех делителей. */
 function bruski96() {
@@ -57,7 +58,8 @@ function nasosy() {
   return res;
 }
 const nasosOk = ([a, b, c]) =>
-  [a, b, c].every((x) => Number.isInteger(x) && x >= 1) && 2 * (a * b + b * c + a * c) === a * b * c;
+  [a, b, c].every((x) => Number.isInteger(x) && x >= 1) &&
+  2 * (a * b + b * c + a * c) === a * b * c;
 
 /* m10-z3: коды — трёхзначные числа 100..999, перебираются все. */
 function kody() {
@@ -72,7 +74,8 @@ function kodOk(n) {
 }
 
 /* m10-z4: каждое число делит сумму остальных (⇔ делит общую сумму). */
-const kartochkiOk = (n) => razlichnyeNat(n) && n.every((x) => (n.reduce((s, y) => s + y, 0) - x) % x === 0);
+const kartochkiOk = (n) =>
+  razlichnyeNat(n) && n.every((x) => (n.reduce((s, y) => s + y, 0) - x) % x === 0);
 
 /* m10-z5: турнир 5 команд, 10 матчей, у каждого 3 исхода — все 3^10 вариантов. */
 const PARY5 = [];
@@ -112,7 +115,7 @@ function turnirOchki(t) {
   return new Set(s).size === 5 ? s : null;
 }
 
-export default {
+const RESHATELI = {
   'm10-r': {
     proverka: 'перебор всех четвёрок a<b<c<d, каждое число меньше наибольшей суммы',
     reshit() {
@@ -134,8 +137,14 @@ export default {
       return { а: vse.includes(136), б: vse.includes(140), в: Math.min(...vse) };
     },
     primer: {
-      а: (pr) => pr.every((x) => Number.isInteger(x) && x >= 1) && pr[0] * pr[1] * pr[2] === 96 && plosh(pr) === 136,
-      в: (pr, v) => pr.every((x) => Number.isInteger(x) && x >= 1) && pr[0] * pr[1] * pr[2] === 96 && plosh(pr) === v,
+      а: (pr) =>
+        pr.every((x) => Number.isInteger(x) && x >= 1) &&
+        pr[0] * pr[1] * pr[2] === 96 &&
+        plosh(pr) === 136,
+      в: (pr, v) =>
+        pr.every((x) => Number.isInteger(x) && x >= 1) &&
+        pr[0] * pr[1] * pr[2] === 96 &&
+        plosh(pr) === v,
     },
   },
 
@@ -217,3 +226,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;

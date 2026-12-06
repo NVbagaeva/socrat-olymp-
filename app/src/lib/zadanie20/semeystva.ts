@@ -354,7 +354,7 @@ function sharyPrimer(p: PShary, n: number): number[] {
     for (let t = B - j; t <= B + j; t += 1) if (t !== B) ostal.push(t);
   }
   nado(el(ostal, 0) >= 1, 'номера натуральные');
-  nado(posl(ostal) < x && x <= U, 'наибольший номер не больше U');
+  nado(posl(ostal) < x && x <= U, 'наибольший номер вне границы');
   return [...ostal, x];
 }
 
@@ -364,7 +364,7 @@ function sobratShary(p: PShary): Zadacha20 {
   nado(d >= 2, 'A − B ≥ 2');
   const nmax = 1 + Math.floor((U - A) / d);
   nado(3 <= k1 && k1 < nmax, '3 ≤ k1 < nmax');
-  nado(A < X && X <= U && (X - A) % d !== 0, 'X − A не делится на A − B');
+  nado(A < X && X <= U && (X - A) % d !== 0, 'пункт б не даёт отказа по делимости');
   const prA = sharyPrimer(p, k1);
   const prV = sharyPrimer(p, nmax);
   const xA = posl(prA);
@@ -672,7 +672,7 @@ type PMarki = { a: number; b: number; S: number; K1: number; K2: number };
 
 function sobratMarki(p: PMarki): Zadacha20 {
   const { a, b, S, K1, K2 } = p;
-  nado(a < b && b - a >= 2 && nod(a, b) === 1, 'a < b, b − a ≥ 2, НОД = 1');
+  nado(a < b && b - a >= 2 && nod(a, b) === 1, 'соседние дроби заданы неверно');
   const r = b - a;
   const RA = S - a * K1;
   nado(RA > 0 && RA % r === 0, 'пример в а)');
@@ -954,7 +954,7 @@ type PLenty = { g: number; L: number; Y1: number; Y2: number };
 
 function sobratLenty(p: PLenty): Zadacha20 {
   const { g, L, Y1, Y2 } = p;
-  nado(L % g === 0 && L > g, 'g делит L');
+  nado(L % g === 0 && L > g, 'НОК не кратен НОД');
   const prostye = razlozhit(L).map(([q]) => q);
   const M = L / g;
   // «блоки» — множители p^(eL − eg), которые целиком уходят в одно из чисел
@@ -978,10 +978,10 @@ function sobratLenty(p: PLenty): Zadacha20 {
   const bV = g * luchshee.v;
   // а) Y1 — допустимая длина
   nado(Y1 % g === 0 && M % (Y1 / g) === 0 && nod(Y1 / g, M / (Y1 / g)) === 1, 'Y1 допустима');
-  nado(Y1 !== g && Y1 !== L, 'Y1 не g и не L');
+  nado(Y1 !== g && Y1 !== L, 'пункт а совпадает с крайним значением');
   const Y1p = (g * L) / Y1;
   // б) Y2 — делитель L, кратный g, но с «промежуточным» показателем
-  nado(L % Y2 === 0 && Y2 % g === 0, 'Y2 делит L и кратно g');
+  nado(L % Y2 === 0 && Y2 % g === 0, 'пункт б вне делителей');
   const q2 = prostye.find((q) => {
     const e = pokazatel(Y2, q);
     return pokazatel(g, q) < e && e < pokazatel(L, q);
@@ -1266,7 +1266,7 @@ function sobratVozhatye(p: PVozhatye): Zadacha20 {
   for (let d = 1; d <= R; d += 1) if (R % d === 0) deliteli.push(d);
   const podh = deliteli.filter((d) => d >= C + 1);
   const nV = podh.map((d) => d - C);
-  nado(nV.length >= 2, 'хотя бы два значения n');
+  nado(nV.length >= 2, 'мало значений');
 
   const uslovie =
     `В лагерную смену приехали $n$ школьников и $${C}$ вожатых. Для игры приготовили $${kf(A, 'n')}+${B}$ жетонов (по $${A}$ на каждого школьника и ещё $${B}$ сверх того) ` +
@@ -1693,7 +1693,7 @@ function nizBusy(k: number, M: number, j: number): number {
 function sobratBusy(p: PBusy): Zadacha20 {
   const { k, M, n1, n2, n3 } = p;
   nado(M - k >= 1, 'M − k ≥ 1');
-  nado(n1 % 2 === 0 && n3 % 2 === 0 && n2 % 2 === 1, 'чётности n');
+  nado(n1 % 2 === 0 && n3 % 2 === 0 && n2 % 2 === 1, 'чётность количества бусин');
   nado(n1 >= 4 && n3 >= 4, 'бусин не меньше четырёх');
   const S1 = (n1 * (2 * M - k)) / 2;
   const prA = Array.from({ length: n1 }, (_, i) => (i % 2 === 0 ? M : M - k));

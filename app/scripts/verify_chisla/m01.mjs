@@ -145,7 +145,7 @@ function horosheeRaspisanie(r) {
   return true;
 }
 
-export default {
+const RESHATELI = {
   'm01-r': {
     proverka:
       'перебор всех 3^10 исходов турнира пяти команд (каждая партия — победа одного, другого или ничья)',
@@ -275,3 +275,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;

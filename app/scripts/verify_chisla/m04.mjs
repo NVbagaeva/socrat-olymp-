@@ -41,27 +41,36 @@ function kopilka() {
   return res;
 }
 const kopilkaOk = ([a, b, c]) =>
-  [a, b, c].every((t) => Number.isInteger(t) && t >= 1) && a + b + c === 40 && 2 * a + 5 * b + 10 * c === 200;
+  [a, b, c].every((t) => Number.isInteger(t) && t >= 1) &&
+  a + b + c === 40 &&
+  2 * a + 5 * b + 10 * c === 200;
 
 /** Пары x > y ≥ 1 с x² − y² = n; x − y ≥ 1, поэтому x + y ≤ n и x ≤ n. */
 function raznosti(n) {
   const res = [];
-  for (let x = 2; x <= n; x += 1) for (let y = 1; y < x; y += 1) if (x * x - y * y === n) res.push([x, y]);
+  for (let x = 2; x <= n; x += 1)
+    for (let y = 1; y < x; y += 1) if (x * x - y * y === n) res.push([x, y]);
   return res;
 }
 
-export default {
+const RESHATELI = {
   'm04-r': {
     proverka:
       'ящики по 12 и 17 банок: перебор числа 17-банковых ящиков для каждого n ≤ 1000; наибольшее непредставимое n — и проверка, что 12 чисел подряд после него представимы (дальше прибавляем ящик на 12)',
     reshit() {
       let maks = -1;
       for (let n = 1; n <= 1000; n += 1) if (razlozhenie(n, 12, 17) === null) maks = n;
-      for (let n = maks + 1; n <= maks + 12; n += 1) if (razlozhenie(n, 12, 17) === null) throw new Error('нет серии');
-      return { а: razlozhenie(200, 12, 17) !== null, б: razlozhenie(175, 12, 17) !== null, в: maks };
+      for (let n = maks + 1; n <= maks + 12; n += 1)
+        if (razlozhenie(n, 12, 17) === null) throw new Error('нет серии');
+      return {
+        а: razlozhenie(200, 12, 17) !== null,
+        б: razlozhenie(175, 12, 17) !== null,
+        в: maks,
+      };
     },
     primer: {
-      а: ([x, y]) => x >= 0 && y >= 0 && Number.isInteger(x) && Number.isInteger(y) && 12 * x + 17 * y === 200,
+      а: ([x, y]) =>
+        x >= 0 && y >= 0 && Number.isInteger(x) && Number.isInteger(y) && 12 * x + 17 * y === 200,
       в: (pr, v) =>
         razlozhenie(v, 12, 17) === null &&
         pr.length === 12 &&
@@ -70,7 +79,8 @@ export default {
   },
 
   'm04-z1': {
-    proverka: 'все пары (верных, неверных) с суммой не больше 25 — 351 вариант; множество баллов 4x − y',
+    proverka:
+      'все пары (верных, неверных) с суммой не больше 25 — 351 вариант; множество баллов 4x − y',
     reshit() {
       const s = bally();
       return { а: s.has(77), б: s.has(93), в: [...s].filter((b) => b > 80).length };
@@ -107,7 +117,8 @@ export default {
   },
 
   'm04-z4': {
-    proverka: 'все представления числа суммой 1, 2, 3, 4 квадратов натуральных чисел (стороны не больше 21)',
+    proverka:
+      'все представления числа суммой 1, 2, 3, 4 квадратов натуральных чисел (стороны не больше 21)',
     reshit() {
       const a = kvadraty(425, 2).some(([x, y]) => x !== y);
       const b = kvadraty(471, 3).length > 0;
@@ -117,7 +128,10 @@ export default {
     },
     primer: {
       а: ([x, y]) => x >= 1 && y >= 1 && x !== y && x * x + y * y === 425,
-      в: (pr, v) => pr.length === v && pr.every((t) => Number.isInteger(t) && t >= 1) && pr.reduce((s, t) => s + t * t, 0) === 471,
+      в: (pr, v) =>
+        pr.length === v &&
+        pr.every((t) => Number.isInteger(t) && t >= 1) &&
+        pr.reduce((s, t) => s + t * t, 0) === 471,
     },
   },
 
@@ -125,7 +139,11 @@ export default {
     proverka: 'все тройки a, b, c ≥ 1 с a + b + c = 40 (их 741), отбор по сумме 200 ₽',
     reshit() {
       const r = kopilka();
-      return { а: r.some(([, b]) => b === 16), б: r.some(([a]) => a === 12), в: Math.max(...r.map(([, , c]) => c)) };
+      return {
+        а: r.some(([, b]) => b === 16),
+        б: r.some(([a]) => a === 12),
+        в: Math.max(...r.map(([, , c]) => c)),
+      };
     },
     primer: {
       а: (t) => kopilkaOk(t) && t[1] === 16,
@@ -147,3 +165,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;

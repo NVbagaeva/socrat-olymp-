@@ -7,10 +7,12 @@ import { Zadacha20, type IshodPunkta20 } from './Zadacha20';
 
 /** Исход пункта → запись в прогресс тренажёра (общий журнал раздела). */
 export function useZapisPunkta20() {
-  const start = useRef(Date.now());
+  /* Начало отсчёта — первое обращение: Date.now() в рендере нечист. */
+  const start = useRef<number | null>(null);
   return (z: ZadachaView20, bukva: string, ishod: IshodPunkta20) => {
-    const seconds = Math.round((Date.now() - start.current) / 1000);
-    start.current = Date.now();
+    const now = Date.now();
+    const seconds = start.current === null ? 0 : Math.round((now - start.current) / 1000);
+    start.current = now;
     trenazher20.recordAttempt({
       kind: kind20(z.metodGlavnyy),
       taskId: punktId20(z.id, bukva),

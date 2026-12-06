@@ -126,7 +126,8 @@ for (const { z, gde } of vseZadachi) {
       );
     }
     if (p.otvet.vid === 'chislo' && p.otvet.q !== undefined) {
-      if (p.otvet.q <= 0 || nod(p.otvet.p, p.otvet.q) !== 1) fail(`${z.id} ${b}): дробь не несократимая`);
+      if (p.otvet.q <= 0 || nod(p.otvet.p, p.otvet.q) !== 1)
+        fail(`${z.id} ${b}): дробь не несократимая`);
     }
     const nuzhenPrimer = (p.otvet.vid === 'danet' && p.otvet.da) || p.otvet.vid === 'chislo';
     if (nuzhenPrimer && p.primer === undefined) fail(`${z.id} ${b}): нет примера (primer)`);
@@ -193,11 +194,17 @@ for (const s of TOLKO === null || TOLKO.has('semeystva') ? SEMEYSTVA_20 : []) {
     const r = rs.reshit(params);
     for (const p of z.punkty) {
       if (!sovpadaet(p.otvet, r[p.bukva])) {
-        fail(`Генератор ${s.id} ${kanon(params)} ${p.bukva}): ответ ${pokaz(znachenieOtveta(p.otvet))}, перебор ${pokaz(r[p.bukva])}`);
+        fail(
+          `Генератор ${s.id} ${kanon(params)} ${p.bukva}): ответ ${pokaz(znachenieOtveta(p.otvet))}, перебор ${pokaz(r[p.bukva])}`,
+        );
       }
       const nuzhen = (p.otvet.vid === 'danet' && p.otvet.da) || p.otvet.vid === 'chislo';
-      if (nuzhen && p.primer === undefined) fail(`Генератор ${s.id} ${kanon(params)} ${p.bukva}): нет примера`);
-      if (p.primer !== undefined && !rs.primer[p.bukva](p.primer, znachenieOtveta(p.otvet), params)) {
+      if (nuzhen && p.primer === undefined)
+        fail(`Генератор ${s.id} ${kanon(params)} ${p.bukva}): нет примера`);
+      if (
+        p.primer !== undefined &&
+        !rs.primer[p.bukva](p.primer, znachenieOtveta(p.otvet), params)
+      ) {
         fail(`Генератор ${s.id} ${kanon(params)} ${p.bukva}): пример не подходит`);
       }
     }

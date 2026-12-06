@@ -134,7 +134,7 @@ function horoshieChisla(a) {
   return summa(a) === 3 * 35 && summa(pol) === 9 * pol.length && summa(otr) === -6 * otr.length;
 }
 
-export default {
+const RESHATELI = {
   'm02-r': {
     proverka:
       'перебор первого номера и количества билетов (сумма номеров ограничивает и то и другое)',
@@ -243,3 +243,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;

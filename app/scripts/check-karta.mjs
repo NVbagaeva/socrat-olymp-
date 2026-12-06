@@ -190,7 +190,7 @@ const karta1 = (log, now = NOW) => K.postroitKartu([RAZDEL], { 8: log }, now).ob
   );
   check(razdely.find((r) => r.no === 18)?.nazvanie === 'Планиметрия', '№18 «Планиметрия» на месте');
   check(
-    razdely.filter((r) => r.status === 'skoro').map((r) => r.no).join() === (S19 ? '20' : '17,20'),
+    razdely.filter((r) => r.status === 'skoro').map((r) => r.no).join() === (S19 ? '' : '17'),
     'неоткрытые земли — по структуре',
   );
   if (S19) {
@@ -250,7 +250,7 @@ const karta1 = (log, now = NOW) => K.postroitKartu([RAZDEL], { 8: log }, now).ob
   check(pochti.osvoeno >= 15 && pochti.osvoeno < 18, `почти всё: освоено ${pochti.osvoeno} из ${ZADANIYA.length}`);
   check(pochti.prognoz.gotov && pochti.prognoz.ball >= 70, `почти всё: прогноз ${pochti.prognoz.ball}`);
   check(
-    pochti.oblasti.filter((o) => o.sostoyanie === 'skoro').length === (S19 ? 1 : 2),
+    pochti.oblasti.filter((o) => o.sostoyanie === 'skoro').length === (S19 ? 0 : 1),
     'почти всё: неоткрытые остаются «Скоро»',
   );
 

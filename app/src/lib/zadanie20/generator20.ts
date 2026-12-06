@@ -19,7 +19,13 @@ import type {
   GenSheet,
   GenState,
 } from '@/lib/generator/obshchiy/types';
-import { kodMetoda20, parseSheetQuery20, sheetQuery20, subtitleOf20, type SheetParams20 } from './sheet20';
+import {
+  kodMetoda20,
+  parseSheetQuery20,
+  sheetQuery20,
+  subtitleOf20,
+  type SheetParams20,
+} from './sheet20';
 import { SEMEYSTVA_20 } from './semeystva';
 
 const VIDY = GEN_UI.vidyRaboty as Record<string, string>;

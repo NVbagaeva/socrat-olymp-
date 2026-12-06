@@ -42,7 +42,7 @@ function razbieniya(S, f, max = S, tek = []) {
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-export default {
+const RESHATELI = {
   'm07-r': {
     proverka:
       'рюкзак по чётным и нечётным числам 1…120 отдельно: все пары (количество чётных, количество нечётных) у наборов различных чисел с суммой 120',
@@ -56,11 +56,11 @@ export default {
         if (!kc.includes(5)) continue;
         for (const m of kolichestva(nechet, 120 - s)) vozm.add(5 + m);
       }
-      return { 'а': vozm.has(11), 'б': vozm.has(15), 'в': Math.max(...vozm) };
+      return { а: vozm.has(11), б: vozm.has(15), в: Math.max(...vozm) };
     },
     primer: {
-      'а': (pr) => ok_r(pr) && pr.length === 11,
-      'в': (pr, v) => ok_r(pr) && pr.length === v,
+      а: (pr) => ok_r(pr) && pr.length === 11,
+      в: (pr, v) => ok_r(pr) && pr.length === v,
     },
   },
 
@@ -68,13 +68,20 @@ export default {
     proverka: 'рюкзак по числам 1…100 (и по чётным 2…100): все количества конвертов с суммой 100',
     reshit() {
       const vse = kolichestva(range(1, 100), 100);
-      const chet = kolichestva(range(1, 50).map((x) => 2 * x), 100);
-      return { 'а': vse.includes(13), 'б': vse.includes(14), 'в': Math.max(...chet) };
+      const chet = kolichestva(
+        range(1, 50).map((x) => 2 * x),
+        100,
+      );
+      return { а: vse.includes(13), б: vse.includes(14), в: Math.max(...chet) };
     },
     primer: {
-      'а': (pr) => naturalnye(pr) && razlichny(pr) && sum(pr) === 100 && pr.length === 13,
-      'в': (pr, v) =>
-        naturalnye(pr) && razlichny(pr) && sum(pr) === 100 && pr.every((x) => x % 2 === 0) && pr.length === v,
+      а: (pr) => naturalnye(pr) && razlichny(pr) && sum(pr) === 100 && pr.length === 13,
+      в: (pr, v) =>
+        naturalnye(pr) &&
+        razlichny(pr) &&
+        sum(pr) === 100 &&
+        pr.every((x) => x % 2 === 0) &&
+        pr.length === v,
     },
   },
 
@@ -88,11 +95,11 @@ export default {
         kol.add(r.length);
         if (r.length === 6) minMax = Math.min(minMax, r[0]);
       });
-      return { 'а': kol.has(6), 'б': kol.has(7), 'в': minMax };
+      return { а: kol.has(6), б: kol.has(7), в: minMax };
     },
     primer: {
-      'а': (pr) => ok_z2(pr) && pr.length === 6,
-      'в': (pr, v) => ok_z2(pr) && pr.length === 6 && Math.max(...pr) === v,
+      а: (pr) => ok_z2(pr) && pr.length === 6,
+      в: (pr, v) => ok_z2(pr) && pr.length === 6 && Math.max(...pr) === v,
     },
   },
 
@@ -128,12 +135,11 @@ export default {
         }
       };
       obhod(1, 0, new Set(), []);
-      return { 'а': est6, 'б': maxPar >= 7, 'в': maxOst };
+      return { а: est6, б: maxPar >= 7, в: maxOst };
     },
     primer: {
-      'а': (pr) => ok_z3(pr) && pr.length === 6,
-      'в': (pr, v) =>
-        ok_z3(pr) && pr.length === 6 && 105 - sum(pr.flat()) === v,
+      а: (pr) => ok_z3(pr) && pr.length === 6,
+      в: (pr, v) => ok_z3(pr) && pr.length === 6 && 105 - sum(pr.flat()) === v,
     },
   },
 
@@ -142,11 +148,11 @@ export default {
     reshit() {
       const chisla = range(0, 49).map((k) => 4 * k + 1);
       const kol = kolichestva(chisla, 200);
-      return { 'а': kol.includes(4), 'б': kol.includes(11), 'в': Math.max(...kol) };
+      return { а: kol.includes(4), б: kol.includes(11), в: Math.max(...kol) };
     },
     primer: {
-      'а': (pr) => ok_z4(pr) && pr.length === 4,
-      'в': (pr, v) => ok_z4(pr) && pr.length === v,
+      а: (pr) => ok_z4(pr) && pr.length === 4,
+      в: (pr, v) => ok_z4(pr) && pr.length === v,
     },
   },
 
@@ -158,11 +164,11 @@ export default {
       razbieniya(100, (r) => {
         if (r.length >= 3 && r[0] + r[1] + r[2] === 40) kol.add(r.length);
       });
-      return { 'а': kol.has(13), 'б': kol.has(14), 'в': Math.min(...kol) };
+      return { а: kol.has(13), б: kol.has(14), в: Math.min(...kol) };
     },
     primer: {
-      'а': (pr) => ok_z5(pr) && pr.length === 13,
-      'в': (pr, v) => ok_z5(pr) && pr.length === v,
+      а: (pr) => ok_z5(pr) && pr.length === 13,
+      в: (pr, v) => ok_z5(pr) && pr.length === v,
     },
   },
 };
@@ -199,3 +205,5 @@ function ok_z5(pr) {
   const s = [...pr].sort((a, b) => b - a);
   return naturalnye(pr) && razlichny(pr) && sum(pr) === 100 && s[0] + s[1] + s[2] === 40;
 }
+
+export default RESHATELI;

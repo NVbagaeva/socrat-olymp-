@@ -35,7 +35,9 @@ const sosedi = (a) => a.map((x, i) => [x, a[(i + 1) % a.length]]);
 const otDo = (m, n) => Array.from({ length: n - m + 1 }, (_, i) => m + i);
 /** Расстановка — перестановка набора nums. */
 const perestanovka = (a, nums) =>
-  Array.isArray(a) && a.length === nums.length && JSON.stringify([...a].sort((x, y) => x - y)) === JSON.stringify([...nums].sort((x, y) => x - y));
+  Array.isArray(a) &&
+  a.length === nums.length &&
+  JSON.stringify([...a].sort((x, y) => x - y)) === JSON.stringify([...nums].sort((x, y) => x - y));
 const prostoe = (p) => {
   if (!Number.isInteger(p) || p < 2) return false;
   for (let d = 2; d * d <= p; d += 1) if (p % d === 0) return false;
@@ -77,7 +79,11 @@ function nedeli(summa, visit) {
 }
 const nedelyaOk = (d) => d.every((_, i) => d[i] + d[(i + 1) % 7] + d[(i + 2) % 7] >= 12);
 const nedelyaVerna = (d, summa) =>
-  Array.isArray(d) && d.length === 7 && d.every((x) => Number.isInteger(x) && x >= 1) && d.reduce((s, x) => s + x, 0) === summa && nedelyaOk(d);
+  Array.isArray(d) &&
+  d.length === 7 &&
+  d.every((x) => Number.isInteger(x) && x >= 1) &&
+  d.reduce((s, x) => s + x, 0) === summa &&
+  nedelyaOk(d);
 
 /* m11-z5: 10 различных чисел из 1..20, НОД соседей > 1. Перебираются все
    C(20, 10) наборов; набор, где у какого-то числа меньше двух возможных
@@ -119,7 +125,7 @@ function vershiny(a) {
   return v;
 }
 
-export default {
+const RESHATELI = {
   'm11-r': {
     proverka: 'перебор всех 9! круговых расстановок чисел 1…10',
     reshit() {
@@ -128,7 +134,10 @@ export default {
       krug(otDo(1, 10), (a) => {
         const r = raznosti(a);
         maxMin = Math.max(maxMin, Math.min(...r));
-        maxSum = Math.max(maxSum, r.reduce((s, x) => s + x, 0));
+        maxSum = Math.max(
+          maxSum,
+          r.reduce((s, x) => s + x, 0),
+        );
       });
       return { а: maxMin >= 4, б: maxMin >= 5, в: maxSum };
     },
@@ -176,7 +185,8 @@ export default {
     primer: {
       а: (pr) => perestanovka(pr, DEL36) && sosedi(pr).every(([x, y]) => delitsya(x, y)),
       в: (pr, v) =>
-        perestanovka(pr, DEL36) && sosedi(pr).filter(([x, y]) => delitsya(x, y) && prostoeChastnoe(x, y)).length === v,
+        perestanovka(pr, DEL36) &&
+        sosedi(pr).filter(([x, y]) => delitsya(x, y) && prostoeChastnoe(x, y)).length === v,
     },
   },
 
@@ -193,8 +203,12 @@ export default {
       return { а: nechyotnyh.has(6), б: nechyotnyh.has(7), в: max6 };
     },
     primer: {
-      а: (pr) => perestanovka(pr, otDo(1, 10)) && sosedi(pr).filter(([x, y]) => (x + y) % 2 === 1).length === 6,
-      в: (pr, v) => perestanovka(pr, otDo(1, 10)) && sosedi(pr).filter(([x, y]) => (x * y) % 6 === 0).length === v,
+      а: (pr) =>
+        perestanovka(pr, otDo(1, 10)) &&
+        sosedi(pr).filter(([x, y]) => (x + y) % 2 === 1).length === 6,
+      в: (pr, v) =>
+        perestanovka(pr, otDo(1, 10)) &&
+        sosedi(pr).filter(([x, y]) => (x * y) % 6 === 0).length === v,
     },
   },
 
@@ -221,7 +235,8 @@ export default {
   },
 
   'm11-z5': {
-    proverka: 'перебор всех наборов из 10 различных чисел от 1 до 20 и поиск круговой расстановки с НОД соседей > 1',
+    proverka:
+      'перебор всех наборов из 10 различных чисел от 1 до 20 и поиск круговой расстановки с НОД соседей > 1',
     reshit() {
       let tri = false;
       let sem = false;
@@ -263,7 +278,10 @@ export default {
         if (v === null) return;
         if (v.includes(3)) tri = true;
         if (JSON.stringify([...v].sort((x, y) => x - y)) === '[3,4,8,9,10]') nabor = true;
-        minSum = Math.min(minSum, v.reduce((s, x) => s + x, 0));
+        minSum = Math.min(
+          minSum,
+          v.reduce((s, x) => s + x, 0),
+        );
       });
       return { а: tri, б: nabor, в: minSum };
     },
@@ -277,3 +295,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;

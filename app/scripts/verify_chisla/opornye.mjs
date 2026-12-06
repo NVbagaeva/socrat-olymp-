@@ -64,7 +64,7 @@ const modpow = (b, e, m) => {
 
 /* ── 1. Подбор примера ───────────────────────────────────────────── */
 
-export default {
+const RESHATELI = {
   // 5 различных чисел с суммой 20: каждое ≤ 20.
   'primer-1': () => Math.max(...nabory(range(1, 20), 5, 20).map((a) => a[4])),
   // 4 различных с суммой 30: каждое ≤ 30; наименьшее возможное наибольшее.
@@ -86,7 +86,8 @@ export default {
       for (const b of d)
         for (const c of d)
           for (const e of d)
-            if (a < b && b < c && c < e && a * b * c * e === 120) best = Math.min(best, a + b + c + e);
+            if (a < b && b < c && c < e && a * b * c * e === 120)
+              best = Math.min(best, a + b + c + e);
     return best;
   },
   'primer-6': () => {
@@ -103,7 +104,8 @@ export default {
   // 7x + 11y = 100: x ≤ 14, y ≤ 9.
   'primer-9': () => {
     const v = [];
-    for (let x = 0; x <= 14; x += 1) for (let y = 0; y <= 9; y += 1) if (7 * x + 11 * y === 100) v.push(x + y);
+    for (let x = 0; x <= 14; x += 1)
+      for (let y = 0; y <= 9; y += 1) if (7 * x + 11 * y === 100) v.push(x + y);
     return v.length === 1 ? v[0] : NaN;
   },
   // 7 различных чисел с суммой 100: каждое ≤ 100.
@@ -201,24 +203,31 @@ export default {
   // 3a + 7b = 100: a ≤ 33, b ≤ 14.
   'chetnost-ostatki-10': () => {
     let best = 0;
-    for (let a = 0; a <= 33; a += 1) for (let b = 0; b <= 14; b += 1) if (3 * a + 7 * b === 100) best = Math.max(best, a + b);
+    for (let a = 0; a <= 33; a += 1)
+      for (let b = 0; b <= 14; b += 1) if (3 * a + 7 * b === 100) best = Math.max(best, a + b);
     return best;
   },
 
   /* ── 4. Делимость и сумма цифр ─────────────────────────────────── */
 
-  'delimost-cifry-1': () => range(1000, 9999).find((n) => n % 9 === 0 && new Set(cifry(n)).size === 4),
+  'delimost-cifry-1': () =>
+    range(1000, 9999).find((n) => n % 9 === 0 && new Set(cifry(n)).size === 4),
   'delimost-cifry-2': () => range(100, 999).filter((n) => sum(cifry(n)) === 5).length,
-  'delimost-cifry-3': () => Math.max(...range(100, 999).filter((n) => n % 4 === 0 && sum(cifry(n)) === 20)),
+  'delimost-cifry-3': () =>
+    Math.max(...range(100, 999).filter((n) => n % 4 === 0 && sum(cifry(n)) === 20)),
   'delimost-cifry-4': () => Number(BigInt('202720272027') % 9n),
   'delimost-cifry-5': () => range(10, 99).filter((n) => n % sum(cifry(n)) === 0).length,
   'delimost-cifry-6': () => range(1000, 9999).find((n) => n % 11 === 0 && sum(cifry(n)) === 10),
-  'delimost-cifry-7': () => range(0, 9).flatMap((x) => range(0, 9).map((y) => 3060 + 100 * x + y)).filter((n) => n % 45 === 0).length,
+  'delimost-cifry-7': () =>
+    range(0, 9)
+      .flatMap((x) => range(0, 9).map((y) => 3060 + 100 * x + y))
+      .filter((n) => n % 45 === 0).length,
   'delimost-cifry-8': () => sum(cifry(String(10n ** 15n - 7n))),
   'delimost-cifry-9': () => {
     for (let n = 1; ; n += 1) if (sum(cifry(n)) === 30) return n;
   },
-  'delimost-cifry-10': () => range(100, 999).filter((n) => n % 9 === 0 && cifry(n).every((c) => c % 2 === 0)).length,
+  'delimost-cifry-10': () =>
+    range(100, 999).filter((n) => n % 9 === 0 && cifry(n).every((c) => c % 2 === 0)).length,
 
   /* ── 5. Простые множители и делители ───────────────────────────── */
 
@@ -227,7 +236,8 @@ export default {
   'prostye-mnozhiteli-3': () => range(1, 1000).find((n) => delitelej(n).length === 6),
   'prostye-mnozhiteli-4': () => range(1, 1000).find((n) => delitelej(n).length === 10),
   'prostye-mnozhiteli-5': () => nod(84, 126),
-  'prostye-mnozhiteli-6': () => range(1, 12 * 18 * 20).find((n) => n % 12 === 0 && n % 18 === 0 && n % 20 === 0),
+  'prostye-mnozhiteli-6': () =>
+    range(1, 12 * 18 * 20).find((n) => n % 12 === 0 && n % 18 === 0 && n % 20 === 0),
   'prostye-mnozhiteli-7': () => {
     let f = 1n;
     for (let i = 1n; i <= 30n; i += 1n) f *= i;
@@ -248,7 +258,8 @@ export default {
     }
     return k;
   },
-  'prostye-mnozhiteli-9': () => delitelej(360).filter((a) => a * a < 360 && nod(a, 360 / a) === 1).length,
+  'prostye-mnozhiteli-9': () =>
+    delitelej(360).filter((a) => a * a < 360 && nod(a, 360 / a) === 1).length,
   'prostye-mnozhiteli-10': () => delitelej(2520).filter((d) => d % 6 === 0).length,
 
   /* ── 6. Выделение целой части ──────────────────────────────────── */
@@ -257,12 +268,19 @@ export default {
   'celaya-chast-1': () => range(1, 1000).filter((n) => (n + 7) % n === 0).length,
   'celaya-chast-2': () => sum(range(1, 1000).filter((n) => (2 * n + 9) % (n + 1) === 0)),
   'celaya-chast-3': () => range(1, 1000).filter((n) => (n * n + 5) % (n + 1) === 0).length,
-  'celaya-chast-4': () => Math.max(...range(1, 1000).filter((n) => (3 * n + 20) % (n + 2) === 0).map((n) => (3 * n + 20) / (n + 2))),
-  'celaya-chast-5': () => range(-1000, 1000).filter((n) => n !== -3 && (n + 11) % (n + 3) === 0).length,
+  'celaya-chast-4': () =>
+    Math.max(
+      ...range(1, 1000)
+        .filter((n) => (3 * n + 20) % (n + 2) === 0)
+        .map((n) => (3 * n + 20) / (n + 2)),
+    ),
+  'celaya-chast-5': () =>
+    range(-1000, 1000).filter((n) => n !== -3 && (n + 11) % (n + 3) === 0).length,
   // xy = 2x + 3y: при x > 3 y = 2x/(x − 3) ≤ 8, при y > 2 x = 3y/(y − 2) ≤ 9 — перебор до 100 полный.
   'celaya-chast-6': () => {
     let k = 0;
-    for (let x = 1; x <= 100; x += 1) for (let y = 1; y <= 100; y += 1) if (x * y === 2 * x + 3 * y) k += 1;
+    for (let x = 1; x <= 100; x += 1)
+      for (let y = 1; y <= 100; y += 1) if (x * y === 2 * x + 3 * y) k += 1;
     return k;
   },
   'celaya-chast-7': () => range(1, 100).filter((n) => nod(n + 4, 2 * n + 3) > 1).length,
@@ -278,15 +296,19 @@ export default {
   'celye-granicy-4': () => {
     let best = -Infinity;
     for (let a = 0; a < 20; a += 1)
-      for (let b = a + 1; b < 20; b += 1) for (let c = b + 1; c < 20; c += 1) best = Math.max(best, a); // d = 20 > c
+      for (let b = a + 1; b < 20; b += 1)
+        for (let c = b + 1; c < 20; c += 1) best = Math.max(best, a); // d = 20 > c
     return best;
   },
   'celye-granicy-5': () => range(1, 300).filter((p) => 7 * p < 300 && 9 * p > 350).length,
-  'celye-granicy-6': () => range(1, 100).find((n) => range(0, n).some((g) => 0.4 * n < g && g < 0.5 * n)),
-  'celye-granicy-7': () => sum(range(-100, 100).filter((x) => 2 * x + 1 < 5 * x - 7 && 5 * x - 7 < 3 * x + 9)),
+  'celye-granicy-6': () =>
+    range(1, 100).find((n) => range(0, n).some((g) => 0.4 * n < g && g < 0.5 * n)),
+  'celye-granicy-7': () =>
+    sum(range(-100, 100).filter((x) => 2 * x + 1 < 5 * x - 7 && 5 * x - 7 < 3 * x + 9)),
   'celye-granicy-8': () => {
     let k = 0;
-    for (let a = 1; a < 20; a += 1) for (let b = a + 1; b < 20; b += 1) if (a + b < 20 && a * b > 80) k += 1;
+    for (let a = 1; a < 20; a += 1)
+      for (let b = a + 1; b < 20; b += 1) if (a + b < 20 && a * b > 80) k += 1;
     return k;
   },
   // a < b < c целые, a + b + c = 30: ищем наименьшее c среди c от −100 до 100 (при c ≤ 10 сумма ≤ 27).
@@ -300,7 +322,9 @@ export default {
   },
   'celye-granicy-10': () => {
     let best = 0;
-    for (let c = 1; c < 4; c += 1) for (let b = 1; b < 3 * c; b += 1) for (let a = 1; a < 2 * b; a += 1) best = Math.max(best, a);
+    for (let c = 1; c < 4; c += 1)
+      for (let b = 1; b < 3 * c; b += 1)
+        for (let a = 1; a < 2 * b; a += 1) best = Math.max(best, a);
     return best;
   },
 
@@ -340,7 +364,8 @@ export default {
     let dp = Array.from({ length: 41 }, () => new Uint8Array(N + 1));
     dp[0][0] = 1;
     for (let x = 1; x <= N; x += 1)
-      for (let k = 40; k >= 1; k -= 1) for (let s = N; s >= x; s -= 1) if (dp[k - 1][s - x]) dp[k][s] = 1;
+      for (let k = 40; k >= 1; k -= 1)
+        for (let s = N; s >= x; s -= 1) if (dp[k - 1][s - x]) dp[k][s] = 1;
     for (let n = 1; n <= 40; n += 1) if (dp[n][9 * n]) best = n;
     return best;
   },
@@ -357,12 +382,17 @@ export default {
   'ocenka-primer-4': () => {
     let best = 0;
     for (let k = 1; k <= 6; k += 1)
-      for (const a of nabory(range(1, 20), k, 20)) best = Math.max(best, a.reduce((x, y) => x * y, 1));
+      for (const a of nabory(range(1, 20), k, 20))
+        best = Math.max(
+          best,
+          a.reduce((x, y) => x * y, 1),
+        );
     return best;
   },
   'ocenka-primer-5': () => {
     let best = Infinity;
-    for (let a = 0; a <= 8; a += 1) for (let b = 0; b <= 21; b += 1) if (5 * a + 2 * b === 43) best = Math.min(best, a + b);
+    for (let a = 0; a <= 8; a += 1)
+      for (let b = 0; b <= 21; b += 1) if (5 * a + 2 * b === 43) best = Math.min(best, a + b);
     return best;
   },
   // Все 2^15 исходов 15 матчей турнира 6 команд.
@@ -385,16 +415,16 @@ export default {
     for (let m = 0; m < 1 << 10; m += 1) {
       let p = 1;
       let q = 1;
-      for (let i = 0; i < 10; i += 1) if (m & (1 << i)) p *= i + 1;
-      else q *= i + 1;
+      for (let i = 0; i < 10; i += 1)
+        if (m & (1 << i)) p *= i + 1;
+        else q *= i + 1;
       if (p % q === 0) best = Math.min(best, p / q);
     }
     return best;
   },
   'ocenka-primer-8': () =>
     maxPodmnozhestvo(16, (a) => a.every((x) => a.every((y) => x === y || x + y !== 17))),
-  'ocenka-primer-9': () =>
-    maxPodmnozhestvo(20, (a) => a.every((x) => !a.includes(x + 10))) + 1,
+  'ocenka-primer-9': () => maxPodmnozhestvo(20, (a) => a.every((x) => !a.includes(x + 10))) + 1,
   // 10 различных чисел с суммой 100: каждое ≤ 100 − 45 = 55. Динамика (количество, сумма) → кратных 5.
   'ocenka-primer-10': () => {
     let dp = new Map([['0,0', new Set([0])]]);
@@ -493,7 +523,8 @@ export default {
       for (let b = -30; b <= 30; b += 1) {
         const x = [a, b];
         for (let i = 2; i < 10; i += 1) x.push(15 - x[i - 2] - x[i - 1]);
-        if (range(0, 9).every((i) => x[i] + x[(i + 1) % 10] + x[(i + 2) % 10] === 15)) summy.add(sum(x));
+        if (range(0, 9).every((i) => x[i] + x[(i + 1) % 10] + x[(i + 2) % 10] === 15))
+          summy.add(sum(x));
       }
     return summy.size === 1 ? [...summy][0] : NaN;
   },
@@ -533,3 +564,5 @@ export default {
     return best;
   },
 };
+
+export default RESHATELI;

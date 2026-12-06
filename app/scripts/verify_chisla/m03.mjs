@@ -141,7 +141,7 @@ function horoshiyPerevod(p) {
   return 20 * (SA - x) > 19 * SA && 25 * (SB + x) > 26 * SB;
 }
 
-export default {
+const RESHATELI = {
   'm03-r': {
     proverka:
       'перебор всех наборов различных чисел от 1 до 48 (больше быть не может), у которых сумма любых двух больше 30 и меньше 50',
@@ -247,3 +247,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;

@@ -121,7 +121,10 @@ function zadachaPozicii(kod: string, seed: string, zanyato: ReadonlySet<string>)
 }
 
 /** Набор варианта: задачи позиций по порядку состава. */
-export function zadachiVarianta20(params: SheetParams20, variant: number): { pos: string; z: Zadacha20 }[] {
+export function zadachiVarianta20(
+  params: SheetParams20,
+  variant: number,
+): { pos: string; z: Zadacha20 }[] {
   const out: { pos: string; z: Zadacha20 }[] = [];
   const zanyato = new Set<string>();
   for (const slot of slotySostava(params.sostav)) {
@@ -148,9 +151,7 @@ const abzacy = (text: string) =>
 
 /** Условие и пункты задачи. */
 export function uslovieHtml20(z: Zadacha20): string {
-  const punkty = z.punkty
-    .map((p) => `<li><b>${p.bukva})</b> ${typeset(p.vopros)}</li>`)
-    .join('');
+  const punkty = z.punkty.map((p) => `<li><b>${p.bukva})</b> ${typeset(p.vopros)}</li>`).join('');
   return `<div class="z20-sheet-uslovie">${abzacy(z.uslovie)}</div><ol class="z20-sheet-punkty">${punkty}</ol>`;
 }
 
@@ -158,11 +159,16 @@ export function uslovieHtml20(z: Zadacha20): string {
 export function etapyHtml20(etapy: readonly Etap20[]): string {
   return etapy
     .map((e) => {
-      const title = e.title === undefined ? '' : `<p class="z20-sheet-etap"><i>${typeset(e.title)}</i></p>`;
+      const title =
+        e.title === undefined ? '' : `<p class="z20-sheet-etap"><i>${typeset(e.title)}</i></p>`;
       const lines = e.lines.map((l) => `<p>${typeset(l)}</p>`).join('');
-      const tex = (e.tex ?? []).map((t) => `<p class="z20-sheet-formula">${typeset(`$\\displaystyle ${t}$`)}</p>`).join('');
+      const tex = (e.tex ?? [])
+        .map((t) => `<p class="z20-sheet-formula">${typeset(`$\\displaystyle ${t}$`)}</p>`)
+        .join('');
       const spisok =
-        e.spisok === undefined ? '' : `<ul>${e.spisok.map((s) => `<li>${typeset(s)}</li>`).join('')}</ul>`;
+        e.spisok === undefined
+          ? ''
+          : `<ul>${e.spisok.map((s) => `<li>${typeset(s)}</li>`).join('')}</ul>`;
       const posle = (e.posle ?? []).map((l) => `<p>${typeset(l)}</p>`).join('');
       return title + lines + tex + spisok + posle;
     })
@@ -174,15 +180,28 @@ export function otvetStroka20(z: Zadacha20): string {
   return z.punkty.map((p) => `${p.bukva}) ${typeset(p.otvetTekst)}`).join('; ');
 }
 
+/** Запись пункта уже кончается строкой «Ответ: …» (так у семейств генератора). */
+function estOtvet20(zapis: readonly Etap20[]): boolean {
+  const e = zapis[zapis.length - 1];
+  if (e === undefined) return false;
+  const posl = [...e.lines, ...(e.posle ?? [])].at(-1) ?? '';
+  return /^\s*(\*\*)?Ответ/.test(posl);
+}
+
 /** Полное решение для учителя: заготовка и оформление каждого пункта. */
 export function reshenieHtml20(z: Zadacha20): string {
   const zag =
-    z.zagotovka === undefined ? '' : `<div class="z20-sheet-punkt">${etapyHtml20(z.zagotovka.zapis)}</div>`;
+    z.zagotovka === undefined
+      ? ''
+      : `<div class="z20-sheet-punkt">${etapyHtml20(z.zagotovka.zapis)}</div>`;
   const punkty = z.punkty
     .map(
       (p) =>
         `<div class="z20-sheet-punkt"><p class="z20-sheet-bukva"><b>${p.bukva})</b></p>${etapyHtml20(p.zapis)}` +
-        `<p class="z20-sheet-otvet">Ответ: <b>${typeset(p.otvetTekst)}</b></p></div>`,
+        (estOtvet20(p.zapis)
+          ? ''
+          : `<p class="z20-sheet-otvet">Ответ: <b>${typeset(p.otvetTekst)}</b></p>`) +
+        '</div>',
     )
     .join('');
   return `<div class="z20-sheet-reshenie">${zag}${punkty}</div>`;
@@ -209,7 +228,11 @@ export interface SheetBlock20 {
   tasks: SheetTask20[];
 }
 
-export function sheetBlocks20(params: SheetParams20, withAnswers: boolean, variant = 1): SheetBlock20[] {
+export function sheetBlocks20(
+  params: SheetParams20,
+  withAnswers: boolean,
+  variant = 1,
+): SheetBlock20[] {
   return zadachiVarianta20(params, variant).map(({ pos, z }, i) => ({
     id: pos,
     title: '',
@@ -233,7 +256,74 @@ export function sheetBlocks20(params: SheetParams20, withAnswers: boolean, varia
 }
 
 export function sheetVariants20(params: SheetParams20, withAnswers: boolean): SheetBlock20[][] {
-  return Array.from({ length: params.variants }, (_, i) => sheetBlocks20(params, withAnswers, i + 1));
+  return Array.from({ length: params.variants }, (_, i) =>
+    sheetBlocks20(params, withAnswers, i + 1),
+  );
+}
+
+/* ── Блоки листа печати ───────────────────────────────────────────── */
+
+/** Кусок потока листа: шаблон переносит такие куски между страницами. */
+const kusok = (cls: string, html: string, dalshe = false) =>
+  `<div class="sheet-item ${cls}"${dalshe ? ' data-keep-with-next="1"' : ''}>${html}</div>`;
+
+/** Решение задачи кусками: заготовка, затем пункт за пунктом, этап за этапом. */
+function kuskiResheniya20(z: Zadacha20, no: number): string[] {
+  const out = [
+    kusok('z20-sheet-sol z20-sheet-sol--head', `<p><b>Решение задачи ${no}</b></p>`, true),
+  ];
+  if (z.zagotovka !== undefined) out.push(kusok('z20-sheet-sol', etapyHtml20(z.zagotovka.zapis)));
+  for (const p of z.punkty) {
+    out.push(kusok('z20-sheet-sol', `<p class="z20-sheet-bukva"><b>${p.bukva})</b></p>`, true));
+    for (const e of p.zapis) out.push(kusok('z20-sheet-sol', etapyHtml20([e])));
+    if (!estOtvet20(p.zapis))
+      out.push(
+        kusok(
+          'z20-sheet-sol',
+          `<p class="z20-sheet-otvet">Ответ: <b>${typeset(p.otvetTekst)}</b></p>`,
+        ),
+      );
+  }
+  return out;
+}
+
+/**
+ * Блоки листа: без полосы с названием метода (метод — подсказка, на листе
+ * его нет). У учителя за карточкой задачи — её решение кусками, чтобы
+ * длинная запись переносилась со страницы на страницу.
+ */
+function listBlocks20(
+  blocks: SheetBlock20[],
+  withAnswers: boolean,
+  variant: number,
+  params: SheetParams20,
+) {
+  const zadachi = zadachiVarianta20(params, variant);
+  return blocks.flatMap((b, i) => {
+    const t = b.tasks[0]!;
+    const z = zadachi[i]!.z;
+    const card = {
+      head: false as const,
+      id: '',
+      title: '',
+      note: '',
+      set: b.set,
+      tasks: [{ ...t, solutionHtml: null }],
+    };
+    if (!withAnswers) return [card];
+    return [
+      card,
+      {
+        head: false as const,
+        id: '',
+        title: '',
+        note: '',
+        set: b.set,
+        leadItems: kuskiResheniya20(z, t.no),
+        tasks: [],
+      },
+    ];
+  });
 }
 
 function dateText(date: string): string {
@@ -287,13 +377,13 @@ export function sheetSpec20(params: SheetParams20, withAnswers: boolean, qrSvg?:
     runner: SHEET_20.runner,
     title: titleOf(params, undefined, qrSvg),
     recap: null,
-    blocks: variants[0] ?? [],
+    blocks: listBlocks20(variants[0] ?? [], withAnswers, 1, params),
     fields: { date: params.date === '' ? '' : dateText(params.date) },
     ...(variants.length > 1
       ? {
           variants: variants.map((list, i) => ({
             title: titleOf(params, `Вариант ${i + 1}`, qrSvg),
-            blocks: list,
+            blocks: listBlocks20(list, withAnswers, i + 1, params),
           })),
         }
       : {}),
@@ -323,12 +413,15 @@ export function sheetSpecVse20(params: SheetParams20, qrSvg?: string) {
     variants: [
       ...uchenik.map((blocks, i) => ({
         title: nazvanie(i, false),
-        blocks: blocks.map((b) => ({
+        blocks: listBlocks20(blocks, false, i + 1, params).map((b) => ({
           ...b,
           tasks: b.tasks.map((t) => ({ ...t, solutionHtml: STROKA_OTVETA })),
         })),
       })),
-      ...uchitel.map((blocks, i) => ({ title: nazvanie(i, true), blocks })),
+      ...uchitel.map((blocks, i) => ({
+        title: nazvanie(i, true),
+        blocks: listBlocks20(blocks, true, i + 1, params),
+      })),
     ],
     withAnswerLine: false,
   };

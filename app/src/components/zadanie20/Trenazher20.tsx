@@ -17,7 +17,10 @@ export function Trenazher20() {
         </h2>
         <p className="stk-lead">{TRENAZHER_20.lead}</p>
       </header>
-      <Trenazher20Klient zadachi={zadachi} metody={METODY_20.map((m, i) => ({ n: i + 1, title: m }))} />
+      <Trenazher20Klient
+        zadachi={zadachi}
+        metody={METODY_20.map((m, i) => ({ n: i + 1, title: m }))}
+      />
     </section>
   );
 }

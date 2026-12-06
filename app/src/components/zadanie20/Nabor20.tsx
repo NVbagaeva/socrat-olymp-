@@ -15,7 +15,10 @@ import type { Chast2Zadacha } from '@/lib/povyshennye/chast2/types';
 function Karta({ z, no }: { z: Chast2Zadacha; no: number }) {
   const [st, setSt] = useState<Chast2Ui>(pustoyChast2);
   return (
-    <section className="z20-nabor__zadacha stk-glass" aria-label={`${TRENAZHER_20.zadanie}, задача ${no}`}>
+    <section
+      className="z20-nabor__zadacha stk-glass"
+      aria-label={`${TRENAZHER_20.zadanie}, задача ${no}`}
+    >
       <header className="z20-zadacha__head">
         <span className="z20-zadacha__no">{no}</span>
         <BallPlashka n={4} />
@@ -32,13 +35,14 @@ function Karta({ z, no }: { z: Chast2Zadacha; no: number }) {
  */
 export function Nabor20() {
   const query = useSearchParams();
+  const q = query.toString();
   const zadachi = useMemo(() => {
-    const params = parseSheetQuery20(query);
+    const sp = new URLSearchParams(q);
+    const params = parseSheetQuery20(sp);
     if (params.sostav.length === 0) return [];
-    const v = Math.min(params.variants, Math.max(1, Number(query.get('var')) || 1));
+    const v = Math.min(params.variants, Math.max(1, Number(sp.get('var')) || 1));
     return zadachiVarianta20(params, v).map(({ z }) => vChast2(z));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.toString()]);
+  }, [q]);
 
   return (
     <section className="z20-nabor" aria-labelledby="z20-nabor-title">

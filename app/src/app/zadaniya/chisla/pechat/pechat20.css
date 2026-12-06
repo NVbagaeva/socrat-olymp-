@@ -74,3 +74,35 @@
   margin: 0 0 1mm;
   padding-left: 5mm;
 }
+
+/* Плашка «4 балла» у номера задачи — как в листах вариантов
+   (lib/variant/variant-sheet.css): цвета печатаются как есть. */
+.sheet-task-badge {
+  margin: 0 0 1mm;
+}
+.sheet-task-badge .ball-plashka {
+  display: inline-block;
+  padding: 0.05em 0.5em;
+  border: 0.75pt solid var(--ball-plashka-kromka);
+  border-radius: 0.6em;
+  background: var(--ball-plashka-fon);
+  color: var(--ball-plashka-tekst);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Решение для учителя кусками: каждый кусок переносится отдельно. */
+.z20-sheet-sol p {
+  margin: 0 0 1.2mm;
+}
+.z20-sheet-sol--head {
+  margin-top: 3mm;
+}
+.z20-sheet-sol ul {
+  margin: 0 0 1.2mm;
+  padding-left: 5mm;
+}

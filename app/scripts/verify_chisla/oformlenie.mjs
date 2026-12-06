@@ -38,17 +38,20 @@ const podhodit = (pr) =>
   new Set(pr).size === pr.length &&
   pr.reduce((a, b) => a + b, 0) === VSEGO;
 
-export default {
+const RESHATELI = {
   'oformlenie-r': {
-    proverka: 'динамика по всем наборам различных чисел от 1 до 130 с суммой 130 (отдельно — только нечётных)',
+    proverka:
+      'динамика по всем наборам различных чисел от 1 до 130 с суммой 130 (отдельно — только нечётных)',
     reshit() {
       const k = vozmozhnyeKolichestva(vse);
       const kNech = vozmozhnyeKolichestva(nechetnye);
-      return { 'а': k.includes(15), 'б': k.includes(16), 'в': Math.max(...kNech) };
+      return { а: k.includes(15), б: k.includes(16), в: Math.max(...kNech) };
     },
     primer: {
-      'а': (pr) => podhodit(pr) && pr.length === 15,
-      'в': (pr, v) => podhodit(pr) && pr.every((x) => x % 2 === 1) && pr.length === v,
+      а: (pr) => podhodit(pr) && pr.length === 15,
+      в: (pr, v) => podhodit(pr) && pr.every((x) => x % 2 === 1) && pr.length === v,
     },
   },
 };
+
+export default RESHATELI;

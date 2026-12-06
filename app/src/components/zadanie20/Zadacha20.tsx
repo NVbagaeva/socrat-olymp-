@@ -137,7 +137,7 @@ function Punkt({
                 className="z16-zad__pole z20-punkt__pole"
                 value={vvod}
                 inputMode="text"
-                placeholder={T.chisloPodskazka}
+                placeholder={T.polePodskazka}
                 autoComplete="off"
                 spellCheck={false}
                 disabled={resheno}

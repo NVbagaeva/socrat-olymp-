@@ -122,7 +122,8 @@ function trojkiKvadratov(N) {
   const res = [];
   for (let a = 1; a * a <= N; a += 1)
     for (let b = a; a * a + b * b <= N; b += 1)
-      for (let c = b; a * a + b * b + c * c <= N; c += 1) if (a * a + b * b + c * c === N) res.push([a, b, c]);
+      for (let c = b; a * a + b * b + c * c <= N; c += 1)
+        if (a * a + b * b + c * c === N) res.push([a, b, c]);
   return res;
 }
 
@@ -163,7 +164,7 @@ function itogMonety(pr) {
   return s;
 }
 
-export default {
+const RESHATELI = {
   'm12-r': {
     proverka: 'обход в ширину всех состояний (красные, синие, зелёные) с суммой 24 от (6, 8, 10)',
     reshit() {
@@ -213,7 +214,10 @@ export default {
       };
     },
     primer: {
-      а: (pr) => pr.length === 3 && pr.every((x) => Number.isInteger(x) && x >= 1) && pr.reduce((s, x) => s + x * x, 0) === 150,
+      а: (pr) =>
+        pr.length === 3 &&
+        pr.every((x) => Number.isInteger(x) && x >= 1) &&
+        pr.reduce((s, x) => s + x * x, 0) === 150,
     },
   },
 
@@ -239,11 +243,17 @@ export default {
       // перебор всех 8 сочетаний остатков. Если сумма всегда ≡ 0 (mod 3), то она, будучи
       // не меньше 2² + 5² + 7² = 78 > 3, составная — простой быть не может.
       let ostatokNeNol = false;
-      for (const x of [1, 2]) for (const y of [1, 2]) for (const z of [1, 2]) if ((x * x + y * y + z * z) % 3 !== 0) ostatokNeNol = true;
+      for (const x of [1, 2])
+        for (const y of [1, 2])
+          for (const z of [1, 2]) if ((x * x + y * y + z * z) % 3 !== 0) ostatokNeNol = true;
       return { а: a, б: ostatokNeNol || b, в: [...v].sort((x, y) => x - y) };
     },
     primer: {
-      а: (pr) => pr.length === 3 && new Set(pr).size === 3 && pr.every(prostoe) && prostoe(pr.reduce((s, x) => s + x * x, 0)),
+      а: (pr) =>
+        pr.length === 3 &&
+        new Set(pr).size === 3 &&
+        pr.every(prostoe) &&
+        prostoe(pr.reduce((s, x) => s + x * x, 0)),
     },
   },
 
@@ -259,3 +269,5 @@ export default {
     },
   },
 };
+
+export default RESHATELI;
