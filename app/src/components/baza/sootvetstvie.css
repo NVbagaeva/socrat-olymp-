@@ -59,6 +59,41 @@
   background: none;
 }
 
+/* Список утверждений (№8: «выберите верные утверждения»). Нумерация
+   «1)», как в КИМ; рамки те же, что у таблицы. */
+.baza-utv {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: utv;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.baza-utv li {
+  position: relative;
+  padding-left: 1.8em;
+  counter-increment: utv;
+}
+.baza-utv li + li {
+  margin-top: 0.35em;
+}
+.baza-utv li::before {
+  content: counter(utv) ')';
+  position: absolute;
+  left: 0;
+  font-weight: 600;
+}
+.trn-risunok:has(> .baza-utv) {
+  max-width: 36rem;
+}
+.baza-list__risunok:has(> .baza-utv) {
+  max-width: 32rem;
+}
+.sheet-figure .baza-utv {
+  font-size: var(--sheet-fs-small, 0.9em);
+}
+
 @media (max-width: 480px) {
   .baza-sootv td:last-child {
     white-space: normal;

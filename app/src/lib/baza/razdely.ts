@@ -9,6 +9,8 @@ import { RAZDEL_02 } from '@/content/baza/z02';
 import { RAZDEL_03 } from '@/content/baza/z03';
 import { RAZDEL_04 } from '@/content/baza/z04';
 import { RAZDEL_05 } from '@/content/baza/z05';
+import { RAZDEL_08 } from '@/content/baza/z08';
+import { RAZDEL_09 } from '@/content/baza/z09';
 import { RAZDEL_12 } from '@/content/baza/z12';
 import { RAZDEL_13 } from '@/content/baza/z13';
 import { RAZDEL_14 } from '@/content/baza/z14';
@@ -23,6 +25,8 @@ const RAZDELY: Readonly<Record<string, RazdelBazy>> = {
   '3': RAZDEL_03,
   '4': RAZDEL_04,
   '5': RAZDEL_05,
+  '8': RAZDEL_08,
+  '9': RAZDEL_09,
   '12': RAZDEL_12,
   '13': RAZDEL_13,
   '14': RAZDEL_14,
