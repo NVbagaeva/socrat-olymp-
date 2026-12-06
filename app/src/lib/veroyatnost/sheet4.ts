@@ -337,7 +337,8 @@ function blokiIz(vybor: Vybor[], withAnswers: boolean, kartinki = false): Sheet4
       id: `${kind.id}-${variant.n}`,
       questionHtml:
         (ill === undefined ? '' : kartinkaListaHtml(ill.path, ill.alt)) +
-        typo.mathText(variant.uslovie),
+        /* Условие банка — готовая вёрстка (pool.ts): набор только по тексту. */
+        typo.markup(variant.uslovie),
       options: null,
       figureSvg: null,
       answer: razbor === null ? '' : razbor.otvet,
