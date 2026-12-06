@@ -1113,6 +1113,15 @@
   max-width: 400px;
   margin-inline: auto;
 }
+/* График, диаграмма или таблица базы №3: по ширине колонки, без растяжения. */
+.trn-risunok:has(svg.g3) {
+  max-width: 440px;
+}
+.trn-risunok svg.g3 {
+  display: block;
+  margin-inline: auto;
+  height: auto;
+}
 
 /* Условие-текст (стереометрия): обычный кегль, по левому краю. */
 .trn-uslovie--tekst {
