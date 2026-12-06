@@ -114,13 +114,13 @@ const RESHATELI = {
     proverka: 'все 5040 чисел из карточек 1…7; делимость — делением',
     reshit() {
       return {
-        а: KARTOCHKI.some((n) => n % 4 === 0),
-        б: KARTOCHKI.some((n) => n % 3 === 0),
+        а: KARTOCHKI.some((n) => n % 6 === 0),
+        б: KARTOCHKI.some((n) => n % 8 === 0),
         в: Math.max(...KARTOCHKI.filter((n) => n % 11 === 0)),
       };
     },
     primer: {
-      а: (n) => izKartochek(n) && n % 4 === 0,
+      б: (n) => izKartochek(n) && n % 8 === 0,
       в: (n, v) => izKartochek(n) && n % 11 === 0 && n === v,
     },
   },
@@ -201,13 +201,12 @@ const RESHATELI = {
     reshit() {
       const vse = vseUvazh();
       return {
-        а: vse.some((n) => n >= 1000 && n <= 9999 && String(n).includes('5')),
+        а: vse.some((n) => n >= 10000 && n <= 99999 && String(n).includes('5')),
         б: vse.some((n) => String(n).includes('5') && String(n).includes('2')),
         в: Math.max(...vse),
       };
     },
     primer: {
-      а: (n) => n >= 1000 && n <= 9999 && String(n).includes('5') && uvazh(n),
       в: (n, v) => uvazh(n) && n === v,
     },
   },

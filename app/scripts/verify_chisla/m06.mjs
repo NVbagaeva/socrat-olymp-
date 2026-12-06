@@ -148,25 +148,24 @@ const RESHATELI = {
     reshit() {
       const pary = Array.from({ length: 359 }, (_, i) => [i + 1, 359 - i]);
       return {
-        а: pary.some(([a, b]) => nod(a, b) === 72),
-        б: pary.some(([a, b]) => nod(a, b) === 80),
+        а: pary.some(([a, b]) => nod(a, b) === 48),
+        б: pary.some(([a, b]) => nok(a, b) === 6 * nod(a, b)),
         в: Math.max(...pary.map(([a, b]) => nok(a, b))),
       };
     },
     primer: {
-      а: ([a, b]) => a >= 1 && b >= 1 && a + b === 360 && nod(a, b) === 72,
+      б: ([a, b]) => a >= 1 && b >= 1 && a + b === 360 && nok(a, b) === 6 * nod(a, b),
       в: ([a, b], v) => a >= 1 && b >= 1 && a + b === 360 && nok(a, b) === v,
     },
   },
 
   'm06-z3': {
     proverka:
-      'обход всех наборов попарно взаимно простых составных чисел: < 60, < 100; для суммы — среди чисел ≤ 250 (у набора с суммой ≤ 250 каждое число ≤ 250)',
+      'обход всех наборов попарно взаимно простых составных чисел: < 48, < 100; для суммы — среди чисел ≤ 250 (у набора с суммой ≤ 250 каждое число ≤ 250)',
     reshit() {
-      return { а: maksSemeystvo(60) >= 4, б: maksSemeystvo(100) >= 5, в: minSumma(5, 250) };
+      return { а: maksSemeystvo(48) >= 4, б: maksSemeystvo(100) >= 5, в: minSumma(5, 250) };
     },
     primer: {
-      а: (arr) => arr.length === 4 && arr.every((t) => t < 60 && sostavnoe(t)) && vzaimno(arr),
       в: (arr, v) =>
         arr.length === 5 &&
         arr.every(sostavnoe) &&

@@ -185,10 +185,10 @@ const RESHATELI = {
     proverka: 'обход в ширину всех наборов, получающихся из 1, 2, …, 9 (чисел на доске всё меньше)',
     reshit() {
       const itog = konecnyeZ1();
-      return { а: itog.has(1), б: itog.has(4), в: Math.max(...itog) };
+      return { а: itog.has(0), б: itog.has(1), в: Math.max(...itog) };
     },
     primer: {
-      а: (pr) => itogZ1(pr) === 1,
+      б: (pr) => itogZ1(pr) === 1,
       в: (pr, v) => itogZ1(pr) === v,
     },
   },
@@ -208,17 +208,12 @@ const RESHATELI = {
     proverka: 'перебор всех a ≤ b ≤ c с a² + b² + c² = N (каждое число ≤ √N)',
     reshit() {
       return {
-        а: trojkiKvadratov(150).length > 0,
-        б: trojkiKvadratov(151).length > 0,
+        а: trojkiKvadratov(151).length > 0,
+        б: trojkiKvadratov(60).length > 0,
         в: trojkiKvadratov(224),
       };
     },
-    primer: {
-      а: (pr) =>
-        pr.length === 3 &&
-        pr.every((x) => Number.isInteger(x) && x >= 1) &&
-        pr.reduce((s, x) => s + x * x, 0) === 150,
-    },
+    primer: {},
   },
 
   'm12-z4': {

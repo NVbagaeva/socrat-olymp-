@@ -157,13 +157,12 @@ const RESHATELI = {
       const sums = [];
       for (let n = 10; n <= 99; n += 1) sums.push([n, n + perevernut(n)]);
       return {
-        а: sums.some(([, s]) => s === 121),
+        а: sums.some(([, s]) => s === 209),
         б: sums.some(([, s]) => s === 200),
         в: sums.filter(([, s]) => kvadrat(s)).length,
       };
     },
     primer: {
-      а: (n) => Number.isInteger(n) && n >= 10 && n <= 99 && n + perevernut(n) === 121,
       в: (a, v) =>
         a.length === v &&
         razlichny(a) &&
@@ -215,13 +214,13 @@ const RESHATELI = {
     reshit() {
       const vse = stertye();
       return {
-        а: vse.some((s) => s.x === 30),
-        б: vse.some((s) => s.x === 55),
+        а: vse.some((s) => s.x === 55),
+        б: vse.some((s) => s.x === 30),
         в: Math.max(...vse.map((s) => s.n)),
       };
     },
     primer: {
-      а: (d) => horoshayaDoska(d) && d.stert === 30,
+      б: (d) => horoshayaDoska(d) && d.stert === 30,
       в: (d, v) => horoshayaDoska(d) && d.chisla.length === v,
     },
   },

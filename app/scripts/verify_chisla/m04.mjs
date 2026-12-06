@@ -118,16 +118,15 @@ const RESHATELI = {
 
   'm04-z4': {
     proverka:
-      'все представления числа суммой 1, 2, 3, 4 квадратов натуральных чисел (стороны не больше 21)',
+      'все представления числа 471 суммой 1, 2, 3, 4 квадратов натуральных чисел (стороны не больше 21, так как 22² > 471)',
     reshit() {
-      const a = kvadraty(425, 2).some(([x, y]) => x !== y);
+      const a = kvadraty(471, 2).length > 0;
       const b = kvadraty(471, 3).length > 0;
       let v = 0;
       for (let k = 1; k <= 10 && v === 0; k += 1) if (kvadraty(471, k).length > 0) v = k;
       return { а: a, б: b, в: v };
     },
     primer: {
-      а: ([x, y]) => x >= 1 && y >= 1 && x !== y && x * x + y * y === 425,
       в: (pr, v) =>
         pr.length === v &&
         pr.every((t) => Number.isInteger(t) && t >= 1) &&
@@ -140,13 +139,13 @@ const RESHATELI = {
     reshit() {
       const r = kopilka();
       return {
-        а: r.some(([, b]) => b === 16),
-        б: r.some(([a]) => a === 12),
+        а: r.some(([, b]) => b === 20),
+        б: r.some(([a]) => a === 10),
         в: Math.max(...r.map(([, , c]) => c)),
       };
     },
     primer: {
-      а: (t) => kopilkaOk(t) && t[1] === 16,
+      б: (t) => kopilkaOk(t) && t[0] === 10,
       в: (t, v) => kopilkaOk(t) && t[2] === v,
     },
   },

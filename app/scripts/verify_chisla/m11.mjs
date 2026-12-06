@@ -150,19 +150,18 @@ const RESHATELI = {
   'm11-z1': {
     proverka: 'перебор всех 7! круговых расстановок чисел 1…8',
     reshit() {
-      let vseProstye = false;
+      let razlProstye = false;
       let vseNe9 = false;
       let minMax = Infinity;
       krug(otDo(1, 8), (a) => {
         const s = summy(a);
-        if (s.every(prostoe)) vseProstye = true;
+        if (s.every(prostoe) && new Set(s).size === 8) razlProstye = true;
         if (s.every((x) => x >= 9)) vseNe9 = true;
         minMax = Math.min(minMax, Math.max(...s));
       });
-      return { а: vseProstye, б: vseNe9, в: minMax };
+      return { а: razlProstye, б: vseNe9, в: minMax };
     },
     primer: {
-      а: (pr) => perestanovka(pr, otDo(1, 8)) && summy(pr).every(prostoe),
       в: (pr, v) => perestanovka(pr, otDo(1, 8)) && Math.max(...summy(pr)) === v,
     },
   },
@@ -200,12 +199,12 @@ const RESHATELI = {
         nechyotnyh.add(p.filter(([x, y]) => (x + y) % 2 === 1).length);
         max6 = Math.max(max6, p.filter(([x, y]) => (x * y) % 6 === 0).length);
       });
-      return { а: nechyotnyh.has(6), б: nechyotnyh.has(7), в: max6 };
+      return { а: nechyotnyh.has(5), б: nechyotnyh.has(8), в: max6 };
     },
     primer: {
-      а: (pr) =>
+      б: (pr) =>
         perestanovka(pr, otDo(1, 10)) &&
-        sosedi(pr).filter(([x, y]) => (x + y) % 2 === 1).length === 6,
+        sosedi(pr).filter(([x, y]) => (x + y) % 2 === 1).length === 8,
       в: (pr, v) =>
         perestanovka(pr, otDo(1, 10)) &&
         sosedi(pr).filter(([x, y]) => (x * y) % 6 === 0).length === v,

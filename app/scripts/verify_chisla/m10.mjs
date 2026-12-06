@@ -134,10 +134,10 @@ const RESHATELI = {
     proverka: 'перебор всех брусков a ≤ b ≤ c с abc = 96 (каждое ребро ≤ 96)',
     reshit() {
       const vse = bruski96().map(plosh);
-      return { а: vse.includes(136), б: vse.includes(140), в: Math.min(...vse) };
+      return { а: vse.includes(140), б: vse.includes(136), в: Math.min(...vse) };
     },
     primer: {
-      а: (pr) =>
+      б: (pr) =>
         pr.every((x) => Number.isInteger(x) && x >= 1) &&
         pr[0] * pr[1] * pr[2] === 96 &&
         plosh(pr) === 136,
@@ -170,13 +170,12 @@ const RESHATELI = {
       const vse = kody();
       const s = (n) => String(n).split('').map(Number);
       return {
-        а: vse.some((n) => s(n).includes(7)),
+        а: vse.some((n) => s(n).includes(7) && s(n).includes(9)),
         б: vse.some((n) => s(n).includes(5) && s(n).some((d) => d % 2 === 0)),
         в: Math.max(...vse),
       };
     },
     primer: {
-      а: (pr) => kodOk(pr) && String(pr).includes('7'),
       в: (pr, v) => kodOk(pr) && pr === v,
     },
   },

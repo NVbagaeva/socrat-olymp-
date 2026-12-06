@@ -178,24 +178,24 @@ const RESHATELI = {
 
   'm03-z2': {
     proverka:
-      'перебор наборов различных чисел от 1 до 29 из 6, 8 и 9 чисел (с отсечением ветвей, где среднее заведомо не больше 25)',
+      'перебор наборов различных чисел от 1 до 29 из любого количества от 1 до 29 (больше различных чисел нет; с отсечением ветвей, где среднее заведомо не больше 25)',
     reshit() {
-      let est8 = false;
       let est9 = false;
+      let est210 = false;
       let min6 = Infinity;
-      nabory(8, () => {
-        est8 = true;
-      });
       nabory(9, () => {
         est9 = true;
       });
+      for (let k = 1; k <= 29; k += 1)
+        nabory(k, (a) => {
+          if (summa(a) === 210) est210 = true;
+        });
       nabory(6, (a) => {
         if (a[0] < min6) min6 = a[0];
       });
-      return { а: est8, б: est9, в: min6 };
+      return { а: est9, б: est210, в: min6 };
     },
     primer: {
-      а: (a) => horoshiyNabor(a) && a.length === 8,
       в: (a, v) => horoshiyNabor(a) && a.length === 6 && a[0] === v,
     },
   },
@@ -205,10 +205,10 @@ const RESHATELI = {
     reshit() {
       let mn = null;
       for (let n = 1; n <= 200 && mn === null; n += 1) if (devochki(n).length > 0) mn = n;
-      return { а: devochki(25).length > 0, б: devochki(20).length > 0, в: mn };
+      return { а: devochki(20).length > 0, б: devochki(25).length > 0, в: mn };
     },
     primer: {
-      а: (p) => p.n === 25 && devochki(p.n).includes(p.m),
+      б: (p) => p.n === 25 && devochki(p.n).includes(p.m),
       в: (p, v) => p.n === v && devochki(p.n).includes(p.m),
     },
   },

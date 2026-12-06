@@ -94,14 +94,14 @@ function pobeditel(och) {
 /* ── Марки: каждая дороже всех более дешёвых вместе ──────────────── */
 
 /** Обход всех наборов цен ≤ 100 из не больше чем 7 марок, где каждая цена
-    больше суммы меньших: f(длина, сумма) на каждом наборе. */
+    больше суммы меньших: f(длина, сумма, самая дешёвая) на каждом наборе. */
 function marki(f) {
-  const shag = (k, s) => {
-    f(k, s);
+  const shag = (k, s, c1) => {
+    f(k, s, c1);
     if (k === 7) return;
-    for (let x = s + 1; x <= 100; x += 1) shag(k + 1, s + x);
+    for (let x = s + 1; x <= 100; x += 1) shag(k + 1, s + x, k === 0 ? x : c1);
   };
-  shag(0, 0);
+  shag(0, 0, 0);
 }
 const horoshieMarki = (a) =>
   naturalnye(a) &&
@@ -177,13 +177,13 @@ const RESHATELI = {
       const dlin = new Set(vse.map((a) => a.length));
       const devyat = vse.filter((a) => a.length === 9);
       return {
-        а: dlin.has(10),
-        б: dlin.has(11),
+        а: dlin.has(11),
+        б: dlin.has(10),
         в: Math.max(...devyat.map((a) => Math.max(...a))),
       };
     },
     primer: {
-      а: (a) => naturalnye(a) && vozrastaet(a) && a.length === 10 && summa(a) === 60,
+      б: (a) => naturalnye(a) && vozrastaet(a) && a.length === 10 && summa(a) === 60,
       в: (a, v) =>
         naturalnye(a) && vozrastaet(a) && a.length === 9 && summa(a) === 60 && Math.max(...a) === v,
     },
@@ -209,15 +209,14 @@ const RESHATELI = {
       let a6 = false;
       let b7 = false;
       let v7 = 0;
-      marki((k, s) => {
-        if (k === 6 && s === 100) a6 = true;
-        if (k === 7 && s === 120) b7 = true;
+      marki((k, s, c1) => {
+        if (k === 6 && s === 60) a6 = true;
+        if (k === 7 && c1 === 3) b7 = true;
         if (k === 7 && s > v7) v7 = s;
       });
       return { а: a6, б: b7, в: v7 };
     },
     primer: {
-      а: (a) => horoshieMarki(a) && a.length === 6 && summa(a) === 100,
       в: (a, v) => horoshieMarki(a) && a.length === 7 && summa(a) === v,
     },
   },
