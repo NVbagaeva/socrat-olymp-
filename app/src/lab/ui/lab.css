@@ -1111,6 +1111,14 @@
 .lab-solid3d canvas {
   display: block;
 }
+/* Ученик повернул фигуру у себя (core/vrashchenie.ts) — вернуть общий ракурс */
+.lab-vid-uchitelya {
+  justify-self: end;
+  align-self: start;
+  margin: 8px;
+  min-height: 32px;
+  box-shadow: var(--shadow-sm, none);
+}
 .lab-solid3d__labels {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);

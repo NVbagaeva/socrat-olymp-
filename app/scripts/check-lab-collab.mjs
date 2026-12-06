@@ -250,6 +250,55 @@ await draw(S, '#555555', 40);
 ok(await until(H, () => window.__lab.getState().board.items.some((i) => i.props.color === '#555555')), 'и его линия дошла до ведущего');
 await H.getByRole('radio', { name: /могут писать/ }).check();
 
+console.log('• 3D-фигуры вращает учитель (правило «Ученики вращают»)');
+const solidId = await H.evaluate(() => {
+  window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+  return window.__lab.addItem({ type: 'solid', x: 300, y: 120, props: { kind: 'cube' } }, { select: false });
+});
+await S.evaluate(() => window.__lab.setViewport({ x: 100, y: 100, zoom: 1 }));
+ok(await until(S, (id) => !!window.__lab.itemById(id), solidId), 'тело учителя дошло до ученика');
+const yawOf = (p) => p.evaluate((id) => window.__lab.itemById(id).props.yaw, solidId);
+const krutit = async (p) => {
+  await p.evaluate(() => window.__lab.setMode('select'));
+  const telo = p.locator(`[data-item="${solidId}"] .lab-solid3d`);
+  await telo.locator('canvas').waitFor();
+  const b = await telo.boundingBox();
+  await p.mouse.move(b.x + 60, b.y + 60);
+  await p.mouse.down();
+  for (let k = 1; k <= 10; k++) await p.mouse.move(b.x + 60 + k * 12, b.y + 60 + k * 4);
+  await p.mouse.up();
+};
+const hYaw0 = await yawOf(H);
+await krutit(S);
+await S.waitForTimeout(700);
+ok(Math.abs((await yawOf(H)) - hYaw0) < 1e-9, 'правило выключено: поворот ученика до учителя не дошёл');
+ok(Math.abs((await yawOf(S)) - hYaw0) < 1e-9, 'и в данных доски ученика ракурс прежний — повёрнуто только на экране');
+ok((await S.getByRole('button', { name: 'Вид учителя' }).count()) === 1, 'у ученика на повёрнутой фигуре — кнопка «Вид учителя»');
+await S.evaluate((id) => {
+  // Даже если браузер ученика пришлёт поворот, его не примут
+  window.__lab.updateItem(id, { props: { ...window.__lab.itemById(id).props, yaw: 2.5 } });
+}, solidId);
+await H.waitForTimeout(700);
+ok(Math.abs((await yawOf(H)) - hYaw0) < 1e-9, 'присланный учеником поворот учитель не принял');
+// Вернуть ученику прежний ракурс в данных — дальше проверяем, что доходит от учителя
+await S.evaluate(([id, y]) => window.__lab.updateItem(id, { props: { ...window.__lab.itemById(id).props, yaw: y } }), [solidId, hYaw0]);
+// Окно «Вместе» у учителя открыто с прошлых проверок — закрываем, чтобы жест попал в фигуру
+await H.locator('.lab-dialog .lab-ibtn[aria-label="Закрыть"]').click();
+await krutit(H);
+ok(Math.abs((await yawOf(H)) - hYaw0) > 0.05, 'учитель повернул фигуру');
+ok(await until(S, ([id, y]) => Math.abs(window.__lab.itemById(id).props.yaw - y) > 0.05, [solidId, hYaw0]), 'поворот учителя ученик видит');
+await S.getByRole('button', { name: 'Вид учителя' }).click();
+ok((await S.getByRole('button', { name: 'Вид учителя' }).count()) === 0, '«Вид учителя» вернул общий ракурс — кнопка ушла');
+await H.locator('.lab-collab-badge').click();
+await H.getByRole('checkbox', { name: /^Ученики вращают/ }).check();
+await H.locator('.lab-dialog .lab-ibtn[aria-label="Закрыть"]').click();
+const hYaw1 = await yawOf(H);
+await krutit(S);
+ok(await until(H, ([id, y]) => Math.abs(window.__lab.itemById(id).props.yaw - y) > 0.05, [solidId, hYaw1]), 'учитель разрешил — поворот ученика дошёл до всех');
+await H.locator('.lab-collab-badge').click();
+await H.getByRole('checkbox', { name: /^Ученики вращают/ }).uncheck();
+await H.evaluate((id) => window.__lab.removeItems([id]), solidId);
+
 console.log('• указка');
 await S.evaluate(() => window.__lab.setMode('laser'));
 const sBox = await S.locator('.lab-canvas').boundingBox();

@@ -12,6 +12,7 @@ import type { LabStore } from './store';
 import type { Item, Viewport } from './types';
 import { lasers } from './laser';
 import { pageId, pageList } from './pages';
+import { zadatVrashchenie } from './vrashchenie';
 import type { P2 } from '../math/vec';
 
 /**
@@ -38,8 +39,10 @@ export interface Policy {
   follow: boolean;
   /** Ведущий закрепил масштаб всем: щипок у учеников только двигает доску. */
   zoomLock: boolean;
+  /** Ученики вращают 3D-фигуры для всех. Выключено — каждый крутит у себя (core/vrashchenie.ts). */
+  rotate: boolean;
 }
-export const OPEN_POLICY: Policy = { all: 'write', per: {}, follow: false, zoomLock: false };
+export const OPEN_POLICY: Policy = { all: 'write', per: {}, follow: false, zoomLock: false, rotate: false };
 
 const hostKey = (room: string) => `lab:host:${room}`;
 /** Этот браузер — ведущий комнаты (и правила, которые он задал). */
@@ -48,7 +51,7 @@ export function savedHost(room: string): Policy | null {
     const raw = localStorage.getItem(hostKey(room));
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<Policy>;
-    return { all: p.all === 'view' ? 'view' : 'write', per: {}, follow: p.follow === true, zoomLock: p.zoomLock === true };
+    return { all: p.all === 'view' ? 'view' : 'write', per: {}, follow: p.follow === true, zoomLock: p.zoomLock === true, rotate: p.rotate === true };
   } catch {
     return null;
   }
@@ -56,7 +59,7 @@ export function savedHost(room: string): Policy | null {
 function saveHost(room: string, p: Policy) {
   try {
     // Роли отдельных участников не храним: после перезагрузки у них новые id
-    localStorage.setItem(hostKey(room), JSON.stringify({ all: p.all, follow: p.follow, zoomLock: p.zoomLock }));
+    localStorage.setItem(hostKey(room), JSON.stringify({ all: p.all, follow: p.follow, zoomLock: p.zoomLock, rotate: p.rotate }));
   } catch {
     /* не сохранится — не беда */
   }
@@ -125,6 +128,12 @@ export class Collab {
     const mine = savedHost(room);
     this.host = !!mine;
     if (mine) this.policy = mine;
+    this.syncRotate();
+  }
+
+  /** Кто вращает 3D-фигуры для всех — по правилам комнаты и моей роли. */
+  private syncRotate() {
+    zadatVrashchenie({ vKomnate: true, vedushchiy: this.host, uchenikiVrashchayut: this.policy.rotate });
   }
 
   /* ── Роли ── */
@@ -151,6 +160,7 @@ export class Collab {
     // «Всем писать/смотреть» снимает отдельные исключения: иначе переключатель «для всех» ничего бы не менял
     if (patch.all && !patch.per) this.policy.per = {};
     saveHost(this.room, this.policy);
+    this.syncRotate();
     this.sendPolicy();
     if (patch.follow) this.sendView(true);
     this.emit();
@@ -171,8 +181,9 @@ export class Collab {
     const was = this.myRole;
     const wasFollow = this.policy.follow;
     const wasLock = this.policy.zoomLock;
-    this.policy = { all: policy.all === 'view' ? 'view' : 'write', per: policy.per && typeof policy.per === 'object' ? policy.per : {}, follow: policy.follow === true, zoomLock: policy.zoomLock === true };
+    this.policy = { all: policy.all === 'view' ? 'view' : 'write', per: policy.per && typeof policy.per === 'object' ? policy.per : {}, follow: policy.follow === true, zoomLock: policy.zoomLock === true, rotate: policy.rotate === true };
     this.store.setZoomLockHost(this.policy.zoomLock);
+    this.syncRotate();
     if (this.policy.zoomLock !== wasLock) this.store.toast(this.policy.zoomLock ? 'Учитель закрепил масштаб: двумя пальцами доска только двигается' : 'Масштаб снова меняется щипком');
     this.policyFrom = from;
     const now = this.myRole;
@@ -383,6 +394,7 @@ export class Collab {
     this.offInk = null;
     this.viewLater = null;
     this.store.setZoomLockHost(false);
+    zadatVrashchenie({ vKomnate: false, vedushchiy: false, uchenikiVrashchayut: true });
     this.store.pageOp = null;
     if (this.timer !== null) window.clearTimeout(this.timer);
     if (this.viewTimer !== null) window.clearTimeout(this.viewTimer);
