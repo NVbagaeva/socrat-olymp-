@@ -606,6 +606,11 @@
   background: var(--color-warning-soft);
   font-size: var(--fs-caption);
 }
+/* Плашка водяного знака под полосой листа (components/vodyanoy). */
+.gen-pv .vodyanoy-plashka {
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
 .gen-pv__scroll {
   padding: var(--space-5) 64px var(--space-5) var(--space-5);
   background: var(--color-surface-2);
