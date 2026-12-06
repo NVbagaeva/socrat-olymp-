@@ -21,6 +21,7 @@
 import { SHEET_GEN_3 } from '@/content/generator3';
 import { GEN_UI } from '@/content/generatorUi';
 import { planPoKlyucham, slotySostava, type SlotShablon } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import { katex } from '@/lib/graph/katex';
 import answers from '@/lib/sheet/answers.js';
 import { typesetKrupno } from '@/lib/tex';
@@ -63,6 +64,8 @@ export interface ListZadacha3 {
   zhivoy?: string;
   zhivoyUchitel?: string;
   solutionHtml: string;
+  /** Те же шаги для доски (GenTask.shagi): без подписей, строка — шаг. */
+  shagi: GenShag[];
   /** Ответ: «1,5». */
   answer: string;
 }
@@ -154,6 +157,7 @@ function zadachaLista(
   const shagi = openText(z.shagi, z.seal)
     .split('\n')
     .filter((t) => t.trim() !== '' && !OTVET.test(t));
+  const shagiHtml = shagi.map((t) => typesetKrupno(t));
   let figure: string | null;
   let figureUchitel: string | null;
   let width: number;
@@ -191,9 +195,10 @@ function zadachaLista(
     figureWidth: width,
     ...(zhivoy === undefined ? {} : { zhivoy }),
     ...(zhivoyUchitel === undefined ? {} : { zhivoyUchitel }),
-    solutionHtml: `<ol class="sheet-steps">${shagi
-      .map((t) => `<li class="sheet-step">${typesetKrupno(t)}</li>`)
+    solutionHtml: `<ol class="sheet-steps">${shagiHtml
+      .map((h) => `<li class="sheet-step">${h}</li>`)
       .join('')}</ol>`,
+    shagi: shagiHtml.map((html) => ({ zagolovok: '', html })),
     answer: otvet,
   };
 }

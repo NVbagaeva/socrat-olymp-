@@ -34,6 +34,7 @@ import {
   sostavIzSlotov,
   sostavStroka,
 } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import answers from '@/lib/sheet/answers.js';
 import { figure } from '@/lib/sheet/sheet.js';
 import { typeset } from '../tex';
@@ -198,6 +199,8 @@ export interface SheetTask2 {
   answer: string;
   answerHtml: null;
   solutionHtml: string | null;
+  /** Шаги того же разбора для доски (GenTask.shagi): только у листа учителя. */
+  shagi?: GenShag[];
 }
 
 export interface SheetBlock2 {
@@ -223,6 +226,22 @@ export function shagiHtml2(task: Pick<Generated, 'shagi'>): string {
     )
     .join('');
   return `<ol class="sheet-steps">${items}</ol>`;
+}
+
+/** Строка «Ответ: …» внутри шага: на доске ответ показывается отдельно. */
+const OTVET = /^\s*Ответ:/;
+
+/** Те же шаги, что у shagiHtml2, этапами для доски: подпись и тело. */
+export function shagiDoski2(task: Pick<Generated, 'shagi'>): GenShag[] {
+  return task.shagi
+    .filter((s) => s.zagolovok !== 'Ответ')
+    .map((s) => ({
+      zagolovok: typeset(s.zagolovok),
+      html: s.stroki
+        .filter((line) => !OTVET.test(line))
+        .map((line) => typeset(line))
+        .join(' '),
+    }));
 }
 
 /** Разбор по шагам с заголовками и строка ответа — под ту же CSS, что у №8 и №12. */
@@ -275,6 +294,7 @@ function sheetTask(task: Generated, no: number, withAnswers: boolean): SheetTask
       ? (risunok === null || condition === null ? '' : solutionFigureHtml(risunok, condition)) +
         razborHtml(task, answerText)
       : null,
+    ...(withAnswers ? { shagi: shagiDoski2(task) } : {}),
   };
 }
 

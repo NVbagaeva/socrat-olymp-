@@ -1,33 +1,27 @@
 /**
- * Правило доступа доски к номеру банка — то же, что у генератора
- * (components/generator/Generator.tsx, lib/tarify/dostup.ts):
+ * Правило доступа доски к номеру банка (docs/math-lab/BANK-NA-DOSKE.md, п. 1):
  *   — полный доступ (тариф, аккаунт владельца) — всё;
- *   — база — открыта целиком;
- *   — открытые без тарифа номера — одна пробная (вставка задачи с
- *     доски тратит её, как первый лист в генераторе);
- *   — остальные — закрыты: видны с замком и ведут на тарифы.
+ *   — бесплатные номера (BESPLATNO.generatorKody) и база — без
+ *     ограничений: доска на уроке и есть демонстрация продукта;
+ *   — остальные — замок и ссылка на тарифы. Пробную генерацию доска
+ *     НЕ тратит: она одна на аккаунт, и сжигать её посреди живого
+ *     урока — худшее место для замка. Пробная остаётся генератору.
  * Чистая функция: без React и хранилища (тесты — bank.test.ts).
  */
-export type Dostup = 'otkryt' | 'probnaya' | 'potrachena' | 'zakryt';
+export type Dostup = 'otkryt' | 'zakryt';
 
 export interface Usloviya {
   polnyy: boolean;
-  /** generatorBezLimita(scope) */
+  /** generatorBezLimita(scope): бесплатный номер или база. */
   bezLimita: boolean;
-  /** generatorOtkryt(scope) */
-  otkrytBezTarifa: boolean;
-  /** Пробных осталось (useProbnyhOstalos); null — ещё не знаем. */
-  probnyh: number | null;
 }
 
 export function dostupNomera(u: Usloviya): Dostup {
-  if (u.polnyy || u.bezLimita) return 'otkryt';
-  if (!u.otkrytBezTarifa) return 'zakryt';
-  return (u.probnyh ?? 0) > 0 ? 'probnaya' : 'potrachena';
+  return u.polnyy || u.bezLimita ? 'otkryt' : 'zakryt';
 }
 
 /** Можно ли получить новую задачу (вставить, заменить, «другие числа»). */
-export const mozhnoNovuyu = (d: Dostup): boolean => d === 'otkryt' || d === 'probnaya';
+export const mozhnoNovuyu = (d: Dostup): boolean => d === 'otkryt';
 
 /**
  * Кто открывает ответ, решение и подсказку: учитель — ведущий комнаты;

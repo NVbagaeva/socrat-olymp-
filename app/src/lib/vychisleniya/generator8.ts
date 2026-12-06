@@ -184,6 +184,7 @@ export function engine8(config: GenConfig, base: string): GenEngine {
               /* Строка ответа — у предпросмотра своя, из листа её не берём. */
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
+              ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),
             })),
         ),
         note: null,

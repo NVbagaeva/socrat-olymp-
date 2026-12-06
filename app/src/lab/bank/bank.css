@@ -103,6 +103,10 @@
   padding: 0;
   list-style: none;
 }
+.lab-bank__etap {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
 .lab-bank__shagi > li {
   padding: 6px 0;
   border-top: 1px dashed color-mix(in srgb, var(--color-text) 14%, transparent);
