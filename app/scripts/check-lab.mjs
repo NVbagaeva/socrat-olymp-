@@ -50,6 +50,8 @@ const items = (page) => st(page, () => window.__lab.getState().board.items.map((
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVQYV2P8z8Dwn4EIwDiqkL4KAZKnCAGmGQ2DAAAAAElFTkSuQmCC', 'base64');
 
 async function section(name, fn) {
+  // LAB_ONLY=«часть названия» — прогнать одну секцию при отладке
+  if (process.env.LAB_ONLY && !name.includes(process.env.LAB_ONLY)) return;
   console.log('• ' + name);
   try {
     await fn();
@@ -1252,10 +1254,13 @@ async function section(name, fn) {
       await page.evaluate((id) => window.__lab.select([id]), id);
       await page.waitForSelector('.lab-solid3d__vid');
       const b = await page.locator('.lab-solid3d').first().boundingBox();
-      // Тянем вниз далеко: наклон проходит через полюс, а не упирается в ±83°
-      await page.mouse.move(b.x + b.width / 2, b.y + 30);
+      // Тянем вниз далеко: наклон проходит через полюс, а не упирается в ±83°.
+      // Начало — ниже кнопок построений вверху слева (их ширина зависит от шрифта)
+      const y0 = b.y + 70;
+      ok(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [b.x + b.width / 2, y0]), 'начало перетаскивания — на самой фигуре');
+      await page.mouse.move(b.x + b.width / 2, y0);
       await page.mouse.down();
-      for (let k = 1; k <= 20; k++) await page.mouse.move(b.x + b.width / 2, b.y + 30 + k * 10);
+      for (let k = 1; k <= 20; k++) await page.mouse.move(b.x + b.width / 2, y0 + k * 10);
       await page.mouse.up();
       const p1 = await solid();
       ok(Math.abs(p1.pitch) > 1.6, `наклон не упирается в полюс (${p1.pitch.toFixed(2)})`);
@@ -1309,6 +1314,127 @@ async function section(name, fn) {
       );
       const vsego = await page.evaluate(() => window.__lab.getState().board.items.filter((i) => i.type === 'solid').length);
       ok(vsego === 1 && !!pid, 'пространство — один объект');
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
+  await section('3D: точки — на ребре, грани, сетке, середина, имя, перетаскивание, удаление', async () => {
+    await fresh();
+    const razmerDo = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    try {
+      const id = await page.evaluate(() => {
+        window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+        return window.__lab.addItem({ type: 'solid', x: 450, y: 650, props: { kind: 'cube', osi: true } }, { select: true });
+      });
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="B"]');
+      const props = () => page.evaluate((id) => window.__lab.itemById(id).props, id);
+      const okno = await page.locator('.lab-solid3d').first().boundingBox();
+      // Экранная точка по подписи: data-x, data-y — проекция самой вершины или точки
+      const gde = (imya) =>
+        page.evaluate(
+          ([imya, b]) => {
+            const s = document.querySelector(`.lab-solid3d__labels [data-imya="${imya}"]`);
+            return s ? { x: b.x + Number(s.dataset.x), y: b.y + Number(s.dataset.y) } : null;
+          },
+          [imya, okno],
+        );
+      const instr = (t) => page.locator('.lab-solid3d__instr button', { hasText: t });
+      const info = () => page.locator('.lab-solid__info').first().innerText();
+      const zhdatInfo = async (t, chto) => {
+        const est = await page
+          .waitForFunction((t) => document.querySelector('.lab-solid__info')?.textContent.includes(t), t, { timeout: 5000 })
+          .then(() => true, () => false);
+        ok(est, `${chto} (под фигурой: «${est ? t : await info()}»)`);
+      };
+
+      await instr('Точка').click();
+      ok((await instr('Точка').getAttribute('aria-pressed')) === 'true', '«Точка» включается');
+      const yaw0 = (await props()).yaw;
+      const A = await gde('A');
+      const B = await gde('B');
+      await page.mouse.click(A.x + (B.x - A.x) / 3, A.y + (B.y - A.y) / 3);
+      let p = await props();
+      ok(p.yaw === yaw0, 'нажатие с инструментом не вращает фигуру');
+      ok(p.tochki.length === 1 && p.tochki[0].gde.t === 'rebro' && p.tochki[0].imya === 'K', `на ребре появилась точка K (${JSON.stringify(p.tochki[0]?.gde)})`);
+      ok(/K — на ребре (AB, AK : KB = 1 : 2|BA, BK : KA = 2 : 1)/.test(await page.locator('.lab-solid3d__opisanie').innerText()), 'доля притянулась к трети, описание словами');
+      ok((await info()).includes('K(−0,17; −0,5; 0)'), 'с осями — координаты выбранной точки');
+      ok((await page.locator('.lab-solid3d__labels .is-tochka').count()) === 1, 'точка подписана');
+
+      // Переименовать: буква по-русски тоже принимается
+      await page.locator('.lab-solid3d__imya').fill('р');
+      await page.locator('.lab-solid3d__imya').press('Enter');
+      ok((await props()).tochki[0].imya === 'P', 'переименование: «р» → P');
+      await page.locator('.lab-solid3d__imya').fill('A');
+      await page.locator('.lab-solid3d__imya').press('Enter');
+      ok((await props()).tochki[0].imya === 'P', 'занятое имя (A) не принимается');
+      ok((await page.locator('.lab-solid3d__opisanie').innerText()).includes('занято'), 'и сказано почему');
+
+      // Середина отрезка CP
+      await instr('Середина').click();
+      const C = await gde('C');
+      await page.mouse.click(C.x, C.y);
+      const P = await gde('P');
+      await page.mouse.click(P.x, P.y);
+      p = await props();
+      ok(p.tochki.length === 2 && p.tochki[1].gde.t === 'seredina' && p.tochki[1].imya === 'K', 'середина CP — новая точка K');
+
+      // Перетаскивание P по ребру: середина едет следом
+      await instr('Середина').click();
+      const K0 = await gde('K');
+      const P0 = await gde('P');
+      await page.mouse.move(P0.x, P0.y);
+      await page.mouse.down();
+      for (let k = 1; k <= 8; k++) await page.mouse.move(P0.x + ((B.x - P0.x) * k) / 10, P0.y + ((B.y - P0.y) * k) / 10);
+      await page.mouse.up();
+      p = await props();
+      ok(p.tochki[0].gde.t === 'rebro' && p.tochki[0].gde.k !== 1 / 3 && p.tochki[0].gde.k !== 2 / 3, `P переехала по ребру (k = ${p.tochki[0].gde.k})`);
+      ok(p.yaw === yaw0, 'перетаскивание точки не вращает фигуру');
+      const K1 = await gde('K');
+      ok(Math.hypot(K1.x - K0.x, K1.y - K0.y) > 3, 'середина пересчиталась за точкой');
+
+      // Измерение по точкам
+      await page.evaluate((id) => window.__lab.updateProps(id, { measure: 'PC' }), id);
+      await zhdatInfo('PC = ', '«Измерить» понимает точки: PC');
+
+      // Точка на грани: середина окна — грань куба
+      await instr('Точка').click();
+      await page.mouse.click(okno.x + okno.width / 2, okno.y + okno.height / 2);
+      p = await props();
+      ok(p.tochki.length === 3 && p.tochki[2].gde.t === 'gran', `в середине окна — точка на грани (${p.tochki[2]?.gde.t})`);
+      await page.keyboard.press('Escape');
+      ok((await instr('Точка').getAttribute('aria-pressed')) !== 'true', 'Esc выключает инструмент');
+
+      // Удаление P: зависящая середина уходит вместе с ней, фигура остаётся
+      const P1 = await gde('P');
+      await page.mouse.click(P1.x, P1.y);
+      ok((await page.locator('.lab-solid3d__imya').inputValue()) === 'P', 'нажатие на точку выбирает её');
+      await page.keyboard.press('Delete');
+      p = await props();
+      ok(p.tochki.length === 1 && p.tochki[0].gde.t === 'gran', 'Delete убрал P и середину, зависящую от неё');
+      ok(await page.evaluate((id) => !!window.__lab.itemById(id), id), 'а сама фигура на месте');
+
+      // Начало координат в A: вершина A — в нуле, середина A₁B₁ — (0,5; 0; 1)
+      // Вершины куба: 0–3 — ABCD, 4–7 — A₁B₁C₁D₁ (math/polyhedra.ts)
+      await page.evaluate((id) => window.__lab.updateProps(id, { nachaloA: true, measure: '', tochki: [{ id: 't', imya: 'K', gde: { t: 'rebro', a: 4, b: 5, k: 0.5 } }] }), id);
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="K"]');
+      const K2 = await gde('K');
+      await page.mouse.click(K2.x, K2.y);
+      await zhdatInfo('K(0,5; 0; 1)', '«Начало в A»: середина A₁B₁ — K(0,5; 0; 1)');
+
+      // Пустое пространство: точка в сетке или на оси
+      const pid = await page.evaluate(() => {
+        window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id));
+        return window.__lab.addItem({ type: 'solid', x: 450, y: 650, props: { kind: 'prostranstvo', osi: true, setka: true } }, { select: true });
+      });
+      await page.waitForSelector('.lab-solid3d .is-os-z');
+      await instr('Точка').click();
+      const o2 = await page.locator('.lab-solid3d').first().boundingBox();
+      await page.mouse.click(o2.x + o2.width * 0.62, o2.y + o2.height * 0.7);
+      const t2 = await page.evaluate((id) => window.__lab.itemById(id).props.tochki, pid);
+      ok(t2.length === 1 && ['svob', 'os'].includes(t2[0].gde.t), `в пространстве точка ставится в сетку (${t2[0]?.gde.t})`);
       await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
     } finally {
       await page.setViewportSize(razmerDo);
