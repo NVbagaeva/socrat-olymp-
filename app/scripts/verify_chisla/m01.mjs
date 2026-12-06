@@ -104,7 +104,10 @@ function marki(f) {
   shag(0, 0);
 }
 const horoshieMarki = (a) =>
-  naturalnye(a) && vozrastaet(a) && a.every((x) => x <= 100) && a.every((x, i) => x > summa(a.slice(0, i)));
+  naturalnye(a) &&
+  vozrastaet(a) &&
+  a.every((x) => x <= 100) &&
+  a.every((x, i) => x > summa(a.slice(0, i)));
 
 /* ── Дежурства: тройки из 7 человек, пара — не больше одного раза ── */
 
@@ -144,21 +147,22 @@ function horosheeRaspisanie(r) {
 
 export default {
   'm01-r': {
-    proverka: 'перебор всех 3^10 исходов турнира пяти команд (каждая партия — победа одного, другого или ничья)',
+    proverka:
+      'перебор всех 3^10 исходов турнира пяти команд (каждая партия — победа одного, другого или ничья)',
     reshit() {
       const ochkiPob = new Set();
       turnir(5, (och) => {
         const p = pobeditel(och);
         if (p !== null) ochkiPob.add(p);
       });
-      return { 'а': ochkiPob.has(7), 'б': ochkiPob.has(5), 'в': Math.min(...ochkiPob) };
+      return { а: ochkiPob.has(7), б: ochkiPob.has(5), в: Math.min(...ochkiPob) };
     },
     primer: {
-      'а': (t) => {
+      а: (t) => {
         const och = ochkiTablicy(t, 5);
         return och !== null && pobeditel(och) === 7;
       },
-      'в': (t, v) => {
+      в: (t, v) => {
         const och = ochkiTablicy(t, 5);
         return och !== null && pobeditel(och) === v;
       },
@@ -166,16 +170,22 @@ export default {
   },
 
   'm01-z1': {
-    proverka: 'перебор всех наборов различных натуральных чисел с суммой 60 (разбиения 60 на различные слагаемые)',
+    proverka:
+      'перебор всех наборов различных натуральных чисел с суммой 60 (разбиения 60 на различные слагаемые)',
     reshit() {
       const vse = razlichnye(60);
       const dlin = new Set(vse.map((a) => a.length));
       const devyat = vse.filter((a) => a.length === 9);
-      return { 'а': dlin.has(10), 'б': dlin.has(11), 'в': Math.max(...devyat.map((a) => Math.max(...a))) };
+      return {
+        а: dlin.has(10),
+        б: dlin.has(11),
+        в: Math.max(...devyat.map((a) => Math.max(...a))),
+      };
     },
     primer: {
-      'а': (a) => naturalnye(a) && vozrastaet(a) && a.length === 10 && summa(a) === 60,
-      'в': (a, v) => naturalnye(a) && vozrastaet(a) && a.length === 9 && summa(a) === 60 && Math.max(...a) === v,
+      а: (a) => naturalnye(a) && vozrastaet(a) && a.length === 10 && summa(a) === 60,
+      в: (a, v) =>
+        naturalnye(a) && vozrastaet(a) && a.length === 9 && summa(a) === 60 && Math.max(...a) === v,
     },
   },
 
@@ -184,16 +194,17 @@ export default {
     reshit() {
       const vse = razbieniya(23, 2);
       const pr = new Set(vse.map(proizv));
-      return { 'а': pr.has(1000), 'б': pr.has(1250), 'в': Math.max(...pr) };
+      return { а: pr.has(1000), б: pr.has(1250), в: Math.max(...pr) };
     },
     primer: {
-      'а': (a) => naturalnye(a) && a.every((x) => x > 1) && summa(a) === 23 && proizv(a) === 1000,
-      'в': (a, v) => naturalnye(a) && a.every((x) => x > 1) && summa(a) === 23 && proizv(a) === v,
+      а: (a) => naturalnye(a) && a.every((x) => x > 1) && summa(a) === 23 && proizv(a) === 1000,
+      в: (a, v) => naturalnye(a) && a.every((x) => x > 1) && summa(a) === 23 && proizv(a) === v,
     },
   },
 
   'm01-z3': {
-    proverka: 'перебор всех наборов из не больше чем 7 цен ≤ 100, где каждая цена больше суммы более дешёвых (обход в глубину)',
+    proverka:
+      'перебор всех наборов из не больше чем 7 цен ≤ 100, где каждая цена больше суммы более дешёвых (обход в глубину)',
     reshit() {
       let a6 = false;
       let b7 = false;
@@ -203,28 +214,31 @@ export default {
         if (k === 7 && s === 120) b7 = true;
         if (k === 7 && s > v7) v7 = s;
       });
-      return { 'а': a6, 'б': b7, 'в': v7 };
+      return { а: a6, б: b7, в: v7 };
     },
     primer: {
-      'а': (a) => horoshieMarki(a) && a.length === 6 && summa(a) === 100,
-      'в': (a, v) => horoshieMarki(a) && a.length === 7 && summa(a) === v,
+      а: (a) => horoshieMarki(a) && a.length === 6 && summa(a) === 100,
+      в: (a, v) => horoshieMarki(a) && a.length === 7 && summa(a) === v,
     },
   },
 
   'm01-z4': {
-    proverka: 'перебор всех наборов из 35 троек семи школьников, где любые двое вместе не больше одного раза',
+    proverka:
+      'перебор всех наборов из 35 троек семи школьников, где любые двое вместе не больше одного раза',
     reshit() {
       const vse = raspisaniya();
-      const chetyre = vse.some((r) => [0, 1, 2, 3, 4, 5, 6].some((s) => r.filter((t) => t.includes(s)).length >= 4));
+      const chetyre = vse.some((r) =>
+        [0, 1, 2, 3, 4, 5, 6].some((s) => r.filter((t) => t.includes(s)).length >= 4),
+      );
       return {
-        'а': vse.some((r) => r.length === 6),
-        'б': chetyre,
-        'в': Math.max(...vse.map((r) => r.length)),
+        а: vse.some((r) => r.length === 6),
+        б: chetyre,
+        в: Math.max(...vse.map((r) => r.length)),
       };
     },
     primer: {
-      'а': (r) => horosheeRaspisanie(r) && r.length === 6,
-      'в': (r, v) => horosheeRaspisanie(r) && r.length === v,
+      а: (r) => horosheeRaspisanie(r) && r.length === 6,
+      в: (r, v) => horosheeRaspisanie(r) && r.length === v,
     },
   },
 
@@ -247,14 +261,14 @@ export default {
         if (b > k11) k11 = b;
         if (mn > maxMin) maxMin = mn;
       });
-      return { 'а': k10 >= 4, 'б': k11 >= 4, 'в': maxMin };
+      return { а: k10 >= 4, б: k11 >= 4, в: maxMin };
     },
     primer: {
-      'а': (t) => {
+      а: (t) => {
         const och = ochkiTablicy(t, 6);
         return och !== null && och.filter((x) => x >= 10).length >= 4;
       },
-      'в': (t, v) => {
+      в: (t, v) => {
         const och = ochkiTablicy(t, 6);
         return och !== null && Math.min(...och) === v;
       },

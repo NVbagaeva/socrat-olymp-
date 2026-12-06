@@ -168,7 +168,7 @@ export default {
     proverka: 'все пары a < b ≤ 180 (оба интервала делят НОК = 180); НОК через НОД',
     reshit() {
       const p = paryNOK();
-      return { а: p.some(([a, b]) => a + b === 56), б: p.some(([a, b]) => b < 15), в: p.length };
+      return { а: p.some(([a, b]) => a + b === 56), б: p.some(([, b]) => b < 15), в: p.length };
     },
     primer: {
       а: ([a, b]) => a !== b && nok(a, b) === 180 && a + b === 56,

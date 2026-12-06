@@ -30,7 +30,8 @@ function bilety(s) {
   }
   return out;
 }
-const podryad = (a) => a.length >= 2 && naturalnye(a) && a.every((x, i) => i === 0 || x === a[i - 1] + 1);
+const podryad = (a) =>
+  a.length >= 2 && naturalnye(a) && a.every((x, i) => i === 0 || x === a[i - 1] + 1);
 
 /* ── Двузначное число и перевёрнутое ───────────────────────────── */
 
@@ -60,7 +61,8 @@ function klassy() {
   for (let a = 1; a <= 30; a += 1)
     for (let b = 1; b <= 30; b += 1)
       for (let oa = 0; oa <= a; oa += 1)
-        for (let ob = 0; ob <= b; ob += 1) if (7 * oa === 2 * a && 8 * ob === 3 * b) out.push({ a, b, oa, ob });
+        for (let ob = 0; ob <= b; ob += 1)
+          if (7 * oa === 2 * a && 8 * ob === 3 * b) out.push({ a, b, oa, ob });
   return out;
 }
 const horoshieKlassy = (k) =>
@@ -116,7 +118,8 @@ const horoshayaDoska = (d) =>
 function sostavy() {
   const out = [];
   for (let p = 1; p <= 35; p += 1)
-    for (let q = 1; p + q <= 35; q += 1) if (9 * p - 6 * q === 3 * 35) out.push({ p, q, nuli: 35 - p - q });
+    for (let q = 1; p + q <= 35; q += 1)
+      if (9 * p - 6 * q === 3 * 35) out.push({ p, q, nuli: 35 - p - q });
   return out;
 }
 function naibolshee(p) {
@@ -133,17 +136,18 @@ function horoshieChisla(a) {
 
 export default {
   'm02-r': {
-    proverka: 'перебор первого номера и количества билетов (сумма номеров ограничивает и то и другое)',
+    proverka:
+      'перебор первого номера и количества билетов (сумма номеров ограничивает и то и другое)',
     reshit() {
       return {
-        'а': bilety(270).some(([, k]) => k === 12),
-        'б': bilety(256).length > 0,
-        'в': Math.max(...bilety(225).map(([, k]) => k)),
+        а: bilety(270).some(([, k]) => k === 12),
+        б: bilety(256).length > 0,
+        в: Math.max(...bilety(225).map(([, k]) => k)),
       };
     },
     primer: {
-      'а': (a) => podryad(a) && a.length === 12 && summa(a) === 270,
-      'в': (a, v) => podryad(a) && a.length === v && summa(a) === 225,
+      а: (a) => podryad(a) && a.length === 12 && summa(a) === 270,
+      в: (a, v) => podryad(a) && a.length === v && summa(a) === 225,
     },
   },
 
@@ -153,14 +157,14 @@ export default {
       const sums = [];
       for (let n = 10; n <= 99; n += 1) sums.push([n, n + perevernut(n)]);
       return {
-        'а': sums.some(([, s]) => s === 121),
-        'б': sums.some(([, s]) => s === 200),
-        'в': sums.filter(([, s]) => kvadrat(s)).length,
+        а: sums.some(([, s]) => s === 121),
+        б: sums.some(([, s]) => s === 200),
+        в: sums.filter(([, s]) => kvadrat(s)).length,
       };
     },
     primer: {
-      'а': (n) => Number.isInteger(n) && n >= 10 && n <= 99 && n + perevernut(n) === 121,
-      'в': (a, v) =>
+      а: (n) => Number.isInteger(n) && n >= 10 && n <= 99 && n + perevernut(n) === 121,
+      в: (a, v) =>
         a.length === v &&
         razlichny(a) &&
         a.every((n) => Number.isInteger(n) && n >= 10 && n <= 99 && kvadrat(n + perevernut(n))),
@@ -172,14 +176,14 @@ export default {
     reshit() {
       const vse = pokupki();
       return {
-        'а': vse.some(([x, y]) => x + y === 23),
-        'б': vse.some(([x, y]) => x + y === 25),
-        'в': Math.max(...vse.map(([x, y]) => x + y)),
+        а: vse.some(([x, y]) => x + y === 23),
+        б: vse.some(([x, y]) => x + y === 25),
+        в: Math.max(...vse.map(([x, y]) => x + y)),
       };
     },
     primer: {
-      'а': (p) => horoshayaPokupka(p) && p[0] + p[1] === 23,
-      'в': (p, v) => horoshayaPokupka(p) && p[0] + p[1] === v,
+      а: (p) => horoshayaPokupka(p) && p[0] + p[1] === 23,
+      в: (p, v) => horoshayaPokupka(p) && p[0] + p[1] === v,
     },
   },
 
@@ -194,46 +198,48 @@ export default {
         if (p * best[1] > best[0] * q) best = [p, q];
       }
       return {
-        'а': vse.some((k) => k.a + k.b === 45),
-        'б': vse.some((k) => k.oa + k.ob === 16),
-        'в': best,
+        а: vse.some((k) => k.a + k.b === 45),
+        б: vse.some((k) => k.oa + k.ob === 16),
+        в: best,
       };
     },
     primer: {
-      'а': (k) => horoshieKlassy(k) && k.a + k.b === 45,
-      'в': (k, v) => horoshieKlassy(k) && (k.oa + k.ob) * v[1] === v[0] * (k.a + k.b),
+      а: (k) => horoshieKlassy(k) && k.a + k.b === 45,
+      в: (k, v) => horoshieKlassy(k) && (k.oa + k.ob) * v[1] === v[0] * (k.a + k.b),
     },
   },
 
   'm02-z4': {
-    proverka: 'перебор количества чисел n до 80; для каждого — точная проверка «рюкзаком», есть ли n − 1 различных чисел с нужной суммой',
+    proverka:
+      'перебор количества чисел n до 80; для каждого — точная проверка «рюкзаком», есть ли n − 1 различных чисел с нужной суммой',
     reshit() {
       const vse = stertye();
       return {
-        'а': vse.some((s) => s.x === 30),
-        'б': vse.some((s) => s.x === 55),
-        'в': Math.max(...vse.map((s) => s.n)),
+        а: vse.some((s) => s.x === 30),
+        б: vse.some((s) => s.x === 55),
+        в: Math.max(...vse.map((s) => s.n)),
       };
     },
     primer: {
-      'а': (d) => horoshayaDoska(d) && d.stert === 30,
-      'в': (d, v) => horoshayaDoska(d) && d.chisla.length === v,
+      а: (d) => horoshayaDoska(d) && d.stert === 30,
+      в: (d, v) => horoshayaDoska(d) && d.chisla.length === v,
     },
   },
 
   'm02-z5': {
-    proverka: 'перебор количеств положительных и отрицательных чисел (их сумма не больше 35) и наибольшего числа',
+    proverka:
+      'перебор количеств положительных и отрицательных чисел (их сумма не больше 35) и наибольшего числа',
     reshit() {
       const vse = sostavy();
       return {
-        'а': vse.some((s) => s.nuli === 10),
-        'б': vse.some((s) => s.nuli === 7),
-        'в': Math.max(...vse.map((s) => naibolshee(s.p))),
+        а: vse.some((s) => s.nuli === 10),
+        б: vse.some((s) => s.nuli === 7),
+        в: Math.max(...vse.map((s) => naibolshee(s.p))),
       };
     },
     primer: {
-      'а': (a) => horoshieChisla(a) && a.filter((x) => x === 0).length === 10,
-      'в': (a, v) => horoshieChisla(a) && Math.max(...a) === v,
+      а: (a) => horoshieChisla(a) && a.filter((x) => x === 0).length === 10,
+      в: (a, v) => horoshieChisla(a) && Math.max(...a) === v,
     },
   },
 };

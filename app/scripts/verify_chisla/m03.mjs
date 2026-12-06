@@ -36,7 +36,8 @@ function karty() {
 function horoshieKarty(a) {
   if (!Array.isArray(a) || !naturalnye(a) || new Set(a).size !== a.length) return false;
   for (let i = 0; i < a.length; i += 1)
-    for (let j = i + 1; j < a.length; j += 1) if (!(a[i] + a[j] > 30 && a[i] + a[j] < 50)) return false;
+    for (let j = i + 1; j < a.length; j += 1)
+      if (!(a[i] + a[j] > 30 && a[i] + a[j] < 50)) return false;
   return true;
 }
 
@@ -59,7 +60,10 @@ function zachety() {
   return out;
 }
 const horoshiyZachet = (a) =>
-  Array.isArray(a) && a.length === 7 && a.every((x) => Number.isInteger(x) && x >= 0 && x <= 10) && 2 * summa(a) > 119;
+  Array.isArray(a) &&
+  a.length === 7 &&
+  a.every((x) => Number.isInteger(x) && x >= 0 && x <= 10) &&
+  2 * summa(a) > 119;
 const estParaS = (a, s) => a.some((x, i) => a.some((y, j) => i < j && x + y === s));
 
 /* ── Числа меньше 30 со средним больше 25 ───────────────────────── */
@@ -85,7 +89,11 @@ function nabory(k, f) {
   shag([], 1, 0);
 }
 const horoshiyNabor = (a) =>
-  Array.isArray(a) && naturalnye(a) && vozrastaet(a) && a.every((x) => x < 30) && summa(a) > 25 * a.length;
+  Array.isArray(a) &&
+  naturalnye(a) &&
+  vozrastaet(a) &&
+  a.every((x) => x < 30) &&
+  summa(a) > 25 * a.length;
 
 /* ── Секция: девочек больше 40 % и меньше 45 % ─────────────────── */
 
@@ -124,7 +132,8 @@ function perevody() {
   return out;
 }
 function horoshiyPerevod(p) {
-  const ok = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isInteger(v) && v >= 2 && v <= 5);
+  const ok = (a, n) =>
+    Array.isArray(a) && a.length === n && a.every((v) => Number.isInteger(v) && v >= 2 && v <= 5);
   if (!ok(p.A, 20) || !ok(p.B, 25)) return false;
   const x = p.A[0];
   const SA = summa(p.A);
@@ -134,39 +143,42 @@ function horoshiyPerevod(p) {
 
 export default {
   'm03-r': {
-    proverka: 'перебор всех наборов различных чисел от 1 до 48 (больше быть не может), у которых сумма любых двух больше 30 и меньше 50',
+    proverka:
+      'перебор всех наборов различных чисел от 1 до 48 (больше быть не может), у которых сумма любых двух больше 30 и меньше 50',
     reshit() {
       const vse = karty();
       return {
-        'а': vse.some((a) => a.length === 11),
-        'б': vse.some((a) => a.length === 12),
-        'в': Math.max(...vse.filter((a) => a.length === 10).map(summa)),
+        а: vse.some((a) => a.length === 11),
+        б: vse.some((a) => a.length === 12),
+        в: Math.max(...vse.filter((a) => a.length === 10).map(summa)),
       };
     },
     primer: {
-      'а': (a) => horoshieKarty(a) && a.length === 11,
-      'в': (a, v) => horoshieKarty(a) && a.length === 10 && summa(a) === v,
+      а: (a) => horoshieKarty(a) && a.length === 11,
+      в: (a, v) => horoshieKarty(a) && a.length === 10 && summa(a) === v,
     },
   },
 
   'm03-z1': {
-    proverka: 'перебор всех наборов из семи баллов от 0 до 10 (без учёта порядка) со средним больше 8,5',
+    proverka:
+      'перебор всех наборов из семи баллов от 0 до 10 (без учёта порядка) со средним больше 8,5',
     reshit() {
       const vse = zachety();
       return {
-        'а': vse.some((a) => a.includes(0)),
-        'б': vse.some((a) => estParaS(a, 9)),
-        'в': Math.min(...vse.map((a) => a.filter((x) => x >= 9).length)),
+        а: vse.some((a) => a.includes(0)),
+        б: vse.some((a) => estParaS(a, 9)),
+        в: Math.min(...vse.map((a) => a.filter((x) => x >= 9).length)),
       };
     },
     primer: {
-      'а': (a) => horoshiyZachet(a) && a.includes(0),
-      'в': (a, v) => horoshiyZachet(a) && a.filter((x) => x >= 9).length === v,
+      а: (a) => horoshiyZachet(a) && a.includes(0),
+      в: (a, v) => horoshiyZachet(a) && a.filter((x) => x >= 9).length === v,
     },
   },
 
   'm03-z2': {
-    proverka: 'перебор наборов различных чисел от 1 до 29 из 6, 8 и 9 чисел (с отсечением ветвей, где среднее заведомо не больше 25)',
+    proverka:
+      'перебор наборов различных чисел от 1 до 29 из 6, 8 и 9 чисел (с отсечением ветвей, где среднее заведомо не больше 25)',
     reshit() {
       let est8 = false;
       let est9 = false;
@@ -180,11 +192,11 @@ export default {
       nabory(6, (a) => {
         if (a[0] < min6) min6 = a[0];
       });
-      return { 'а': est8, 'б': est9, 'в': min6 };
+      return { а: est8, б: est9, в: min6 };
     },
     primer: {
-      'а': (a) => horoshiyNabor(a) && a.length === 8,
-      'в': (a, v) => horoshiyNabor(a) && a.length === 6 && a[0] === v,
+      а: (a) => horoshiyNabor(a) && a.length === 8,
+      в: (a, v) => horoshiyNabor(a) && a.length === 6 && a[0] === v,
     },
   },
 
@@ -193,11 +205,11 @@ export default {
     reshit() {
       let mn = null;
       for (let n = 1; n <= 200 && mn === null; n += 1) if (devochki(n).length > 0) mn = n;
-      return { 'а': devochki(25).length > 0, 'б': devochki(20).length > 0, 'в': mn };
+      return { а: devochki(25).length > 0, б: devochki(20).length > 0, в: mn };
     },
     primer: {
-      'а': (p) => p.n === 25 && devochki(p.n).includes(p.m),
-      'в': (p, v) => p.n === v && devochki(p.n).includes(p.m),
+      а: (p) => p.n === 25 && devochki(p.n).includes(p.m),
+      в: (p, v) => p.n === v && devochki(p.n).includes(p.m),
     },
   },
 
@@ -206,14 +218,14 @@ export default {
     reshit() {
       const vse = korobki();
       return {
-        'а': vse.some((k) => k.includes(4)),
-        'б': vse.some((k) => k.includes(3)),
-        'в': Math.max(...vse.map((k) => Math.max(...k))),
+        а: vse.some((k) => k.includes(4)),
+        б: vse.some((k) => k.includes(3)),
+        в: Math.max(...vse.map((k) => Math.max(...k))),
       };
     },
     primer: {
-      'а': (k) => horoshayaKorobka(k) && k.includes(4),
-      'в': (k, v) => horoshayaKorobka(k) && Math.max(...k) === v,
+      а: (k) => horoshayaKorobka(k) && k.includes(4),
+      в: (k, v) => horoshayaKorobka(k) && Math.max(...k) === v,
     },
   },
 
@@ -224,14 +236,14 @@ export default {
       let best = [0, 1];
       for (const p of vse) if (p.SB * best[1] > best[0] * 25) best = [p.SB, 25];
       return {
-        'а': vse.some((p) => p.x === 3),
-        'б': vse.some((p) => 2 * (p.SB + p.x) > 2 * 4 * 26),
-        'в': best,
+        а: vse.some((p) => p.x === 3),
+        б: vse.some((p) => 2 * (p.SB + p.x) > 2 * 4 * 26),
+        в: best,
       };
     },
     primer: {
-      'а': (p) => horoshiyPerevod(p) && p.A[0] === 3,
-      'в': (p, v) => horoshiyPerevod(p) && summa(p.B) * v[1] === v[0] * 25,
+      а: (p) => horoshiyPerevod(p) && p.A[0] === 3,
+      в: (p, v) => horoshiyPerevod(p) && summa(p.B) * v[1] === v[0] * 25,
     },
   },
 };
