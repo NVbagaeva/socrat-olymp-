@@ -1105,18 +1105,29 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   pointer-events: none;
 }
+/* Подписи вершин — как на рисунках сайта (lib/risunki/shrifty.js):
+   буква KaTeX_Math курсивом, индекс прямыми цифрами KaTeX_Main, 70 %
+   кегля, опущен на четверть; ореол цвета фона отделяет от рёбер. */
 .lab-solid3d__labels span {
   grid-area: 1 / 1;
   justify-self: start;
   align-self: start;
+  font-family: KaTeX_Math, KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
   font-style: italic;
-  font-weight: 600;
-  font-size: 14px;
-  line-height: normal;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1;
   white-space: nowrap;
   color: var(--color-text);
-  text-shadow: 0 0 3px var(--color-surface), 0 0 3px var(--color-surface);
+  text-shadow: 0 0 2px var(--color-surface), 0 0 3px var(--color-surface), 0 0 4px var(--color-surface);
   pointer-events: none;
+}
+.lab-solid3d__labels sub {
+  font-family: KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
+  font-style: normal;
+  font-size: 70%;
+  line-height: 0;
+  vertical-align: -0.25em;
 }
 .lab-solid3d__labels span.is-sec {
   color: var(--color-accent);
