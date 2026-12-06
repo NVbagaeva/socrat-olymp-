@@ -30,6 +30,8 @@ const PROTOTIPY: Readonly<Record<string, () => Promise<{ prototipy: readonly Pro
   '15': () => import('./z15/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_15 })),
   '16': () => import('./z16/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_16 })),
   '17': () => import('./z17/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_17 })),
+  '20': () => import('./z20/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_20 })),
+  '21': () => import('./z21/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_21 })),
 };
 
 export interface BrauzerRazdela {

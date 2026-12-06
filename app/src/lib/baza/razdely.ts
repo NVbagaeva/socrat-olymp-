@@ -15,6 +15,8 @@ import { RAZDEL_14 } from '@/content/baza/z14';
 import { RAZDEL_15 } from '@/content/baza/z15';
 import { RAZDEL_16 } from '@/content/baza/z16';
 import { RAZDEL_17 } from '@/content/baza/z17';
+import { RAZDEL_20 } from '@/content/baza/z20';
+import { RAZDEL_21 } from '@/content/baza/z21';
 import type { RazdelBazy } from './types';
 
 const RAZDELY: Readonly<Record<string, RazdelBazy>> = {
@@ -29,6 +31,8 @@ const RAZDELY: Readonly<Record<string, RazdelBazy>> = {
   '15': RAZDEL_15,
   '16': RAZDEL_16,
   '17': RAZDEL_17,
+  '20': RAZDEL_20,
+  '21': RAZDEL_21,
 };
 
 /** Раздел задания базы; undefined — наполнения ещё нет. */
