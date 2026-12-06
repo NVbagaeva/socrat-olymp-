@@ -65,6 +65,8 @@ export const TRENAZHER_16 = {
   neverno: 'Пока неверно — проверьте концы промежутков и скобки.',
   podskazka: 'Подсказка',
   pokazat: 'Показать ответ',
+  razbor: 'Показать разбор',
+  skrytRazbor: 'Скрыть разбор',
   otvet: 'Ответ:',
   kTeorii: 'Теория главы',
 } as const;

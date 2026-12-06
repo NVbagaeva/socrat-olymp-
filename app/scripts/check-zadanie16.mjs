@@ -29,6 +29,7 @@ const C = requireSrc('lib/zadanie16/chertezh.ts');
 const P = requireSrc('lib/zadanie16/primery.ts');
 const T = requireSrc('content/teoriya16.ts');
 const M = requireSrc('lib/zadanie16/metod.ts');
+const R = requireSrc('content/razbory16/index.ts');
 
 const problems = [];
 let checks = 0;
@@ -644,6 +645,31 @@ for (const g of T.GLAVY_16) {
     if (o.mi) reshenie(o.mi, o.id, o.otvet, o.uslovie);
   }
 }
+
+/* ── Разборы тренировочных работ (content/razbory16) ─────── */
+{
+  const vseZadaniya = new Set();
+  for (const g of T.GLAVY_16) {
+    for (const r of g.raboty) {
+      for (const zd of r.zadaniya) {
+        vseZadaniya.add(zd.id);
+        const rz = R.razbor16(zd.id);
+        ok(rz !== undefined, `${zd.id}: нет разбора`);
+        if (rz === undefined) continue;
+        const gde = `${zd.id} разбор`;
+        ok(rz.shagi.length > 0 || rz.mi !== undefined, `${gde}: пустой`);
+        rz.shagi.forEach((s) => strogo(s, gde));
+        if (rz.chertezh) chertezh(rz.chertezh, gde);
+        if (rz.mi) reshenie(rz.mi, gde, zd.otvet, zd.uslovie);
+        /* Разбор без схемы заканчивается ответом задания — его пишет
+           страница; в шагах ответ другим множеством — ошибка. */
+      }
+    }
+  }
+  for (const id of Object.keys(R.RAZBORY_16)) {
+    ok(vseZadaniya.has(id), `разбор ${id}: нет такого задания в работах`);
+  }
+}
 {
   /* Схема на известном примере: (3-x)(2x+1)/(x+4)^2. */
   const r = {
@@ -679,14 +705,22 @@ for (const g of T.GLAVY_16) {
    TeX пишутся с двойной косой: '\;', '\\,'. */
 {
   const fs = await import('node:fs');
-  const src = fs.readFileSync(new URL('../src/content/teoriya16.ts', import.meta.url), 'utf8');
-  src.split('\n').forEach((line, i) => {
-    if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
-    ok(
-      !/(?<!\\)\\[;,!:]/.test(line),
-      `teoriya16.ts:${i + 1}: одиночная косая перед знаком — нужна двойная`,
-    );
-  });
+  const dir = new URL('../src/content/razbory16/', import.meta.url);
+  const faily = [
+    new URL('../src/content/teoriya16.ts', import.meta.url),
+    ...fs.readdirSync(dir).map((f) => new URL(f, dir)),
+  ];
+  for (const fail of faily) {
+    const imya = fail.pathname.split('/src/content/')[1];
+    const src = fs.readFileSync(fail, 'utf8');
+    src.split('\n').forEach((line, i) => {
+      if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
+      ok(
+        !/(?<!\\)\\[;,!:]/.test(line),
+        `${imya}:${i + 1}: одиночная косая перед знаком — нужна двойная`,
+      );
+    });
+  }
 }
 
 if (problems.length > 0) {

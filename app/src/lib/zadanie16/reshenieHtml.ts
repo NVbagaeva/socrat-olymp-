@@ -9,7 +9,7 @@
 
 import { katex } from '@/lib/graph/katex';
 import { typeset } from '@/lib/tex';
-import type { Opornaya16 } from '@/content/teoriya16';
+import type { Opornaya16, Razbor16 } from '@/content/teoriya16';
 import { chertezhHtml16 } from './chertezhHtml';
 import {
   chetnye16,
@@ -181,8 +181,11 @@ function punktyMetoda(r: MetodIntervalovReshenie16): string[] {
   return out;
 }
 
-/** Пункты полного решения опорной задачи: шаги до схемы, схема, ответ. */
-function punktyOpornoy(o: Opornaya16): string[] {
+/** Решение с ответом: опорная задача или разбор задания работы. */
+type SOtvetom16 = Razbor16 & { otvet: string };
+
+/** Пункты полного решения: шаги до схемы, схема, ответ. */
+function punktyOpornoy(o: SOtvetom16): string[] {
   const pered = o.shagi.map(
     (s, i) =>
       typeset(s) +
@@ -198,7 +201,7 @@ function punktyOpornoy(o: Opornaya16): string[] {
 }
 
 /** Полное решение опорной задачи одним списком. */
-export function reshenieOpornoyHtml16(o: Opornaya16): string {
+export function reshenieOpornoyHtml16(o: SOtvetom16): string {
   return `<ol class="z16-list-shagi">${punktyOpornoy(o)
     .map((s) => `<li>${s}</li>`)
     .join('')}</ol>`;
@@ -208,7 +211,7 @@ export function reshenieOpornoyHtml16(o: Opornaya16): string {
  * То же по частям — для листа учителя: длинное решение переносится на
  * следующую страницу между пунктами, нумерация продолжается (start).
  */
-export function reshenieOpornoyChasti16(o: Opornaya16): string[] {
+export function reshenieOpornoyChasti16(o: SOtvetom16): string[] {
   return punktyOpornoy(o).map(
     (s, i) => `<ol class="z16-list-shagi" start="${i + 1}"><li>${s}</li></ol>`,
   );
