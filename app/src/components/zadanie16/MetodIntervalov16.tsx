@@ -7,13 +7,16 @@ import {
   mnozhestvoTex16,
   nuliTex16,
   nuzhnyyZnak16,
+  obshchayaPryamaya16,
   otvetDoOdz16,
   otvetMetoda16,
   probnaya16,
   probnayaTex16,
   pryamayaTochki16,
   pryamayaZnaki16,
+  sistemaTex16,
   standartTex16,
+  usloviyeSokrashcheniyaTex16,
   znakSprava16,
   type MetodIntervalovReshenie16,
 } from '@/lib/zadanie16/metod';
@@ -48,6 +51,16 @@ export function MetodIntervalov16({
   const otvet = mnozhestvoTex16(otvetMetoda16(r), korni);
   const doOdz = mnozhestvoTex16(otvetDoOdz16(r), korni);
   const x0 = probnaya16(r);
+  const sokr = (r.sokrashcheno ?? []).length > 0;
+  const obshchaya = obshchayaPryamaya16(r);
+  const uslovie2 = usloviyeSokrashcheniyaTex16(r);
+  const ogr = sokr && r.odz !== undefined ? 'условие $(2)$ и ОДЗ' : sokr ? 'условие $(2)$' : 'ОДЗ';
+  const sUchetom = [
+    sokr ? `**С учётом $(2)$** $${uslovie2}$` : '',
+    r.odz === undefined ? '' : `${sokr ? 'и с учётом ОДЗ' : '**С учётом ОДЗ**'} $x\\in${r.odz}$`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <ol className="z16-shagi z16-mi">
@@ -69,7 +82,19 @@ export function MetodIntervalov16({
             {s.tex === undefined ? null : <Krupno16 tex={s.tex} />}
           </div>
         ))}
-        <Krupno16 tex={standartTex16(r)} />
+        {sokr ? (
+          <>
+            <p className="z16-card__text">
+              <Tex text="Сокращаем одинаковые скобки. Сокращать можно, только если они не равны нулю, — поэтому переходим к равносильной системе и нумеруем условия:" />
+            </p>
+            <Krupno16 tex={sistemaTex16(r)} />
+            <p className="z16-card__text">
+              <Tex text="Решаем неравенство $(1)$ методом интервалов, а условие $(2)$ учтём в ответе." />
+            </p>
+          </>
+        ) : (
+          <Krupno16 tex={standartTex16(r)} />
+        )}
       </li>
 
       <li>
@@ -159,12 +184,20 @@ export function MetodIntervalov16({
             text={`Нужен знак ${ZNAK_SLOVOM[nuzhen]}${strogo ? '' : ' или ноль'}: берём промежутки со знаком ${ZNAK_SLOVOM[nuzhen]}${strogo ? '' : ' и закрашенные точки'}.`}
           />
         </p>
-        {r.odz === undefined ? null : (
-          <p className="z16-card__text">
-            <Tex
-              text={`Получили $x\\in${doOdz}$. **С учётом ОДЗ** $x\\in${r.odz}$ оставляем только допустимые значения:`}
-            />
-          </p>
+        {obshchaya === null ? null : (
+          <>
+            <p className="z16-card__text">
+              <Tex
+                text={`${sokr ? 'Решение $(1)$' : 'Получили'}: $x\\in${doOdz}$. ${sUchetom} оставляем только допустимые значения.`}
+              />
+            </p>
+            <p className="z16-card__text">
+              <Tex
+                text={`Отмечаем на общей прямой: верхняя штриховка — ${sokr ? 'решение $(1)$' : 'решение неравенства'}, нижняя — ${ogr}. В ответ идёт пересечение:`}
+              />
+            </p>
+            <Chertezh16 spec={obshchaya} />
+          </>
         )}
         <Otvet16 tex={otvet} />
       </li>

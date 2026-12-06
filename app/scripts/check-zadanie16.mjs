@@ -264,8 +264,8 @@ const otvet = (t, gde) => {
   katex.renderToString(`x\\in${t}`, { throwOnError: true, strict: 'error' });
 };
 
-ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (7 открытых и 4 «Скоро»)`);
-ok(T.GLAVY_16.filter((g) => g.skoro).length === 4, 'глав «Скоро» должно быть четыре');
+ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (8 открытых и 3 «Скоро»)`);
+ok(T.GLAVY_16.filter((g) => g.skoro).length === 3, 'глав «Скоро» должно быть три');
 ok(
   T.BLOKI_16.razbor === 'Разбор' && T.BLOKI_16.rabota === 'Тренировочная работа (10 заданий)',
   'подписи вкладок главы',
@@ -421,6 +421,32 @@ function vyrazhenie(tex) {
     const a1 = skobka(s, i + 5);
     s = `${s.slice(0, i)}Q((${s.slice(i + 6, a1)}))${s.slice(a1 + 1)}`;
   }
+  /* Десятичная запятая {,} и логарифм \log_{a}(b) → L(a, b): вне ОДЗ
+     логарифма — NaN, как у корня. */
+  s = s.replace(/\{,\}/g, '.');
+  for (;;) {
+    const i = s.indexOf('\\log_');
+    if (i < 0) break;
+    let j = i + 5;
+    let osn;
+    if (s[j] === '{') {
+      const e = skobka(s, j);
+      osn = s.slice(j + 1, e);
+      j = e + 1;
+    } else {
+      osn = /^\d+/.exec(s.slice(j))[0];
+      j += osn.length;
+    }
+    while (s[j] === ' ') j += 1;
+    if (s[j] !== '(') return null;
+    let d = 0;
+    let k = j;
+    for (; k < s.length; k += 1) {
+      if (s[k] === '(') d += 1;
+      if (s[k] === ')' && --d === 0) break;
+    }
+    s = `${s.slice(0, i)}L((${osn}),(${s.slice(j + 1, k)}))${s.slice(k + 1)}`;
+  }
   /* Модуль, в том числе вложенный: черта закрывает, если перед ней
      (в уже переведённом) стоит число, x или закрывающая скобка,
      иначе открывает. */
@@ -435,10 +461,10 @@ function vyrazhenie(tex) {
     .replace(/\^\{([^{}]+)\}/g, '^($1)')
     .replace(/\^(\d)/g, '^($1)')
     .replace(/\^/g, '**')
-    .replace(/(\d|x|\))\s*(?=x|\(|Q|A)/g, '$1*')
+    .replace(/(\d|x|\))\s*(?=x|\(|Q|A|L)/g, '$1*')
     /* Унарный минус перед степенью JS не принимает: −x² → (−1)·x². */
     .replace(/(^|\()\s*-/g, '$1(-1)*');
-  if (/[^\dx+\-*/().\sQA]/.test(s)) return null;
+  if (/[^\dx+\-*/().,\sQAL]/.test(s)) return null;
   return s;
 }
 const SRAVN = [
@@ -456,7 +482,7 @@ function odno(tex) {
     if (l === null || r === null) return null;
     const f = new Function(
       'x',
-      `const Q=Math.sqrt, A=Math.abs; const l=${l}; const r=${r}; return [l, r];`,
+      `const Q=Math.sqrt, A=Math.abs, L=(a,b)=>(a>0&&a!==1&&b>0?Math.log(b)/Math.log(a):NaN); const l=${l}; const r=${r}; return [l, r];`,
     );
     return (x) => {
       const [a, b] = f(x);
@@ -525,6 +551,21 @@ const reshenie = (r, gde, otvetTex, uslovieText) => {
   strogo(`$${s}$`, `${gde} стандартный вид`);
   strogo(`$${M.koefTex16(r)}$`, `${gde} способ 1`);
   strogo(`$${M.probnayaTex16(r)}$`, `${gde} способ 2`);
+  if ((r.sokrashcheno ?? []).length > 0) strogo(`$${M.sistemaTex16(r)}$`, `${gde} система (1)–(2)`);
+  /* Общая прямая: есть, когда есть ОДЗ или (2); закрашенные точки — ровно
+     концы ответа, входящие в него. */
+  const ob = M.obshchayaPryamaya16(r);
+  ok((ob === null) === (M.ogranichenie16(r) === null), `${gde}: общая прямая не по условиям`);
+  if (ob !== null) {
+    chertezh(ob, `${gde} общая прямая`);
+    const itog = M.otvetMetoda16(r);
+    for (const t of ob.tochki) {
+      ok(
+        t.zakrashena === vMnozhestve(itog, t.x),
+        `${gde}: на общей прямой точка ${t.tex} ${t.zakrashena ? 'закрашена' : 'выколота'} неверно`,
+      );
+    }
+  }
   const n = M.nuliTex16(r.mnozhiteli);
   if (n) strogo(`$${n}$`, `${gde} нули`);
   for (const p of r.privedenie ?? []) {
@@ -590,6 +631,7 @@ for (const g of T.GLAVY_16) {
     `стандартный вид: ${M.standartTex16(r)}`,
   );
   ok(M.znakSprava16(r) === '-', 'знак справа по коэффициентам: −');
+  ok(M.nuliTex16([{ a: 1, b: 0 }]) === 'x=0', `нуль множителя x: ${M.nuliTex16([{ a: 1, b: 0 }])}`);
   ok(
     M.koefTex16(r) ===
       '\\dfrac{(3-x)(2x+1)}{(x+4)^{2}}:\\quad\\dfrac{(-)\\cdot(+)}{(+)^{2}}\\;\\Rightarrow\\;-',

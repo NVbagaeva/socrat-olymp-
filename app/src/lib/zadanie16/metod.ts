@@ -9,7 +9,8 @@
  *   4. знак в крайнем правом промежутке — двумя способами: по знакам
  *      коэффициентов при x и пробной точкой;
  *   5. знаки справа налево с учётом кратности;
- *   6. ответ.
+ *   6. ответ; если есть ОДЗ или сокращённые скобки — с их учётом,
+ *      на общей прямой с двумя штриховками.
  *
  * Автор задаёт только переход к стандартному виду (строки TeX) и
  * множители вида (ax + b)^n. Всё остальное — нули, обе прямые, знак
@@ -54,13 +55,19 @@ export interface MetodIntervalovReshenie16 {
   k?: number;
   mnozhiteli: Mnozhitel16[];
   znak: Neravenstvo16;
-  /** Пробная точка правее всех нулей; по умолчанию — ближайшее целое справа. */
+  /** Пробная точка правее всех нулей; по умолчанию — 0 или ближайшее целое справа. */
   probnaya?: number;
   /**
    * ОДЗ исходного неравенства — TeX-запись множества. Задана — в конце
    * «С учётом ОДЗ»: ответ метода пересекается с ней.
    */
   odz?: string;
+  /**
+   * Одинаковые скобки числителя и знаменателя сократили. Переход —
+   * к равносильной системе: (1) неравенство из mnozhiteli, (2) эти
+   * скобки не равны нулю. Ответ (1) берётся с учётом (2).
+   */
+  sokrashcheno?: Mnozhitel16[];
 }
 
 const gcd = (p: number, q: number): number => (q === 0 ? Math.abs(p) : gcd(q, p % q));
@@ -159,12 +166,14 @@ export function nuliTex16(ms: readonly Mnozhitel16[]): string | null {
   const ur = spisok.map((m) => `${lineynyyTex(m)}=0`);
   /* Скобка в чётной степени — «!» у её нуля: через него знак не меняется. */
   const x = spisok.map((m) => `x=${korenTex(m)}${(m.stepen ?? 1) % 2 === 0 ? '\\;!' : ''}`);
+  /* Уравнение уже имеет вид «x = число» (множитель x): переходить не к чему. */
+  const gotovo = spisok.every((m, i) => ur[i] === `x=${korenTex(m)}`);
   if (spisok.length === 1) {
-    return `${ur[0]}\\;\\Leftrightarrow\\;${x[0]}`;
+    return gotovo ? `${x[0]}` : `${ur[0]}\\;\\Leftrightarrow\\;${x[0]}`;
   }
   const sovokupnost = (s: string[]) =>
     `\\left[\\begin{aligned}${s.map((v, i) => `&${v}${i === s.length - 1 ? '.' : ','}`).join('\\\\')}\\end{aligned}\\right.`;
-  return `${sovokupnost(ur)}\\;\\Leftrightarrow\\;${sovokupnost(x)}`;
+  return gotovo ? sovokupnost(x) : `${sovokupnost(ur)}\\;\\Leftrightarrow\\;${sovokupnost(x)}`;
 }
 
 /** Нули на прямой: одинаковые x сливаются, кратности складываются. */
@@ -224,13 +233,14 @@ export function koefTex16(r: MetodIntervalovReshenie16): string {
   return `${levayaTex16(r)}:\\quad${vyr}\\;\\Rightarrow\\;${znakTex(znakSprava16(r))}`;
 }
 
-/** Пробная точка: ближайшее целое правее всех нулей, если не задана. */
+/** Пробная точка: 0, если все нули отрицательны, иначе ближайшее целое правее нулей. */
 export function probnaya16(r: MetodIntervalovReshenie16): number {
   if (r.probnaya !== undefined) {
     return r.probnaya;
   }
   const max = Math.max(...r.mnozhiteli.map(koren));
-  return Math.floor(max) + 1;
+  /* Все нули отрицательны — удобнее всего подставить 0. */
+  return max < 0 ? 0 : Math.floor(max) + 1;
 }
 
 /** Значение выражения стандартного вида в точке. */
@@ -314,11 +324,86 @@ export function odz16(r: MetodIntervalovReshenie16): Mnozhestvo16 | null {
   return o.mnozhestvo;
 }
 
-/** Ответ, который даёт решение: с учётом ОДЗ, если она задана. */
-export function otvetMetoda16(r: MetodIntervalovReshenie16): Mnozhestvo16 {
+/** Числовая прямая без точек: x ≠ c для каждого c. */
+function krome(tochki: readonly number[]): Mnozhestvo16 {
+  const xs = [...new Set(tochki)].sort((a, b) => a - b);
+  const granicy = [-Infinity, ...xs, Infinity];
+  return granicy.slice(1).map((d, i) => ({
+    ot: granicy[i] as number,
+    do: d,
+    otVkl: false,
+    doVkl: false,
+  }));
+}
+
+/**
+ * Что ещё ограничивает ответ метода: ОДЗ и условие (2) «сокращённые
+ * скобки не равны нулю». Ни того ни другого — null.
+ */
+export function ogranichenie16(r: MetodIntervalovReshenie16): Mnozhestvo16 | null {
   const o = odz16(r);
+  const s = r.sokrashcheno ?? [];
+  if (s.length === 0) {
+    return o;
+  }
+  const bez = krome(s.map(koren));
+  return o === null ? bez : peresechenie16(o, bez);
+}
+
+/** Ответ, который даёт решение: с учётом ОДЗ и условия (2), если они есть. */
+export function otvetMetoda16(r: MetodIntervalovReshenie16): Mnozhestvo16 {
+  const o = ogranichenie16(r);
   const otv = otvetDoOdz16(r);
   return o === null ? otv : peresechenie16(otv, o);
+}
+
+/** Условие (2) системы: «x-1\ne0». */
+export function usloviyeSokrashcheniyaTex16(r: MetodIntervalovReshenie16): string {
+  const vidno = [...new Set((r.sokrashcheno ?? []).map(lineynyyTex))];
+  return vidno.map((t) => `${t}\\ne0`).join(',\\;');
+}
+
+/** Переход к системе после сокращения: (1) — стандартный вид, (2) — скобки ≠ 0. */
+export function sistemaTex16(r: MetodIntervalovReshenie16): string {
+  return `\\begin{cases}${standartTex16(r)}&(1)\\\\${usloviyeSokrashcheniyaTex16(r)}&(2)\\end{cases}`;
+}
+
+/**
+ * Общая прямая для ответа с учётом ОДЗ или (2): верхняя штриховка —
+ * решение рационального неравенства, нижняя — ограничение; в ответ
+ * идёт пересечение, его точки закрашены.
+ */
+export function obshchayaPryamaya16(r: MetodIntervalovReshenie16): Pryamaya16 | null {
+  const o = ogranichenie16(r);
+  if (o === null) {
+    return null;
+  }
+  const a = otvetDoOdz16(r);
+  const itog = peresechenie16(a, o);
+  const korni = korni16(r);
+  const xs = [...new Set([...a, ...o].flatMap((p) => [p.ot, p.do]).filter(Number.isFinite))].sort(
+    (p, q) => p - q,
+  );
+  const vOtvete = (x: number) =>
+    itog.some(
+      (p) =>
+        (x > p.ot && x < p.do) ||
+        (Math.abs(x - p.ot) < 1e-9 && p.otVkl) ||
+        (Math.abs(x - p.do) < 1e-9 && p.doVkl),
+    );
+  const nomer = (x: number) =>
+    x === -Infinity ? -1 : x === Infinity ? xs.length : xs.findIndex((v) => Math.abs(v - x) < 1e-9);
+  const uchastki = (mn: Mnozhestvo16, sloy: 0 | 1) =>
+    mn.filter((p) => p.ot !== p.do).map((p) => ({ ot: nomer(p.ot), do: nomer(p.do), sloy }));
+  return {
+    vid: 'pryamaya',
+    tochki: xs.map((x) => ({
+      x,
+      tex: korni.find((k) => Math.abs(k.x - x) < 1e-9)?.tex ?? chisloTex16(x),
+      zakrashena: vOtvete(x),
+    })),
+    shtrikh: [...uchastki(a, 0), ...uchastki(o, 1)],
+  };
 }
 
 /** Нули чётной кратности, через которые знак не меняется: «3», «-1». */
