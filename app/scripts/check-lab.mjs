@@ -1273,10 +1273,13 @@ async function section(name, fn) {
       await page.evaluate((id) => window.__lab.select([id]), id);
       await page.waitForSelector('.lab-solid3d__vid');
       const b = await page.locator('.lab-solid3d').first().boundingBox();
-      // Тянем вниз далеко: наклон проходит через полюс, а не упирается в ±83°
-      await page.mouse.move(b.x + b.width / 2, b.y + 30);
+      // Тянем вниз далеко: наклон проходит через полюс, а не упирается в ±83°.
+      // Начало — ниже кнопок построений вверху слева (их ширина зависит от шрифта)
+      const y0 = b.y + 70;
+      ok(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [b.x + b.width / 2, y0]), 'начало перетаскивания — на самой фигуре');
+      await page.mouse.move(b.x + b.width / 2, y0);
       await page.mouse.down();
-      for (let k = 1; k <= 20; k++) await page.mouse.move(b.x + b.width / 2, b.y + 30 + k * 10);
+      for (let k = 1; k <= 20; k++) await page.mouse.move(b.x + b.width / 2, y0 + k * 10);
       await page.mouse.up();
       const p1 = await solid();
       ok(Math.abs(p1.pitch) > 1.6, `наклон не упирается в полюс (${p1.pitch.toFixed(2)})`);
