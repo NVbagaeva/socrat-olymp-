@@ -20,6 +20,28 @@ function somethingOpen(): boolean {
   return document.querySelector('[aria-modal="true"], .site-menu, .tour') !== null;
 }
 
+/** Адреса поисковиков и AI-поиска, откуда приходят по запросу. */
+const POISKOVIKI =
+  /^(www\.)?(yandex\.[a-z.]+|ya\.ru|google\.[a-z.]+|bing\.com|duckduckgo\.com|go\.mail\.ru|nova\.rambler\.ru|search\.yahoo\.com|ecosia\.org|perplexity\.ai|chatgpt\.com)$/;
+
+/**
+ * Пришёл из поисковика. Такому посетителю нужен ответ на запрос, а не
+ * заставка: она закрывает страницу и становится «самым большим
+ * элементом» первого экрана — LCP главной на телефоне 6,5 с вместо
+ * 1,4 с (SEO-KONKURENTY.md, раздел 1.5). По этим посетителям поисковики
+ * и оценивают скорость сайта. Заставку он увидит при следующем заходе
+ * не из поиска: «уже видел» не отмечается.
+ */
+export function izPoiska(referrer: string): boolean {
+  let host: string;
+  try {
+    host = new URL(referrer).hostname;
+  } catch {
+    return false;
+  }
+  return POISKOVIKI.test(host);
+}
+
 /**
  * Вызвать, когда страница под заставкой догрузилась (событие load) и
  * браузер свободен. Код и слои заставки не делят сеть и главный поток
@@ -62,7 +84,7 @@ export function IntroWelcome({ first, replay }: { first: boolean; replay: number
      чем догрузится сама страница. Код заставки забирается заранее,
      в свободное время после load: к показу он уже на месте. */
   useEffect(() => {
-    if (!first) return;
+    if (!first || izPoiska(document.referrer)) return;
     let loaded = false;
     let due = false;
     const show = () => {
