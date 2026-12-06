@@ -1,6 +1,9 @@
 import { SiteFooter, SiteHeader } from '@/components/layout';
 import type { Level } from '@/lib/level';
 import { BankSection } from './BankSection';
+import { FinalCta } from './priemy/FinalCta';
+import { LipkayaKnopka } from './priemy/LipkayaKnopka';
+import { VoprosyGlavnoy } from './priemy/VoprosyGlavnoy';
 import { AvtorPolosa } from './AvtorPolosa';
 import { HeroSection, type HeroDobavki } from './HeroSection';
 import { TarifyKratko } from './TarifyKratko';
@@ -18,6 +21,10 @@ import { OtschyotSection } from './otschyot/EgeOtschyot';
  *   avtorPolosa  — плашка автора отдельной полосой между «вечером» и банком;
  *   tarifyBlok   — короткий блок цен до или после банка заданий.
  */
+/* Липкая кнопка прячется, пока виден первый экран: здесь это .hero
+   (на главной профиля — .sm). Константа — чтобы эффект не перезапускался. */
+const LIPKAYA_NABLYUDAT = ['.hero', '.pr-final', 'footer'] as const;
+
 export interface DobavkiGlavnoy {
   hero?: HeroDobavki;
   avtorPolosa?: boolean;
@@ -47,8 +54,12 @@ export function Glavnaya({ level, dobavki = {} }: { level: Level; dobavki?: Doba
         {dobavki.tarifyBlok === 'doBanka' ? <TarifyKratko /> : null}
         <BankSection level={level} />
         {dobavki.tarifyBlok === 'posleBanka' ? <TarifyKratko /> : null}
+        {/* Концовка — как на главной профиля (docs/konkurent-el-ed.md). */}
+        <VoprosyGlavnoy level={level} />
+        <FinalCta level={level} />
       </main>
       <SiteFooter className="site-foot--steklo" />
+      <LipkayaKnopka level={level} nablyudat={LIPKAYA_NABLYUDAT} />
     </div>
   );
 }
