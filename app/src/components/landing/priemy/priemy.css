@@ -98,6 +98,18 @@
     min-block-size: 48px;
   }
 }
+/* Пока кнопка видна, «?» (onboarding.css) и баннер cookie стоят над ней,
+   а не под ней: подъём — высота полосы, тем же приёмом, что у панели
+   варианта (variant-steklo.css). 68 px = 10 + 48 + 10. */
+@media (max-width: 767.98px) {
+  body:has(.pr-lipkaya[data-vidna]) {
+    --pr-lipkaya-h: 68px;
+    --fab-lift: var(--pr-lipkaya-h);
+  }
+  body:has(.pr-lipkaya[data-vidna]) .cookie-notice {
+    bottom: calc(var(--pr-lipkaya-h) + var(--space-2) + env(safe-area-inset-bottom));
+  }
+}
 @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
   .pr-lipkaya {
     transition:
@@ -120,4 +132,14 @@
 /* ── вопросы на главной ── */
 .pr-voprosy {
   padding-block: 24px 8px;
+}
+/* Карточка SeoTekstBlok по умолчанию во всю ширину, а список вопросов —
+   72ch: на компьютере справа оставалось пустое стекло. Здесь карточка
+   по ширине списка и по центру; список внутри — на всю карточку. */
+.pr-voprosy .seo-tekst {
+  max-width: 880px;
+  margin-inline: auto;
+}
+.pr-voprosy .seo-faq {
+  max-width: none;
 }
