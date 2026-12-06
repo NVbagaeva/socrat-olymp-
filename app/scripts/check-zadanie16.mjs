@@ -264,8 +264,8 @@ const otvet = (t, gde) => {
   katex.renderToString(`x\\in${t}`, { throwOnError: true, strict: 'error' });
 };
 
-ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (10 открытых и 1 «Скоро»)`);
-ok(T.GLAVY_16.filter((g) => g.skoro).length === 1, 'глава «Скоро» должна быть одна');
+ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (все открыты)`);
+ok(T.GLAVY_16.filter((g) => g.skoro).length === 0, 'глав «Скоро» быть не должно');
 ok(
   T.BLOKI_16.razbor === 'Разбор' && T.BLOKI_16.rabota === 'Тренировочная работа (10 заданий)',
   'подписи вкладок главы',
