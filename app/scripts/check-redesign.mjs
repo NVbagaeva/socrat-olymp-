@@ -326,12 +326,34 @@ const SODERZHANIE = {
  * образец уже содержит эту версию.
  */
 const ODOBRENO = {
-  /* №9: одобрено владельцем 24.11.2026 — печатный сборник №9 собирается
-     компактно, как раньше (рисунки обычного размера): у листа появился
-     необязательный параметр figures. Сайт его не передаёт — лист
-     генератора прежний. */
+  /* Онлайн-доска, одобрено владельцем 06.12.2026: этапы решения для
+     доски (GenTask.shagi, docs/math-lab/BANK-NA-DOSKE.md, п. 2). Листы
+     учителя собираются тем же HTML (check-generator), рядом добавлено
+     поле с этапами. Разделы №1, №8, №10, №11, №16 и общий тип задачи. */
+  'app/src/lib/planimetriya/generator1.ts':
+    '825370b0fb3167d719e96cc44b2544e9cdd04a5a0d50ecfdb25fba1da854041b',
+  'app/src/lib/planimetriya/sheet1.ts':
+    'cf02476072b595ffe0bb937bd23536e1f780923dd962c6df9098e21575cd204f',
+  'app/src/lib/planimetriya/trenazher/zadacha.ts':
+    '655cb86ccc2ece0177f3e50bcbf923fa14afcb048319bc5ddd43106034f52d5e',
+  'app/src/lib/proizvodnaya/generator9.ts':
+    'f817fd24a025dda54fbb08c4eedbf82ad136b2caa7b78905a394c73312eb0be1',
   'app/src/lib/proizvodnaya/sheet9.ts':
-    '53f8f8d56cc276daaf86adb7caec3d31a913882804fd024d8b623504a6b081d8',
+    'd068f174bc8f599c10593e059d92f8709972dbef642598f0661366a46cff65cd',
+  'app/src/lib/zadanie11/generator11.ts':
+    'd80f450057c11250b8e19a7f48ac50d14e2c504724b8bf2d7bc90dc14b63694c',
+  'app/src/lib/zadanie11/sheet11.ts':
+    '11faacc6ee886d262d8d01cd06283815eabc143709617c52bc483520aca911e0',
+  'app/src/lib/generator/obshchiy/bankEngine.ts':
+    '33f19a32636c9a9aa5d64720bdc1b8811555f52501de568919ccba81390ed631',
+  'app/src/lib/generator/obshchiy/types.ts':
+    'd59b4928162d18c9a96c509cf0f2513767127908035c2c1b48a6600c9ec3753b',
+  'app/src/lib/ves12/build.ts':
+    'c0d2904de3220c63cddf2c52a446d17228b49ae5b7034bab751d4546dd762350',
+  'app/src/lib/ves12/engine12.ts':
+    '25fcbde2ab897d8a33d90a9ed8cdca6f19883e71689f9af30c8a062e5c73e30a',
+  'app/src/lib/zadanie13/gen/generator13.ts':
+    '8bcb806d1aef26ccb75020e8b0c3c0f0106e32f2f3847a6e06789b290a8bdd49',
   /* №11, одобрено владельцем 24.11.2026: «экскурсии» живых графиков —
      кнопка «Показать» проходит ключевые случаи. Зафиксированы версии
      четырёх файлов; последующие изменения снова проверяются. */
@@ -424,8 +446,6 @@ const ODOBRENO = {
     '6100716a6d6b41b5a27ba61fa0fb64e203eb8b9ccd2102ce23f79f6110cbfae7',
   'app/src/lib/planimetriya/teoriya.ts':
     '8f050ec8d238907581aca75f6ae788025ef625fdf1477badceb7800e148991cc',
-  'app/src/lib/planimetriya/trenazher/zadacha.ts':
-    'd3d9ffc9c8563c412af99d4deb1778cc8c024bb15c6b79ae66ab666c9626ebac',
   /* №7: одобрено владельцем 23.11.2026 — подробная теория линейных и
      квадратных уравнений; остальные файлы банка и теории сверяются как прежде. */
   'app/src/content/teoriya7.ts': '4ed092c1bcd909b8e15128dc6f3db46d91b0ea0a196bcca971059d5713f38212',
@@ -451,8 +471,6 @@ const ODOBRENO = {
      Одобрено владельцем при слиянии PR №387. */
   'app/src/lib/generator/obshchiy/state.ts':
     'a2d0fe4008fa38fe57ec19bcff513467fb3d6529dcb3b53caf5338393633a343',
-  'app/src/lib/generator/obshchiy/types.ts':
-    '021fa4e1c05554b4a21c3b3a6fe86d07b79d2e95e48a254bf4fec5989420e461',
   /* №9: определение точки максимума без минимума; «нуль» при одном нуле. */
   'app/src/lib/proizvodnaya/prototypes/po-grafiku-fprime.ts':
     'cf6c9b6b7737e190cb0e7a7bc3adb1b3783f292af1aede97179ac35f9b0e01b9',
