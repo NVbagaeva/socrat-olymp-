@@ -251,6 +251,11 @@ export function engine13(config: GenConfig): GenEngine {
               answerHtml: escapeHtml(z.answer),
               solutionHtml:
                 p.uchitel === 'otvety' ? '' : p.uchitel === 'polno' ? z.polnoHtml : z.kratkoHtml,
+              /* Шаги для доски — те же части решения (подпись шага внутри,
+                 жирным); шага «Ответ» в них нет (reshenieChasti). */
+              ...(p.uchitel === 'otvety' || z.polno.length < 2
+                ? {}
+                : { shagi: (p.uchitel === 'polno' ? z.polno : z.kratko).map((html) => ({ zagolovok: '', html })) }),
               fromBank: false,
             };
           }),

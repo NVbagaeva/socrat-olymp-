@@ -1,41 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chastiVerkhnegoUrovnya, podhodit, shagiResheniya, tekstUsloviya } from './razbor.ts';
+import { podhodit, shagiZadachi, tekstUsloviya } from './razbor.ts';
 import { dostupNomera, mozhnoNovuyu, ohranitPolyaUchitelya, uchitel } from './pravila.ts';
 
-test('решение делится на шаги по абзацам', () => {
-  assert.deepEqual(shagiResheniya('<p>Один</p><p>Два <b>x</b></p><p>Три</p>'), [
-    '<p>Один</p>',
-    '<p>Два <b>x</b></p>',
-    '<p>Три</p>',
-  ]);
-});
-
-test('обёртка div раскрывается, список — по пунктам с номером', () => {
-  assert.deepEqual(shagiResheniya('<div><ol start="2"><li>а</li><li>б</li></ol></div>'), [
-    '<ol start="2"><li>а</li></ol>',
-    '<ol start="3"><li>б</li></ol>',
-  ]);
-});
-
-test('один блок — один шаг, пусто — нет шагов', () => {
-  assert.deepEqual(shagiResheniya('<p>Целиком</p>'), ['<p>Целиком</p>']);
-  assert.deepEqual(shagiResheniya('  '), []);
-});
-
-test('заголовок «а)» приклеивается к следующему шагу', () => {
-  assert.deepEqual(shagiResheniya('<p><b>а)</b></p><p>Решаем 2x = 4</p><p>x = 2</p>'), [
-    '<p><b>а)</b></p><p>Решаем 2x = 4</p>',
-    '<p>x = 2</p>',
-  ]);
-});
-
-test('вложенные теги и одиночные элементы не ломают разбор', () => {
-  const ch = chastiVerkhnegoUrovnya('<p>a<br>b<span><i>c</i></span></p><br/><div><p>d</p></div>');
+test('шаги — только этапами движка, с подписью', () => {
   assert.deepEqual(
-    ch.map((k) => k.tag),
-    ['p', 'br', 'div'],
+    shagiZadachi({
+      shagi: [
+        { zagolovok: 'Найдём катет', html: '<p>a = 3</p>' },
+        { zagolovok: '', html: '<p>b = 4</p>' },
+      ],
+      solutionHtml: '<p>всё</p>',
+    }),
+    ['<p class="lab-bank__etap">Найдём катет</p><p>a = 3</p>', '<p>b = 4</p>'],
   );
+});
+
+test('нет этапов — решение целиком, по абзацам не делится', () => {
+  assert.deepEqual(shagiZadachi({ solutionHtml: '<p>Один</p><p>Два</p>' }), [
+    '<p>Один</p><p>Два</p>',
+  ]);
+  assert.deepEqual(shagiZadachi({ shagi: [], solutionHtml: '<p>Целиком</p>' }), ['<p>Целиком</p>']);
+  assert.deepEqual(shagiZadachi({ solutionHtml: '  ' }), []);
 });
 
 test('текст условия для поиска: TeX формул, без разметки', () => {

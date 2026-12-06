@@ -8,6 +8,7 @@
  * сворачиваемая панель «Признаки делимости».
  */
 
+import type { GenShag } from '../generator/obshchiy/types';
 import { typeset } from '../tex';
 import { PRIZNAKI } from './priznaki';
 import type { Priznak, Shag } from './types';
@@ -69,6 +70,24 @@ export function razborSheetSteps(razbor: RazborHtml): string {
           .map((p) => `${p.title}: ${p.html}`)
           .join(' ')}</p>`;
   return `<ol class="sheet-steps">${items}</ol>${tail}`;
+}
+
+/**
+ * Те же шаги листа учителя этапами для доски (GenTask.shagi): подпись и
+ * выкладка. Признаки делимости — последним этапом, как строка под шагами.
+ */
+export function razborShagi(steps: readonly Shag[], delimost?: readonly Priznak[]): GenShag[] {
+  const razbor = razborData(steps, delimost);
+  const shagi = razbor.shagi.map((s) => ({ zagolovok: s.chto, html: s.tex }));
+  return razbor.delimost.length === 0
+    ? shagi
+    : [
+        ...shagi,
+        {
+          zagolovok: 'Признаки делимости',
+          html: razbor.delimost.map((p) => `${p.title}: ${p.html}`).join(' '),
+        },
+      ];
 }
 
 /** Решение и строка ответа для листа учителя. */

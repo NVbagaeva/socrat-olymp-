@@ -18,6 +18,7 @@ import {
   sostavIzSlotov,
   sostavStroka,
 } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import answers from '@/lib/sheet/answers.js';
 import { rngOf } from '@/lib/vychisleniya/rng';
 import { typeset } from '../tex';
@@ -110,6 +111,8 @@ export interface SheetTask21 {
   answer: string;
   answerHtml: null;
   solutionHtml: string | null;
+  /** Этапы разбора по одному — для доски; только у листа учителя. */
+  shagi?: GenShag[];
 }
 
 export interface SheetBlock21 {
@@ -142,16 +145,29 @@ function zadachaPozicii(
   return poslednyaya as Postroennaya;
 }
 
+/**
+ * Этапы разбора без этапа «Ответ» — он идёт под разбором отдельно: подпись
+ * без «Шаг N.» и тело (строки и схема). Из них — лист учителя и доска.
+ */
+export function etapyShagi21(solved: Solved): GenShag[] {
+  return solved.etapy
+    .filter((e) => e.title !== 'Ответ')
+    .map((e) => ({
+      zagolovok: typeset(e.title.replace(/^Шаг \d+\.\s*/, '')),
+      html:
+        e.lines.map((l) => typeset(l)).join(' ') +
+        (e.shema === undefined ? '' : `<div class="z21-shema-list">${shemaSvg(e.shema)}</div>`),
+    }));
+}
+
 /** Разбор по шагам без строки «Ответ» — она идёт под разбором отдельно. */
 export function shagiHtml21(solved: Solved): string {
-  const items = solved.etapy
-    .filter((e) => e.title !== 'Ответ')
-    .map(
-      (e) =>
-        `<li class="sheet-step"><b>${typeset(e.title.replace(/^Шаг \d+\.\s*/, ''))}.</b> ${e.lines.map((l) => typeset(l)).join(' ')}` +
-        (e.shema === undefined ? '' : `<div class="z21-shema-list">${shemaSvg(e.shema)}</div>`) +
-        '</li>',
-    )
+  return spisokShagov(etapyShagi21(solved));
+}
+
+function spisokShagov(shagi: readonly GenShag[]): string {
+  const items = shagi
+    .map((e) => `<li class="sheet-step"><b>${e.zagolovok}.</b> ${e.html}</li>`)
     .join('');
   return `<ol class="sheet-steps">${items}</ol>`;
 }
@@ -164,6 +180,7 @@ function sheetTask(
   withAnswers: boolean,
 ): SheetTask21 {
   const otvet = chislo(z.solved.answer);
+  const shagi = withAnswers ? etapyShagi21(z.solved) : [];
   return {
     pos,
     no,
@@ -174,8 +191,9 @@ function sheetTask(
     answer: withAnswers ? otvet : '',
     answerHtml: null,
     solutionHtml: withAnswers
-      ? `${shagiHtml21(z.solved)}<p class="sheet-task-answer">Ответ: <b>${otvet}</b></p>`
+      ? `${spisokShagov(shagi)}<p class="sheet-task-answer">Ответ: <b>${otvet}</b></p>`
       : null,
+    ...(withAnswers ? { shagi } : {}),
   };
 }
 

@@ -147,6 +147,7 @@ export function engine3(
             fromBank: z.fromBank,
             figureSvg: z.figureSvg,
             figureTeacherSvg: z.figureUchitelSvg,
+            ...(z.shagi.length === 0 ? {} : { shagi: z.shagi }),
             ...(z.zhivoy === undefined ? {} : { figureZhivoy: z.zhivoy }),
             ...(z.zhivoyUchitel === undefined ? {} : { figureTeacherZhivoy: z.zhivoyUchitel }),
           })),

@@ -14,6 +14,7 @@ import typo from '@/lib/sheet/typography.js';
 import { typesetText } from '@/lib/tex';
 import {
   teacherHtml,
+  teacherShagi,
   type Dannye45,
   type Razbor45,
 } from '@/lib/variant/adapters/z04/veroyatnost';
@@ -64,6 +65,10 @@ export function sobratList45(zadanie: 4 | 5, zagruzka?: Zagruzka45): SobratListH
           question: vopros45(v.uslovie),
           answer: typo.escape(r.otvet.replace('.', ',').replace('-', '−')),
           solution: nabratFormuly(teacherHtml(r)),
+          shagi: teacherShagi(r).map((s) => ({
+            zagolovok: s.zagolovok,
+            html: nabratFormuly(s.html),
+          })),
           analog: false,
         };
       },

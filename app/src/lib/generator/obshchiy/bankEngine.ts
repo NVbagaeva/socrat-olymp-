@@ -19,6 +19,7 @@ import type {
   GenConfig,
   GenEngine,
   GenExtras,
+  GenShag,
   GenSheet,
   GenState,
   GenTask,
@@ -41,6 +42,8 @@ export interface ZadachaHtml {
   solution: string;
   /** Аналог — «не из открытого банка». */
   analog: boolean;
+  /** Этапы решения для доски (GenTask.shagi); нет — решение целиком. */
+  shagi?: GenShag[];
 }
 
 /** Собранный лист: блоки модели и HTML задач, памятки и примеров. */
@@ -145,6 +148,7 @@ function zadachiIzBlokov(l: ListHtml, legacy: boolean): GenTask[][] {
           answerHtml: z.answer,
           solutionHtml: z.solution,
           fromBank: !z.analog,
+          ...(z.shagi === undefined || z.shagi.length === 0 ? {} : { shagi: z.shagi }),
           ...(i === 0 && lead !== '' ? { lead } : {}),
         },
       ];

@@ -189,15 +189,22 @@ export function engine9(config: GenConfig, base: string): GenEngine {
     sheetQuery9(paramsIzSostoyaniya(state, config));
   return {
     async build(state) {
-      const { sheetVariants9 } = await import('./sheet9');
+      const { etapyZadachi9, sheetVariants9 } = await import('./sheet9');
       const p = paramsIzSostoyaniya(state, config);
       const variants = sheetVariants9(p, true);
+      /* Этапы разбора для доски — те же, что на листе учителя. */
+      const shagi = (id: string) =>
+        (etapyZadachi9(id) ?? []).map((s) => ({
+          zagolovok: nabrat(s.zagolovok),
+          html: nabrat(s.html),
+        }));
       const sheet: GenSheet = {
         variants: variants.map((blocks, vi) => {
           let i = 0;
           return blocks.flatMap((b) =>
             b.tasks.map((t, ti) => {
               i += 1;
+              const etapy = shagi(t.id);
               return {
                 /* У прежнего листа ключей нет — позиция по номеру. */
                 pos: t.pos ?? `${vi + 1}.${i}`,
@@ -209,6 +216,7 @@ export function engine9(config: GenConfig, base: string): GenEngine {
                   (t.solutionHtml ?? '').replace(BEZ_OTVETA, '').replace(/ z9-razbor/g, ''),
                 ),
                 fromBank: false,
+                ...(etapy.length === 0 ? {} : { shagi: etapy }),
                 figureSvg: t.figureCondition,
                 figureTeacherSvg: t.figureSvg,
                 ...(ti === 0 && b.theory.length > 0

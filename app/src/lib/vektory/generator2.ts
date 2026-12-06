@@ -138,6 +138,7 @@ export function engine2(config: GenConfig, base: string): GenEngine {
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
               figureSvg: t.figureSvg,
+              ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),
             })),
         ),
         note: null,

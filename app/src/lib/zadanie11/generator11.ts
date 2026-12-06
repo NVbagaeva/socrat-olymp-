@@ -196,6 +196,7 @@ export function engine11(
               answerHtml: z.answerHtml,
               solutionHtml: z.solutionHtml,
               fromBank: z.poz.vid === 'bank',
+              ...(z.shagi === undefined || z.shagi.length === 0 ? {} : { shagi: z.shagi }),
               ...(x === undefined ? {} : { lead: leadHtml(x) }),
             };
           });
