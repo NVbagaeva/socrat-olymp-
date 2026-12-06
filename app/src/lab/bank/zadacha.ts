@@ -70,7 +70,10 @@ export function izGenTask(t: GenTask): SobrannayaZadacha {
     figureSvg: t.figureSvg ?? null,
     figureZhivoy: t.figureZhivoy ?? null,
     shagi,
-    podskazka: shagi.length > 1 ? (shagi[0] ?? '') : '',
+    /* Подсказка — только своя система вопросов раздела, не кусок решения
+       (docs/math-lab/BANK-NA-DOSKE.md, п. 3). Движки генераторов своих
+       подсказок наружу пока не отдают, поэтому кнопки «Подсказка» нет. */
+    podskazka: '',
     tekst: tekstUsloviya(t.questionHtml),
   };
 }
