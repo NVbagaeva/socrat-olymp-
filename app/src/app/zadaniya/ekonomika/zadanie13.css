@@ -201,12 +201,103 @@
   white-space: normal;
   min-width: 6em;
 }
+/* Столбец «Месяц/Год» залипает слева при прокрутке — и в шапке тоже,
+   иначе номер строки ложится поверх соседнего столбца. Фон — сплошной. */
+.z13-tablitsa thead th:first-child,
 .z13-tablitsa tbody th {
   position: sticky;
   left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 0 var(--color-border);
+}
+.z13-tablitsa tbody th {
   background: var(--color-surface);
   font-weight: 600;
   color: var(--color-text-brand);
+}
+/* Телефон: таблица помещается целиком, без прокрутки вбок. */
+@media (max-width: 639px) {
+  .z13-tablitsa th,
+  .z13-tablitsa td {
+    padding: var(--space-2) var(--space-1);
+  }
+  .z13-tablitsa thead th {
+    min-width: 0;
+    font-size: 0.78em;
+  }
+  .z13-tablitsa .katex {
+    font-size: 1em;
+  }
+}
+/* Широкая таблица (формулы не влезают в экран): на телефоне каждая
+   строка — карточка «Год 1», внутри пары «столбец — значение». */
+@media (max-width: 639px) {
+  .z13-tablitsa--shirokaya .z13-tablitsa__scroll {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+  .z13-tablitsa--shirokaya table,
+  .z13-tablitsa--shirokaya tbody,
+  .z13-tablitsa--shirokaya tr,
+  .z13-tablitsa--shirokaya th,
+  .z13-tablitsa--shirokaya td {
+    display: block;
+    min-width: 0;
+  }
+  .z13-tablitsa--shirokaya thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .z13-tablitsa--shirokaya tbody {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .z13-tablitsa--shirokaya tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .z13-tablitsa--shirokaya tbody th {
+    position: static;
+    box-shadow: none;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-2);
+    text-align: left;
+  }
+  .z13-tablitsa--shirokaya tbody th[data-period]::before {
+    content: attr(data-period) ' ';
+  }
+  .z13-tablitsa--shirokaya td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    text-align: right;
+    white-space: normal;
+  }
+  .z13-tablitsa--shirokaya td::before {
+    content: attr(data-label);
+    flex: 0 1 auto;
+    font-size: 0.82em;
+    color: var(--color-text-secondary);
+    text-align: left;
+  }
+  .z13-tablitsa--shirokaya td:last-child {
+    border-bottom: 0;
+  }
+  .z13-tablitsa--shirokaya td:empty {
+    display: none;
+  }
+  .z13-tablitsa--shirokaya .z13-tablitsa__itog th,
+  .z13-tablitsa--shirokaya .z13-tablitsa__itog td {
+    background: var(--color-surface-soft);
+  }
 }
 .z13-tablitsa__itog th,
 .z13-tablitsa__itog td {
@@ -377,6 +468,86 @@
 }
 .z13-ris__tochka {
   fill: var(--color-text-brand);
+}
+
+/* Лесенка долга. */
+.z13-les {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--color-surface-info), transparent 60%),
+    var(--color-surface);
+}
+.z13-les__polosa {
+  fill: color-mix(in srgb, var(--color-primary) 5%, transparent);
+}
+.z13-les__mesyac {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--color-text-secondary);
+}
+.z13-les__legenda text {
+  font-size: 12.5px;
+  fill: var(--color-text-secondary);
+}
+.z13-les__grad-verh {
+  stop-color: var(--color-primary);
+  stop-opacity: 0.28;
+}
+.z13-les__grad-niz {
+  stop-color: var(--color-primary);
+  stop-opacity: 0;
+}
+.z13-les__os {
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+.z13-les__vverh,
+.z13-les__vniz {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.z13-les__vverh {
+  stroke: var(--color-accent);
+}
+.z13-les__vniz {
+  stroke: var(--color-primary);
+}
+.z13-les__trend {
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.z13-les__halo {
+  fill: color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+.z13-les__tochka {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 2.2;
+}
+.z13-les__tochka--vverh {
+  stroke: var(--color-accent);
+}
+.z13-les__chislo {
+  font-size: 14.5px;
+  font-weight: 700;
+  fill: var(--color-text-brand);
+}
+.z13-les__chislo--vverh {
+  font-weight: 600;
+  fill: var(--color-accent-text);
+}
+.z13-les__plashka rect {
+  fill: var(--color-primary);
+}
+.z13-les__plashka text {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--color-text-on-accent);
 }
 .z13-ris-legenda {
   grid-column: 1 / -1;

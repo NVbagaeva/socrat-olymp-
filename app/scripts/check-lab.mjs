@@ -1197,6 +1197,42 @@ async function section(name, fn) {
     });
   });
 
+  await section('перо пишет поверх 3D-тела, а в «Выделении» тело вращается', async () => {
+    await fresh();
+    const id = await page.evaluate(() => {
+      window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+      const id = window.__lab.addItem({ type: 'solid', x: 450, y: 50, props: { kind: 'cube' } }, { select: false });
+      window.__lab.select([]);
+      return id;
+    });
+    await page.waitForSelector('.lab-solid3d canvas');
+    const b = await page.locator('.lab-solid3d').first().boundingBox();
+    const solid = () => page.evaluate((id) => window.__lab.itemById(id), id);
+    const strokes = () => page.evaluate(() => window.__lab.getState().board.items.filter((i) => i.type === 'stroke'));
+    const drag = async () => {
+      await page.mouse.move(b.x + 40, b.y + 50);
+      await page.mouse.down();
+      for (let k = 1; k <= 12; k++) await page.mouse.move(b.x + 40 + k * 15, b.y + 50 + k * 10);
+      await page.mouse.up();
+      await page.waitForTimeout(150);
+    };
+    ok(
+      await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.lab-solid3d'), [b.x + 40, b.y + 50]),
+      'начало штриха — на самом теле (не под панелью)',
+    );
+    const yaw0 = (await solid()).props.yaw;
+    await page.evaluate(() => window.__lab.setMode('pen'));
+    await drag();
+    const st = await strokes();
+    ok(st.length === 1, `перо по телу — линия есть (${st.length})`);
+    ok((await solid()).props.yaw === yaw0, 'перо тело не повернуло');
+    ok(st[0] && st[0].z > (await solid()).z, 'линия лежит поверх тела');
+    await page.evaluate(() => window.__lab.setMode('select'));
+    await drag();
+    ok((await solid()).props.yaw !== yaw0, 'в «Выделении» тело вращается, как раньше');
+    ok((await strokes()).length === 1, 'вращение линий не рисует');
+  });
+
   await section('20 тел на доске — один WebGL на все (Safari держит не больше 16)', async () => {
     await fresh();
     await page.evaluate(() => {

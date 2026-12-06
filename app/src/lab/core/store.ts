@@ -890,5 +890,6 @@ export class LabStore {
     track,
     beginGesture: () => this.beginGesture(),
     endGesture: () => this.endGesture(),
+    mode: () => this.state.mode,
   };
 }
