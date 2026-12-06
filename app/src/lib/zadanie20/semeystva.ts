@@ -45,6 +45,13 @@ function ch(n: number): string {
 }
 
 const summa = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+
+function el<T>(xs: readonly T[], i: number): T {
+  const v = xs[i];
+  if (v === undefined) throw new Error('Семейство задания 19: нет элемента списка');
+  return v;
+}
+const posl = <T>(xs: readonly T[]): T => el(xs, xs.length - 1);
 const plyus = (xs: readonly number[]) => xs.map(ch).join('+');
 const cherez = (xs: readonly number[]) => xs.map(ch).join(',\\ ');
 const dr = (a: number | string, b: number | string) => `\\dfrac{${a}}{${b}}`;
@@ -328,8 +335,8 @@ function sharyPrimer(p: PShary, n: number): number[] {
     const j = m / 2;
     for (let t = B - j; t <= B + j; t += 1) if (t !== B) ostal.push(t);
   }
-  nado(ostal[0] >= 1, 'номера натуральные');
-  nado(ostal[ostal.length - 1] < x && x <= U, 'наибольший номер не больше U');
+  nado(el(ostal, 0) >= 1, 'номера натуральные');
+  nado(posl(ostal) < x && x <= U, 'наибольший номер не больше U');
   return [...ostal, x];
 }
 
@@ -342,8 +349,8 @@ function sobratShary(p: PShary): Zadacha20 {
   nado(A < X && X <= U && (X - A) % d !== 0, 'X − A не делится на A − B');
   const prA = sharyPrimer(p, k1);
   const prV = sharyPrimer(p, nmax);
-  const xA = prA[prA.length - 1];
-  const xV = prV[prV.length - 1];
+  const xA = posl(prA);
+  const xV = posl(prV);
 
   const uslovie =
     `В мешке лежат несколько шаров (не меньше двух). На шарах написаны различные натуральные номера, каждый не больше $${U}$. ` +
@@ -830,7 +837,7 @@ function sobratLenty(p: PLenty): Zadacha20 {
     if (u <= v) razbieniya.push({ u, v });
   }
   razbieniya.sort((x, y) => x.u + x.v - (y.u + y.v));
-  const luchshee = razbieniya[0];
+  const luchshee = el(razbieniya, 0);
   const sMin = g * (luchshee.u + luchshee.v);
   const aV = g * luchshee.u;
   const bV = g * luchshee.v;
@@ -982,7 +989,7 @@ function sobratGryadki(p: PGryadki): Zadacha20 {
     zapis: [
       {
         title: 'Пример',
-        lines: [`Пусть на грядках $${cherez(prA)}$ ${sazh(prA[prA.length - 1])}.`],
+        lines: [`Пусть на грядках $${cherez(prA)}$ ${sazh(posl(prA))}.`],
         spisok: [
           `грядок $${k1}$, на каждой хотя бы один саженец, все числа различны;`,
           `всего $${plyus(prA)}=${S}$.`,
@@ -1039,7 +1046,7 @@ function sobratGryadki(p: PGryadki): Zadacha20 {
       {
         title: 'Пример',
         lines: [
-          `$${cherez(prV)}$ — это $${kmax}$ различных нечётных чисел, их сумма $${(kmax - 1) * (kmax - 1)}+${prV[prV.length - 1]}=${S}$.`,
+          `$${cherez(prV)}$ — это $${kmax}$ различных нечётных чисел, их сумма $${(kmax - 1) * (kmax - 1)}+${posl(prV)}=${S}$.`,
         ],
         posle: [`Ответ: $${kmax}$.`],
       },
@@ -1275,13 +1282,13 @@ function sobratKod(p: PKod): Zadacha20 {
   const iA = sumy.indexOf(s1);
   nado(iA >= 0, 's1 — сумма одного из наборов');
   nado(!sumy.includes(s2), 's2 не встречается');
-  const tA = troyki[iA];
+  const tA = el(troyki, iA);
   const kodA = 100 * tA[0] + 10 * tA[1] + tA[2];
   const vsego = summa(troyki.map(chisloPerestanovok));
   const vseKody: number[] = [];
   for (let n = 100; n <= 999; n += 1) {
-    const d = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
-    if (d[0] * d[1] * d[2] === P) vseKody.push(n);
+    const proizv = Math.floor(n / 100) * (Math.floor(n / 10) % 10) * (n % 10);
+    if (proizv === P) vseKody.push(n);
   }
   nado(vseKody.length === vsego, 'подсчёт кодов');
   let amin = 1;
@@ -1399,7 +1406,7 @@ function sobratBusy(p: PBusy): Zadacha20 {
   const prA = Array.from({ length: n1 }, (_, i) => (i % 2 === 0 ? M : M - k));
   const h = n3 / 2;
   const niz = Array.from({ length: h + 1 }, (_, j) => nizBusy(k, M, j));
-  const prV = Array.from({ length: n3 }, (_, i) => niz[Math.min(i, n3 - i)]);
+  const prV = Array.from({ length: n3 }, (_, i) => el(niz, Math.min(i, n3 - i)));
   const Smin = summa(prV);
   nado(niz.some((v, j) => v > M - j * k), 'оценка упирается в натуральность');
 
