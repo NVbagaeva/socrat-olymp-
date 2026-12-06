@@ -33,6 +33,7 @@ import { kartinkiZadach10 } from '@/lib/zadanie10/kartinkiZadach10';
 import { gruppy10, protoInfo10 } from '@/lib/zadanie10/protoInfo';
 import { dannyeTrenazhera } from '@/lib/zadanie11/trenazher/dannye';
 import { config14 } from '@/lib/zadanie14/generator14';
+import { config16 } from '@/lib/zadanie16/generator16';
 import { bank18 } from '@/lib/zadanie18/trenazher/bank';
 
 /**
@@ -93,6 +94,7 @@ export const dannyeGeneratorov = {
   p12: () => ({ config: config12(BASE12), base: BASE12, ekran: `${BASE12}/?` }),
   p13: () => ({}),
   p14: () => ({ config: config14() }),
+  p16: () => ({ config: config16() }),
   p18: () => ({
     temy: GRUPPY_18.map((g) => ({ id: g.id, title: g.title })),
     tipy: TIPY_18.map((t) => {

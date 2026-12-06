@@ -211,6 +211,14 @@ export const IMPORT_GROUPS: readonly ImportGroup[] = [
     ],
   },
   {
+    id: 'z16',
+    title: `№${nomerRazdela('neravenstvo')} «Неравенства»`,
+    keys: [
+      /* Журнал попыток тренажёра (lib/zadanie16/progress.ts). */
+      'budetege:zadanie-16:log:v1',
+    ],
+  },
+  {
     id: 'z19',
     title: '№19 «Параметр»',
     keys: [

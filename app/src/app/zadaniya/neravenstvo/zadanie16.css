@@ -336,7 +336,7 @@
 /* Плитки ограничений: выражение → условие. */
 .z16-plitki {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -344,8 +344,9 @@
 }
 .z16-plitka {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
@@ -353,7 +354,8 @@
   background: var(--color-surface-soft);
 }
 .z16-plitka__tex {
-  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
   color: var(--color-primary);
 }
 .z16-plitka__text {
@@ -602,4 +604,39 @@
 .z16-shagi > li {
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+/* Решение методом интервалов по единой схеме (MetodIntervalov16). */
+.z16-mi > li {
+  display: grid;
+  gap: var(--space-2);
+}
+.z16-mi__zag {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 600;
+}
+.z16-mi .z16-card__text {
+  margin: 0;
+}
+
+/* ── Тренажёр на общей сессии: ответ — множество, поле шире числового ── */
+
+.z16-ttask .ttask__input {
+  width: 100%;
+  max-width: 560px;
+}
+.z16-ttask__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.z16-ttask__otvet {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+  min-width: 0;
+  overflow-x: auto;
 }
