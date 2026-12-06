@@ -127,7 +127,9 @@ function Lesenka({
   const y = (v: number) => bottom - (v / max) * (bottom - top);
   const pts = tochki.map((v, i) => [x(i), y(v)] as const);
   const mesyacev = (tochki.length - 1) / 2;
-  const put = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
+  const put = pts
+    .map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`)
+    .join(' ');
   const zalivka = `${put} L${x(tochki.length - 1)} ${bottom} L${left} ${bottom} Z`;
   const konec = pts.filter((_, i) => i % 2 === 0);
   return (
@@ -196,11 +198,11 @@ function Lesenka({
         );
       })}
 
-      {/* Плашки платежей: посередине спуска, справа от линии. */}
+      {/* Плашки платежей: прямо на спуске, как подпись стрелки. */}
       {Array.from({ length: mesyacev }, (_, m) => {
         const a = 2 * m + 1;
         const platezh = (tochki[a] ?? 0) - (tochki[a + 1] ?? 0);
-        const cx = (x(a) + x(a + 1)) / 2 + 17;
+        const cx = (x(a) + x(a + 1)) / 2;
         const cy = (y(tochki[a] ?? 0) + y(tochki[a + 1] ?? 0)) / 2;
         const text = `−${platezh}`;
         const bw = text.length * 6.4 + 10;
@@ -228,9 +230,10 @@ function Lesenka({
             />
             <text
               className={vverhu ? 'z13-les__chislo z13-les__chislo--vverh' : 'z13-les__chislo'}
-              x={px}
-              y={vverhu ? py - 11 : py + 19}
-              textAnchor="middle"
+              /* Последний ноль — справа от точки: под ним подпись месяца. */
+              x={i === pts.length - 1 ? px + 11 : px}
+              y={vverhu ? py - 11 : i === pts.length - 1 ? py + 4 : py + 19}
+              textAnchor={i === pts.length - 1 ? 'start' : 'middle'}
             >
               {tochki[i]}
             </text>
