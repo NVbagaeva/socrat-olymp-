@@ -61,6 +61,15 @@
 .lab-bkk__iskra { fill: var(--pingvin-puzo); }
 .lab-bkk__shcheka { fill: var(--pingvin-shcheka); }
 
+/* В комнате по центру сверху — строка «Вместе: N» (CollabBadge): кнопка
+   банка встаёт под неё, а не поверх. Пингвин выглядывает над кнопкой на
+   24px — отступ с запасом. Передвинутую кнопку не трогаем. */
+@media (min-width: 768px) {
+  .lab-main:has(.lab-collab-top > *) .lab-bkk:not([data-peredvinuta]) {
+    top: calc(var(--space-4) + 64px);
+  }
+}
+
 @media (max-width: 767.98px) {
   /* Телефон: второй ряд справа, напротив страниц доски. */
   .lab-bkk {

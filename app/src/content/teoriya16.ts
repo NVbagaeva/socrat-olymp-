@@ -94,6 +94,17 @@ export interface Opornaya16 {
   otvet: string;
 }
 
+/**
+ * Разбор задания тренировочной работы — те же поля, что у опорной
+ * задачи: шаги до схемы, схема метода интервалов, чертёж. Хранится
+ * отдельно (content/razbory16), по id задания.
+ */
+export interface Razbor16 {
+  shagi: string[];
+  mi?: MetodIntervalovReshenie16;
+  chertezh?: Chertezh16;
+}
+
 /** Задание тренировочной работы. */
 export interface Zadanie16 {
   id: string;
@@ -102,6 +113,12 @@ export interface Zadanie16 {
   /** Ответ: TeX-запись множества (lib/zadanie16/otvet.ts). */
   otvet: string;
 }
+
+/**
+ * Вариант задания работы — то же неравенство с другими числами
+ * (content/varianty16): условие и ответ, без разбора.
+ */
+export type Analog16 = Omit<Zadanie16, 'id'>;
 
 /** Тренировочная работа: десять заданий. */
 export interface Rabota16 {
@@ -142,6 +159,8 @@ export const BLOKI_16 = {
   skoro: 'Скоро',
   skoroText: 'Глава в работе: появится после основных глав.',
   reshenie: 'Решение',
+  pokazatRazbor: 'Показать разбор',
+  skrytRazbor: 'Скрыть разбор',
   otvet: 'Ответ',
   neverno: 'Неверно',
   verno: 'Верно',

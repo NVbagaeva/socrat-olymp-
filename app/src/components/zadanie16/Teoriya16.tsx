@@ -22,6 +22,8 @@ import { Chertezh16 } from './Chertezh16';
 import { Krupno16 as Krupno, Otvet16 as Otvet, otvetHtml16 as otvetHtml } from './Formula16';
 import { MetodIntervalov16 } from './MetodIntervalov16';
 import { Rabota16 } from './Rabota16';
+import { Reshenie16 } from './Reshenie16';
+import { razbor16 } from '@/content/razbory16';
 import { VkladkiGlavy16 } from './VkladkiGlavy16';
 import { Razlozhenie16 } from './Razlozhenie16';
 
@@ -143,33 +145,7 @@ function Opornaya({ o }: { o: Opornaya16 }) {
         <Tex text={o.uslovie} />
       </p>
       <h5 className="z16-card__title">{BLOKI_16.reshenie}</h5>
-      {o.mi === undefined ? (
-        <>
-          <ol className="z16-shagi">
-            {o.shagi.map((s) => (
-              <li key={s}>
-                <Tex text={s} />
-              </li>
-            ))}
-          </ol>
-          {o.chertezh === undefined ? null : <Chertezh16 spec={o.chertezh} />}
-          <Otvet tex={o.otvet} />
-        </>
-      ) : (
-        /* Шаги до схемы (ОДЗ, другой способ) — пунктами того же списка;
-           чертёж — внутри последнего из них. */
-        <MetodIntervalov16
-          r={o.mi}
-          pered={o.shagi.map((s, i) => (
-            <li key={s}>
-              <Tex text={s} />
-              {i === o.shagi.length - 1 && o.chertezh !== undefined ? (
-                <Chertezh16 spec={o.chertezh} />
-              ) : null}
-            </li>
-          ))}
-        />
-      )}
+      <Reshenie16 r={o} otvet={o.otvet} />
     </section>
   );
 }
@@ -188,6 +164,7 @@ function Rabota({ r, odna }: { r: RabotaData; odna: boolean }) {
             uslovieHtml: typeset(z.uslovie),
             otvet: z.otvet,
             otvetHtml: otvetHtml(z.otvet),
+            razbor: razbor16(z.id) !== undefined,
           }))}
         />
       )}

@@ -151,6 +151,15 @@ for (const m of requireSrc('lib/zadanie14/trenazher').METODY_14) {
 for (const g of requireSrc('content/teoriya19/index').GLAVY_19) {
   if (g.metod !== undefined) bloki[`19:m${g.metod}`] = texPlain(`Метод ${g.metod}. ${g.title}`);
 }
+{
+  const { kind20 } = requireSrc('lib/zadanie20/progress');
+  requireSrc('content/teoriya20/metody').METODY_20.forEach((title, i) => {
+    bloki[`20:${kind20(i + 1)}`] = texPlain(`Метод ${i + 1}. ${title}`);
+  });
+  for (const b of requireSrc('lib/zadanie20/opornye').BLOKI_OPORNYH20) {
+    bloki[`20:${b.slug}`] = texPlain(b.nazvanie);
+  }
+}
 catalog.bloki = bloki;
 
 const json = `${JSON.stringify(catalog, null, 1)}\n`;
