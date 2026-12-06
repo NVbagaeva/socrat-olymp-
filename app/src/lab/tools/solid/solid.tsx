@@ -12,8 +12,10 @@ import type { EdgePoint } from '../../math/section';
 import { Solid3D, type RenderMode, type SceneSpec, type SolidInfo } from './Solid3D';
 import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
 import { VidUchitelya } from '../../ui/VidUchitelya';
+import { VidTela } from './VidTela';
 
-export type BodyKind = SolidKind | 'cylinder' | 'cone' | 'sphere';
+/** prostranstvo — пустое пространство: оси и сетка без тела. */
+export type BodyKind = SolidKind | 'cylinder' | 'cone' | 'sphere' | 'prostranstvo';
 
 export interface SolidProps {
   kind: BodyKind;
@@ -31,6 +33,12 @@ export interface SolidProps {
   measure: string;
   yaw: number;
   pitch: number;
+  /** Масштаб вида (math/kamera.ts): 1 — фигура во всё окно. */
+  zoom: number;
+  /** Оси x, y, z с делениями. */
+  osi: boolean;
+  /** Сетка плоскости xOy. */
+  setka: boolean;
   w: number;
   hgt: number;
   color: string;
@@ -57,10 +65,11 @@ const NAMES: Record<BodyKind, string> = {
   cylinder: 'Цилиндр',
   cone: 'Конус',
   sphere: 'Шар',
+  prostranstvo: 'Пространство',
 };
 
 export function polyOf(p: Pick<SolidProps, 'kind' | 'n' | 'a' | 'b' | 'c' | 'h'>) {
-  if (ROUND.has(p.kind)) return null;
+  if (ROUND.has(p.kind) || p.kind === 'prostranstvo') return null;
   return makeSolid({ kind: p.kind as SolidKind, n: p.n, a: p.a, b: p.b, c: p.c, h: p.h });
 }
 
@@ -72,11 +81,23 @@ function title(p: SolidProps) {
   return NAMES[p.kind];
 }
 
-function SolidWindow({ item, update: obshcheeIzmenenie, api }: { item: Item<SolidProps>; update: (patch: Partial<SolidProps>, commit?: boolean) => void; api: ToolApi }) {
+type Vid = { yaw: number; pitch: number; zoom: number };
+
+function SolidWindow({
+  item,
+  update: obshcheeIzmenenie,
+  api,
+  selected,
+}: {
+  item: Item<SolidProps>;
+  update: (patch: Partial<SolidProps>, commit?: boolean) => void;
+  api: ToolApi;
+  selected: boolean;
+}) {
   /* Ученик без права вращать для всех крутит фигуру у себя: ракурс живёт
      здесь и никуда не уходит (core/vrashchenie.ts). */
   const obshchiy = useVrashchenieObshchee();
-  const [svoy, setSvoy] = useState<{ yaw: number; pitch: number } | null>(null);
+  const [svoy, setSvoy] = useState<Vid | null>(null);
   // Учитель разрешил вращать для всех — свой ракурс больше не нужен
   const [bylObshchiy, setBylObshchiy] = useState(obshchiy);
   if (bylObshchiy !== obshchiy) {
@@ -85,22 +106,26 @@ function SolidWindow({ item, update: obshcheeIzmenenie, api }: { item: Item<Soli
   }
   const update = useCallback(
     (patch: Partial<SolidProps>, commit?: boolean) => {
-      if (obshchiy || (patch.yaw === undefined && patch.pitch === undefined)) {
+      if (obshchiy || (patch.yaw === undefined && patch.pitch === undefined && patch.zoom === undefined)) {
         obshcheeIzmenenie(patch, commit);
         return;
       }
-      const { yaw, pitch, ...rest } = patch;
-      setSvoy((s) => ({ yaw: yaw ?? s?.yaw ?? item.props.yaw, pitch: pitch ?? s?.pitch ?? item.props.pitch }));
+      const { yaw, pitch, zoom, ...rest } = patch;
+      setSvoy((s) => ({
+        yaw: yaw ?? s?.yaw ?? item.props.yaw,
+        pitch: pitch ?? s?.pitch ?? item.props.pitch,
+        zoom: zoom ?? s?.zoom ?? item.props.zoom,
+      }));
       if (Object.keys(rest).length > 0) obshcheeIzmenenie(rest, commit);
     },
-    [obshchiy, obshcheeIzmenenie, item.props.yaw, item.props.pitch],
+    [obshchiy, obshcheeIzmenenie, item.props.yaw, item.props.pitch, item.props.zoom],
   );
   const p = svoy ? { ...item.props, ...svoy } : item.props;
   const poly = useMemo(() => polyOf(p), [p.kind, p.n, p.a, p.b, p.c, p.h]); // eslint-disable-line react-hooks/exhaustive-deps
   const spec: SceneSpec = useMemo(
     () => ({
       poly,
-      round: poly ? undefined : { kind: p.kind as 'cylinder' | 'cone' | 'sphere', r: p.a / 2, h: p.h },
+      round: poly || p.kind === 'prostranstvo' ? undefined : { kind: p.kind as 'cylinder' | 'cone' | 'sphere', r: p.a / 2, h: p.h },
       mode: p.mode,
       labels: p.labels,
       unfold: p.kind === 'sphere' ? 0 : p.unfold,
@@ -111,9 +136,12 @@ function SolidWindow({ item, update: obshcheeIzmenenie, api }: { item: Item<Soli
       measure: p.measure,
       yaw: p.yaw,
       pitch: p.pitch,
+      zoom: p.zoom,
+      osi: p.osi,
+      setka: p.setka,
       color: p.color,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.color],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color],
   );
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
@@ -148,13 +176,13 @@ function SolidWindow({ item, update: obshcheeIzmenenie, api }: { item: Item<Soli
     if (p.section && p.unfold === 0) {
       lines.push(info.section ? `Сечение KLM: ${info.section.type}, S = ${fmt(info.section.area, 3)}` : 'Точки K, L, M не задают плоскость');
     }
-  } else {
+  } else if (p.kind !== 'prostranstvo') {
     const r = p.a / 2;
     if (p.kind === 'sphere') lines.push(`R = ${fmt(r)}, V = ${fmt((4 / 3) * Math.PI * r ** 3, 3)}, S = ${fmt(4 * Math.PI * r * r, 3)}`);
     else if (p.kind === 'cylinder') lines.push(`R = ${fmt(r)}, H = ${fmt(p.h)}, V = ${fmt(Math.PI * r * r * p.h, 3)}`);
     else lines.push(`R = ${fmt(r)}, H = ${fmt(p.h)}, l = ${fmt(Math.hypot(r, p.h), 3)}, V = ${fmt((Math.PI * r * r * p.h) / 3, 3)}`);
   }
-  if (!poly && p.revolve < 1 && p.unfold === 0) {
+  if (!poly && p.kind !== 'prostranstvo' && p.revolve < 1 && p.unfold === 0) {
     const fig = p.kind === 'cylinder' ? 'прямоугольника' : p.kind === 'cone' ? 'прямоугольного треугольника' : 'полукруга';
     lines.push(`Вращение ${fig} вокруг оси: ${Math.round(p.revolve * 360)}°`);
   }
@@ -169,7 +197,13 @@ function SolidWindow({ item, update: obshcheeIzmenenie, api }: { item: Item<Soli
         update={update as (patch: Record<string, unknown>, commit?: boolean) => void}
         api={api}
         onInfo={onInfo}
-        poverh={svoy ? <VidUchitelya onClick={() => setSvoy(null)} /> : null}
+        vybrano={selected}
+        poverh={
+          <>
+            {selected ? <VidTela zoom={p.zoom} onVid={(v) => update(v)} /> : null}
+            {svoy ? <VidUchitelya onClick={() => setSvoy(null)} /> : null}
+          </>
+        }
       />
       <div className="lab-solid__info" aria-live="polite">
         {lines.map((l, i) => (
@@ -249,6 +283,9 @@ const SOLID_TOOL = registerTool<SolidProps>({
     measure: '',
     yaw: -0.95,
     pitch: 0.42,
+    zoom: 1,
+    osi: false,
+    setka: false,
     w: 360,
     hgt: 300,
     color: LC.violet,
@@ -257,7 +294,7 @@ const SOLID_TOOL = registerTool<SolidProps>({
     animKey: 'unfold',
   }),
   bounds: (p) => ({ x: -p.w / 2, y: -(p.hgt + TITLE) / 2, w: p.w, h: p.hgt + TITLE + 66 }),
-  render: ({ props: p, item, update, api }) => {
+  render: ({ props: p, item, update, api, selected }) => {
     const x = -p.w / 2;
     const y = -(p.hgt + TITLE) / 2;
     return (
@@ -268,15 +305,21 @@ const SOLID_TOOL = registerTool<SolidProps>({
         </text>
         {/* Окно целиком, с полосой заголовка: в Safari HTML закрывает окна под ним (lab.css). */}
         <foreignObject x={x} y={y} width={p.w} height={p.hgt + TITLE + 66}>
-          <SolidWindow item={item} update={update} api={api} />
+          <SolidWindow item={item} update={update} api={api} selected={selected} />
         </foreignObject>
       </>
     );
   },
   /* Поворот от ученика принимаем, только если учитель разрешил ученикам вращать */
-  fromGuest: (chuzhoy, svoy) => ({ ...chuzhoy, props: ostavitSvoyRakurs(chuzhoy.props, svoy?.props, ['yaw', 'pitch']) }),
+  fromGuest: (chuzhoy, svoy) => ({ ...chuzhoy, props: ostavitSvoyRakurs(chuzhoy.props, svoy?.props, ['yaw', 'pitch', 'zoom']) }),
   contextActions: (item) => {
     const p = item.props;
+    const osi: ContextAction<SolidProps>[] = [
+      { kind: 'toggle', label: 'Оси', key: 'osi' },
+      { kind: 'toggle', label: 'Сетка', key: 'setka' },
+    ];
+    // Пустое пространство — только оси и сетка
+    if (p.kind === 'prostranstvo') return osi;
     const poly = !ROUND.has(p.kind);
     const acts: ContextAction<SolidProps>[] = [
       {
@@ -332,12 +375,20 @@ const SOLID_TOOL = registerTool<SolidProps>({
     acts.push({ kind: 'toggle', label: 'Высота', key: 'height' });
     if (poly) acts.push({ kind: 'text', label: 'Измерить', key: 'measure', placeholder: 'AC1 · A, BCD · AC1, ABC' });
     if (p.kind !== 'sphere') acts.push({ kind: 'button', label: 'Развёртку — на холст', run: (it, api) => netItem(it, api) });
+    acts.push(...osi);
     return acts;
   },
 });
 
 /** Плитки панели: по одной на тело. */
-const PRESETS: { kind: BodyKind; title: string; icon: React.ReactNode; n?: number; keywords?: string[] }[] = [
+const PRESETS: { kind: BodyKind; title: string; icon: React.ReactNode; n?: number; keywords?: string[]; props?: Partial<SolidProps> }[] = [
+  {
+    kind: 'prostranstvo',
+    title: 'Пространство',
+    icon: <path d="M12 13V3M12 13l8 5M12 13l-8 5M10 5l2-2 2 2M18 15.5l2 2.5-3 .5M6 15.5l-2 2.5 3 .5" />,
+    keywords: ['оси координат', 'система координат', 'xyz', 'сетка'],
+    props: { osi: true, setka: true },
+  },
   { kind: 'cube', title: 'Куб', icon: <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" />, keywords: ['гексаэдр', 'сечение куба'] },
   { kind: 'tetrahedron', title: 'Тетраэдр', icon: <path d="M12 3L3 19h18zM12 3l3 16M3 19l12 0" />, keywords: ['тела платона'] },
   { kind: 'octahedron', title: 'Октаэдр', icon: <path d="M12 2l8 10-8 10-8-10zM4 12h16M12 2l3 10-3 10" />, keywords: ['тела платона'] },
@@ -365,7 +416,7 @@ for (const pr of PRESETS) {
     bounds: () => ({ x: -180, y: -170, w: 360, h: 340 }),
     render: () => null,
     create: (at, api) => {
-      api.addItem({ type: 'solid', x: at.x, y: at.y, props: { kind: pr.kind, n: pr.n ?? 4, h: pr.kind === 'cone' || pr.kind === 'cylinder' ? 1.4 : pr.kind === 'pyramid' ? 1.2 : 1 } });
+      api.addItem({ type: 'solid', x: at.x, y: at.y, props: { kind: pr.kind, n: pr.n ?? 4, h: pr.kind === 'cone' || pr.kind === 'cylinder' ? 1.4 : pr.kind === 'pyramid' ? 1.2 : 1, ...pr.props } });
     },
   });
 }

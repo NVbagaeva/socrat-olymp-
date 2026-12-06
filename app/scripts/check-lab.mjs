@@ -1233,6 +1233,88 @@ async function section(name, fn) {
     ok((await strokes()).length === 1, 'вращение линий не рисует');
   });
 
+  await section('3D: свободный обзор, масштаб, виды, оси и пустое пространство', async () => {
+    await fresh();
+    /* Панель выделенной фигуры высокая: на экране 860 она ложится поверх
+       самой фигуры. Экран повыше, фигура ниже — панель встаёт над ней. */
+    const razmerDo = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    try {
+      const id = await page.evaluate(() => {
+        window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+        const id = window.__lab.addItem({ type: 'solid', x: 450, y: 650, props: { kind: 'cube' } }, { select: false });
+        window.__lab.select([]);
+        return id;
+      });
+      await page.waitForSelector('.lab-solid3d canvas');
+      const solid = () => page.evaluate((id) => window.__lab.itemById(id).props, id);
+      ok((await page.locator('.lab-solid3d__vid').count()) === 0, 'без выделения кнопок вида нет — чертёж чистый');
+      await page.evaluate((id) => window.__lab.select([id]), id);
+      await page.waitForSelector('.lab-solid3d__vid');
+      const b = await page.locator('.lab-solid3d').first().boundingBox();
+      // Тянем вниз далеко: наклон проходит через полюс, а не упирается в ±83°
+      await page.mouse.move(b.x + b.width / 2, b.y + 30);
+      await page.mouse.down();
+      for (let k = 1; k <= 20; k++) await page.mouse.move(b.x + b.width / 2, b.y + 30 + k * 10);
+      await page.mouse.up();
+      const p1 = await solid();
+      ok(Math.abs(p1.pitch) > 1.6, `наклон не упирается в полюс (${p1.pitch.toFixed(2)})`);
+      const knopka = (t) => page.locator(`.lab-solid3d__vid button[title="${t}"]`);
+      await knopka('Вид сверху').click();
+      let p = await solid();
+      ok(Math.abs(p.pitch - Math.PI / 2) < 1e-6 && Math.abs(p.yaw + Math.PI / 2) < 1e-6, '«Сверху» — ровно сверху');
+      await knopka('Вид спереди').click();
+      p = await solid();
+      ok(Math.abs(p.pitch) < 1e-6, '«Спереди» — без наклона');
+      await knopka('Крупнее').click();
+      ok(Math.abs((await solid()).zoom - 1.25) < 1e-6, '«Крупнее» приближает фигуру');
+      const vpDo = await page.evaluate(() => window.__lab.getState().board.viewport.zoom);
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.wheel(0, -300);
+      await page.waitForTimeout(200);
+      ok((await solid()).zoom > 1.4, `колесо над выделенной фигурой приближает её (${(await solid()).zoom.toFixed(2)})`);
+      ok((await page.evaluate(() => window.__lab.getState().board.viewport.zoom)) === vpDo, 'а доска при этом не масштабируется');
+      await knopka('Сбросить вид').click();
+      p = await solid();
+      ok(p.zoom === 1 && Math.abs(p.pitch - 0.42) < 1e-6, '«Сбросить вид» — исходный ракурс и масштаб');
+      // Оси: буквы x, y, z и числа делений
+      await page.evaluate((id) => window.__lab.updateProps(id, { osi: true, setka: true }), id);
+      ok(
+        await page
+          .waitForFunction(() => ['x', 'y', 'z'].every((b) => document.querySelector(`.lab-solid3d__labels .is-os-${b}`)), null, { timeout: 5000 })
+          .then(() => true, () => false),
+        'оси подписаны: x, y, z',
+      );
+      ok((await page.locator('.lab-solid3d__labels .is-del').count()) >= 3, 'на осях — числа делений');
+      // Пустое пространство: плитка панели, оси и сетка сразу
+      const pid = await page.evaluate(() => {
+        window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id));
+        return window.__lab.addItem({ type: 'solid', x: 450, y: 650, props: { kind: 'prostranstvo', osi: true, setka: true } }, { select: true });
+      });
+      await page.waitForSelector('.lab-solid3d .is-os-z');
+      ok(
+        await page.evaluate(() => {
+          const c = document.querySelector('.lab-solid3d canvas');
+          const g = c?.getContext('2d');
+          if (!g || !c.width) return false;
+          const d = g.getImageData(0, 0, c.width, c.height).data;
+          for (let k = 3; k < d.length; k += 16) if (d[k] > 0) return true;
+          return false;
+        }),
+        'пустое пространство нарисовано: оси и сетка без тела',
+      );
+      ok(
+        (await page.locator('.lab-solid3d__labels span:not(.is-os):not(.is-del)').count()) === 0,
+        'у пустого пространства нет букв вершин',
+      );
+      const vsego = await page.evaluate(() => window.__lab.getState().board.items.filter((i) => i.type === 'solid').length);
+      ok(vsego === 1 && !!pid, 'пространство — один объект');
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
   await section('20 тел на доске — один WebGL на все (Safari держит не больше 16)', async () => {
     await fresh();
     await page.evaluate(() => {

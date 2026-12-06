@@ -17,6 +17,7 @@ import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section
 import { measure } from '../../math/measure';
 import { coneUnfold, cylinderUnfold, revolve, type RoundMesh } from '../../math/round';
 import type { V3 } from '../../math/vec';
+import { napravlenie, povernut, shagOsi, zum } from '../../math/kamera';
 
 type Three = typeof THREE;
 type Lines = {
@@ -125,6 +126,12 @@ export interface SceneSpec {
   measure: string;
   yaw: number;
   pitch: number;
+  /** Масштаб вида: 1 — фигура во всё окно. */
+  zoom: number;
+  /** Оси x, y, z с делениями. */
+  osi: boolean;
+  /** Сетка плоскости xOy. */
+  setka: boolean;
   color: string;
 }
 
@@ -143,6 +150,7 @@ export function Solid3D({
   api,
   onInfo,
   poverh,
+  vybrano = false,
 }: {
   spec: SceneSpec;
   w: number;
@@ -150,8 +158,10 @@ export function Solid3D({
   update: (patch: Record<string, unknown>, commit?: boolean) => void;
   api: ToolApi;
   onInfo?: (i: SolidInfo) => void;
-  /** Поверх фигуры, в правом верхнем углу (кнопка «Вид учителя»). */
+  /** Поверх фигуры: кнопки вида, «Вид учителя». */
   poverh?: ReactNode;
+  /** Объект выделен: колесо мыши приближает фигуру, а не доску. */
+  vybrano?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -226,42 +236,83 @@ export function Solid3D({
     };
   }, [ready, spec, w, h, onInfo]);
 
-  /* Указатель: вращение или перетаскивание точки сечения по рёбрам */
-  const drag = useRef<{ kind: 'rotate' | 'sec'; i: number; x: number; y: number; yaw: number; pitch: number } | null>(null);
+  /* Колесо мыши и щипок на трекпаде (колесо с Ctrl) приближают фигуру —
+     только у выделенной, иначе колесо над фигурой листает доску, как везде. */
+  const updateRef = useRef(update);
+  useEffect(() => {
+    updateRef.current = update;
+  }, [update]);
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !vybrano) return undefined;
+    const onWheel = (e: WheelEvent) => {
+      if (INK_OVER.has(api.mode())) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      updateRef.current({ zoom: zum(specRef.current.zoom * k) }, false);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [vybrano, api]);
+
+  /* Указатель: вращение, перетаскивание точки сечения по рёбрам; два
+     пальца — масштаб (щипок), палец остался один — снова вращение. */
+  const palcy = useRef(new Map<number, { x: number; y: number }>());
+  const drag = useRef<
+    | { kind: 'rotate'; x: number; y: number; yaw: number; pitch: number }
+    | { kind: 'sec'; i: number }
+    | { kind: 'pinch'; d0: number; zoom0: number }
+    | null
+  >(null);
+  const rasstoyanie = () => {
+    const [a, b] = [...palcy.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const c = ctx.current;
     if (!c) return;
     // Перо, маркер, ластик: пишут поверх тела — касание уходит доске, тело не крутится
     if (INK_OVER.has(api.mode())) return;
     e.stopPropagation();
-    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
+    palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture(e.pointerId);
     const s = specRef.current;
+    if (palcy.current.size === 2) {
+      if (!drag.current) api.beginGesture();
+      drag.current = { kind: 'pinch', d0: rasstoyanie() || 1, zoom0: s.zoom };
+      return;
+    }
+    if (palcy.current.size > 2) return;
+    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     if (s.section && s.poly && s.unfold === 0) {
       const i = s.section.findIndex((ep) => {
         const q = project(c, edgePointPos(s.poly!, ep), w, h);
         return Math.hypot(q.x - px, q.y - py) < 18;
       });
       if (i >= 0) {
-        drag.current = { kind: 'sec', i, x: px, y: py, yaw: s.yaw, pitch: s.pitch };
-        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { kind: 'sec', i };
         api.beginGesture();
         return;
       }
     }
-    drag.current = { kind: 'rotate', i: -1, x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { kind: 'rotate', x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch };
     api.beginGesture();
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (palcy.current.has(e.pointerId)) palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const d = drag.current;
     const c = ctx.current;
     if (!d || !c) return;
     e.stopPropagation();
     const s = specRef.current;
+    if (d.kind === 'pinch') {
+      const r = rasstoyanie();
+      if (r > 0) update({ zoom: zum((d.zoom0 * r) / d.d0) }, false);
+      return;
+    }
     if (d.kind === 'rotate') {
-      const yaw = d.yaw - (e.clientX - d.x) * 0.01;
-      const pitch = Math.max(-1.45, Math.min(1.45, d.pitch + (e.clientY - d.y) * 0.01));
-      update({ yaw, pitch }, false);
+      update(povernut(d, e.clientX - d.x, e.clientY - d.y), false);
       return;
     }
     const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
@@ -291,8 +342,17 @@ export function Solid3D({
     }
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
+    palcy.current.delete(e.pointerId);
+    const d = drag.current;
+    if (!d) return;
     e.stopPropagation();
+    if (palcy.current.size > 0) {
+      // Щипок кончился, палец остался — дальше он вращает с этого места
+      const [p] = [...palcy.current.values()];
+      const s = specRef.current;
+      if (d.kind === 'pinch' && p) drag.current = { kind: 'rotate', x: p.x, y: p.y, yaw: s.yaw, pitch: s.pitch };
+      return;
+    }
     drag.current = null;
     api.endGesture();
   };
@@ -336,22 +396,39 @@ function center(spec: SceneSpec): { c: V3; r: number } {
     const r = Math.max(...vs.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])));
     return { c, r };
   }
-  const rd = spec.round!;
+  const rd = spec.round;
+  // Пустое пространство: начало координат в центре
+  if (!rd) return { c: [0, 0, 0], r: 1.6 };
   const hh = rd.kind === 'sphere' ? rd.r : rd.h / 2;
   return { c: [0, 0, hh], r: Math.hypot(rd.r, hh) };
+}
+
+/** Длина полуоси (от начала координат) и шаг делений: оси выходят за фигуру. */
+function osiSceny(spec: SceneSpec): { L: number; shag: number } {
+  const { c, r } = center(spec);
+  const L = Math.max(1.2, Math.hypot(c[0], c[1], c[2]) + r) * 1.1;
+  return { L, shag: shagOsi(L) };
+}
+
+const CVET_OSI = [LC.crimson, LC.green, LC.blue] as const;
+
+/** Деления на осях: точки на полуосях без нуля, до длины оси. */
+function deleniya(L: number, shag: number): number[] {
+  const out: number[] = [];
+  for (let k = 1; k * shag <= L * 0.92; k++) out.push(k * shag, -k * shag);
+  return out.filter((v) => v > -L * 0.92);
 }
 
 function placeCamera(c: Ctx, spec: SceneSpec, w: number, h: number) {
   const { c: cc, r } = center(spec);
   // При развёртке объект растёт — отодвигаем камеру
   const k = 1 + spec.unfold * 1.4;
-  const dist = (r * k) / Math.sin((c.camera.fov * Math.PI) / 360) * 1.08;
+  const dist = ((r * k) / Math.sin((c.camera.fov * Math.PI) / 360)) * 1.08 / zum(spec.zoom || 1);
   c.camera.aspect = w / h;
-  c.camera.position.set(
-    cc[0] + dist * Math.cos(spec.pitch) * Math.cos(spec.yaw),
-    cc[1] + dist * Math.cos(spec.pitch) * Math.sin(spec.yaw),
-    cc[2] + dist * Math.sin(spec.pitch),
-  );
+  // «Верх» — из ракурса: камера проходит через полюс без рывка (math/kamera.ts)
+  const { dir, up } = napravlenie(spec.yaw, spec.pitch);
+  c.camera.position.set(cc[0] + dist * dir[0], cc[1] + dist * dir[1], cc[2] + dist * dir[2]);
+  c.camera.up.set(up[0], up[1], up[2]);
   c.camera.lookAt(cc[0], cc[1], cc[2]);
   c.camera.near = dist / 50;
   c.camera.far = dist * 10;
@@ -419,6 +496,49 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
     group.add(segs(pairs, lineMat({ color, width })));
     if (spec.mode !== 'wire') group.add(segs(pairs, lineMat({ color, width: width * 0.8, dashed: true, hidden: true })));
   };
+
+  /* Сетка плоскости xOy и оси координат. Внутри тела оси — пунктиром,
+     как невидимые рёбра. */
+  if (spec.osi || spec.setka) {
+    const { L, shag } = osiSceny(spec);
+    if (spec.setka) {
+      const lines: [V3, V3][] = [];
+      const n = Math.floor(L / shag);
+      for (let k = -n; k <= n; k++) {
+        const v = k * shag;
+        lines.push([[v, -n * shag, 0], [v, n * shag, 0]], [[-n * shag, v, 0], [n * shag, v, 0]]);
+      }
+      const m = lineMat({ color: css('--color-border', '#d0d6e2'), width: 1 });
+      m.opacity = 0.9;
+      group.add(segs(lines, m));
+    }
+    if (spec.osi) {
+      const r = center(spec).r;
+      const t = r * 0.025;
+      const del = deleniya(L, shag);
+      for (let a = 0; a < 3; a++) {
+        const e = (v: number): V3 => [a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0];
+        // Делимые штрихи — поперёк оси: у x и y вдоль z, у z вдоль x
+        const poperek: V3 = a === 2 ? [t, 0, 0] : [0, 0, t];
+        const pary: [V3, V3][] = [[e(-L), e(L)]];
+        for (const v of del) {
+          const q = e(v);
+          pary.push([
+            [q[0] - poperek[0], q[1] - poperek[1], q[2] - poperek[2]],
+            [q[0] + poperek[0], q[1] + poperek[1], q[2] + poperek[2]],
+          ]);
+        }
+        addEdges(pary, CVET_OSI[a]!, 1.6);
+        const strelka = new T.Mesh(new T.ConeGeometry(r * 0.03, r * 0.1, 16), new T.MeshBasicMaterial({ color: new T.Color(CVET_OSI[a]!) }));
+        // Конус three.js смотрит вдоль +y — разворачиваем вдоль оси
+        if (a === 0) strelka.rotation.z = -Math.PI / 2;
+        if (a === 2) strelka.rotation.x = Math.PI / 2;
+        const kon = e(L);
+        strelka.position.set(kon[0], kon[1], kon[2]);
+        group.add(strelka);
+      }
+    }
+  }
 
   if (spec.poly) {
     const p = spec.poly;
@@ -575,20 +695,24 @@ function zazor(a: Box, b: Box): number {
 function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: number, h: number) {
   if (!el) return;
   el.replaceChildren();
-  if (!spec.poly || spec.unfold > 0) return;
-  const poly = spec.poly;
-  const pts = poly.vertices.map((v) => project(c, v, w, h));
-  const otrezki = edges(poly).map(([a, b]) => [pts[a]!, pts[b]!] as const);
-  const centr = {
-    x: pts.reduce((s, q) => s + q.x, 0) / pts.length,
-    y: pts.reduce((s, q) => s + q.y, 0) / pts.length,
-  };
+  const poly = spec.poly && spec.unfold === 0 ? spec.poly : null;
+  const pts = poly ? poly.vertices.map((v) => project(c, v, w, h)) : [];
+  const otrezki: (readonly [P2, P2])[] = poly ? edges(poly).map(([a, b]) => [pts[a]!, pts[b]!] as const) : [];
+  const osi = spec.osi ? osiSceny(spec) : null;
+  const os = (a: number, v: number): V3 => [a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0];
+  // Подписи вершин обходят и оси
+  if (osi) for (let a = 0; a < 3; a++) otrezki.push([project(c, os(a, -osi.L), w, h), project(c, os(a, osi.L), w, h)]);
+  const cc = project(c, center(spec).c, w, h);
+  const centr = pts.length
+    ? { x: pts.reduce((s, q) => s + q.x, 0) / pts.length, y: pts.reduce((s, q) => s + q.y, 0) / pts.length }
+    : cc;
   const zanyato: Box[] = [];
   const add = (text: string, v: V3, cls = '') => {
     const q = project(c, v, w, h);
     const s = document.createElement('span');
     s.className = cls;
-    const { bukva, indeks } = razobrat(text) as { bukva: string; indeks: string };
+    // Числа делений — как есть; буквы — буква и индекс (A₁)
+    const { bukva, indeks } = cls === 'is-del' ? { bukva: text, indeks: '' } : (razobrat(text) as { bukva: string; indeks: string });
     s.textContent = bukva;
     if (indeks !== '') {
       const sub = document.createElement('sub');
@@ -629,6 +753,14 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
     s.style.marginLeft = `${b.x}px`;
     s.style.marginTop = `${b.y}px`;
   };
-  if (spec.labels) poly.vertices.forEach((v, i) => add(poly.labels[i]!, v));
-  if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(poly, ep), 'is-sec'));
+  if (poly) {
+    if (spec.labels) poly.vertices.forEach((v, i) => add(poly.labels[i]!, v));
+    if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(poly, ep), 'is-sec'));
+  }
+  if (osi) {
+    ['x', 'y', 'z'].forEach((b, a) => add(b, os(a, osi.L), `is-os is-os-${b}`));
+    // Числа — только на положительных полуосях: иначе чертёж в цифрах
+    for (const v of deleniya(osi.L, osi.shag).filter((x) => x > 0))
+      for (let a = 0; a < 3; a++) add(String(Math.round(v * 1000) / 1000).replace('.', ',').replace('-', '−'), os(a, v), 'is-del');
+  }
 }
