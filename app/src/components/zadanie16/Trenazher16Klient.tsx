@@ -20,6 +20,7 @@ import type { TaskMark } from '@/lib/trainerSession/types';
 import { proverit16 } from '@/lib/zadanie16/otvet';
 import { kind16, log16 } from '@/lib/zadanie16/progress';
 import type { LogOutcome } from '@/lib/progressLog';
+import { Razbor16 } from './Razbor16';
 import { isPayload16, readUi16, type Payload16, type Ui16 } from './trenazher16Sessiya';
 
 /** Задание банка: условие и ответ набраны на сервере, глава — для выбора и подсказки. */
@@ -38,6 +39,8 @@ export interface Zadanie16Bank {
   podskazkaHtml: string;
   /** Теория главы. */
   teoriyaHref: string;
+  /** Есть разбор (content/razbory16): после проверки — «Показать разбор». */
+  razbor: boolean;
 }
 
 /** Кнопки знаков: набрать «∞» и «∪» с телефона иначе нечем. */
@@ -72,9 +75,19 @@ export function Trenazher16Klient({ base, bank }: { base: string; bank: Zadanie1
           kind: z.glavaTitle,
           html: z.uslovieHtml,
           review: () => (
-            <p className="z16-ttask__otvet">
-              {TRENAZHER_16.otvet} <span dangerouslySetInnerHTML={{ __html: z.otvetHtml }} />
-            </p>
+            <>
+              <p className="z16-ttask__otvet">
+                {TRENAZHER_16.otvet} <span dangerouslySetInnerHTML={{ __html: z.otvetHtml }} />
+              </p>
+              {z.razbor ? (
+                <details className="z16-ttask__razbor-svernut">
+                  <summary>{TRENAZHER_16.razbor}</summary>
+                  <div className="z16-zad__razbor">
+                    <Razbor16 id={z.id} otvet={z.otvet} />
+                  </div>
+                </details>
+              ) : null}
+            </>
           ),
         };
       }}
@@ -224,6 +237,8 @@ function Ekran16({
   const [tried, setTried] = useState<Record<number, true>>(restored?.tried ?? {});
   const [hintOpen, setHintOpen] = useState(restored?.hintOpen ?? false);
   const [answerOpen, setAnswerOpen] = useState(restored?.answerOpen ?? false);
+  /* Разбор — только на экране, в сессию не пишется. */
+  const [razborOpen, setRazborOpen] = useState(false);
   const [failed, setFailed] = useState(restored?.failed ?? false);
   const [misses, setMisses] = useState(restored?.misses ?? 0);
   const [oshibka, setOshibka] = useState<string | null>(null);
@@ -325,6 +340,7 @@ function Ekran16({
     setValue('');
     setChecked(null);
     setHintOpen(false);
+    setRazborOpen(false);
     setAnswerOpen(false);
     setFailed(false);
     setOshibka(null);
@@ -432,7 +448,22 @@ function Ekran16({
           </p>
         ) : null}
 
+        {done && razborOpen && z.razbor ? (
+          <div className="z16-zad__razbor" id={`z16-razbor-${z.id}`}>
+            <Razbor16 id={z.id} otvet={z.otvet} />
+          </div>
+        ) : null}
+
         <div className="ttask__actions">
+          {done && z.razbor ? (
+            <Button
+              variant="ghost"
+              aria-expanded={razborOpen}
+              onClick={() => setRazborOpen((o) => !o)}
+            >
+              {razborOpen ? TRENAZHER_16.skrytRazbor : TRENAZHER_16.razbor}
+            </Button>
+          ) : null}
           {done ? (
             <Button onClick={last ? onFinish : next}>
               {last ? 'Смотреть результат →' : 'Следующее задание →'}

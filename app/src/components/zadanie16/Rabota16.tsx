@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { proverit16, type Proverka16 } from '@/lib/zadanie16/otvet';
+import { Razbor16 } from './Razbor16';
 
 /** Задание работы, набранное на сервере: условие и ответ — готовая вёрстка KaTeX. */
 export interface Zadanie16View {
@@ -10,6 +11,8 @@ export interface Zadanie16View {
   /** Ответ из данных: TeX-запись множества, по ней идёт проверка. */
   otvet: string;
   otvetHtml: string;
+  /** Есть разбор (content/razbory16): кнопка «Показать разбор». */
+  razbor?: boolean;
 }
 
 /** Кнопки знаков: набрать «∞» и «∪» с телефона иначе нечем. */
@@ -22,6 +25,8 @@ const TEKST = {
   verno: 'Верно!',
   neverno: 'Пока неверно — проверьте концы и скобки.',
   pokazat: 'Показать ответ',
+  razbor: 'Показать разбор',
+  skryt: 'Скрыть разбор',
   otvet: 'Ответ:',
   resheno: (k: number, n: number) => `Решено ${k} из ${n}`,
 } as const;
@@ -30,6 +35,7 @@ function Zadanie({ z, no, onVerno }: { z: Zadanie16View; no: number; onVerno: ()
   const [vvod, setVvod] = useState('');
   const [itog, setItog] = useState<Proverka16 | null>(null);
   const [pokazan, setPokazan] = useState(false);
+  const [razbor, setRazbor] = useState(false);
   const pole = useRef<HTMLInputElement>(null);
 
   function vstavit(znak: string) {
@@ -105,19 +111,37 @@ function Zadanie({ z, no, onVerno }: { z: Zadanie16View; no: number; onVerno: ()
           <span className="z16-zad__neverno">{itog.oshibka}</span>
         )}
       </p>
-      {pokazan ? (
-        <p className="z16-zad__otvet">
-          {TEKST.otvet} <span dangerouslySetInnerHTML={{ __html: z.otvetHtml }} />
-        </p>
-      ) : (
-        <button
-          type="button"
-          className="btn btn--secondary btn--sm"
-          onClick={() => setPokazan(true)}
-        >
-          {TEKST.pokazat}
-        </button>
-      )}
+      <div className="z16-zad__knopki">
+        {pokazan ? (
+          <p className="z16-zad__otvet">
+            {TEKST.otvet} <span dangerouslySetInnerHTML={{ __html: z.otvetHtml }} />
+          </p>
+        ) : (
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => setPokazan(true)}
+          >
+            {TEKST.pokazat}
+          </button>
+        )}
+        {!z.razbor ? null : (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            aria-expanded={razbor}
+            aria-controls={`${idPolya}-razbor`}
+            onClick={() => setRazbor((r) => !r)}
+          >
+            {razbor ? TEKST.skryt : TEKST.razbor}
+          </button>
+        )}
+      </div>
+      {z.razbor && razbor ? (
+        <div id={`${idPolya}-razbor`} className="z16-zad__razbor">
+          <Razbor16 id={z.id} otvet={z.otvet} />
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -125,7 +149,7 @@ function Zadanie({ z, no, onVerno }: { z: Zadanie16View; no: number; onVerno: ()
 /**
  * Тренировочная работа главы: задания по порядку, у каждого поле
  * ответа с проверкой (lib/zadanie16/otvet.ts) и кнопка «Показать
- * ответ». Счёт верных — только на этой странице, без сохранения.
+ * ответ», у задания с разбором — «Показать разбор». Счёт верных — только на этой странице, без сохранения.
  */
 export function Rabota16({
   zadaniya,

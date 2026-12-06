@@ -21,7 +21,7 @@ insert into public.ege_tasks (no, name) values
   (17, 'Задача на оптимизацию'),
   (18, 'Планиметрия'),
   (19, 'Задача с параметром'),
-  (20, 'Олимпиадная задача'),
+  (20, 'Задачи на числа и их свойства'),
   (21, 'Наибольшее и наименьшее значение функции')
 on conflict (no) do update set name = excluded.name;
 insert into public.bank_prototypes (code, task_no, title, order_index) values
