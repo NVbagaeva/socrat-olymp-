@@ -28,6 +28,7 @@ const O = requireSrc('lib/zadanie16/otvet.ts');
 const C = requireSrc('lib/zadanie16/chertezh.ts');
 const P = requireSrc('lib/zadanie16/primery.ts');
 const T = requireSrc('content/teoriya16.ts');
+const M = requireSrc('lib/zadanie16/metod.ts');
 
 const problems = [];
 let checks = 0;
@@ -385,6 +386,213 @@ T.GLAVY_16.forEach((g, i) => {
 for (const zd of P.PROBNAYA_RABOTA_16) {
   strogo(zd.uslovie, zd.id);
   otvet(zd.otvet, `витрина ${zd.id}`);
+}
+
+/* ── Ответы верны по существу ───────────────────────────── */
+
+/* TeX условия → функция x ↦ выполнено ли. Поддерживаются дроби,
+   степени, скобки, неявное умножение, системы (cases) и
+   совокупности (\left[ aligned). Что не разобралось — null. */
+function skobka(s, i) {
+  let d = 0;
+  for (let j = i; j < s.length; j += 1) {
+    if (s[j] === '{') d += 1;
+    if (s[j] === '}') {
+      d -= 1;
+      if (d === 0) return j;
+    }
+  }
+  throw new Error(`нет закрывающей скобки в ${s}`);
+}
+function vyrazhenie(tex) {
+  let s = tex.replace(/\\left|\\right/g, '').replace(/\\[,;!]|\\quad/g, '');
+  for (;;) {
+    const i = s.search(/\\[dt]?frac/);
+    if (i < 0) break;
+    const a0 = s.indexOf('{', i);
+    const a1 = skobka(s, a0);
+    const b1 = skobka(s, a1 + 1);
+    s = `${s.slice(0, i)}((${s.slice(a0 + 1, a1)})/(${s.slice(a1 + 2, b1)}))${s.slice(b1 + 1)}`;
+  }
+  s = s
+    .replace(/\\cdot/g, '*')
+    .replace(/\^\{([^{}]+)\}/g, '^($1)')
+    .replace(/\^(\d)/g, '^($1)')
+    .replace(/\^/g, '**')
+    .replace(/(\d|x|\))\s*(?=x|\()/g, '$1*')
+    /* Унарный минус перед степенью JS не принимает: −x² → (−1)·x². */
+    .replace(/(^|\()\s*-/g, '$1(-1)*');
+  if (/[^\dx+\-*/().\s]/.test(s)) return null;
+  return s;
+}
+const SRAVN = [
+  ['\\ge', '>='],
+  ['\\le', '<='],
+  ['>', '>'],
+  ['<', '<'],
+];
+function odno(tex) {
+  for (const [t, js] of SRAVN) {
+    const i = tex.indexOf(t);
+    if (i < 0) continue;
+    const l = vyrazhenie(tex.slice(0, i));
+    const r = vyrazhenie(tex.slice(i + t.length));
+    if (l === null || r === null) return null;
+    const f = new Function('x', `const l=${l}; const r=${r}; return [l, r];`);
+    return (x) => {
+      const [a, b] = f(x);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+      const d = a - b;
+      const eps = 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+      return js === '>=' ? d >= -eps : js === '<=' ? d <= eps : js === '>' ? d > eps : d < -eps;
+    };
+  }
+  return null;
+}
+function uslovie(text) {
+  const m = /\$([^$]+)\$/.exec(text);
+  if (!m) return null;
+  let f = m[1].trim();
+  if (!f.endsWith('\\right.')) f = f.replace(/[.,]$/, '');
+  const sistema = /^\\begin\{cases\}(.+)\\end\{cases\}$/.exec(f);
+  const sovok = /^\\left\[\\begin\{aligned\}(.+)\\end\{aligned\}\\right\.$/.exec(f);
+  if (sistema || sovok) {
+    const chasti = (sistema ?? sovok)[1]
+      .split('\\\\')
+      .map((c) => odno(c.replace(/&/g, '').replace(/[.,;]\s*$/, '')));
+    if (chasti.some((c) => c === null)) return null;
+    return sistema ? (x) => chasti.every((c) => c(x)) : (x) => chasti.some((c) => c(x));
+  }
+  return odno(f);
+}
+const vMnozhestve = (mnozh, x) =>
+  mnozh.some(
+    (p) =>
+      (x > p.ot + 1e-9 || (Math.abs(x - p.ot) <= 1e-9 && p.otVkl)) &&
+      (x < p.do - 1e-9 || (Math.abs(x - p.do) <= 1e-9 && p.doVkl)),
+  );
+function sveritOtvet(text, otvetTex, gde) {
+  const f = uslovie(text);
+  if (f === null) {
+    problems.push(`${gde}: условие не разобрано для проверки ответа`);
+    return;
+  }
+  const mnozh = mn(otvetTex);
+  const tochki = [];
+  for (let k = -2000; k <= 2000; k += 1) tochki.push(k / 100 + 0.003, k / 100);
+  for (const p of mnozh) {
+    for (const v of [p.ot, p.do]) {
+      if (Number.isFinite(v)) tochki.push(v, v - 1e-3, v + 1e-3);
+    }
+  }
+  checks += 1;
+  const plohaya = tochki.find((x) => f(x) !== vMnozhestve(mnozh, x));
+  if (plohaya !== undefined) {
+    problems.push(
+      `${gde}: ответ ${otvetTex} неверен — при x=${plohaya} условие ${f(plohaya) ? 'выполнено' : 'не выполнено'}`,
+    );
+  }
+}
+
+for (const g of T.GLAVY_16) {
+  for (const o of g.opornye) sveritOtvet(o.uslovie, o.otvet, o.id);
+  for (const r of g.raboty) for (const zd of r.zadaniya) sveritOtvet(zd.uslovie, zd.otvet, zd.id);
+}
+
+/* ── Решения методом интервалов (mi) ────────────────────── */
+
+const reshenie = (r, gde, otvetTex, uslovieText) => {
+  const s = M.standartTex16(r);
+  strogo(`$${s}$`, `${gde} стандартный вид`);
+  strogo(`$${M.koefTex16(r)}$`, `${gde} способ 1`);
+  strogo(`$${M.probnayaTex16(r)}$`, `${gde} способ 2`);
+  const n = M.nuliTex16(r.mnozhiteli);
+  if (n) strogo(`$${n}$`, `${gde} нули`);
+  for (const p of r.privedenie ?? []) {
+    strogo(p.text, gde);
+    if (p.tex)
+      katex.renderToString(p.tex, { throwOnError: true, strict: 'error', displayMode: true });
+  }
+  chertezh(M.pryamayaTochki16(r), gde);
+  chertezh(M.pryamayaZnaki16(r), gde);
+  const otv = M.otvetMetoda16(r);
+  if (otvetTex !== undefined) {
+    ok(O.ravny16(otv, mn(otvetTex)), `${gde}: ответ схемы не равен ответу ${otvetTex}`);
+  }
+  /* Стандартный вид равносилен условию: тот же ответ. */
+  if (uslovieText !== undefined)
+    sveritOtvet(`$${s}$`, M.mnozhestvoTex16(otv, M.korni16(r)), `${gde} стандартный вид`);
+  /* Записанный ответ схемы разбирается и совпадает с её множеством. */
+  ok(
+    O.ravny16(mn(M.mnozhestvoTex16(otv, M.korni16(r))), otv),
+    `${gde}: запись ответа схемы не совпадает с множеством`,
+  );
+  const x0 = M.probnaya16(r);
+  ok(
+    M.korni16(r).every((k) => k.x < x0),
+    `${gde}: пробная точка ${x0} не правее всех нулей`,
+  );
+  ok(
+    M.znachenie16(r, x0) > 0 === (M.znakSprava16(r) === '+'),
+    `${gde}: пробная точка и коэффициенты дают разные знаки`,
+  );
+  ok(
+    r.mnozhiteli.every((m) => m.a !== 0 && Number.isInteger(m.a) && Number.isInteger(m.b)),
+    `${gde}: множители ax+b с целыми a≠0, b`,
+  );
+};
+for (const g of T.GLAVY_16) {
+  for (const t of g.teoriya) {
+    for (const k of t.kartochki) {
+      if (k.mi) reshenie(k.mi, `${t.id} / ${k.title ?? k.ton}`, k.otvet, k.title);
+    }
+  }
+  for (const o of g.opornye) {
+    if (o.mi) reshenie(o.mi, o.id, o.otvet, o.uslovie);
+  }
+}
+{
+  /* Схема на известном примере: (3-x)(2x+1)/(x+4)^2. */
+  const r = {
+    mnozhiteli: [
+      { a: -1, b: 3, bSperedi: true },
+      { a: 2, b: 1 },
+      { a: 1, b: 4, stepen: 2, znamenatel: true },
+    ],
+    znak: '>=',
+  };
+  ok(
+    M.standartTex16(r) === '\\dfrac{(3-x)(2x+1)}{(x+4)^{2}}\\ge0',
+    `стандартный вид: ${M.standartTex16(r)}`,
+  );
+  ok(M.znakSprava16(r) === '-', 'знак справа по коэффициентам: −');
+  ok(
+    M.koefTex16(r) ===
+      '\\dfrac{(3-x)(2x+1)}{(x+4)^{2}}:\\quad\\dfrac{(-)\\cdot(+)}{(+)^{2}}\\;\\Rightarrow\\;-',
+    `способ 1: ${M.koefTex16(r)}`,
+  );
+  ok(M.probnaya16(r) === 4, 'пробная точка — ближайшее целое правее нулей');
+  ok(
+    M.probnayaTex16(r) ===
+      'x=4:\\quad \\dfrac{(3-4)(2\\cdot4+1)}{(4+4)^{2}}=\\dfrac{(-1)\\cdot9}{8^{2}}<0',
+    `подстановка: ${M.probnayaTex16(r)}`,
+  );
+  ok(O.ravny16(M.otvetMetoda16(r), mn('[-\\frac{1}{2};\\,3]')), 'ответ схемы: [−1/2; 3]');
+}
+
+/* Потерянная косая в строке TS: '\;' — это просто ';', и KaTeX
+   печатает точку с запятой вместо пробела. В строках данных команды
+   TeX пишутся с двойной косой: '\;', '\\,'. */
+{
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/content/teoriya16.ts', import.meta.url), 'utf8');
+  src.split('\n').forEach((line, i) => {
+    if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
+    ok(
+      !/(?<!\\)\\[;,!:]/.test(line),
+      `teoriya16.ts:${i + 1}: одиночная косая перед знаком — нужна двойная`,
+    );
+  });
 }
 
 if (problems.length > 0) {

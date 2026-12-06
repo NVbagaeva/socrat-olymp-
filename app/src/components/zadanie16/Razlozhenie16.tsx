@@ -1,4 +1,18 @@
 import { Tex } from '@/components/ui/Tex';
+import { Krupno16 } from './Formula16';
+
+/** Деление уголком (x³ − 2x² − 5x + 6) : (x − 1): подчёркивания — черты вычитания. */
+const DELENIE_UGOLKOM = [
+  '\\begin{array}{rrrr|l}',
+  'x^3&-2x^2&-5x&+6&\\underline{\\;x-1\\;}\\\\',
+  '\\underline{-(x^3}&\\underline{-x^2)}&&&\\;x^2-x-6\\\\',
+  '&-x^2&-5x&&\\\\',
+  '&\\underline{-(-x^2}&\\underline{+x)}&&\\\\',
+  '&&-6x&+6&\\\\',
+  '&&\\underline{-(-6x}&\\underline{+6)}&\\\\',
+  '&&&0&',
+  '\\end{array}',
+].join('');
 
 const methods: [string, string][] = [
   ['Общий множитель', 'Ищите общий множитель всех слагаемых: $6x^3-9x^2=3x^2(2x-3)$. Проверяйте результат раскрытием скобок.'],
@@ -75,15 +89,7 @@ export function Razlozhenie16() {
       </details>
       <details className="z16-card">
         <summary className="z16-card__title">Посмотреть запись деления уголком</summary>
-        <pre style={{ overflowX: 'auto' }}>{[
-          ' x³ − 2x² − 5x + 6 │ x − 1',
-          '−(x³ −  x²)        │ x² − x − 6',
-          '       −x² − 5x',
-          '     −(−x² + x)',
-          '             −6x + 6',
-          '           −(−6x + 6)',
-          '                    0',
-        ].join('\n')}</pre>
+        <Krupno16 tex={DELENIE_UGOLKOM} />
         <p><Tex text="Схема Горнера для того же корня $1$: коэффициенты $1,-2,-5,6$ превращаются в $1,-1,-6,0$. Сносим первый коэффициент. Далее каждый раз умножаем предыдущий результат на $1$ и прибавляем следующий коэффициент. Последний результат — остаток, остальные задают частное $x^2-x-6$." /></p>
       </details>
     </details>

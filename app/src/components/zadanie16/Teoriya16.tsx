@@ -15,35 +15,15 @@ import {
   type Ton16,
   type Variant16,
 } from '@/content/teoriya16';
-import { katex } from '@/lib/graph/katex';
 import { typeset } from '@/lib/tex';
 import { YAKOR_16 } from '@/lib/zadanie16/teoriya-yakorya';
 import { ZhivyeZnaki15 } from '@/components/zhivye/znaki15/Znaki15';
 import { Chertezh16 } from './Chertezh16';
+import { Krupno16 as Krupno, Otvet16 as Otvet, otvetHtml16 as otvetHtml } from './Formula16';
+import { MetodIntervalov16 } from './MetodIntervalov16';
 import { Rabota16 } from './Rabota16';
 import { VkladkiGlavy16 } from './VkladkiGlavy16';
 import { Razlozhenie16 } from './Razlozhenie16';
-
-/** Формула крупно (display), набранная на сервере. */
-function Krupno({ tex }: { tex: string }) {
-  const html = katex.renderToString(tex, { throwOnError: true, displayMode: true });
-  return <div className="z16-card__formula" dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-/** Ответ-множество строчной формулой. */
-function otvetHtml(tex: string): string {
-  return katex.renderToString(tex, { throwOnError: true });
-}
-
-/** «Ответ: x ∈ …» — плашкой под примером. */
-function Otvet({ tex, zacherknut }: { tex: string; zacherknut?: boolean }) {
-  return (
-    <p className={zacherknut ? 'z16-otvet z16-otvet--neverno' : 'z16-otvet'}>
-      <span className="z16-otvet__label">{BLOKI_16.otvet}:</span>{' '}
-      <span dangerouslySetInnerHTML={{ __html: otvetHtml(`x\\in${tex}`) }} />
-    </p>
-  );
-}
 
 /** Значки меток карточек: книга, «!», лампочка, ось, предупреждение. */
 export function Znachok16({ ton }: { ton: Ton16 }) {
@@ -130,6 +110,7 @@ function Kartochka({ k }: { k: Kartochka16 }) {
         </ol>
       )}
       {k.chertezh === undefined ? null : <Chertezh16 spec={k.chertezh} />}
+      {k.mi === undefined ? null : <MetodIntervalov16 r={k.mi} />}
       {k.sravnenie === undefined ? null : (
         <div className="z16-sravnenie">
           <Variant v={k.sravnenie.neverno} verno={false} />
@@ -162,15 +143,17 @@ function Opornaya({ o }: { o: Opornaya16 }) {
         <Tex text={o.uslovie} />
       </p>
       <h5 className="z16-card__title">{BLOKI_16.reshenie}</h5>
-      <ol className="z16-shagi">
-        {o.shagi.map((s) => (
-          <li key={s}>
-            <Tex text={s} />
-          </li>
-        ))}
-      </ol>
+      {o.shagi.length === 0 ? null : (
+        <ol className="z16-shagi">
+          {o.shagi.map((s) => (
+            <li key={s}>
+              <Tex text={s} />
+            </li>
+          ))}
+        </ol>
+      )}
       {o.chertezh === undefined ? null : <Chertezh16 spec={o.chertezh} />}
-      <Otvet tex={o.otvet} />
+      {o.mi === undefined ? <Otvet tex={o.otvet} /> : <MetodIntervalov16 r={o.mi} />}
     </section>
   );
 }
@@ -209,7 +192,6 @@ function Telo({ g, nomer }: { g: Glava16; nomer: number }) {
   const punkty = punktyGlavy16(g, nomer);
   const teoriya = (
     <div className="z16-punkty">
-      {['intervaly', 'kvadratichnye', 'drobnye'].includes(g.id) ? <Razlozhenie16 /> : null}
       {g.teoriya.map((t, i) => {
         const p = punkty[i];
         return (
@@ -231,6 +213,8 @@ function Telo({ g, nomer }: { g: Glava16; nomer: number }) {
             )}
             {/* Живая сцена «Как меняется знак» — после алгоритма и кратности. */}
             {t.id === 'intervaly-algoritm' ? <ZhivyeZnaki15 /> : null}
+            {/* Справочник разложения на множители — один раз, после метода интервалов. */}
+            {t.id === 'intervaly-algoritm' ? <Razlozhenie16 /> : null}
           </div>
         );
       })}
@@ -316,22 +300,31 @@ export function Teoriya16({ vkladka }: { vkladka: string }) {
   );
 }
 
-/** Общие данные практики доступны также из самостоятельных вкладок раздела. */
+/**
+ * Вкладки «Опорные задачи» и «Тренажёр»: разборы или работы всех
+ * открытых глав — те же данные, что во вкладках глав теории. Номера
+ * глав — как в теории.
+ */
 export function Praktika16({ vkladka, vid }: { vkladka: string; vid: 'opornye' | 'raboty' }) {
-  const glavy = GLAVY_16.filter((g) => vid === 'opornye'
-    ? g.opornye.length > 0
-    : g.raboty.some((r) => r.zadaniya.length > 0));
+  const glavy = GLAVY_16.map((g, i) => ({ g, nomer: i + 1 })).filter(({ g }) =>
+    vid === 'opornye' ? g.opornye.length > 0 : g.raboty.some((r) => r.zadaniya.length > 0),
+  );
   return (
     <TeoriyaShell
       vkladka={vkladka}
-      razdely={glavy.map((g) => ({ id: g.id, title: g.title }))}
-      tela={Object.fromEntries(glavy.map((g) => [g.id,
-        <div className="z16-punkty" key={g.id}>
-          {vid === 'opornye'
-            ? g.opornye.map((o) => <Opornaya key={o.id} o={o} />)
-            : g.raboty.filter((r) => r.zadaniya.length > 0).map((r) => <Rabota key={r.id} r={r} odna={false} />)}
-        </div>,
-      ]))}
+      razdely={glavy.map(({ g, nomer }) => ({ id: g.id, title: g.title, nomer }))}
+      tela={Object.fromEntries(
+        glavy.map(({ g }) => [
+          g.id,
+          <div className="z16-punkty" key={g.id}>
+            {vid === 'opornye'
+              ? g.opornye.map((o) => <Opornaya key={o.id} o={o} />)
+              : g.raboty
+                  .filter((r) => r.zadaniya.length > 0)
+                  .map((r) => <Rabota key={r.id} r={r} odna={false} />)}
+          </div>,
+        ]),
+      )}
     />
   );
 }

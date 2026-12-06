@@ -603,3 +603,17 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
+
+/* Решение методом интервалов по единой схеме (MetodIntervalov16). */
+.z16-mi > li {
+  display: grid;
+  gap: var(--space-2);
+}
+.z16-mi__zag {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 600;
+}
+.z16-mi .z16-card__text {
+  margin: 0;
+}
