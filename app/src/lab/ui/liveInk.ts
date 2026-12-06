@@ -1,5 +1,5 @@
 import type { P2 } from '../math/vec';
-import type { Brush } from './strokes';
+import { dashedLine, dashPattern, isDashed, type Brush, type StrokeDash } from './strokes';
 
 /**
  * Штрих, пока его ведут, — на отдельном <canvas> поверх холста: каждое
@@ -15,6 +15,8 @@ export interface InkStyle {
   width: number;
   opacity: number;
   zoom: number;
+  /** Пунктирное перо: линия перерисовывается целиком, чтобы раскладка штрихов не сбивалась. */
+  dash?: StrokeDash;
 }
 
 const ALPHA: Record<Brush, number> = { gel: 1, ballpoint: 1, fountain: 1, pencil: 0.72, pastel: 0.66, highlighter: 0.38 };
@@ -46,6 +48,8 @@ export class LiveInk {
   private last: (P2 & { w: number }) | null = null;
   private mid: P2 | null = null;
   private dirty = false;
+  /** Точки пунктирного штриха (экран холста). */
+  private pts: P2[] = [];
 
   constructor(private el: HTMLCanvasElement) {
     // desynchronized: где браузер умеет, штрих рисуется в обход общей очереди кадров — линия ближе к перу
@@ -73,6 +77,31 @@ export class LiveInk {
     this.last = null;
     this.mid = null;
     this.dirty = false;
+    this.pts = [];
+  }
+
+  /** Пунктир: весь штрих заново — отрезки по одному сбили бы раскладку штрихов и пробелов. */
+  private redrawDashed() {
+    const { ctx, style, el, pts } = this;
+    if (!ctx || !style || !pts.length) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, el.width, el.height);
+    ctx.restore();
+    const w = dashedLine(style.brush, style.width).w * style.zoom;
+    ctx.lineWidth = w;
+    ctx.setLineDash(dashPattern(style.dash, w));
+    ctx.beginPath();
+    ctx.moveTo(pts[0]!.x, pts[0]!.y);
+    for (let k = 1; k + 1 < pts.length; k++) {
+      const a = pts[k]!;
+      const b = pts[k + 1]!;
+      ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    }
+    const end = pts[pts.length - 1]!;
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   /** Следующая точка штриха (координаты экрана холста). */
@@ -80,6 +109,11 @@ export class LiveInk {
     const { ctx, style, last } = this;
     if (!ctx || !style) return;
     this.dirty = true;
+    if (isDashed(style.dash)) {
+      this.pts.push(p);
+      this.redrawDashed();
+      return;
+    }
     if (!last) {
       const w = widthAt(style, pressure, 1, 0);
       ctx.beginPath();
@@ -114,10 +148,12 @@ export class LiveInk {
     ctx.clearRect(0, 0, el.width, el.height);
     ctx.restore();
     ctx.lineWidth = style.width * style.zoom;
+    ctx.setLineDash(dashPattern(style.dash, style.width * style.zoom));
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
+    ctx.setLineDash([]);
     this.dirty = true;
   }
 
@@ -133,5 +169,6 @@ export class LiveInk {
     this.last = null;
     this.mid = null;
     this.style = null;
+    this.pts = [];
   }
 }

@@ -4,7 +4,7 @@ import { itemBounds, rectsIntersect, worldToLocal, type Rect } from '../core/tra
 import type { Item } from '../core/types';
 import { distToSegment, pointInPolygon } from '../math/geometry2d';
 import type { P2 } from '../math/vec';
-import { ballpointOutline, calligraphyOutline, GRAIN_PASTEL, GRAIN_PENCIL, pressureOutline, smoothPath, type Brush, type SP } from './strokes';
+import { ballpointOutline, calligraphyOutline, dashedLine, dashPattern, GRAIN_PASTEL, GRAIN_PENCIL, isDashed, pressureOutline, smoothPath, type Brush, type SP, type StrokeDash } from './strokes';
 
 /**
  * Растровый кэш линий. Готовые штрихи пера не лежат в SVG тысячами
@@ -31,6 +31,7 @@ interface StrokeProps {
   brush?: Brush;
   fill?: string | null;
   opacity?: number;
+  dash?: StrokeDash;
 }
 
 /** Тонкие объекты: лежит линия над ними или под ними — на глаз не различить, порядок с ними не соблюдаем. */
@@ -101,6 +102,7 @@ function drawStroke(ctx: CanvasRenderingContext2D, it: Item) {
     ctx.globalAlpha = alpha;
     ctx.lineCap = 'round';
     ctx.lineWidth = p.width;
+    ctx.setLineDash(dashPattern(p.dash, p.width));
     ctx.beginPath();
     ctx.moveTo(pts[0]![0], pts[0]![1]);
     ctx.lineTo(pts[1]![0], pts[1]![1]);
@@ -116,6 +118,17 @@ function drawStroke(ctx: CanvasRenderingContext2D, it: Item) {
     ctx.fillStyle = p.color;
   }
   const w = p.width;
+  if (isDashed(p.dash)) {
+    // Пунктирное перо: ровная линия с раскладкой штрихов
+    const d = dashedLine(brush, w);
+    ctx.globalAlpha = d.alpha * alpha;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = d.w;
+    ctx.setLineDash(dashPattern(p.dash, d.w));
+    ctx.stroke(line());
+    ctx.restore();
+    return;
+  }
   switch (brush) {
     case 'pencil': {
       const lw = Math.max(1, w * 0.8);

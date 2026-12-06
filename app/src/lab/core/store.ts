@@ -1,6 +1,6 @@
 import { LC } from './colors';
 import type { P2 } from '../math/vec';
-import type { Brush } from '../ui/strokes';
+import type { Brush, StrokeDash } from '../ui/strokes';
 import type { ShapeKind } from '../tools/shapes/shape';
 
 export type GeoTool = 'point' | 'segment' | 'ray' | 'line' | 'circle' | 'midpoint' | 'angle' | 'perp' | 'par';
@@ -18,11 +18,15 @@ export type EraserKind = 'precise' | 'object';
 /** Край холста, к которому прилипла панель рисования. */
 export type DockSide = 'bottom' | 'top' | 'left' | 'right';
 export const ERASER_SIZES = [6, 10, 16, 26, 40];
-type ToolPref = { width: number; opacity: number };
+type ToolPref = { width: number; opacity: number; dash?: StrokeDash };
+const DASHES: readonly StrokeDash[] = ['solid', 'dashed', 'dotted', 'dashdot'];
+const dashOf = (d: unknown): StrokeDash => (DASHES.includes(d as StrokeDash) ? (d as StrokeDash) : 'solid');
 
 const PREFS_KEY = 'lab:prefs';
 interface Prefs {
   tools?: Partial<Record<Brush, ToolPref>>;
+  /** Цвет каждого инструмента (кисти — по виду, остальные — по режиму). */
+  colors?: Record<string, string>;
   eraser?: EraserKind;
   eraserSize?: number;
   fingerDraw?: boolean;
@@ -41,6 +45,18 @@ function readPrefs(): Prefs {
 
 export type Mode = 'select' | 'lasso' | 'fill' | 'geo' | 'pen' | 'marker' | 'eraser' | 'line' | 'arrow' | 'text' | 'formula' | 'pan' | 'laser' | 'shape' | 'compass';
 
+/** Режимы со своим цветом; у пера — свой цвет у каждой кисти. Выделение, ластик, лазер своего цвета не хранят. */
+const COLOR_MODES: ReadonlySet<Mode> = new Set(['line', 'arrow', 'text', 'formula', 'shape', 'fill', 'geo', 'compass']);
+/** Чей цвет сейчас выбирают: кисть пера или режим. null — цвет ничей (выделение: перекрашивают объекты). */
+function colorKey(s: { mode: Mode; brush: Brush }): string | null {
+  if (s.mode === 'pen') return s.brush;
+  if (s.mode === 'marker') return 'highlighter';
+  return COLOR_MODES.has(s.mode) ? s.mode : null;
+}
+/** Цвета по умолчанию — как на iPad: перья и всё остальное чёрные, маркер жёлтый. */
+const defaultColor = (key: string) => (key === 'highlighter' ? LC.yellow : LC.ink);
+const isColor = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c);
+
 export interface LabState {
   board: Board;
   selection: string[];
@@ -50,6 +66,8 @@ export interface LabState {
   brush: Brush;
   /** Непрозрачность пера 0,1…1 (ползунок в окне толщины). */
   opacity: number;
+  /** Вид линии пера: сплошная, пунктир, точки, штрихпунктир — свой у каждой кисти. */
+  dash: StrokeDash;
   /** Толщина и прозрачность — свои у каждой кисти (width и opacity выше — у текущей). */
   tools: Partial<Record<Brush, ToolPref>>;
   eraser: EraserKind;
@@ -78,6 +96,8 @@ export interface LabState {
   geoPts: string[];
   /** Последние выбранные цвета (палитра). */
   recent: string[];
+  /** Свой цвет у каждого инструмента: ключ — кисть пера или режим. */
+  colors: Record<string, string>;
   canUndo: boolean;
   canRedo: boolean;
   /** Режим урока: панели скрыты. */
@@ -111,10 +131,12 @@ export class LabStore {
       board,
       selection: [],
       mode: 'select',
-      color: LC.navy,
+      color: LC.ink,
+      colors: prefs.colors && typeof prefs.colors === 'object' ? Object.fromEntries(Object.entries(prefs.colors).filter(([, c]) => isColor(c))) : {},
       width: tools.gel?.width ?? 3,
       brush: 'gel',
       opacity: tools.gel?.opacity ?? 1,
+      dash: dashOf(tools.gel?.dash),
       tools,
       eraser: prefs.eraser === 'object' ? 'object' : 'precise',
       eraserSize: typeof prefs.eraserSize === 'number' ? prefs.eraserSize : 10,
@@ -148,6 +170,11 @@ export class LabStore {
   };
 
   private set(patch: Partial<LabState>) {
+    // Сменили инструмент — у него свой цвет: перо, маркер, линия и текст не красят друг друга
+    if (('mode' in patch || 'brush' in patch) && !('color' in patch)) {
+      const key = colorKey({ mode: patch.mode ?? this.state.mode, brush: patch.brush ?? this.state.brush });
+      if (key) patch = { ...patch, color: this.colorOf(key) };
+    }
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((l) => l());
   }
@@ -163,9 +190,9 @@ export class LabStore {
   }
 
   private savePrefs() {
-    const { tools, eraser, eraserSize, fingerDraw, dock, dockMin, zoomLock } = this.state;
+    const { tools, colors, eraser, eraserSize, fingerDraw, dock, dockMin, zoomLock } = this.state;
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ tools, eraser, eraserSize, fingerDraw, dock, dockMin, zoomLock } satisfies Prefs));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ tools, colors, eraser, eraserSize, fingerDraw, dock, dockMin, zoomLock } satisfies Prefs));
     } catch {
       /* нет хранилища — настройки живут до закрытия вкладки */
     }
@@ -470,8 +497,19 @@ export class LabStore {
     this.backTo = null;
     this.set({ mode, editing: null, selection: mode === 'select' ? this.state.selection : [] });
   }
+  private colorOf(key: string): string {
+    const c = this.state.colors[key];
+    return isColor(c) ? c : defaultColor(key);
+  }
+  /** Цвет — только текущему инструменту (и запоминается за ним); в «Выделении» — ничей. */
   setColor(color: string) {
-    this.set({ color, recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8) });
+    const key = colorKey(this.state);
+    this.set({
+      color,
+      recent: [color, ...this.state.recent.filter((c) => c !== color)].slice(0, 8),
+      ...(key ? { colors: { ...this.state.colors, [key]: color } } : {}),
+    });
+    if (key) this.savePrefs();
   }
   /** Фигура протяжкой: выбрать вид — и тянуть по холсту от угла до угла. */
   setShapeKind(shapeKind: ShapeKind) {
@@ -485,15 +523,20 @@ export class LabStore {
   }
   setBrush(brush: Brush) {
     const pref = this.state.tools[brush];
-    this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [], width: pref?.width ?? 3, opacity: pref?.opacity ?? 1 });
+    this.set({ brush, mode: brush === 'highlighter' ? 'marker' : 'pen', selection: [], width: pref?.width ?? 3, opacity: pref?.opacity ?? 1, dash: dashOf(pref?.dash) });
   }
   /** Толщина и прозрачность запоминаются за текущей кистью. */
   private keepTool(patch: Partial<ToolPref>) {
-    const { mode, brush, width, opacity } = this.state;
+    const { mode, brush, width, opacity, dash } = this.state;
     if (mode !== 'pen' && mode !== 'marker') return;
     const key: Brush = mode === 'marker' ? 'highlighter' : brush;
-    this.set({ tools: { ...this.state.tools, [key]: { width, opacity, ...patch } } });
+    this.set({ tools: { ...this.state.tools, [key]: { width, opacity, ...(dash !== 'solid' ? { dash } : {}), ...patch } } });
     this.savePrefs();
+  }
+  /** Пунктирное перо: вид линии запоминается за текущей кистью. */
+  setDash(dash: StrokeDash) {
+    this.set({ dash });
+    this.keepTool({ dash });
   }
   setOpacity(opacity: number) {
     this.set({ opacity });
