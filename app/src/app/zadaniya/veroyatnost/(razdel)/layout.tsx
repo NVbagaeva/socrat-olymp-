@@ -1,5 +1,3 @@
-import type { Metadata } from 'next';
-import { ogRazdela } from '@/lib/og';
 import { notFound } from 'next/navigation';
 import { VeroyatnostShell } from '@/components/tasks/veroyatnost/VeroyatnostShell';
 import { veroyatnostBySlug } from '@/content/veroyatnost';
@@ -22,9 +20,6 @@ import '../zadanie4.css';
 /* Вкладки по макетам: значки методов, дорожка опорных задач, тренажёр,
    генератор по методам и страница «Для репетиторов». */
 import '../../veroyatnost-vkladki.css';
-
-/* Превью ссылки на вкладки раздела (lib/og.ts). */
-export const metadata: Metadata = { openGraph: ogRazdela('veroyatnost') };
 
 /**
  * Оболочка задания №4: крошки, заголовок и лента вкладок.
