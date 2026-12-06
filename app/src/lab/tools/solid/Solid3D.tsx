@@ -171,7 +171,9 @@ export function Solid3D({
           return;
         }
         const canvas = document.createElement('canvas');
-        const g2 = canvas.getContext('2d');
+        /* Программный canvas: ускоренный WebKit выносит в отдельный слой,
+           а слои внутри <foreignObject> рисует мимо окна (lab.css). */
+        const g2 = canvas.getContext('2d', { willReadFrequently: true });
         if (!g2) {
           setFailed(true);
           return;
@@ -540,7 +542,10 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
     const s = document.createElement('span');
     s.textContent = text;
     s.className = cls;
-    s.style.transform = `translate(${q.x + 6}px, ${q.y - 18}px)`;
+    /* Поля, а не transform: transform внутри <foreignObject> — слой,
+       WebKit рисует его мимо окна (lab.css). */
+    s.style.marginLeft = `${q.x + 6}px`;
+    s.style.marginTop = `${q.y - 18}px`;
     el.append(s);
   };
   if (spec.labels) spec.poly.vertices.forEach((v, i) => add(spec.poly!.labels[i]!, v));
