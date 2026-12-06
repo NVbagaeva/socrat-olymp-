@@ -229,6 +229,76 @@
     font-size: 1em;
   }
 }
+/* Широкая таблица (формулы не влезают в экран): на телефоне каждая
+   строка — карточка «Год 1», внутри пары «столбец — значение». */
+@media (max-width: 639px) {
+  .z13-tablitsa--shirokaya .z13-tablitsa__scroll {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+  .z13-tablitsa--shirokaya table,
+  .z13-tablitsa--shirokaya tbody,
+  .z13-tablitsa--shirokaya tr,
+  .z13-tablitsa--shirokaya th,
+  .z13-tablitsa--shirokaya td {
+    display: block;
+    min-width: 0;
+  }
+  .z13-tablitsa--shirokaya thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .z13-tablitsa--shirokaya tbody {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .z13-tablitsa--shirokaya tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .z13-tablitsa--shirokaya tbody th {
+    position: static;
+    box-shadow: none;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-2);
+    text-align: left;
+  }
+  .z13-tablitsa--shirokaya tbody th[data-period]::before {
+    content: attr(data-period) ' ';
+  }
+  .z13-tablitsa--shirokaya td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    text-align: right;
+    white-space: normal;
+  }
+  .z13-tablitsa--shirokaya td::before {
+    content: attr(data-label);
+    flex: 0 1 auto;
+    font-size: 0.82em;
+    color: var(--color-text-secondary);
+    text-align: left;
+  }
+  .z13-tablitsa--shirokaya td:last-child {
+    border-bottom: 0;
+  }
+  .z13-tablitsa--shirokaya td:empty {
+    display: none;
+  }
+  .z13-tablitsa--shirokaya .z13-tablitsa__itog th,
+  .z13-tablitsa--shirokaya .z13-tablitsa__itog td {
+    background: var(--color-surface-soft);
+  }
+}
 .z13-tablitsa__itog th,
 .z13-tablitsa__itog td {
   background: var(--color-surface-soft);
