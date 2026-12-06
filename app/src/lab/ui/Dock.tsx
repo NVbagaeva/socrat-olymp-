@@ -12,6 +12,7 @@ import type { Brush } from './strokes';
 import { usePhone } from './usePhone';
 import { getTool } from '../core/registry';
 import type { ShapeKind } from '../tools/shapes/shape';
+import { DASH_OPTIONS, dashArray, type Dash } from '../tools/kit';
 
 /** Фигуры, которые рисуют протяжкой (из «Ещё»). Остальные — в панели инструментов. */
 const DRAG_SHAPES: { kind: ShapeKind; label: string }[] = [
@@ -114,6 +115,7 @@ export function Dock({ onBank }: { onBank?: () => void } = {}) {
   const brush = useLab((s) => s.brush);
   const width = useLab((s) => s.width);
   const opacity = useLab((s) => s.opacity);
+  const dash = useLab((s) => s.dash);
   const recent = useLab((s) => s.recent);
   const canUndo = useLab((s) => s.canUndo);
   const canRedo = useLab((s) => s.canRedo);
@@ -300,7 +302,7 @@ export function Dock({ onBank }: { onBank?: () => void } = {}) {
         </div>
       )}
       {pop === 'tool' && slot && slot.id !== 'eraser' && (
-        <div className="lab-penpop" role="dialog" aria-label={`${slot.title}: вид, толщина и прозрачность`}>
+        <div className="lab-penpop" role="dialog" aria-label={`${slot.title}: вид, толщина, линия и прозрачность`}>
           {slot.brushes.length > 1 && (
             <div className="lab-seg" role="radiogroup" aria-label="Вид кисти">
               {slot.brushes.map((b) => (
@@ -323,7 +325,16 @@ export function Dock({ onBank }: { onBank?: () => void } = {}) {
             {WIDTHS.map((w) => (
               <button key={w} type="button" role="radio" aria-checked={Math.abs(width - w) < 0.6} aria-label={`Толщина ${w}`} className="lab-penpop__w" onClick={() => store.setWidth(w)}>
                 <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
-                  <path d="M10 28c4-12 8-14 10-6s6 6 10-10" fill="none" stroke="currentColor" strokeWidth={Math.min(9, w * (slot.id === 'highlighter' ? 1.6 : 0.9))} strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M10 28c4-12 8-14 10-6s6 6 10-10" fill="none" stroke="currentColor" strokeWidth={Math.min(9, w * (slot.id === 'highlighter' ? 1.6 : 0.9))} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dashArray(dash, Math.min(9, w * (slot.id === 'highlighter' ? 1.6 : 0.9)))} />
+                </svg>
+              </button>
+            ))}
+          </div>
+          <div className="lab-penpop__widths" role="radiogroup" aria-label="Линия">
+            {DASH_OPTIONS.map((d) => (
+              <button key={d.value} type="button" role="radio" aria-checked={dash === d.value} aria-label={d.label} data-tip={d.label} className="lab-penpop__w" onClick={() => store.setDash(d.value as Dash)}>
+                <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                  <path d="M7 20h26" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeDasharray={dashArray(d.value as Dash, 3)} />
                 </svg>
               </button>
             ))}
