@@ -61,6 +61,30 @@ function PrimerBlok({ primer }: { primer: Primer }) {
   );
 }
 
+/** Примерная ширина формулы в знаках: у дроби — по длинному этажу. */
+function shirinaTex(tex: string): number {
+  let s = tex;
+  const drob = /\\d?frac\{([^{}]*)\}\{([^{}]*)\}/;
+  while (drob.test(s)) {
+    s = s.replace(drob, (_, a: string, b: string) => (a.length >= b.length ? a : b));
+  }
+  return s.replace(/\\[a-zA-Z]+/g, '·').replace(/[{}\s^_]/g, '').length;
+}
+
+/**
+ * Таблица шире телефона: сумма самых длинных формул по столбцам.
+ * Такая на узком экране раскладывается карточками по строкам.
+ */
+const SHIROKAYA_ZNAKOV = 26;
+function shirokaya(labels: string[], rows: string[][]): boolean {
+  const stolbcov = Math.max(0, ...rows.map((r) => r.length));
+  let summa = Math.max(0, ...labels.map(shirinaTex));
+  for (let j = 0; j < stolbcov; j++) {
+    summa += Math.max(0, ...rows.map((r) => shirinaTex(r[j] ?? '')));
+  }
+  return summa > SHIROKAYA_ZNAKOV;
+}
+
 function Tablitsa({
   head,
   labels,
@@ -75,7 +99,9 @@ function Tablitsa({
   podpis?: string;
 }) {
   return (
-    <figure className="z13-tablitsa">
+    <figure
+      className={shirokaya(labels, rows) ? 'z13-tablitsa z13-tablitsa--shirokaya' : 'z13-tablitsa'}
+    >
       <div className="z13-tablitsa__scroll">
         <table>
           <thead>
@@ -90,11 +116,11 @@ function Tablitsa({
           <tbody>
             {rows.map((row, i) => (
               <tr key={i}>
-                <th scope="row">
+                <th scope="row" data-period={head[0]}>
                   <Yacheyka tex={labels[i] ?? ''} />
                 </th>
                 {row.map((c, j) => (
-                  <td key={j}>
+                  <td key={j} data-label={head[j + 1]}>
                     <Yacheyka tex={c} />
                   </td>
                 ))}
@@ -104,7 +130,9 @@ function Tablitsa({
               <tr className="z13-tablitsa__itog">
                 <th scope="row">Итого</th>
                 {itog.map((c, j) => (
-                  <td key={j}>{c ? <Yacheyka tex={c} /> : null}</td>
+                  <td key={j} data-label={head[j + 1]}>
+                    {c ? <Yacheyka tex={c} /> : null}
+                  </td>
                 ))}
               </tr>
             ) : null}
