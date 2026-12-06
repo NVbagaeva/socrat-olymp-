@@ -1233,6 +1233,25 @@ async function section(name, fn) {
     await drag();
     ok((await solid()).props.yaw !== yaw0, 'в «Выделении» тело вращается, как раньше');
     ok((await strokes()).length === 1, 'вращение линий не рисует');
+    // Палец и при пере крутит тело: на телефоне палец — единственный способ повернуть фигуру
+    const yaw1 = (await solid()).props.yaw;
+    await page.evaluate(() => window.__lab.setMode('pen'));
+    const x0 = Math.round(b.x + 60);
+    const y0 = Math.round(b.y + 60);
+    await t.start([{ x: x0, y: y0, id: 0 }]);
+    for (let k = 1; k <= 10; k++) await t.move([{ x: x0 + k * 12, y: y0 + k * 6, id: 0 }]);
+    await t.end();
+    await page.waitForTimeout(200);
+    ok((await solid()).props.yaw !== yaw1, 'палец при пере тело вращает');
+    ok((await strokes()).length === 1, 'и линий не рисует');
+    // «Заливка» красит тело выбранным цветом
+    await page.evaluate(() => {
+      window.__lab.setMode('fill');
+      window.__lab.setColor('#0a9a6e');
+    });
+    await page.mouse.click(b.x + 60, b.y + 60);
+    ok((await solid()).props.color === '#0a9a6e', `«Заливка» перекрасила тело (${(await solid()).props.color})`);
+    await page.evaluate(() => window.__lab.setMode('select'));
   });
 
   await section('3D: свободный обзор, масштаб, виды, оси и пустое пространство', async () => {

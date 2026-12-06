@@ -4,9 +4,7 @@ import { LC } from '../../core/colors';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as THREE from 'three';
-import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments2.js';
-import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
+import { loadThree, type Lines, type Three } from './three';
 
 import { INK_OVER, type ToolApi } from '../../core/types';
 import { tochkaVElemente } from '../../ui/webkitFo';
@@ -31,25 +29,6 @@ import {
   type Gde,
   type Luch,
 } from '../../math/tochki';
-
-type Three = typeof THREE;
-type Lines = {
-  LineSegments2: typeof LS2;
-  LineSegmentsGeometry: typeof LSG;
-  LineMaterial: typeof LM;
-};
-
-let threePromise: Promise<{ T: Three; L: Lines }> | null = null;
-/** three.js — только когда на доске появилось тело. */
-export function loadThree() {
-  threePromise ??= Promise.all([
-    import('three'),
-    import('three/examples/jsm/lines/LineSegments2.js'),
-    import('three/examples/jsm/lines/LineSegmentsGeometry.js'),
-    import('three/examples/jsm/lines/LineMaterial.js'),
-  ]).then(([T, a, b, c]) => ({ T, L: { LineSegments2: a.LineSegments2, LineSegmentsGeometry: b.LineSegmentsGeometry, LineMaterial: c.LineMaterial } }));
-  return threePromise;
-}
 
 /*
  * Один WebGL на все тела доски. Safari на iPhone и iPad держит не больше
@@ -80,13 +59,20 @@ export function solidRendererCount(): number {
   return shared ? 1 : 0;
 }
 
-function pixelRatio() {
-  return Math.min(3, (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1) * 1.5);
+/**
+ * Чёткость кадра. Пока палец ведёт фигуру — экранная (не выше 2): кадр
+ * копируется из WebGL в обычный canvas через память, и на iPhone (экран
+ * ×3) кадр в 9 раз больше экрана не успевает за пальцем. Отпустили —
+ * перерисовка с запасом чёткости.
+ */
+function pixelRatio(bystro: boolean) {
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  return bystro ? Math.min(2, dpr) : Math.min(3, dpr * 1.5);
 }
 
 /** Нарисовать сцену общим рендерером и перенести картинку в canvas тела. */
 function paint(c: Ctx, w: number, h: number): boolean {
-  const pr = pixelRatio();
+  const pr = pixelRatio(c.bystro);
   const W = Math.max(1, Math.round(w * pr));
   const H = Math.max(1, Math.round(h * pr));
   if (c.canvas.width !== W) c.canvas.width = W;
@@ -240,7 +226,7 @@ export function Solid3D({
         scene.add(dl);
         const group = new T.Group();
         scene.add(group);
-        ctx.current = { T, L, canvas, g2, scene, camera, group };
+        ctx.current = { T, L, canvas, g2, scene, camera, group, sobrano: null, bystro: false, razmery: new Map() };
         setReady(true);
       })
       .catch(() => setFailed(true));
@@ -260,13 +246,25 @@ export function Solid3D({
   useEffect(() => {
     const c = ctx.current;
     if (!c || !ready) return;
+    /* Повернули или приблизили — сцена та же: только камера и кадр.
+       Пересобирать сетки и материалы на каждое движение пальца дорого. */
+    if (c.sobrano && tolkoVid(c.sobrano.spec, spec) && c.sobrano.w === w && c.sobrano.h === h) {
+      placeCamera(c, spec, w, h);
+      paint(c, w, h);
+      c.sobrano = { spec, w, h };
+      drawLabels(c, spec, labelsRef.current, w, h);
+      return undefined;
+    }
     const info = build(c, spec, w, h);
+    c.sobrano = { spec, w, h };
     drawLabels(c, spec, labelsRef.current, w, h);
     onInfo?.(info);
     /* Шрифт подписей мог ещё грузиться: размеры подписей — заново. */
     let alive = true;
     void document.fonts?.ready.then(() => {
-      if (alive && ctx.current === c) drawLabels(c, spec, labelsRef.current, w, h);
+      if (!alive || ctx.current !== c) return;
+      c.razmery.clear();
+      drawLabels(c, spec, labelsRef.current, w, h);
     });
     return () => {
       alive = false;
@@ -306,6 +304,34 @@ export function Solid3D({
     | { kind: 'tochka'; id: string; x: number; y: number; sdvig: boolean }
     | null
   >(null);
+  /* Поворот и масштаб — не чаще кадра: на iPhone событий касания больше,
+     чем кадров, и каждое лишнее обновление доски — работа впустую. */
+  const ozhidaet = useRef<Record<string, unknown> | null>(null);
+  const raf = useRef(0);
+  const vKadr = (patch: Record<string, unknown>) => {
+    ozhidaet.current = { ...ozhidaet.current, ...patch };
+    raf.current ||= requestAnimationFrame(() => {
+      raf.current = 0;
+      const p = ozhidaet.current;
+      ozhidaet.current = null;
+      if (p) updateRef.current(p, false);
+    });
+  };
+  const doslat = () => {
+    if (raf.current) cancelAnimationFrame(raf.current);
+    raf.current = 0;
+    const p = ozhidaet.current;
+    ozhidaet.current = null;
+    if (p) updateRef.current(p, false);
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  /** Палец ведёт фигуру — кадры попроще; отпустил — чёткий кадр. */
+  const bystro = (da: boolean) => {
+    const c = ctx.current;
+    if (!c || c.bystro === da) return;
+    c.bystro = da;
+    if (!da && c.sobrano) paint(c, c.sobrano.w, c.sobrano.h);
+  };
   const rasstoyanie = () => {
     const [a, b] = [...palcy.current.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
@@ -313,8 +339,16 @@ export function Solid3D({
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const c = ctx.current;
     if (!c) return;
-    // Перо, маркер, ластик: пишут поверх тела — касание уходит доске, тело не крутится
-    if (INK_OVER.has(api.mode())) return;
+    // Перо, маркер, ластик: стилус и мышь пишут поверх тела — касание уходит
+    // доске. Палец крутит тело и при пере: на телефоне палец — единственный
+    // способ повернуть фигуру (ui/Canvas.tsx пропускает его телу).
+    if (INK_OVER.has(api.mode()) && e.pointerType !== 'touch') return;
+    // «Заливка» красит тело выбранным цветом
+    if (api.mode() === 'fill') {
+      e.stopPropagation();
+      if (palcy.current.size === 0) update({ color: api.color() });
+      return;
+    }
     e.stopPropagation();
     palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -359,7 +393,10 @@ export function Solid3D({
     const s = specRef.current;
     if (d.kind === 'pinch') {
       const r = rasstoyanie();
-      if (r > 0) update({ zoom: zum((d.zoom0 * r) / d.d0) }, false);
+      if (r > 0) {
+        bystro(true);
+        vKadr({ zoom: zum((d.zoom0 * r) / d.d0) });
+      }
       return;
     }
     // Мелкое дрожание пальца — ещё нажатие, а не поворот
@@ -367,8 +404,9 @@ export function Solid3D({
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
       d.sdvig = true;
     }
+    bystro(true);
     if (d.kind === 'rotate') {
-      update(povernut(d, e.clientX - d.x, e.clientY - d.y), false);
+      vKadr(povernut(d, e.clientX - d.x, e.clientY - d.y));
       return;
     }
     const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
@@ -411,12 +449,15 @@ export function Solid3D({
     if (palcy.current.size > 0) {
       // Щипок кончился, палец остался — дальше он вращает с этого места
       const [p] = [...palcy.current.values()];
+      doslat();
       const s = specRef.current;
       if (d.kind === 'pinch' && p) drag.current = { kind: 'rotate', x: p.x, y: p.y, yaw: s.yaw, pitch: s.pitch, sdvig: true };
       return;
     }
     drag.current = null;
+    doslat();
     api.endGesture();
+    bystro(false);
     const c = ctx.current;
     const st = stroykaRef.current;
     if (e.type !== 'pointerup' || !c || !st) return;
@@ -454,6 +495,24 @@ interface Ctx {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   group: THREE.Group;
+  /** Что собрано в сцене сейчас: повороту и масштабу хватит камеры. */
+  sobrano: { spec: SceneSpec; w: number; h: number } | null;
+  /** Палец ведёт фигуру: кадр экранной чёткости. */
+  bystro: boolean;
+  /** Размеры подписей по тексту: не мерить их заново на каждом кадре. */
+  razmery: Map<string, { w: number; h: number }>;
+}
+
+const VID = new Set(['yaw', 'pitch', 'zoom']);
+
+/**
+ * Отличаются только ракурсом и масштабом — сцену можно не пересобирать.
+ * Кроме тел вращения целиком: их боковые образующие рисуются по ракурсу.
+ */
+function tolkoVid(a: SceneSpec, b: SceneSpec): boolean {
+  if (b.round && b.unfold === 0 && b.revolve >= 1) return false;
+  for (const k of Object.keys(b) as (keyof SceneSpec)[]) if (!VID.has(k) && a[k] !== b[k]) return false;
+  return true;
 }
 
 function center(spec: SceneSpec): { c: V3; r: number } {
@@ -976,8 +1035,14 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
       s.append(sub);
     }
     el.append(s);
-    const bw = s.offsetWidth;
-    const bh = s.offsetHeight;
+    const kl = `${cls}|${text}`;
+    let r0 = c.razmery.get(kl);
+    if (!r0) {
+      r0 = { w: s.offsetWidth, h: s.offsetHeight };
+      // Окно ещё не показано (нулевой размер) — не запоминать
+      if (r0.w > 0) c.razmery.set(kl, r0);
+    }
+    const { w: bw, h: bh } = r0;
     const nx = q.x - centr.x;
     const ny = q.y - centr.y;
     const nl = Math.hypot(nx, ny) || 1;

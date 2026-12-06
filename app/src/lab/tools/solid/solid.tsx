@@ -452,6 +452,25 @@ const SOLID_TOOL = registerTool<SolidProps>({
       { kind: 'toggle', label: 'Оси', key: 'osi' },
       { kind: 'toggle', label: 'Сетка', key: 'setka' },
     ];
+    const cvet: ContextAction<SolidProps> = {
+      kind: 'select',
+      label: 'Цвет',
+      key: 'color',
+      options: [
+        { value: LC.violet, label: 'Фиолетовый' },
+        { value: LC.blue, label: 'Синий' },
+        { value: LC.teal, label: 'Бирюзовый' },
+        { value: LC.green, label: 'Зелёный' },
+        { value: LC.lime, label: 'Салатовый' },
+        { value: LC.yellow, label: 'Жёлтый' },
+        { value: LC.amber, label: 'Оранжевый' },
+        { value: LC.red, label: 'Красный' },
+        { value: LC.pink, label: 'Розовый' },
+        { value: LC.silver, label: 'Серый' },
+        // Цвет «Заливкой» не из списка — показать его, а не пустое поле
+        ...([LC.violet, LC.blue, LC.teal, LC.green, LC.lime, LC.yellow, LC.amber, LC.red, LC.pink, LC.silver] as string[]).includes(p.color) ? [] : [{ value: p.color, label: 'Свой' }],
+      ],
+    };
     const izmerit: ContextAction<SolidProps> = { kind: 'text', label: 'Измерить', key: 'measure', placeholder: 'AC1 · A, BCD · AC1, ABC' };
     // Пустое пространство — оси, сетка и измерения по точкам
     if (p.kind === 'prostranstvo') return (p.tochki?.length ?? 0) > 1 ? [...osi, { ...izmerit, placeholder: 'KL · K, LMN' }] : osi;
@@ -467,6 +486,7 @@ const SOLID_TOOL = registerTool<SolidProps>({
           { value: 'wire', label: 'Каркас' },
         ],
       },
+      cvet,
     ];
     if (p.kind === 'prism' || p.kind === 'pyramid' || p.kind === 'frustum') acts.push({ kind: 'slider', label: 'n', key: 'n', min: 3, max: 10, step: 1 });
     if (p.kind === 'box') {
