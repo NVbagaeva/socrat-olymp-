@@ -7,6 +7,7 @@ import {
   mnozhestvoTex16,
   nuliTex16,
   nuzhnyyZnak16,
+  peremennaya16,
   obshchayaPryamaya16,
   otvetDoOdz16,
   otvetMetoda16,
@@ -41,8 +42,9 @@ export function MetodIntervalov16({
 }) {
   const ch = r.mnozhiteli.filter((m) => !m.znamenatel);
   const zn = r.mnozhiteli.filter((m) => m.znamenatel);
-  const nuliCh = nuliTex16(ch);
-  const nuliZn = nuliTex16(zn);
+  const v = peremennaya16(r);
+  const nuliCh = nuliTex16(ch, v);
+  const nuliZn = nuliTex16(zn, v);
   const strogo = STROGO[r.znak];
   const sprava = znakSprava16(r);
   const nuzhen = nuzhnyyZnak16(r);
@@ -54,10 +56,15 @@ export function MetodIntervalov16({
   const sokr = (r.sokrashcheno ?? []).length > 0;
   const obshchaya = obshchayaPryamaya16(r);
   const uslovie2 = usloviyeSokrashcheniyaTex16(r);
-  const ogr = sokr && r.odz !== undefined ? 'условие $(2)$ и ОДЗ' : sokr ? 'условие $(2)$' : 'ОДЗ';
+  /* После замены ОДЗ задачи уже учтена, ограничение — условие замены (t > 0). */
+  const odzSlovo = v === 'x' ? 'ОДЗ' : 'ограничение замены';
+  const ogr =
+    sokr && r.odz !== undefined ? `условие $(2)$ и ${odzSlovo}` : sokr ? 'условие $(2)$' : odzSlovo;
   const sUchetom = [
     sokr ? `**С учётом $(2)$** $${uslovie2}$` : '',
-    r.odz === undefined ? '' : `${sokr ? 'и с учётом ОДЗ' : '**С учётом ОДЗ**'} $x\\in${r.odz}$`,
+    r.odz === undefined
+      ? ''
+      : `${sokr ? `и с учётом ${v === 'x' ? 'ОДЗ' : 'ограничения замены'}` : `**С учётом ${v === 'x' ? 'ОДЗ' : 'ограничения замены'}**`} $${v}\\in${r.odz}$`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -147,13 +154,13 @@ export function MetodIntervalov16({
         <p className="z16-mi__zag">Знак в крайнем правом промежутке</p>
         <p className="z16-card__text">
           <Tex
-            text={`**Способ 1 — знаки коэффициентов при $x$.** При $x$ правее всех нулей каждая скобка имеет знак своего коэффициента при $x$. Заменяем скобки этими знаками и перемножаем:`}
+            text={`**Способ 1 — знаки коэффициентов при $${v}$.** При $${v}$ правее всех нулей каждая скобка имеет знак своего коэффициента при $${v}$. Заменяем скобки этими знаками и перемножаем:`}
           />
         </p>
         <Krupno16 tex={koefTex16(r)} />
         <p className="z16-card__text">
           <Tex
-            text={`**Способ 2 — пробная точка.** Берём число правее всех нулей, например $x=${x0}$, и подставляем:`}
+            text={`**Способ 2 — пробная точка.** Берём число правее всех нулей, например $${v}=${x0}$, и подставляем:`}
           />
         </p>
         <Krupno16 tex={probnayaTex16(r)} />
@@ -170,7 +177,7 @@ export function MetodIntervalov16({
               'Идём справа налево: через нуль нечётной кратности знак меняется' +
               (chetnye.length === 0
                 ? '. Чётных кратностей здесь нет — знаки чередуются.'
-                : `, через нуль чётной кратности ($x=${chetnye.join('$, $x=')}$, помечен «!») — сохраняется.`)
+                : `, через нуль чётной кратности ($${v}=${chetnye.join(`$, $${v}=`)}$, помечен «!») — сохраняется.`)
             }
           />
         </p>
@@ -188,7 +195,7 @@ export function MetodIntervalov16({
           <>
             <p className="z16-card__text">
               <Tex
-                text={`${sokr ? 'Решение $(1)$' : 'Получили'}: $x\\in${doOdz}$. ${sUchetom} оставляем только допустимые значения.`}
+                text={`${sokr ? 'Решение $(1)$' : 'Получили'}: $${v}\\in${doOdz}$. ${sUchetom} оставляем только допустимые значения.`}
               />
             </p>
             <p className="z16-card__text">
@@ -199,8 +206,29 @@ export function MetodIntervalov16({
             <Chertezh16 spec={obshchaya} />
           </>
         )}
-        <Otvet16 tex={otvet} />
+        {r.obratnaya === undefined ? (
+          <Otvet16 tex={otvet} />
+        ) : (
+          <Krupno16 tex={`${v}\\in${otvet}`} />
+        )}
       </li>
+
+      {r.obratnaya === undefined ? null : (
+        <li>
+          <p className="z16-mi__zag">Обратная замена</p>
+          {r.obratnaya.shagi.map((s, i) => (
+            <div key={i}>
+              {s.text === undefined ? null : (
+                <p className="z16-card__text">
+                  <Tex text={s.text} />
+                </p>
+              )}
+              {s.tex === undefined ? null : <Krupno16 tex={s.tex} />}
+            </div>
+          ))}
+          <Otvet16 tex={r.obratnaya.otvet} />
+        </li>
+      )}
     </ol>
   );
 }

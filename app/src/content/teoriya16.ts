@@ -2432,13 +2432,743 @@ export const GLAVY_16: Glava16[] = [
       },
     ],
   },
-  ...(
-    [
-      ['pokazatelnye', 'Показательные'],
-      ['logarifmicheskie', 'Логарифмические'],
-      ['kombinirovannye', 'Комбинированные'],
-    ] as const
-  ).map(([id, title]): Glava16 => ({
+  {
+    id: 'pokazatelnye',
+    title: 'Показательные',
+    lead: 'Приводим к одному основанию и сравниваем показатели — с оглядкой на то, больше основание единицы или меньше. Сложнее — вынесение за скобки и замена $t=a^x$, $t>0$.',
+    teoriya: [
+      {
+        id: 'pokaz-osnova',
+        title: 'Одно основание',
+        kartochki: [
+          {
+            ton: 'opredelenie',
+            title: 'Показательное неравенство',
+            shirina: 3,
+            text: 'Неизвестное стоит в показателе степени: $a^{f(x)}\\vee a^{g(x)}$, где $a>0$, $a\\ne1$, — или неравенство сводится к такому виду. Простейшее: $a^x\\vee b$.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Главное свойство',
+            shirina: 3,
+            tex: 'a^{f}>a^{g}\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&f>g,\\;\\text{если } a>1;\\\\&f<g,\\;\\text{если } 0<a<1.\\end{aligned}\\right.',
+            text: 'При $a>1$ функция $a^t$ возрастает — знак сохраняем. При $0<a<1$ убывает — знак меняем на противоположный.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Число — степенью того же основания',
+            shirina: 6,
+            plitki: [
+              { tex: '64=2^6', text: 'Целое число' },
+              { tex: '\\dfrac{1}{27}=3^{-3}', text: 'Дробь — отрицательный показатель' },
+              { tex: '\\sqrt{5}=5^{\\frac{1}{2}}', text: 'Корень — дробный показатель' },
+              { tex: '1=a^0', text: 'Единица — нулевая степень' },
+            ],
+          },
+          {
+            ton: 'ogranicheniya',
+            title: 'Справа не положительное число',
+            shirina: 3,
+            text: 'Степень $a^f$ положительна при всех $x$, где определён показатель.',
+            plitki: [
+              { tex: 'a^f>b,\\;b\\le0', text: 'Верно при всех допустимых $x$' },
+              { tex: 'a^f<b,\\;b\\le0', text: 'Решений нет' },
+            ],
+          },
+          {
+            ton: 'oshibka',
+            title: 'Основание меньше 1, а знак не поменяли',
+            shirina: 3,
+            text: '$\\left(\\dfrac{1}{2}\\right)^x>\\dfrac{1}{8}=\\left(\\dfrac{1}{2}\\right)^3$. Основание $\\dfrac{1}{2}<1$, поэтому $x<3$, а не $x>3$. Проверка: при $x=0$ слева $1>\\dfrac{1}{8}$ — верно, $0<3$.',
+            otvet: '(-\\infty;\\,3)',
+          },
+          {
+            ton: 'primer',
+            title: 'Решить неравенство $3^{2x-1}\\ge27$',
+            shirina: 6,
+            shagi: [
+              'Неравенство имеет смысл при всех $x$.',
+              'Записываем $27=3^3$: $3^{2x-1}\\ge3^3$.',
+              'Основание $3>1$ — знак сохраняем: $2x-1\\ge3\\;\\Leftrightarrow\\;2x\\ge4\\;\\Leftrightarrow\\;x\\ge2$.',
+            ],
+            otvet: '[2;\\,+\\infty)',
+          },
+        ],
+      },
+      {
+        id: 'pokaz-priemy',
+        title: 'Вынесение за скобки и замена',
+        kartochki: [
+          {
+            ton: 'vazhno',
+            title: 'Общий множитель',
+            shirina: 3,
+            tex: '3^{x+1}-3^{x-1}=3^{x-1}\\bigl(3^2-1\\bigr)=8\\cdot3^{x-1}',
+            text: 'Если показатели отличаются на число, выносим за скобки степень с **наименьшим** показателем. В скобке остаётся число.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Замена $t=a^x$',
+            shirina: 3,
+            tex: '\\begin{gathered}t=a^x,\\;\\;t>0\\\\a^{2x}=t^2,\\quad a^{x+1}=a\\,t,\\quad a^{-x}=\\dfrac{1}{t}\\end{gathered}',
+            text: 'Решаем неравенство для $t$ методом интервалов с учётом условия $t>0$, затем делаем **обратную замену**.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Однородное неравенство',
+            shirina: 3,
+            tex: 'A\\cdot a^{2x}+B\\cdot(ab)^x+C\\cdot b^{2x}\\vee0',
+            text: 'Делим обе части на $b^{2x}>0$ — знак не меняется. Получаем квадратное неравенство относительно $t=\\left(\\dfrac{a}{b}\\right)^x$, $t>0$.',
+          },
+          {
+            ton: 'oshibka',
+            title: 'Забыли, что $t>0$',
+            shirina: 3,
+            text: 'Из $t^2+t-6>0$ получаем $t<-3$ или $t>2$. Но $t=2^x>0$, и $2^x<-3$ решений не имеет. Остаётся $2^x>2$, то есть $x>1$.',
+            otvet: '(1;\\,+\\infty)',
+          },
+        ],
+      },
+    ],
+    opornye: [
+      {
+        id: 'pokaz-op1',
+        uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x^2-2x}>\\dfrac{1}{27}$.',
+        shagi: ['Неравенство имеет смысл при всех $x$: показатель определён везде.'],
+        mi: {
+          privedenie: [
+            {
+              text: 'Записываем $\\dfrac{1}{27}=\\left(\\dfrac{1}{3}\\right)^3$. Основание $\\dfrac{1}{3}<1$ — функция убывает, знак меняем:',
+              tex: '\\left(\\dfrac{1}{3}\\right)^{x^2-2x}>\\left(\\dfrac{1}{3}\\right)^{3}\\;\\Leftrightarrow\\;x^2-2x<3\\;\\Leftrightarrow\\;x^2-2x-3<0',
+            },
+            { text: 'Корни $x^2-2x-3=0$: $x=3$ и $x=-1$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -3 },
+            { a: 1, b: 1 },
+          ],
+          znak: '<',
+        },
+        otvet: '(-1;\\,3)',
+      },
+      {
+        id: 'pokaz-op2',
+        uslovie: 'Решите неравенство $3^{x+1}-3^{x-1}\\ge24$.',
+        shagi: [
+          'Неравенство имеет смысл при всех $x$.',
+          'Выносим за скобки степень с наименьшим показателем: $3^{x+1}-3^{x-1}=3^{x-1}\\bigl(3^2-1\\bigr)=8\\cdot3^{x-1}$.',
+          'Делим на $8>0$: $3^{x-1}\\ge3\\;\\Leftrightarrow\\;3^{x-1}\\ge3^1$.',
+          'Основание $3>1$ — знак сохраняем: $x-1\\ge1\\;\\Leftrightarrow\\;x\\ge2$.',
+        ],
+        otvet: '[2;\\,+\\infty)',
+      },
+      {
+        id: 'pokaz-op3',
+        uslovie: 'Решите неравенство $4^x-3\\cdot2^x-4\\le0$.',
+        shagi: ['Неравенство имеет смысл при всех $x$.'],
+        mi: {
+          peremennaya: 't',
+          privedenie: [
+            {
+              text: 'Замена $t=2^x$, $t>0$. Тогда $4^x=\\bigl(2^x\\bigr)^2=t^2$:',
+              tex: 't^2-3t-4\\le0',
+            },
+            { text: 'Корни $t^2-3t-4=0$: $t=4$ и $t=-1$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -4 },
+            { a: 1, b: 1 },
+          ],
+          znak: '<=',
+          odz: '(0;\\,+\\infty)',
+          obratnaya: {
+            shagi: [
+              {
+                text: 'Неравенство $2^x>0$ верно всегда, остаётся $2^x\\le4$. Основание $2>1$ — знак сохраняем:',
+                tex: '0<2^x\\le4\\;\\Leftrightarrow\\;2^x\\le2^2\\;\\Leftrightarrow\\;x\\le2',
+              },
+            ],
+            otvet: '(-\\infty;\\,2]',
+          },
+        },
+        otvet: '(-\\infty;\\,2]',
+      },
+      {
+        id: 'pokaz-op4',
+        uslovie: 'Решите неравенство $9^x-4\\cdot3^{x+1}+27>0$.',
+        shagi: ['Неравенство имеет смысл при всех $x$.'],
+        mi: {
+          peremennaya: 't',
+          privedenie: [
+            {
+              text: 'Замена $t=3^x$, $t>0$. Тогда $9^x=t^2$, $3^{x+1}=3t$:',
+              tex: 't^2-12t+27>0',
+            },
+            { text: 'Корни $t^2-12t+27=0$: $t=3$ и $t=9$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -3 },
+            { a: 1, b: -9 },
+          ],
+          znak: '>',
+          odz: '(0;\\,+\\infty)',
+          obratnaya: {
+            shagi: [
+              {
+                text: 'Возвращаемся к $x$. Основание $3>1$ — знак сохраняем:',
+                tex: '\\left[\\begin{aligned}&0<3^x<3,\\\\&3^x>9\\end{aligned}\\right.\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&3^x<3^1,\\\\&3^x>3^2\\end{aligned}\\right.\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&x<1,\\\\&x>2.\\end{aligned}\\right.',
+              },
+            ],
+            otvet: '(-\\infty;\\,1)\\cup(2;\\,+\\infty)',
+          },
+        },
+        otvet: '(-\\infty;\\,1)\\cup(2;\\,+\\infty)',
+      },
+      {
+        id: 'pokaz-op5',
+        uslovie: 'Решите неравенство $2\\cdot4^x-5\\cdot6^x+3\\cdot9^x\\le0$.',
+        shagi: [
+          'Неравенство имеет смысл при всех $x$.',
+          'Неравенство однородное: $4^x=2^{2x}$, $6^x=2^x\\cdot3^x$, $9^x=3^{2x}$. Делим на $9^x>0$ — знак не меняется: $2\\left(\\dfrac{2}{3}\\right)^{2x}-5\\left(\\dfrac{2}{3}\\right)^x+3\\le0$.',
+        ],
+        mi: {
+          peremennaya: 't',
+          privedenie: [
+            {
+              text: 'Замена $t=\\left(\\dfrac{2}{3}\\right)^x$, $t>0$:',
+              tex: '2t^2-5t+3\\le0',
+            },
+            {
+              text: 'Корни $2t^2-5t+3=0$: $t=1$ и $t=\\dfrac{3}{2}$, поэтому $2t^2-5t+3=(t-1)(2t-3)$.',
+            },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -1 },
+            { a: 2, b: -3 },
+          ],
+          znak: '<=',
+          odz: '(0;\\,+\\infty)',
+          obratnaya: {
+            shagi: [
+              {
+                text: 'Записываем $1=\\left(\\dfrac{2}{3}\\right)^0$ и $\\dfrac{3}{2}=\\left(\\dfrac{2}{3}\\right)^{-1}$. Основание $\\dfrac{2}{3}<1$ — знаки меняем:',
+                tex: '\\left(\\dfrac{2}{3}\\right)^0\\le\\left(\\dfrac{2}{3}\\right)^x\\le\\left(\\dfrac{2}{3}\\right)^{-1}\\;\\Leftrightarrow\\;-1\\le x\\le0',
+              },
+            ],
+            otvet: '[-1;\\,0]',
+          },
+        },
+        otvet: '[-1;\\,0]',
+      },
+      {
+        id: 'pokaz-op6',
+        uslovie: 'Решите неравенство $\\dfrac{4^x-5\\cdot2^x+4}{2^x-2}\\le0$.',
+        shagi: [
+          'Неравенство имеет смысл: $2^x-2\\ne0\\;\\Leftrightarrow\\;2^x\\ne2^1\\;\\Leftrightarrow\\;x\\ne1$.',
+        ],
+        mi: {
+          peremennaya: 't',
+          privedenie: [
+            {
+              text: 'Замена $t=2^x$, $t>0$; $4^x=t^2$:',
+              tex: '\\dfrac{t^2-5t+4}{t-2}\\le0',
+            },
+            { text: 'Корни числителя: $t=1$ и $t=4$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -1 },
+            { a: 1, b: -4 },
+            { a: 1, b: -2, znamenatel: true },
+          ],
+          znak: '<=',
+          odz: '(0;\\,+\\infty)',
+          obratnaya: {
+            shagi: [
+              {
+                text: 'Возвращаемся к $x$. Основание $2>1$ — знаки сохраняем:',
+                tex: '\\left[\\begin{aligned}&0<2^x\\le1,\\\\&2<2^x\\le4\\end{aligned}\\right.\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&2^x\\le2^0,\\\\&2^1<2^x\\le2^2\\end{aligned}\\right.\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&x\\le0,\\\\&1<x\\le2.\\end{aligned}\\right.',
+              },
+              { text: 'Точка $x=1$ не входит — это совпадает с ОДЗ.' },
+            ],
+            otvet: '(-\\infty;\\,0]\\cup(1;\\,2]',
+          },
+        },
+        otvet: '(-\\infty;\\,0]\\cup(1;\\,2]',
+      },
+    ],
+    raboty: [
+      {
+        id: 'pokazatelnye-r1',
+        title: 'Работа 1. Одно основание',
+        zadaniya: [
+          { id: 'pk-1', uslovie: 'Решите неравенство $2^{x-3}>8$.', otvet: '(6;\\,+\\infty)' },
+          {
+            id: 'pk-2',
+            uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le4$.',
+            otvet: '[-2;\\,+\\infty)',
+          },
+          {
+            id: 'pk-3',
+            uslovie: 'Решите неравенство $5^{x^2-3x}\\le\\dfrac{1}{25}$.',
+            otvet: '[1;\\,2]',
+          },
+          {
+            id: 'pk-4',
+            uslovie: 'Решите неравенство $0{,}2^{x-1}\\ge0{,}04$.',
+            otvet: '(-\\infty;\\,3]',
+          },
+          {
+            id: 'pk-5',
+            uslovie: 'Решите неравенство $3^{x^2}>9^{x+4}$.',
+            otvet: '(-\\infty;\\,-2)\\cup(4;\\,+\\infty)',
+          },
+          {
+            id: 'pk-6',
+            uslovie: 'Решите неравенство $\\left(\\dfrac{2}{3}\\right)^{x^2-4}\\ge1$.',
+            otvet: '[-2;\\,2]',
+          },
+          {
+            id: 'pk-7',
+            uslovie: 'Решите неравенство $7^{2x-5}<7^{x-1}$.',
+            otvet: '(-\\infty;\\,4)',
+          },
+          {
+            id: 'pk-8',
+            uslovie: 'Решите неравенство $2^{x}>-3$.',
+            otvet: '(-\\infty;\\,+\\infty)',
+          },
+          {
+            id: 'pk-9',
+            uslovie: 'Решите неравенство $3^{x+2}+3^{x}\\le90$.',
+            otvet: '(-\\infty;\\,2]',
+          },
+          {
+            id: 'pk-10',
+            uslovie: 'Решите неравенство $2^{x+3}-2^{x+1}>48$.',
+            otvet: '(3;\\,+\\infty)',
+          },
+        ],
+      },
+      {
+        id: 'pokazatelnye-r2',
+        title: 'Работа 2. Замена и однородные',
+        zadaniya: [
+          { id: 'pz-1', uslovie: 'Решите неравенство $4^x-6\\cdot2^x+8<0$.', otvet: '(1;\\,2)' },
+          {
+            id: 'pz-2',
+            uslovie: 'Решите неравенство $9^x-2\\cdot3^x-3\\ge0$.',
+            otvet: '[1;\\,+\\infty)',
+          },
+          { id: 'pz-3', uslovie: 'Решите неравенство $25^x+5^x-30>0$.', otvet: '(1;\\,+\\infty)' },
+          {
+            id: 'pz-4',
+            uslovie: 'Решите неравенство $4^{x}-2^{x+1}-8\\le0$.',
+            otvet: '(-\\infty;\\,2]',
+          },
+          {
+            id: 'pz-5',
+            uslovie: 'Решите неравенство $3^{2x+1}-10\\cdot3^x+3\\le0$.',
+            otvet: '[-1;\\,1]',
+          },
+          { id: 'pz-6', uslovie: 'Решите неравенство $2^x+2^{2-x}<5$.', otvet: '(0;\\,2)' },
+          {
+            id: 'pz-7',
+            uslovie: 'Решите неравенство $4\\cdot9^x-13\\cdot6^x+9\\cdot4^x\\ge0$.',
+            otvet: '(-\\infty;\\,0]\\cup[2;\\,+\\infty)',
+          },
+          {
+            id: 'pz-8',
+            uslovie: 'Решите неравенство $3\\cdot4^x-5\\cdot6^x+2\\cdot9^x<0$.',
+            otvet: '(0;\\,1)',
+          },
+          {
+            id: 'pz-9',
+            uslovie: 'Решите неравенство $\\dfrac{2^x-4}{2^x-1}\\ge0$.',
+            otvet: '(-\\infty;\\,0)\\cup[2;\\,+\\infty)',
+          },
+          {
+            id: 'pz-10',
+            uslovie: 'Решите неравенство $\\dfrac{9^x-4\\cdot3^x+3}{3^x-9}\\le0$.',
+            otvet: '(-\\infty;\\,0]\\cup[1;\\,2)',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'logarifmicheskie',
+    title: 'Логарифмические',
+    lead: 'Сначала — где неравенство имеет смысл. Затем сравниваем подлогарифмические выражения с учётом основания, делаем замену $t=\\log_a x$ или разбираем переменное основание. В конце — ответ с учётом ОДЗ.',
+    teoriya: [
+      {
+        id: 'log-osnova',
+        title: 'Одно основание',
+        kartochki: [
+          {
+            ton: 'opredelenie',
+            title: 'Логарифмическое неравенство',
+            shirina: 3,
+            text: 'Неизвестное стоит под знаком логарифма или в его основании: $\\log_a f(x)\\vee\\log_a g(x)$, где $a>0$, $a\\ne1$, — или неравенство сводится к такому виду. Простейшее: $\\log_a x\\vee b$.',
+          },
+          {
+            ton: 'ogranicheniya',
+            title: 'Неравенство имеет смысл',
+            shirina: 3,
+            plitki: [
+              { tex: '\\log_a f', text: 'Под логарифмом: $f>0$' },
+              { tex: '\\log_{p(x)} f', text: 'Основание: $p>0$, $p\\ne1$' },
+            ],
+            itog: 'Итоговый промежуток выделяем и в конце пишем ответ **с учётом ОДЗ**.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Главное свойство',
+            shirina: 3,
+            tex: '\\log_a f>\\log_a g\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&\\begin{cases}f>g,\\\\g>0,\\end{cases}\\;\\text{если } a>1;\\\\&\\begin{cases}f<g,\\\\f>0,\\end{cases}\\;\\text{если } 0<a<1.\\end{aligned}\\right.',
+            text: 'Достаточно потребовать положительности **меньшего** выражения — большее тогда положительно само.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Число — логарифм',
+            shirina: 3,
+            tex: 'b=\\log_a a^b:\\qquad 2=\\log_3 9,\\quad -1=\\log_{\\frac{1}{2}}2',
+            text: 'Число справа записываем логарифмом по тому же основанию — и сравниваем подлогарифмические выражения.',
+          },
+          {
+            ton: 'oshibka',
+            title: 'Потеряли ОДЗ',
+            shirina: 3,
+            text: 'Из $\\log_2(x-1)<3$ следует $x-1<8$, но ещё и $x-1>0$. Ответ $(1;\\,9)$, а не $(-\\infty;\\,9)$: при $x=0$ логарифм не определён.',
+            otvet: '(1;\\,9)',
+          },
+          {
+            ton: 'oshibka',
+            title: 'Чётная степень под логарифмом',
+            shirina: 3,
+            text: '$\\log_a f^2=2\\log_a|f|$, а не $2\\log_a f$. Без модуля теряются значения, где $f<0$: у $\\log_2 x^2$ ОДЗ — все $x\\ne0$, а у $2\\log_2 x$ — только $x>0$.',
+          },
+        ],
+      },
+      {
+        id: 'log-zamena',
+        title: 'Замена',
+        kartochki: [
+          {
+            ton: 'vazhno',
+            title: 'Замена $t=\\log_a x$',
+            shirina: 3,
+            tex: '\\log_a^2x-3\\log_a x+2\\le0\\;\\xrightarrow{\\;t=\\log_a x\\;}\\;t^2-3t+2\\le0',
+            text: 'Логарифм принимает любые значения, поэтому ограничений на $t$ нет. ОДЗ ($x>0$) записываем до замены.',
+          },
+          {
+            ton: 'algoritm',
+            title: 'Обратная замена',
+            shirina: 3,
+            shagi: [
+              'Решение для $t$ записываем неравенствами или совокупностью.',
+              'Каждое число записываем логарифмом: $1=\\log_2 2$, $-1=\\log_2\\dfrac{1}{2}$.',
+              'Сравниваем подлогарифмические выражения с учётом основания.',
+              'Ответ — с учётом ОДЗ.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'log-peremennoe',
+        title: 'Переменное основание',
+        kartochki: [
+          {
+            ton: 'vazhno',
+            title: 'Два случая основания',
+            shirina: 3,
+            tex: '\\log_{p}f>\\log_{p}g\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&\\begin{cases}0<p<1,\\\\f<g;\\end{cases}\\\\&\\begin{cases}p>1,\\\\f>g.\\end{cases}\\end{aligned}\\right.',
+            text: 'Основание зависит от $x$ — разбираем оба случая: убывающий логарифм и возрастающий. В каждой системе учитываем ОДЗ.',
+          },
+          {
+            ton: 'vazhno',
+            title: 'Короче — замена множителя',
+            shirina: 3,
+            tex: '\\log_{p}f-\\log_{p}g\\;\\to\\;(p-1)(f-g)',
+            text: 'Те же два случая одной формулой: множитель $p-1$ сам «помнит», больше основание единицы или меньше. Подробно — в главе «Метод замены множителя».',
+          },
+        ],
+      },
+    ],
+    opornye: [
+      {
+        id: 'log-op1',
+        uslovie: 'Решите неравенство $\\log_{2}(x^2-3x)\\le2$.',
+        shagi: [
+          'Неравенство имеет смысл: $x^2-3x>0\\;\\Leftrightarrow\\;x(x-3)>0\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&x<0,\\\\&x>3.\\end{aligned}\\right.$ ОДЗ: $x\\in(-\\infty;\\,0)\\cup(3;\\,+\\infty)$.',
+        ],
+        mi: {
+          privedenie: [
+            {
+              text: 'Записываем $2=\\log_2 4$. Основание $2>1$ — знак сохраняем:',
+              tex: '\\log_2(x^2-3x)\\le\\log_2 4\\;\\Leftrightarrow\\;x^2-3x\\le4\\;\\Leftrightarrow\\;x^2-3x-4\\le0',
+            },
+            { text: 'Корни $x^2-3x-4=0$: $x=4$ и $x=-1$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -4 },
+            { a: 1, b: 1 },
+          ],
+          znak: '<=',
+          odz: '(-\\infty;\\,0)\\cup(3;\\,+\\infty)',
+        },
+        otvet: '[-1;\\,0)\\cup(3;\\,4]',
+      },
+      {
+        id: 'log-op2',
+        uslovie: 'Решите неравенство $\\log_{\\frac{1}{3}}(2x-1)>\\log_{\\frac{1}{3}}(x+3)$.',
+        shagi: [
+          'Неравенство имеет смысл: $\\begin{cases}2x-1>0,\\\\x+3>0\\end{cases}\\Leftrightarrow\\;\\begin{cases}x>\\dfrac{1}{2},\\\\x>-3\\end{cases}\\Leftrightarrow\\;x>\\dfrac{1}{2}$. ОДЗ: $x\\in\\left(\\dfrac{1}{2};\\,+\\infty\\right)$.',
+        ],
+        mi: {
+          privedenie: [
+            {
+              text: 'Основание $\\dfrac{1}{3}<1$ — логарифм убывает, знак меняем:',
+              tex: '2x-1<x+3\\;\\Leftrightarrow\\;x-4<0',
+            },
+          ],
+          mnozhiteli: [{ a: 1, b: -4 }],
+          znak: '<',
+          odz: '(\\frac{1}{2};\\,+\\infty)',
+        },
+        otvet: '(\\frac{1}{2};\\,4)',
+      },
+      {
+        id: 'log-op3',
+        uslovie: 'Решите неравенство $\\log_{0{,}5}(x^2-4x+3)\\ge-3$.',
+        shagi: [
+          'Неравенство имеет смысл: $x^2-4x+3>0\\;\\Leftrightarrow\\;(x-1)(x-3)>0\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&x<1,\\\\&x>3.\\end{aligned}\\right.$ ОДЗ: $x\\in(-\\infty;\\,1)\\cup(3;\\,+\\infty)$.',
+        ],
+        mi: {
+          privedenie: [
+            {
+              text: 'Записываем $-3=\\log_{0{,}5}0{,}5^{-3}=\\log_{0{,}5}8$. Основание $0{,}5<1$ — знак меняем:',
+              tex: 'x^2-4x+3\\le8\\;\\Leftrightarrow\\;x^2-4x-5\\le0',
+            },
+            { text: 'Корни $x^2-4x-5=0$: $x=5$ и $x=-1$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -5 },
+            { a: 1, b: 1 },
+          ],
+          znak: '<=',
+          odz: '(-\\infty;\\,1)\\cup(3;\\,+\\infty)',
+        },
+        otvet: '[-1;\\,1)\\cup(3;\\,5]',
+      },
+      {
+        id: 'log-op4',
+        uslovie: 'Решите неравенство $\\log_{3}(x^2-2x-3)\\ge\\log_{3}(9-x)$.',
+        shagi: [
+          'Неравенство имеет смысл: $\\begin{cases}x^2-2x-3>0,\\\\9-x>0.\\end{cases}$',
+          'Основание $3>1$. По главному свойству достаточно потребовать положительности меньшего выражения: $\\begin{cases}x^2-2x-3\\ge9-x,\\\\9-x>0.\\end{cases}$ Тогда $x^2-2x-3\\ge9-x>0$ — первое условие ОДЗ выполнено само.',
+          'Второе условие: $9-x>0\\;\\Leftrightarrow\\;x<9$.',
+        ],
+        mi: {
+          privedenie: [
+            {
+              text: 'Первое неравенство системы переносим влево:',
+              tex: 'x^2-2x-3-9+x\\ge0\\;\\Leftrightarrow\\;x^2-x-12\\ge0',
+            },
+            { text: 'Корни $x^2-x-12=0$: $x=4$ и $x=-3$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -4 },
+            { a: 1, b: 3 },
+          ],
+          znak: '>=',
+          odz: '(-\\infty;\\,9)',
+        },
+        otvet: '(-\\infty;\\,-3]\\cup[4;\\,9)',
+      },
+      {
+        id: 'log-op5',
+        uslovie: 'Решите неравенство $\\log_{2}^{2}x-3\\log_{2}x+2\\le0$.',
+        shagi: ['Неравенство имеет смысл: $x>0$. ОДЗ: $x\\in(0;\\,+\\infty)$.'],
+        mi: {
+          peremennaya: 't',
+          privedenie: [
+            {
+              text: 'Замена $t=\\log_2 x$ — ограничений на $t$ нет:',
+              tex: 't^2-3t+2\\le0',
+            },
+            { text: 'Корни $t^2-3t+2=0$: $t=1$ и $t=2$.' },
+          ],
+          mnozhiteli: [
+            { a: 1, b: -1 },
+            { a: 1, b: -2 },
+          ],
+          znak: '<=',
+          obratnaya: {
+            shagi: [
+              {
+                text: 'Записываем $1=\\log_2 2$, $2=\\log_2 4$. Основание $2>1$ — знаки сохраняем:',
+                tex: '\\log_2 2\\le\\log_2 x\\le\\log_2 4\\;\\Leftrightarrow\\;2\\le x\\le4',
+              },
+              { text: 'Промежуток $[2;\\,4]$ лежит в ОДЗ.' },
+            ],
+            otvet: '[2;\\,4]',
+          },
+        },
+        otvet: '[2;\\,4]',
+      },
+      {
+        id: 'log-op6',
+        uslovie: 'Решите неравенство $\\dfrac{\\log_{2}x-3}{\\log_{2}x-1}\\le0$.',
+        shagi: [
+          'Неравенство имеет смысл: $\\begin{cases}x>0,\\\\\\log_2 x-1\\ne0\\end{cases}\\Leftrightarrow\\;\\begin{cases}x>0,\\\\\\log_2 x\\ne\\log_2 2\\end{cases}\\Leftrightarrow\\;\\begin{cases}x>0,\\\\x\\ne2.\\end{cases}$ ОДЗ: $x\\in(0;\\,2)\\cup(2;\\,+\\infty)$.',
+        ],
+        mi: {
+          peremennaya: 't',
+          privedenie: [{ text: 'Замена $t=\\log_2 x$:', tex: '\\dfrac{t-3}{t-1}\\le0' }],
+          mnozhiteli: [
+            { a: 1, b: -3 },
+            { a: 1, b: -1, znamenatel: true },
+          ],
+          znak: '<=',
+          obratnaya: {
+            shagi: [
+              {
+                text: 'Записываем $1=\\log_2 2$, $3=\\log_2 8$. Основание $2>1$ — знаки сохраняем:',
+                tex: '\\log_2 2<\\log_2 x\\le\\log_2 8\\;\\Leftrightarrow\\;2<x\\le8',
+              },
+              { text: 'Промежуток $(2;\\,8]$ лежит в ОДЗ.' },
+            ],
+            otvet: '(2;\\,8]',
+          },
+        },
+        otvet: '(2;\\,8]',
+      },
+      {
+        id: 'log-op7',
+        uslovie: 'Решите неравенство $\\log_{x+4}(x^2)\\le\\log_{x+4}(x+6)$.',
+        shagi: [
+          'Неравенство имеет смысл: $\\begin{cases}x+4>0,\\\\x+4\\ne1,\\\\x^2>0,\\\\x+6>0\\end{cases}\\Leftrightarrow\\;\\begin{cases}x>-4,\\\\x\\ne-3,\\\\x\\ne0,\\\\x>-6.\\end{cases}$ ОДЗ: $x\\in(-4;\\,-3)\\cup(-3;\\,0)\\cup(0;\\,+\\infty)$.',
+          'Основание зависит от $x$ — разбираем два случая: $\\left[\\begin{aligned}&\\begin{cases}0<x+4<1,\\\\x^2\\ge x+6;\\end{cases}\\\\&\\begin{cases}x+4>1,\\\\x^2\\le x+6.\\end{cases}\\end{aligned}\\right.$',
+          'Первая система: $-4<x<-3$ и $x^2-x-6\\ge0\\;\\Leftrightarrow\\;(x-3)(x+2)\\ge0\\;\\Leftrightarrow\\;\\left[\\begin{aligned}&x\\le-2,\\\\&x\\ge3.\\end{aligned}\\right.$ Пересечение: $(-4;\\,-3)$.',
+          'Вторая система: $x>-3$ и $(x-3)(x+2)\\le0\\;\\Leftrightarrow\\;-2\\le x\\le3$. Пересечение: $[-2;\\,3]$.',
+          'Объединяем: $(-4;\\,-3)\\cup[-2;\\,3]$. С учётом ОДЗ выкалываем $x=0$.',
+          'Проверка заменой множителя: $(x+4-1)(x^2-x-6)\\le0\\;\\Leftrightarrow\\;(x+3)(x-3)(x+2)\\le0$ даёт $(-\\infty;\\,-3]\\cup[-2;\\,3]$, с ОДЗ — тот же ответ.',
+        ],
+        otvet: '(-4;\\,-3)\\cup[-2;\\,0)\\cup(0;\\,3]',
+      },
+    ],
+    raboty: [
+      {
+        id: 'logarifmicheskie-r1',
+        title: 'Работа 1. Одно основание',
+        zadaniya: [
+          { id: 'lo-1', uslovie: 'Решите неравенство $\\log_{3}(x-2)<2$.', otvet: '(2;\\,11)' },
+          {
+            id: 'lo-2',
+            uslovie: 'Решите неравенство $\\log_{\\frac{1}{2}}(x+1)\\ge-2$.',
+            otvet: '(-1;\\,3]',
+          },
+          {
+            id: 'lo-3',
+            uslovie: 'Решите неравенство $\\log_{2}(3x-1)>\\log_{2}(x+5)$.',
+            otvet: '(3;\\,+\\infty)',
+          },
+          {
+            id: 'lo-4',
+            uslovie: 'Решите неравенство $\\log_{0{,}5}(x-1)>\\log_{0{,}5}(5-x)$.',
+            otvet: '(1;\\,3)',
+          },
+          {
+            id: 'lo-5',
+            uslovie: 'Решите неравенство $\\log_{5}(x^2-4x)\\le1$.',
+            otvet: '[-1;\\,0)\\cup(4;\\,5]',
+          },
+          {
+            id: 'lo-6',
+            uslovie: 'Решите неравенство $\\log_{2}(x^2+2x)\\ge3$.',
+            otvet: '(-\\infty;\\,-4]\\cup[2;\\,+\\infty)',
+          },
+          {
+            id: 'lo-7',
+            uslovie: 'Решите неравенство $\\log_{\\frac{1}{2}}(x^2-5x+6)\\ge-1$.',
+            otvet: '[1;\\,2)\\cup(3;\\,4]',
+          },
+          {
+            id: 'lo-8',
+            uslovie: 'Решите неравенство $\\log_{3}(x+1)+\\log_{3}(x-1)<1$.',
+            otvet: '(1;\\,2)',
+          },
+          {
+            id: 'lo-9',
+            uslovie: 'Решите неравенство $\\log_{2}(x-2)+\\log_{2}(x-3)\\le1$.',
+            otvet: '(3;\\,4]',
+          },
+          {
+            id: 'lo-10',
+            uslovie: 'Решите неравенство $\\log_{0{,}2}(x+3)\\le\\log_{0{,}2}(x^2+1)$.',
+            otvet: '[-1;\\,2]',
+          },
+        ],
+      },
+      {
+        id: 'logarifmicheskie-r2',
+        title: 'Работа 2. Замена и переменное основание',
+        zadaniya: [
+          {
+            id: 'lz-1',
+            uslovie: 'Решите неравенство $\\log_{3}^{2}x-\\log_{3}x-2>0$.',
+            otvet: '(0;\\,\\frac{1}{3})\\cup(9;\\,+\\infty)',
+          },
+          {
+            id: 'lz-2',
+            uslovie: 'Решите неравенство $\\log_{2}^{2}x-4\\log_{2}x+3\\le0$.',
+            otvet: '[2;\\,8]',
+          },
+          {
+            id: 'lz-3',
+            uslovie: 'Решите неравенство $\\log_{2}^{2}x+\\log_{2}x-2\\ge0$.',
+            otvet: '(0;\\,\\frac{1}{4}]\\cup[2;\\,+\\infty)',
+          },
+          {
+            id: 'lz-4',
+            uslovie: 'Решите неравенство $\\dfrac{\\log_{3}x+1}{\\log_{3}x-2}<0$.',
+            otvet: '(\\frac{1}{3};\\,9)',
+          },
+          {
+            id: 'lz-5',
+            uslovie: 'Решите неравенство $\\log_{5}^{2}x\\le1$.',
+            otvet: '[\\frac{1}{5};\\,5]',
+          },
+          {
+            id: 'lz-6',
+            uslovie: 'Решите неравенство $\\log_{x}(3x-2)>2$.',
+            otvet: '(\\frac{2}{3};\\,1)\\cup(1;\\,2)',
+          },
+          {
+            id: 'lz-7',
+            uslovie: 'Решите неравенство $\\log_{x}(x+6)\\le2$.',
+            otvet: '(0;\\,1)\\cup[3;\\,+\\infty)',
+          },
+          {
+            id: 'lz-8',
+            uslovie: 'Решите неравенство $\\log_{x-1}(x+1)<2$.',
+            otvet: '(1;\\,2)\\cup(3;\\,+\\infty)',
+          },
+          {
+            id: 'lz-9',
+            uslovie: 'Решите неравенство $\\log_{3-x}(x+5)\\ge1$.',
+            otvet: '[-1;\\,2)',
+          },
+          {
+            id: 'lz-10',
+            uslovie: 'Решите неравенство $\\log_{x+1}(5-x)\\le1$.',
+            otvet: '(-1;\\,0)\\cup[2;\\,5)',
+          },
+        ],
+      },
+    ],
+  },
+  ...([['kombinirovannye', 'Комбинированные']] as const).map(([id, title]): Glava16 => ({
     id,
     title,
     skoro: true,

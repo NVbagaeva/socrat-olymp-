@@ -68,7 +68,17 @@ export interface MetodIntervalovReshenie16 {
    * скобки не равны нулю. Ответ (1) берётся с учётом (2).
    */
   sokrashcheno?: Mnozhitel16[];
+  /** Буква неизвестного: «t» после замены. По умолчанию x. */
+  peremennaya?: string;
+  /**
+   * После замены: обратная замена — шаги и ответ задачи (TeX-множество
+   * значений x). Схема тогда даёт решение для новой переменной.
+   */
+  obratnaya?: { shagi: ShagPrivedeniya16[]; otvet: string };
 }
+
+/** Буква неизвестного решения. */
+export const peremennaya16 = (r: MetodIntervalovReshenie16): string => r.peremennaya ?? 'x';
 
 const gcd = (p: number, q: number): number => (q === 0 ? Math.abs(p) : gcd(q, p % q));
 
@@ -87,7 +97,7 @@ export function drobTex16(p: number, q: number): string {
 
 /** «a·x + b» с подставленным x (строкой): «2x+3», «-x+5», «3-x». */
 function sobrat(a: number, b: number, x: string, bSperedi: boolean): string {
-  const ax = a === 1 ? x : a === -1 ? `-${x}` : `${a}${x === 'x' ? '' : '\\cdot'}${x}`;
+  const ax = a === 1 ? x : a === -1 ? `-${x}` : `${a}${/^[a-z]$/.test(x) ? '' : '\\cdot'}${x}`;
   if (b === 0) {
     return ax;
   }
@@ -98,24 +108,24 @@ function sobrat(a: number, b: number, x: string, bSperedi: boolean): string {
 }
 
 /** «2x+3», «-x+5», «3-x», «x». */
-function lineynyyTex(m: Mnozhitel16): string {
-  return sobrat(m.a, m.b, 'x', m.bSperedi === true);
+function lineynyyTex(m: Mnozhitel16, v = 'x'): string {
+  return sobrat(m.a, m.b, v, m.bSperedi === true);
 }
 
 /** Множитель в скобках со степенью: «(x-3)^{2}», «x», «(2x+3)». */
-export function mnozhitelTex16(m: Mnozhitel16): string {
+export function mnozhitelTex16(m: Mnozhitel16, v = 'x'): string {
   const n = m.stepen ?? 1;
-  const vnutri = lineynyyTex(m);
+  const vnutri = lineynyyTex(m, v);
   const goloe = m.a === 1 && m.b === 0;
-  const s = goloe && n === 1 ? vnutri : goloe ? 'x' : `(${vnutri})`;
+  const s = goloe && n === 1 ? vnutri : goloe ? v : `(${vnutri})`;
   return n === 1 ? s : `${s}^{${n}}`;
 }
 
 const koren = (m: Mnozhitel16) => -m.b / m.a;
 const korenTex = (m: Mnozhitel16) => drobTex16(-m.b, m.a);
 
-function proizvedenie(ms: readonly Mnozhitel16[]): string {
-  return ms.map(mnozhitelTex16).join('');
+function proizvedenie(ms: readonly Mnozhitel16[], v: string): string {
+  return ms.map((m) => mnozhitelTex16(m, v)).join('');
 }
 
 const ZNAK_TEX: Record<Neravenstvo16, string> = {
@@ -136,12 +146,12 @@ function kTex(k: number): string {
 export function levayaTex16(r: MetodIntervalovReshenie16): string {
   const ch = chislitel(r);
   const zn = znamenatel(r);
-  const verh = ch.length === 0 ? '1' : proizvedenie(ch);
+  const verh = ch.length === 0 ? '1' : proizvedenie(ch, peremennaya16(r));
   const k = kTex(r.k ?? 1);
   if (zn.length === 0) {
     return `${k}${verh}`;
   }
-  return `${k}\\dfrac{${verh}}{${proizvedenie(zn)}}`;
+  return `${k}\\dfrac{${verh}}{${proizvedenie(zn, peremennaya16(r))}}`;
 }
 
 /** Стандартный вид целиком: «… \le 0». */
@@ -153,21 +163,21 @@ export function standartTex16(r: MetodIntervalovReshenie16): string {
  * Нули: совокупность «[x-1=0, x-4=0 ⇔ [x=1, x=4». Нуль скобки в чётной
  * степени помечен «!». Без множителей — null.
  */
-export function nuliTex16(ms: readonly Mnozhitel16[]): string | null {
+export function nuliTex16(ms: readonly Mnozhitel16[], v = 'x'): string | null {
   /* Одинаковые скобки (x и x в разных степенях) дают один нуль. */
   const vidno = new Map<string, Mnozhitel16>();
   for (const m of ms) {
-    vidno.set(lineynyyTex(m), m);
+    vidno.set(lineynyyTex(m, v), m);
   }
   const spisok = [...vidno.values()];
   if (spisok.length === 0) {
     return null;
   }
-  const ur = spisok.map((m) => `${lineynyyTex(m)}=0`);
+  const ur = spisok.map((m) => `${lineynyyTex(m, v)}=0`);
   /* Скобка в чётной степени — «!» у её нуля: через него знак не меняется. */
-  const x = spisok.map((m) => `x=${korenTex(m)}${(m.stepen ?? 1) % 2 === 0 ? '\\;!' : ''}`);
+  const x = spisok.map((m) => `${v}=${korenTex(m)}${(m.stepen ?? 1) % 2 === 0 ? '\\;!' : ''}`);
   /* Уравнение уже имеет вид «x = число» (множитель x): переходить не к чему. */
-  const gotovo = spisok.every((m, i) => ur[i] === `x=${korenTex(m)}`);
+  const gotovo = spisok.every((m, i) => ur[i] === `${v}=${korenTex(m)}`);
   if (spisok.length === 1) {
     return gotovo ? `${x[0]}` : `${ur[0]}\\;\\Leftrightarrow\\;${x[0]}`;
   }
@@ -288,23 +298,24 @@ export function probnayaTex16(r: MetodIntervalovReshenie16): string {
       : `${kNachalo}\\dfrac{${verh}}{${zn.map(f).join(sep)}}`;
   };
   const v = znachenie16(r, x);
-  return `x=${x}:\\quad ${drob((m) => podstanovka(m, x), '')}=${drob((m) => znachenieSkobki(m, x), '\\cdot')}${v > 0 ? '>' : '<'}0`;
+  return `${peremennaya16(r)}=${x}:\\quad ${drob((m) => podstanovka(m, x), '')}=${drob((m) => znachenieSkobki(m, x), '\\cdot')}${v > 0 ? '>' : '<'}0`;
 }
 
 /** Прямая шага 3: точки без знаков. */
 export function pryamayaTochki16(r: MetodIntervalovReshenie16): Pryamaya16 {
   const p = metodIntervalov16({ korni: korni16(r), sprava: znakSprava16(r), znak: r.znak });
-  return { vid: 'pryamaya', tochki: p.tochki };
+  return { vid: 'pryamaya', tochki: p.tochki, peremennaya: peremennaya16(r) };
 }
 
 /** Прямая шага 5: знаки и штриховка ответа. */
 export function pryamayaZnaki16(r: MetodIntervalovReshenie16): Pryamaya16 {
-  return metodIntervalov16({
+  const p = metodIntervalov16({
     korni: korni16(r),
     sprava: znakSprava16(r),
     znak: r.znak,
     dugi: true,
   });
+  return { ...p, peremennaya: peremennaya16(r) };
 }
 
 /** Промежутки нужного знака — ответ рационального неравенства до ОДЗ. */
@@ -359,7 +370,7 @@ export function otvetMetoda16(r: MetodIntervalovReshenie16): Mnozhestvo16 {
 
 /** Условие (2) системы: «x-1\ne0». */
 export function usloviyeSokrashcheniyaTex16(r: MetodIntervalovReshenie16): string {
-  const vidno = [...new Set((r.sokrashcheno ?? []).map(lineynyyTex))];
+  const vidno = [...new Set((r.sokrashcheno ?? []).map((m) => lineynyyTex(m, peremennaya16(r))))];
   return vidno.map((t) => `${t}\\ne0`).join(',\\;');
 }
 
@@ -403,6 +414,7 @@ export function obshchayaPryamaya16(r: MetodIntervalovReshenie16): Pryamaya16 | 
       zakrashena: vOtvete(x),
     })),
     shtrikh: [...uchastki(a, 0), ...uchastki(o, 1)],
+    peremennaya: peremennaya16(r),
   };
 }
 

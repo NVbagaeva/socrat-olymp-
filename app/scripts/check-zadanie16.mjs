@@ -264,8 +264,8 @@ const otvet = (t, gde) => {
   katex.renderToString(`x\\in${t}`, { throwOnError: true, strict: 'error' });
 };
 
-ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (8 открытых и 3 «Скоро»)`);
-ok(T.GLAVY_16.filter((g) => g.skoro).length === 3, 'глав «Скоро» должно быть три');
+ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (10 открытых и 1 «Скоро»)`);
+ok(T.GLAVY_16.filter((g) => g.skoro).length === 1, 'глава «Скоро» должна быть одна');
 ok(
   T.BLOKI_16.razbor === 'Разбор' && T.BLOKI_16.rabota === 'Тренировочная работа (10 заданий)',
   'подписи вкладок главы',
@@ -437,7 +437,19 @@ function vyrazhenie(tex) {
       osn = /^\d+/.exec(s.slice(j))[0];
       j += osn.length;
     }
+    /* Степень логарифма: \log_{2}^{2}x — (log₂x)². */
+    let st = '';
+    const mSt = /^\^\{(\d+)\}/.exec(s.slice(j));
+    if (mSt) {
+      st = `**${mSt[1]}`;
+      j += mSt[0].length;
+    }
     while (s[j] === ' ') j += 1;
+    /* Аргумент без скобок — только x. */
+    if (s[j] === 'x') {
+      s = `${s.slice(0, i)}(L((${osn}),(x))${st})${s.slice(j + 1)}`;
+      continue;
+    }
     if (s[j] !== '(') return null;
     let d = 0;
     let k = j;
@@ -445,7 +457,7 @@ function vyrazhenie(tex) {
       if (s[k] === '(') d += 1;
       if (s[k] === ')' && --d === 0) break;
     }
-    s = `${s.slice(0, i)}L((${osn}),(${s.slice(j + 1, k)}))${s.slice(k + 1)}`;
+    s = `${s.slice(0, i)}(L((${osn}),(${s.slice(j + 1, k)}))${st})${s.slice(k + 1)}`;
   }
   /* Модуль, в том числе вложенный: черта закрывает, если перед ней
      (в уже переведённом) стоит число, x или закрывающая скобка,
@@ -467,18 +479,20 @@ function vyrazhenie(tex) {
   if (/[^\dx+\-*/().,\sQAL]/.test(s)) return null;
   return s;
 }
+/* Знак сравнения; \\le не путать с \\left. */
 const SRAVN = [
-  ['\\ge', '>='],
-  ['\\le', '<='],
-  ['>', '>'],
-  ['<', '<'],
+  [/\\ge(?![a-zA-Z])/, '>='],
+  [/\\le(?![a-zA-Z])/, '<='],
+  [/>/, '>'],
+  [/</, '<'],
 ];
 function odno(tex) {
   for (const [t, js] of SRAVN) {
-    const i = tex.indexOf(t);
-    if (i < 0) continue;
+    const m = t.exec(tex);
+    if (!m) continue;
+    const i = m.index;
     const l = vyrazhenie(tex.slice(0, i));
-    const r = vyrazhenie(tex.slice(i + t.length));
+    const r = vyrazhenie(tex.slice(i + m[0].length));
     if (l === null || r === null) return null;
     const f = new Function(
       'x',
@@ -488,7 +502,9 @@ function odno(tex) {
       const [a, b] = f(x);
       if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
       const d = a - b;
-      const eps = 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+      /* Справа ноль — допуск абсолютный (погрешность в нулях); иначе
+         относительный: степени вроде 7^(-45) и 7^(-21) различимы. */
+      const eps = b === 0 ? 1e-12 : 1e-9 * Math.max(Math.abs(a), Math.abs(b));
       return js === '>=' ? d >= -eps : js === '<=' ? d <= eps : js === '>' ? d > eps : d < -eps;
     };
   }
@@ -566,7 +582,8 @@ const reshenie = (r, gde, otvetTex, uslovieText) => {
       );
     }
   }
-  const n = M.nuliTex16(r.mnozhiteli);
+  const v = M.peremennaya16(r);
+  const n = M.nuliTex16(r.mnozhiteli, v);
   if (n) strogo(`$${n}$`, `${gde} нули`);
   for (const p of r.privedenie ?? []) {
     strogo(p.text, gde);
@@ -576,13 +593,24 @@ const reshenie = (r, gde, otvetTex, uslovieText) => {
   chertezh(M.pryamayaTochki16(r), gde);
   chertezh(M.pryamayaZnaki16(r), gde);
   const otv = M.otvetMetoda16(r);
+  /* С заменой схема решает неравенство для новой переменной; ответ задачи —
+     после обратной замены. Без замены буква — только x. */
+  ok((v === 'x') === (r.obratnaya === undefined), `${gde}: замена без обратной замены`);
+  for (const p of r.obratnaya?.shagi ?? []) {
+    strogo(p.text, gde);
+    if (p.tex)
+      katex.renderToString(p.tex, { throwOnError: true, strict: 'error', displayMode: true });
+  }
   if (otvetTex !== undefined) {
-    ok(O.ravny16(otv, mn(otvetTex)), `${gde}: ответ схемы не равен ответу ${otvetTex}`);
+    const itog = r.obratnaya === undefined ? otv : mn(r.obratnaya.otvet);
+    ok(O.ravny16(itog, mn(otvetTex)), `${gde}: ответ схемы не равен ответу ${otvetTex}`);
   }
   /* Стандартный вид даёт промежутки до ОДЗ. */
   if (uslovieText !== undefined) {
+    /* Буква замены → x: проверка условий понимает только x. */
+    const sx = s.replace(new RegExp(`(?<![a-zA-Z\\\\])${v}(?![a-zA-Z])`, 'g'), 'x');
     sveritOtvet(
-      `$${s}$`,
+      `$${sx}$`,
       M.mnozhestvoTex16(M.otvetDoOdz16(r), M.korni16(r)),
       `${gde} стандартный вид`,
     );
