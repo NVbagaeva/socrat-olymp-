@@ -82,6 +82,11 @@ const SOBYTIYA = [
     ],
   }),
   baza('digest', { homework_id: undefined, period: 'week', svodka: [] }),
+  baza('zanyatiya', {
+    homework_id: undefined,
+    title: undefined,
+    payload: { plan: [{ n: 9, k: 3, why: 'oshibki', kogda: '2026-12-01' }, { n: 12, k: 2, why: 'davno', nedel: 3 }], dney: 3, motiv: 2 },
+  }),
 ];
 
 const dekod = (raw) => {
@@ -114,7 +119,7 @@ for (const u of SOBYTIYA) {
     const vse = `${p.tema}\n${p.tekst}`;
     assert.doesNotMatch(vse, MY, 'без «мы»');
     assert.doesNotMatch(vse, ROD, 'без рода');
-    if (u.event !== 'digest') assert.ok(p.tema.includes('«Логарифмы»'), 'название в кавычках');
+    if (u.event !== 'digest' && u.event !== 'zanyatiya') assert.ok(p.tema.includes('«Логарифмы»'), 'название в кавычках');
     // Ученику — на «ты», учителю — на «вы».
     if (u.role === 'tutor') assert.doesNotMatch(vse, /(^|[^а-яё])(ты|тебе|твой|твоё|проверь|посмотри|сдай)([^а-яё]|$)/i);
     else assert.doesNotMatch(vse, /(^|[^а-яё])(вы|вам|ваш|ваше|проверьте|посмотрите|сдайте)([^а-яё]|$)/i);
@@ -122,6 +127,8 @@ for (const u of SOBYTIYA) {
     const zhdem =
       u.event === 'digest'
         ? `${SAYT}/kabinet/dz2/`
+        : u.event === 'zanyatiya'
+          ? `${SAYT}/kabinet/`
         : u.role === 'tutor'
           ? `${SAYT}/kabinet/dz2/itogi/?id=${HW}`
           : `${SAYT}/kabinet/domashki/reshat/?id=${HW}`;
@@ -552,6 +559,27 @@ await ok('push: адреса — только сервисы push (как в б�
     assert.ok(sql.includes(host), `в базе нет ${host}`);
     assert.ok(ADRES_PUSH.source.includes(host.replaceAll('/', '\\/')), `здесь нет ${host}`);
   }
+});
+
+await ok('«Пора позаниматься»: план, почему сегодня, кнопка в кабинет', () => {
+  const z = soderzhanie(SOBYTIYA.at(-1), SAYT);
+  assert.equal(z.tema, 'На сегодня: №8, 5 задач');
+  assert.equal(z.abzacy[0], 'Привет! Это Наталия Багаева, budetege.ru.');
+  assert.deepEqual(z.stroki.map((x) => x.nazvanie), ['№8: 3 задачи', '№11: 2 задачи']);
+  assert.match(z.stroki[0].tekst, /^во вторник в ДЗ здесь были ошибки/);
+  assert.match(z.stroki[1].tekst, /не открывался 3 недели/);
+  assert.equal(z.posle[0], 'Почему сегодня: Ошибка, разобранная сразу, на экзамене уже не повторится.');
+  assert.deepEqual(z.knopka, { tekst: 'Начать', href: `${SAYT}/kabinet/` });
+  const pusto = soderzhanie(baza('zanyatiya', { homework_id: undefined, payload: { plan: [], dney: 2, motiv: 0 } }), SAYT);
+  assert.equal(pusto.tema, '2 дня без задач — пять минут сегодня?');
+  assert.equal(pusto.stroki.length, 0);
+  const vse = [z, pusto].flatMap((x) => [x.tema, ...x.abzacy, ...x.posle, ...x.stroki.map((s) => s.tekst)]);
+  assert.ok(!vse.some((x) => /(^|[^а-яё])(мы|нам|наш)/i.test(x)), 'без «мы»');
+  const p = pismo(SOBYTIYA.at(-1), cfgPisem);
+  const [tekst, html] = dekod(p.raw);
+  assert.ok(tekst.includes('Почему сегодня:') && html.includes('Почему сегодня:'));
+  assert.ok(tekst.includes('Отписаться от писем:'));
+  assert.equal(soderzhaniePush({ event: 'zanyatiya' }).u, '/kabinet/');
 });
 
 await ok('push: содержимое — только тип и ссылка (В-5)', () => {
