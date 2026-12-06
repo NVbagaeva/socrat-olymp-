@@ -60,6 +60,7 @@ export const GENERATOR_SOURCES = {
     'lib/zadanie16',
     'content/generator16.ts',
     'content/teoriya16.ts',
+    'content/razbory16',
     'lib/generator/obshchiy/klyuchi.ts',
   ],
   18: [

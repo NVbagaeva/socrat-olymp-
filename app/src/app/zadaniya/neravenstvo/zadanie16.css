@@ -491,6 +491,7 @@
 }
 .z16-zad {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-4);
@@ -558,6 +559,28 @@
 }
 .z16-zad .btn--secondary {
   justify-self: start;
+}
+.z16-zad__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.z16-zad__knopki .z16-zad__otvet {
+  margin: 0;
+}
+/* Разбор — то же решение, что у опорной задачи, на светлой подложке. */
+.z16-zad__razbor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.z16-zad__razbor[hidden] {
+  display: none;
 }
 
 /* ── Витрина ──────────────────────────────────────────────────── */
@@ -639,4 +662,52 @@
   background: var(--color-surface-soft);
   min-width: 0;
   overflow-x: auto;
+}
+
+/* ── Разбор задания работы (разметка reshenieHtml.ts, как на листе) ── */
+
+.z16-zad__razbor-status {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.z16-razbor {
+  min-width: 0;
+}
+.z16-razbor .z16-list-shagi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.z16-razbor .z16-list-shagi > li {
+  min-width: 0;
+}
+.z16-razbor .z16-list-shagi p {
+  margin: var(--space-1) 0;
+}
+.z16-razbor .z16-list-zag {
+  font-weight: 700;
+}
+.z16-razbor .z16-list-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.z16-razbor .z16-list-otvet {
+  margin: var(--space-2) 0 0;
+}
+.z16-razbor .z16-ch {
+  margin: var(--space-2) 0;
+}
+/* Длинная формула в строке текста переносится, а не раздвигает экран. */
+.z16-razbor p .katex {
+  white-space: normal;
+}
+.z16-razbor .katex-display {
+  margin: var(--space-2) 0;
+}
+.z16-ttask__razbor-svernut summary {
+  cursor: pointer;
+  font-weight: 600;
 }
