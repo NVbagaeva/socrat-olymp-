@@ -8,7 +8,7 @@ import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments
 import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
 
-import type { ToolApi } from '../../core/types';
+import { INK_OVER, type ToolApi } from '../../core/types';
 import { edges, type Polyhedron } from '../../math/polyhedra';
 import { planNet, unfold } from '../../math/net';
 import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
@@ -216,6 +216,8 @@ export function Solid3D({
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const c = ctx.current;
     if (!c) return;
+    // Перо, маркер, ластик: пишут поверх тела — касание уходит доске, тело не крутится
+    if (INK_OVER.has(api.mode())) return;
     e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
     const k = w / r.width; // учёт зума холста
@@ -290,6 +292,7 @@ export function Solid3D({
     <div
       ref={host}
       className="lab-solid3d"
+      data-ink
       style={{ width: w, height: h }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

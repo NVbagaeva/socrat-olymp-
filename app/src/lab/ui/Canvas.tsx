@@ -17,7 +17,7 @@ import {
   zoomAt,
   type Rect,
 } from '../core/transform';
-import type { BoardSettings, Item, Viewport } from '../core/types';
+import { INK_OVER, type BoardSettings, type Item, type Viewport } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
 import { settle, thin, type Brush, type SP } from './strokes';
@@ -288,7 +288,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     const el = wrap.current;
     if (!el) return;
     const own = (t: EventTarget | null) =>
-      !(t instanceof Element && t.closest('[data-html], input, textarea, select, button, a[href], label, [role="button"], [contenteditable="true"]'));
+      !(t instanceof Element && t.closest('input, textarea, select, button, a[href], label, [role="button"], [contenteditable="true"]')) &&
+      // Живые объекты получают перо сами; 3D-тело (data-ink) — поверхность доски, его касания тоже наши
+      !(t instanceof Element && t.closest('[data-html]') && !t.closest('[data-ink]'));
     const onTouch = (e: TouchEvent) => {
       for (const t of Array.from(e.changedTouches)) {
         if ((t as Touch & { touchType?: string }).touchType === 'stylus' && own(e.target)) {
@@ -465,7 +467,8 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     const htmlRoot = target.closest('[data-html]');
     const itemEl = target.closest('[data-item]');
     let itemId = itemEl?.getAttribute('data-item') ?? null;
-    if (htmlRoot) {
+    // Поверх 3D-тела (data-ink) перо и маркер пишут: касание — доске, как поверх картинки
+    if (htmlRoot && !(target.closest('[data-ink]') && INK_OVER.has(store.getState().mode))) {
       if (itemId && store.getState().mode === 'select' && !store.getState().selection.includes(itemId)) store.select([itemId]);
       return;
     }
