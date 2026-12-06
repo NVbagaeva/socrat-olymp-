@@ -14,23 +14,27 @@ export const dynamicParams = false;
 /**
  * Банк задач для онлайн-доски — те же данные, что у вкладок
  * «Генератор» (lib/dannyeGeneratorov.ts):
- *   /lab/bank/katalog.json — номера профиля и базы с генератором;
+ *   /lab/bank/katalog.json — номера профиля и базы с генератором и номера
+ *                            профиля без него (pozzhe: «появится позже»);
  *   /lab/bank/<id>.json    — данные одного номера; доска качает файл,
  *                            только когда номер открыли в окне выбора.
  */
 
 const ID_PROFILYA = Object.keys(dannyeGeneratorov) as IdProfilya[];
 
+const estGenerator = (hranenie: number) => ID_PROFILYA.includes(`p${hranenie}` as IdProfilya);
+
 function katalog(): NomerBanka[] {
-  const profil = tasks
-    .filter((t) => ID_PROFILYA.includes(`p${t.hranenie}` as IdProfilya))
-    .map<NomerBanka>((t) => ({
-      id: `p${t.hranenie}`,
-      uroven: 'profil',
-      nomer: String(Number(t.no)),
-      nazvanie: t.name,
-      scope: String(t.hranenie),
-    }));
+  /* Номера без генератора — тоже в каталоге, приглушёнными: иначе в окне
+     выбора выглядит как дыра (docs/math-lab/BANK-NA-DOSKE.md, п. 7). */
+  const profil = tasks.map<NomerBanka>((t) => ({
+    id: `p${t.hranenie}`,
+    uroven: 'profil',
+    nomer: String(Number(t.no)),
+    nazvanie: t.name,
+    scope: String(t.hranenie),
+    ...(estGenerator(t.hranenie) ? {} : { pozzhe: true as const }),
+  }));
   const slugi = new Set(slugiBazySGeneratorom());
   const baza = tasksOf('base')
     .filter((t) => slugi.has(t.slug))
@@ -46,7 +50,9 @@ function katalog(): NomerBanka[] {
 }
 
 export function generateStaticParams() {
-  return ['katalog', ...katalog().map((n) => n.id)].map((id) => ({ file: `${id}.json` }));
+  return ['katalog', ...katalog().filter((n) => !n.pozzhe).map((n) => n.id)].map((id) => ({
+    file: `${id}.json`,
+  }));
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ file: string }> }) {

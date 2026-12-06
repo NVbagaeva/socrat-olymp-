@@ -117,13 +117,18 @@ const SBORKA: Record<string, (d: D) => Promise<{ config: GenConfig; engine: GenE
 
 let katalogP: Promise<NomerBanka[]> | null = null;
 
-/** Номера с генератором: профиль, затем база. */
-export function katalog(): Promise<NomerBanka[]> {
+/** Весь каталог: номера с генератором и номера экзамена, где его пока нет. */
+export function katalogVes(): Promise<NomerBanka[]> {
   katalogP ??= json<NomerBanka[]>('katalog').catch((e: unknown) => {
     katalogP = null;
     throw e;
   });
   return katalogP;
+}
+
+/** Номера с генератором: профиль, затем база. */
+export async function katalog(): Promise<NomerBanka[]> {
+  return (await katalogVes()).filter((n) => !n.pozzhe);
 }
 
 const kesh = new Map<string, Promise<Istochnik>>();

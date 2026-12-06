@@ -28,6 +28,7 @@ const O = requireSrc('lib/zadanie16/otvet.ts');
 const C = requireSrc('lib/zadanie16/chertezh.ts');
 const P = requireSrc('lib/zadanie16/primery.ts');
 const T = requireSrc('content/teoriya16.ts');
+const M = requireSrc('lib/zadanie16/metod.ts');
 
 const problems = [];
 let checks = 0;
@@ -263,8 +264,8 @@ const otvet = (t, gde) => {
   katex.renderToString(`x\\in${t}`, { throwOnError: true, strict: 'error' });
 };
 
-ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (6 открытых и 5 «Скоро»)`);
-ok(T.GLAVY_16.filter((g) => g.skoro).length === 5, 'глав «Скоро» должно быть пять');
+ok(T.GLAVY_16.length === 11, `глав ${T.GLAVY_16.length} вместо 11 (все открыты)`);
+ok(T.GLAVY_16.filter((g) => g.skoro).length === 0, 'глав «Скоро» быть не должно');
 ok(
   T.BLOKI_16.razbor === 'Разбор' && T.BLOKI_16.rabota === 'Тренировочная работа (10 заданий)',
   'подписи вкладок главы',
@@ -385,6 +386,307 @@ T.GLAVY_16.forEach((g, i) => {
 for (const zd of P.PROBNAYA_RABOTA_16) {
   strogo(zd.uslovie, zd.id);
   otvet(zd.otvet, `витрина ${zd.id}`);
+}
+
+/* ── Ответы верны по существу ───────────────────────────── */
+
+/* TeX условия → функция x ↦ выполнено ли. Поддерживаются дроби,
+   степени, скобки, неявное умножение, системы (cases) и
+   совокупности (\left[ aligned). Что не разобралось — null. */
+function skobka(s, i) {
+  let d = 0;
+  for (let j = i; j < s.length; j += 1) {
+    if (s[j] === '{') d += 1;
+    if (s[j] === '}') {
+      d -= 1;
+      if (d === 0) return j;
+    }
+  }
+  throw new Error(`нет закрывающей скобки в ${s}`);
+}
+function vyrazhenie(tex) {
+  let s = tex.replace(/\\left|\\right/g, '').replace(/\\[,;!]|\\quad/g, '');
+  for (;;) {
+    const i = s.search(/\\[dt]?frac/);
+    if (i < 0) break;
+    const a0 = s.indexOf('{', i);
+    const a1 = skobka(s, a0);
+    const b1 = skobka(s, a1 + 1);
+    s = `${s.slice(0, i)}((${s.slice(a0 + 1, a1)})/(${s.slice(a1 + 2, b1)}))${s.slice(b1 + 1)}`;
+  }
+  /* Корень и модуль — в функции JS; отрицательное под корнем даёт NaN. */
+  for (;;) {
+    const i = s.indexOf('\\sqrt{');
+    if (i < 0) break;
+    const a1 = skobka(s, i + 5);
+    s = `${s.slice(0, i)}Q((${s.slice(i + 6, a1)}))${s.slice(a1 + 1)}`;
+  }
+  /* Десятичная запятая {,} и логарифм \log_{a}(b) → L(a, b): вне ОДЗ
+     логарифма — NaN, как у корня. */
+  s = s.replace(/\{,\}/g, '.');
+  for (;;) {
+    const i = s.indexOf('\\log_');
+    if (i < 0) break;
+    let j = i + 5;
+    let osn;
+    if (s[j] === '{') {
+      const e = skobka(s, j);
+      osn = s.slice(j + 1, e);
+      j = e + 1;
+    } else {
+      osn = /^\d+/.exec(s.slice(j))[0];
+      j += osn.length;
+    }
+    /* Степень логарифма: \log_{2}^{2}x — (log₂x)². */
+    let st = '';
+    const mSt = /^\^\{(\d+)\}/.exec(s.slice(j));
+    if (mSt) {
+      st = `**${mSt[1]}`;
+      j += mSt[0].length;
+    }
+    while (s[j] === ' ') j += 1;
+    /* Аргумент без скобок — только x. */
+    if (s[j] === 'x') {
+      s = `${s.slice(0, i)}(L((${osn}),(x))${st})${s.slice(j + 1)}`;
+      continue;
+    }
+    if (s[j] !== '(') return null;
+    let d = 0;
+    let k = j;
+    for (; k < s.length; k += 1) {
+      if (s[k] === '(') d += 1;
+      if (s[k] === ')' && --d === 0) break;
+    }
+    s = `${s.slice(0, i)}(L((${osn}),(${s.slice(j + 1, k)}))${st})${s.slice(k + 1)}`;
+  }
+  /* Модуль, в том числе вложенный: черта закрывает, если перед ней
+     (в уже переведённом) стоит число, x или закрывающая скобка,
+     иначе открывает. */
+  let vyhod = '';
+  for (const ch of s) {
+    const pered = vyhod.trimEnd().at(-1) ?? '';
+    vyhod += ch !== '|' ? ch : /[\dx)}]/.test(pered) ? ')' : 'A(';
+  }
+  s = vyhod;
+  s = s
+    .replace(/\\cdot/g, '*')
+    .replace(/\^\{([^{}]+)\}/g, '^($1)')
+    .replace(/\^(\d)/g, '^($1)')
+    .replace(/\^/g, '**')
+    .replace(/(\d|x|\))\s*(?=x|\(|Q|A|L)/g, '$1*')
+    /* Унарный минус перед степенью JS не принимает: −x² → (−1)·x². */
+    .replace(/(^|\()\s*-/g, '$1(-1)*');
+  if (/[^\dx+\-*/().,\sQAL]/.test(s)) return null;
+  return s;
+}
+/* Знак сравнения; \\le не путать с \\left. */
+const SRAVN = [
+  [/\\ge(?![a-zA-Z])/, '>='],
+  [/\\le(?![a-zA-Z])/, '<='],
+  [/>/, '>'],
+  [/</, '<'],
+];
+function odno(tex) {
+  for (const [t, js] of SRAVN) {
+    const m = t.exec(tex);
+    if (!m) continue;
+    const i = m.index;
+    const l = vyrazhenie(tex.slice(0, i));
+    const r = vyrazhenie(tex.slice(i + m[0].length));
+    if (l === null || r === null) return null;
+    const f = new Function(
+      'x',
+      `const Q=Math.sqrt, A=Math.abs, L=(a,b)=>(a>0&&a!==1&&b>0?Math.log(b)/Math.log(a):NaN); const l=${l}; const r=${r}; return [l, r];`,
+    );
+    return (x) => {
+      const [a, b] = f(x);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+      const d = a - b;
+      /* Справа ноль — допуск абсолютный (погрешность в нулях); иначе
+         относительный: степени вроде 7^(-45) и 7^(-21) различимы. */
+      const eps = b === 0 ? 1e-12 : 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+      return js === '>=' ? d >= -eps : js === '<=' ? d <= eps : js === '>' ? d > eps : d < -eps;
+    };
+  }
+  return null;
+}
+function uslovie(text) {
+  const m = /\$([^$]+)\$/.exec(text);
+  if (!m) return null;
+  let f = m[1].trim();
+  if (!f.endsWith('\\right.')) f = f.replace(/[.,]$/, '');
+  const sistema = /^\\begin\{cases\}(.+)\\end\{cases\}$/.exec(f);
+  const sovok = /^\\left\[\\begin\{aligned\}(.+)\\end\{aligned\}\\right\.$/.exec(f);
+  if (sistema || sovok) {
+    const chasti = (sistema ?? sovok)[1]
+      .split('\\\\')
+      .map((c) => odno(c.replace(/&/g, '').replace(/[.,;]\s*$/, '')));
+    if (chasti.some((c) => c === null)) return null;
+    return sistema ? (x) => chasti.every((c) => c(x)) : (x) => chasti.some((c) => c(x));
+  }
+  return odno(f);
+}
+const vMnozhestve = (mnozh, x) =>
+  mnozh.some(
+    (p) =>
+      (x > p.ot + 1e-9 || (Math.abs(x - p.ot) <= 1e-9 && p.otVkl)) &&
+      (x < p.do - 1e-9 || (Math.abs(x - p.do) <= 1e-9 && p.doVkl)),
+  );
+function sveritOtvet(text, otvetTex, gde) {
+  const f = uslovie(text);
+  if (f === null) {
+    problems.push(`${gde}: условие не разобрано для проверки ответа`);
+    return;
+  }
+  const mnozh = mn(otvetTex);
+  const tochki = [];
+  for (let k = -2000; k <= 2000; k += 1) tochki.push(k / 100 + 0.003, k / 100);
+  for (const p of mnozh) {
+    for (const v of [p.ot, p.do]) {
+      if (Number.isFinite(v)) tochki.push(v, v - 1e-3, v + 1e-3);
+    }
+  }
+  checks += 1;
+  const plohaya = tochki.find((x) => f(x) !== vMnozhestve(mnozh, x));
+  if (plohaya !== undefined) {
+    problems.push(
+      `${gde}: ответ ${otvetTex} неверен — при x=${plohaya} условие ${f(plohaya) ? 'выполнено' : 'не выполнено'}`,
+    );
+  }
+}
+
+for (const g of T.GLAVY_16) {
+  for (const o of g.opornye) sveritOtvet(o.uslovie, o.otvet, o.id);
+  for (const r of g.raboty) for (const zd of r.zadaniya) sveritOtvet(zd.uslovie, zd.otvet, zd.id);
+}
+
+/* ── Решения методом интервалов (mi) ────────────────────── */
+
+const reshenie = (r, gde, otvetTex, uslovieText) => {
+  const s = M.standartTex16(r);
+  strogo(`$${s}$`, `${gde} стандартный вид`);
+  strogo(`$${M.koefTex16(r)}$`, `${gde} способ 1`);
+  strogo(`$${M.probnayaTex16(r)}$`, `${gde} способ 2`);
+  if ((r.sokrashcheno ?? []).length > 0) strogo(`$${M.sistemaTex16(r)}$`, `${gde} система (1)–(2)`);
+  /* Общая прямая: есть, когда есть ОДЗ или (2); закрашенные точки — ровно
+     концы ответа, входящие в него. */
+  const ob = M.obshchayaPryamaya16(r);
+  ok((ob === null) === (M.ogranichenie16(r) === null), `${gde}: общая прямая не по условиям`);
+  if (ob !== null) {
+    chertezh(ob, `${gde} общая прямая`);
+    const itog = M.otvetMetoda16(r);
+    for (const t of ob.tochki) {
+      ok(
+        t.zakrashena === vMnozhestve(itog, t.x),
+        `${gde}: на общей прямой точка ${t.tex} ${t.zakrashena ? 'закрашена' : 'выколота'} неверно`,
+      );
+    }
+  }
+  const v = M.peremennaya16(r);
+  const n = M.nuliTex16(r.mnozhiteli, v);
+  if (n) strogo(`$${n}$`, `${gde} нули`);
+  for (const p of r.privedenie ?? []) {
+    strogo(p.text, gde);
+    if (p.tex)
+      katex.renderToString(p.tex, { throwOnError: true, strict: 'error', displayMode: true });
+  }
+  chertezh(M.pryamayaTochki16(r), gde);
+  chertezh(M.pryamayaZnaki16(r), gde);
+  const otv = M.otvetMetoda16(r);
+  /* С заменой схема решает неравенство для новой переменной; ответ задачи —
+     после обратной замены. Без замены буква — только x. */
+  ok((v === 'x') === (r.obratnaya === undefined), `${gde}: замена без обратной замены`);
+  for (const p of r.obratnaya?.shagi ?? []) {
+    strogo(p.text, gde);
+    if (p.tex)
+      katex.renderToString(p.tex, { throwOnError: true, strict: 'error', displayMode: true });
+  }
+  if (otvetTex !== undefined) {
+    const itog = r.obratnaya === undefined ? otv : mn(r.obratnaya.otvet);
+    ok(O.ravny16(itog, mn(otvetTex)), `${gde}: ответ схемы не равен ответу ${otvetTex}`);
+  }
+  /* Стандартный вид даёт промежутки до ОДЗ. */
+  if (uslovieText !== undefined) {
+    /* Буква замены → x: проверка условий понимает только x. */
+    const sx = s.replace(new RegExp(`(?<![a-zA-Z\\\\])${v}(?![a-zA-Z])`, 'g'), 'x');
+    sveritOtvet(
+      `$${sx}$`,
+      M.mnozhestvoTex16(M.otvetDoOdz16(r), M.korni16(r)),
+      `${gde} стандартный вид`,
+    );
+  }
+  /* Записанный ответ схемы разбирается и совпадает с её множеством. */
+  ok(
+    O.ravny16(mn(M.mnozhestvoTex16(otv, M.korni16(r))), otv),
+    `${gde}: запись ответа схемы не совпадает с множеством`,
+  );
+  const x0 = M.probnaya16(r);
+  ok(
+    M.korni16(r).every((k) => k.x < x0),
+    `${gde}: пробная точка ${x0} не правее всех нулей`,
+  );
+  ok(
+    M.znachenie16(r, x0) > 0 === (M.znakSprava16(r) === '+'),
+    `${gde}: пробная точка и коэффициенты дают разные знаки`,
+  );
+  ok(
+    r.mnozhiteli.every((m) => m.a !== 0 && Number.isInteger(m.a) && Number.isInteger(m.b)),
+    `${gde}: множители ax+b с целыми a≠0, b`,
+  );
+};
+for (const g of T.GLAVY_16) {
+  for (const t of g.teoriya) {
+    for (const k of t.kartochki) {
+      if (k.mi) reshenie(k.mi, `${t.id} / ${k.title ?? k.ton}`, k.otvet, k.title);
+    }
+  }
+  for (const o of g.opornye) {
+    if (o.mi) reshenie(o.mi, o.id, o.otvet, o.uslovie);
+  }
+}
+{
+  /* Схема на известном примере: (3-x)(2x+1)/(x+4)^2. */
+  const r = {
+    mnozhiteli: [
+      { a: -1, b: 3, bSperedi: true },
+      { a: 2, b: 1 },
+      { a: 1, b: 4, stepen: 2, znamenatel: true },
+    ],
+    znak: '>=',
+  };
+  ok(
+    M.standartTex16(r) === '\\dfrac{(3-x)(2x+1)}{(x+4)^{2}}\\ge0',
+    `стандартный вид: ${M.standartTex16(r)}`,
+  );
+  ok(M.znakSprava16(r) === '-', 'знак справа по коэффициентам: −');
+  ok(M.nuliTex16([{ a: 1, b: 0 }]) === 'x=0', `нуль множителя x: ${M.nuliTex16([{ a: 1, b: 0 }])}`);
+  ok(
+    M.koefTex16(r) ===
+      '\\dfrac{(3-x)(2x+1)}{(x+4)^{2}}:\\quad\\dfrac{(-)\\cdot(+)}{(+)^{2}}\\;\\Rightarrow\\;-',
+    `способ 1: ${M.koefTex16(r)}`,
+  );
+  ok(M.probnaya16(r) === 4, 'пробная точка — ближайшее целое правее нулей');
+  ok(
+    M.probnayaTex16(r) ===
+      'x=4:\\quad \\dfrac{(3-4)(2\\cdot4+1)}{(4+4)^{2}}=\\dfrac{(-1)\\cdot9}{8^{2}}<0',
+    `подстановка: ${M.probnayaTex16(r)}`,
+  );
+  ok(O.ravny16(M.otvetMetoda16(r), mn('[-\\frac{1}{2};\\,3]')), 'ответ схемы: [−1/2; 3]');
+}
+
+/* Потерянная косая в строке TS: '\;' — это просто ';', и KaTeX
+   печатает точку с запятой вместо пробела. В строках данных команды
+   TeX пишутся с двойной косой: '\;', '\\,'. */
+{
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/content/teoriya16.ts', import.meta.url), 'utf8');
+  src.split('\n').forEach((line, i) => {
+    if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
+    ok(
+      !/(?<!\\)\\[;,!:]/.test(line),
+      `teoriya16.ts:${i + 1}: одиночная косая перед знаком — нужна двойная`,
+    );
+  });
 }
 
 if (problems.length > 0) {

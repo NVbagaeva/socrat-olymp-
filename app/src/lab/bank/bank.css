@@ -279,7 +279,8 @@
   padding: 0;
   list-style: none;
 }
-.lab-bk-plitka > button {
+.lab-bk-plitka > button,
+.lab-bk-plitka__pusto {
   position: relative;
   display: grid;
   align-content: start;
@@ -295,6 +296,20 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.lab-bk-plitka__pusto {
+  border-style: dashed;
+  background: transparent;
+  cursor: default;
+}
+.lab-bk-plitka__pusto .lab-bk-plitka__no,
+.lab-bk-plitka__pusto .lab-bk-plitka__name {
+  opacity: 0.5;
+}
+.lab-bk-plitka__pozzhe {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
 }
 .lab-bk-plitka > button:hover {
   border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
