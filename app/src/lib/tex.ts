@@ -324,3 +324,38 @@ export function plain(text: string): string {
       .trim(),
   );
 }
+
+const STEPENI: Record<string, string> = {
+  '0': '⁰',
+  '1': '¹',
+  '2': '²',
+  '3': '³',
+  '4': '⁴',
+  '5': '⁵',
+  '6': '⁶',
+  '7': '⁷',
+  '8': '⁸',
+  '9': '⁹',
+};
+
+/**
+ * Текст с формулами — обычной строкой, как его напечатал бы человек:
+ * для description и другой разметки, где TeX не набирается.
+ * $43\cdot 47$ → «43 · 47», $\frac14$ → «1/4», $2^{10}$ → «2¹⁰»,
+ * $0{,}25$ → «0,25». Чего не знает — снимает скобки и «\», как plain.
+ */
+export function tekstBezTex(text: string): string {
+  return text.replace(/\$([^$]+)\$/g, (_match, formula: string) =>
+    formula
+      .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2')
+      .replace(/\\frac(\w)(\w)/g, '$1/$2')
+      .replace(/\^\{?(\d+)\}?/g, (_m, d: string) => [...d].map((c) => STEPENI[c]).join(''))
+      .replace(/\\cdot/g, ' · ')
+      .replace(/\{,\}/g, ',')
+      .replace(/\\,/g, ' ')
+      .replace(/\\sqrt\{([^}]*)\}/g, '√$1')
+      .replace(/[{}\\]/g, '')
+      .replace(/ {2,}/g, ' ')
+      .trim(),
+  );
+}

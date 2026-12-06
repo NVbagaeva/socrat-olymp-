@@ -2,6 +2,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { RazdelTabs } from '@/components/tasks/RazdelTabs';
 import { RisunokRazdela, StsenaShapka, tabletkiRazdela } from '@/components/tasks/stsena';
 import { BAZA_TEXT, pasport, VKLADKI_BAZY } from '@/content/baza/razdely';
+import { SHAPKA_TEKSTY } from '@/content/shapki';
 import { STSENA } from '@/content/stsena';
 import { bankPageOf, taskBase, type ExamTask } from '@/content/tasks';
 import { levelInfo } from '@/lib/level';
@@ -26,7 +27,10 @@ export function ShellBaza({ task, children }: { task: ExamTask; children: React.
           crumbs={[
             { label: 'Главная', href: levelInfo('base').home },
             { label: 'Банк заданий', href: bankPageOf('base').href },
-            { label: `№${Number(task.no)}` },
+            {
+              label: `№${Number(task.no)}`,
+              poisk: SHAPKA_TEKSTY.krohaPoisk(Number(task.no), task.name),
+            },
           ]}
           title={task.name}
           lead={pasport(task.slug).lead}
