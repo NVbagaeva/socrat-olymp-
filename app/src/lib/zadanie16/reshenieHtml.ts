@@ -30,6 +30,7 @@ import {
   standartTex16,
   usloviyeSokrashcheniyaTex16,
   znakSprava16,
+  ZNAKI_PO_RAZLOZHENIYU,
   type MetodIntervalovReshenie16,
   type ShagPrivedeniya16,
 } from './metod';
@@ -146,6 +147,8 @@ function punktyMetoda(r: MetodIntervalovReshenie16): string[] {
   );
   out.push(
     zag('Знаки на промежутках') +
+      abzac(ZNAKI_PO_RAZLOZHENIYU) +
+      krupno(standartTex16(r)) +
       abzac(
         'Идём справа налево: через нуль нечётной кратности знак меняется' +
           (chetnye.length === 0
@@ -228,7 +231,9 @@ export function obrazecKratkoHtml16(o: Opornaya16): string {
   const pered = o.shagi.map((s) => `<li>${typeset(s)}</li>`).join('');
   const punkty = [
     zag('Стандартный вид') + krupno(sokr ? sistemaTex16(r) : standartTex16(r)),
-    zag('Знаки на промежутках') + chertezhHtml16(pryamayaZnaki16(r)),
+    zag('Знаки на промежутках') +
+      (sokr ? krupno(standartTex16(r)) : '') +
+      chertezhHtml16(pryamayaZnaki16(r)),
     ...(obshchaya === null ? [] : [zag('С учётом ограничений') + chertezhHtml16(obshchaya)]),
     r.obratnaya === undefined
       ? otvetStrokaHtml16(otvet)

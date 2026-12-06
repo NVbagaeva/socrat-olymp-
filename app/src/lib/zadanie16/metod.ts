@@ -154,6 +154,13 @@ export function levayaTex16(r: MetodIntervalovReshenie16): string {
   return `${k}\\dfrac{${verh}}{${proizvedenie(zn, peremennaya16(r))}}`;
 }
 
+/**
+ * Подводка к прямой со знаками: знаки расставляем, глядя на итоговое
+ * разложение со знаком неравенства — оно стоит прямо над прямой.
+ */
+export const ZNAKI_PO_RAZLOZHENIYU =
+  'Знаки расставляем по итоговому разложению — смотрим на скобки, их степени и знак неравенства:';
+
 /** Стандартный вид целиком: «… \le 0». */
 export function standartTex16(r: MetodIntervalovReshenie16): string {
   return `${levayaTex16(r)}${ZNAK_TEX[r.znak]}0`;

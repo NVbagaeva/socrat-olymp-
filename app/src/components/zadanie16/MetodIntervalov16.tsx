@@ -17,6 +17,7 @@ import {
   pryamayaZnaki16,
   sistemaTex16,
   standartTex16,
+  ZNAKI_PO_RAZLOZHENIYU,
   usloviyeSokrashcheniyaTex16,
   znakSprava16,
   type MetodIntervalovReshenie16,
@@ -171,6 +172,10 @@ export function MetodIntervalov16({
 
       <li>
         <p className="z16-mi__zag">Знаки на промежутках</p>
+        <p className="z16-card__text">
+          <Tex text={ZNAKI_PO_RAZLOZHENIYU} />
+        </p>
+        <Krupno16 tex={standartTex16(r)} />
         <p className="z16-card__text">
           <Tex
             text={
