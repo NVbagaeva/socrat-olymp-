@@ -160,6 +160,21 @@ for (let m = 1; m <= 12 && TOLKO === null; m += 1) {
   if (n < 5) fail(`Метод ${m}: задач тренажёра ${n}, нужно не меньше 5`);
 }
 
+/* Схема ответов не угадывается: в каждой главе метода среди задач
+   тренажёра пункт а) хотя бы дважды отвечается «нет», и схем «а/б»
+   не меньше трёх. Иначе ученик выучит «а — да, б — нет». */
+const danet = (p) => (p.otvet.vid === 'danet' ? (p.otvet.da ? 'да' : 'нет') : p.otvet.vid);
+for (const g of GLAVY_20) {
+  if (g.metod === undefined || (TOLKO !== null && !TOLKO.has(g.id))) continue;
+  const aNet = g.zadachi.filter((z) => danet(z.punkty[0]) === 'нет').length;
+  const skhemy = new Set(g.zadachi.map((z) => `${danet(z.punkty[0])}/${danet(z.punkty[1])}`));
+  if (aNet < 2) fail(`Глава ${g.id}: пункт а) с ответом «нет» у ${aNet} задач, нужно не меньше 2`);
+  if (skhemy.size < 3)
+    fail(
+      `Глава ${g.id}: схем ответов а/б ${skhemy.size} (${[...skhemy].join(', ')}), нужно не меньше 3`,
+    );
+}
+
 /* ── Опорные ─────────────────────────────────────────────────────── */
 
 let opornyh = 0;
@@ -180,6 +195,8 @@ for (const b of TOLKO === null || TOLKO.has('opornye') ? BLOKI_OPORNYH20 : []) {
 /* ── Генератор ───────────────────────────────────────────────────── */
 
 let variacij = 0;
+/* Семейства, где пункт а) хотя бы в одной вариации отвечается «нет». */
+const sANet = new Set();
 for (const s of TOLKO === null || TOLKO.has('semeystva') ? SEMEYSTVA_20 : []) {
   const rs = SEMEYSTVA_RESH[s.id];
   if (rs === undefined) {
@@ -192,6 +209,7 @@ for (const s of TOLKO === null || TOLKO.has('semeystva') ? SEMEYSTVA_20 : []) {
     const z = s.sobrat(params);
     if (z.metody[0] !== s.metod) fail(`Генератор ${s.id}: главный метод задачи не ${s.metod}`);
     const r = rs.reshit(params);
+    if (danet(z.punkty[0]) === 'нет') sANet.add(s.id);
     for (const p of z.punkty) {
       if (!sovpadaet(p.otvet, r[p.bukva])) {
         fail(
@@ -209,6 +227,13 @@ for (const s of TOLKO === null || TOLKO.has('semeystva') ? SEMEYSTVA_20 : []) {
       }
     }
   }
+}
+
+if (TOLKO === null || TOLKO.has('semeystva')) {
+  if (sANet.size < 8)
+    fail(
+      `Генератор: пункт а) с ответом «нет» есть только в ${sANet.size} семействах из ${SEMEYSTVA_20.length}, нужно не меньше 8`,
+    );
 }
 
 /* ── Итог ────────────────────────────────────────────────────────── */
