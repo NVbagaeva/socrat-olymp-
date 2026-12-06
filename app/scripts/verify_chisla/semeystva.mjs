@@ -131,7 +131,7 @@ const RESHATELI_SEMEYSTV = {
   olimpiada: {
     proverka: 'динамика по всем последовательностям баллов n участников (0..T) с суммой P',
     reshit(p) {
-      const k2 = Math.floor(p.P / p.B) + 1;
+      const k2 = p.kb ?? Math.floor(p.P / p.B) + 1;
       const poB = dostizhimo(p.n, p.T, p.P, p.B);
       const poC = dostizhimo(p.n, p.T, p.P, p.C);
       let min = -1;
@@ -140,6 +140,7 @@ const RESHATELI_SEMEYSTV = {
     },
     primer: {
       а: (pr, _v, p) => proverkaOlimpiady(pr, p, p.B, p.k1),
+      б: (pr, _v, p) => proverkaOlimpiady(pr, p, p.B, p.kb),
       в: (pr, v, p) => proverkaOlimpiady(pr, p, p.C, v),
     },
   },
@@ -148,14 +149,18 @@ const RESHATELI_SEMEYSTV = {
     proverka: 'наибольший номер x ≤ U и динамика по всем подмножествам {1..x−1}',
     reshit(p) {
       const est = sharyVse(p.U, p.A, p.B);
+      const poN = est.some((e) => e.n === p.k1);
+      const poX = est.some((e) => e.x === p.X);
+      // va = 1: а) про наибольший номер X, б) про число шаров k1
       return {
-        а: est.some((e) => e.n === p.k1),
-        б: est.some((e) => e.x === p.X),
+        а: p.va === 1 ? poX : poN,
+        б: p.va === 1 ? poN : poX,
         в: Math.max(...est.map((e) => e.n)),
       };
     },
     primer: {
       а: (pr, _v, p) => proverkaSharov(pr, p, p.k1),
+      б: (pr, _v, p) => proverkaSharov(pr, p, p.k1),
       в: (pr, v, p) => proverkaSharov(pr, p, v),
     },
   },
@@ -187,6 +192,13 @@ const RESHATELI_SEMEYSTV = {
         pr.w <= pr.n &&
         p.q1 * pr.w > p.p1 * pr.n &&
         p.q2 * pr.w < p.p2 * pr.n,
+      б: (pr, _v, p) =>
+        pr.w === p.W2 &&
+        Number.isInteger(pr.n) &&
+        pr.n >= 1 &&
+        pr.w <= pr.n &&
+        p.q1 * pr.w > p.p1 * pr.n &&
+        p.q2 * pr.w < p.p2 * pr.n,
       в: (pr, v, p) =>
         pr.n === v &&
         Number.isInteger(pr.w) &&
@@ -215,6 +227,13 @@ const RESHATELI_SEMEYSTV = {
         pr.y >= 1 &&
         p.a * pr.x + p.b * pr.y === p.S &&
         pr.x + pr.y === p.K1,
+      б: (pr, _v, p) =>
+        Number.isInteger(pr.x) &&
+        Number.isInteger(pr.y) &&
+        pr.x >= 1 &&
+        pr.y >= 1 &&
+        p.a * pr.x + p.b * pr.y === p.S &&
+        pr.x + pr.y === p.K2,
       в: (pr, v, p) =>
         Number.isInteger(pr.x) &&
         Number.isInteger(pr.y) &&
@@ -229,13 +248,15 @@ const RESHATELI_SEMEYSTV = {
     proverka: 'все k! перестановок карточек 1..k',
     reshit(p) {
       const cifry = Array.from({ length: p.k }, (_, i) => i + 1);
+      const c = p.c ?? 1;
+      const E = p.E ?? 9;
       let a = false;
       let b = false;
       let v = -1;
       for (const per of perestanovki(cifry)) {
         const N = Number(per.join(''));
-        if (per[0] === 1 && N % p.D === 0) a = true;
-        if (N % 9 === 0) b = true;
+        if (per[0] === c && N % p.D === 0) a = true;
+        if (N % E === 0) b = true;
         if (N % p.D === 0 && N > v) v = N;
       }
       return { а: a, б: b, в: v };
@@ -248,6 +269,14 @@ const RESHATELI_SEMEYSTV = {
           [...s].sort().join('') === Array.from({ length: p.k }, (_, i) => i + 1).join('') &&
           s[0] === '1' &&
           pr % p.D === 0
+        );
+      },
+      б: (pr, _v, p) => {
+        const s = String(pr);
+        return (
+          s.length === p.k &&
+          [...s].sort().join('') === Array.from({ length: p.k }, (_, i) => i + 1).join('') &&
+          pr % (p.E ?? 9) === 0
         );
       },
       в: (pr, v, p) => {
@@ -280,6 +309,8 @@ const RESHATELI_SEMEYSTV = {
     primer: {
       а: ([a, b], _v, p) =>
         nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && (a === p.Y1 || b === p.Y1),
+      б: ([a, b], _v, p) =>
+        nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && (a === p.Y2 || b === p.Y2),
       в: ([a, b], v, p) => nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && a + b === v,
     },
   },
@@ -289,21 +320,35 @@ const RESHATELI_SEMEYSTV = {
     reshit(p) {
       const vse = new Set();
       const nechet = new Set();
-      const rec = (ost, min, cnt, vseNechet) => {
+      const chet = new Set();
+      const rec = (ost, min, cnt, vseNechet, vseChet) => {
         if (ost === 0) {
           vse.add(cnt);
           if (vseNechet) nechet.add(cnt);
+          if (vseChet) chet.add(cnt);
           return;
         }
-        for (let x = min; x <= ost; x += 1) rec(ost - x, x + 1, cnt + 1, vseNechet && x % 2 === 1);
+        for (let x = min; x <= ost; x += 1)
+          rec(ost - x, x + 1, cnt + 1, vseNechet && x % 2 === 1, vseChet && x % 2 === 0);
       };
-      rec(p.S, 1, 0, true);
-      return { а: vse.has(p.k1), б: vse.has(p.k2), в: Math.max(...nechet) };
+      rec(p.S, 1, 0, true, true);
+      // va = 1: в а) на каждой грядке чётное число саженцев
+      return {
+        а: (p.va === 1 ? chet : vse).has(p.k1),
+        б: vse.has(p.k2),
+        в: Math.max(...nechet),
+      };
     },
     primer: {
       а: (pr, _v, p) =>
         celye(pr) &&
         pr.length === p.k1 &&
+        razlichny(pr) &&
+        pr.every((x) => x >= 1) &&
+        sum(pr) === p.S,
+      б: (pr, _v, p) =>
+        celye(pr) &&
+        pr.length === p.k2 &&
         razlichny(pr) &&
         pr.every((x) => x >= 1) &&
         sum(pr) === p.S,
@@ -329,6 +374,7 @@ const RESHATELI_SEMEYSTV = {
     },
     primer: {
       а: (n, _v, p) => Number.isInteger(n) && n >= 1 && p.A * n + p.B === p.V1 * (n + p.C),
+      б: (n, _v, p) => Number.isInteger(n) && n >= 1 && p.A * n + p.B === p.V2 * (n + p.C),
       в: (ns, v, p) =>
         celye(ns) &&
         ns.length === v &&
@@ -340,14 +386,15 @@ const RESHATELI_SEMEYSTV = {
   ryukzak: {
     proverka: 'перебор банок x ≤ M/a и пакетов x ≤ y ≤ 2x',
     reshit(p) {
-      const X2 = Math.floor(p.M / (p.a + p.b)) + 1;
+      const X2 = p.xb ?? Math.floor(p.M / (p.a + p.b)) + 1;
       let a = false;
       let b = false;
       let v = 0;
       for (let x = 1; x * p.a <= p.M; x += 1)
         for (let y = x; y <= 2 * x; y += 1) {
           if (p.a * x + p.b * y > p.M) continue;
-          if (x + y === p.k1) a = true;
+          // va = 1: в а) спрашивается число пакетов, иначе — всех предметов
+          if ((p.va === 1 ? y : x + y) === p.k1) a = true;
           if (x === X2) b = true;
           v = Math.max(v, x + y);
         }
@@ -360,6 +407,8 @@ const RESHATELI_SEMEYSTV = {
         pr.y <= 2 * pr.x &&
         p.a * pr.x + p.b * pr.y <= p.M &&
         pr.x + pr.y === p.k1,
+      б: (pr, _v, p) =>
+        pr.x === p.xb && pr.x <= pr.y && pr.y <= 2 * pr.x && p.a * pr.x + p.b * pr.y <= p.M,
       в: (pr, v, p) =>
         pr.x >= 1 &&
         pr.x <= pr.y &&
@@ -385,6 +434,10 @@ const RESHATELI_SEMEYSTV = {
         const d = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
         return n >= 100 && n <= 999 && d[0] * d[1] * d[2] === p.P && sum(d) === p.s1;
       },
+      б: (n, _v, p) => {
+        const d = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
+        return n >= 100 && n <= 999 && d[0] * d[1] * d[2] === p.P && sum(d) === p.s2;
+      },
       в: (ns, v, p) =>
         celye(ns) &&
         ns.length === v &&
@@ -401,7 +454,7 @@ const RESHATELI_SEMEYSTV = {
   busy: {
     proverka: 'бусина с M на месте 0 и все 2^(n−1) последовательностей шагов ±k',
     reshit(p) {
-      const S1 = (p.n1 * (2 * p.M - p.k)) / 2;
+      const S1 = p.S ?? (p.n1 * (2 * p.M - p.k)) / 2;
       let a = false;
       busyKrugi(p.n1, p.k, p.M, (x) => {
         if (sum(x) === S1) a = true;
@@ -417,7 +470,9 @@ const RESHATELI_SEMEYSTV = {
       return { а: a, б: b, в: v };
     },
     primer: {
-      а: (pr, _v, p) => proverkaBus(pr, p, p.n1) && sum(pr) === (p.n1 * (2 * p.M - p.k)) / 2,
+      а: (pr, _v, p) =>
+        proverkaBus(pr, p, p.n1) && sum(pr) === (p.S ?? (p.n1 * (2 * p.M - p.k)) / 2),
+      б: (pr, _v, p) => proverkaBus(pr, p, p.n2),
       в: (pr, v, p) => proverkaBus(pr, p, p.n3) && sum(pr) === v,
     },
   },
@@ -427,7 +482,8 @@ const RESHATELI_SEMEYSTV = {
     reshit(p) {
       let v = 1;
       while (!predstavimo(p.N3, v)) v += 1;
-      return { а: predstavimo(p.N1, 3), б: predstavimo(p.N2, 3), в: v };
+      // va = 1: в а) спрашивается про два панно
+      return { а: predstavimo(p.N1, p.va === 1 ? 2 : 3), б: predstavimo(p.N2, 3), в: v };
     },
     primer: {
       а: (pr, _v, p) =>
@@ -435,6 +491,11 @@ const RESHATELI_SEMEYSTV = {
         pr.length === 3 &&
         pr.every((s) => s >= 1) &&
         sum(pr.map((s) => s * s)) === p.N1,
+      б: (pr, _v, p) =>
+        celye(pr) &&
+        pr.length === 3 &&
+        pr.every((s) => s >= 1) &&
+        sum(pr.map((s) => s * s)) === p.N2,
       в: (pr, v, p) =>
         celye(pr) &&
         pr.length === v &&
