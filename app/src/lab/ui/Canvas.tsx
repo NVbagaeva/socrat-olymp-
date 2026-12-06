@@ -31,6 +31,7 @@ import { lasers, ME as LASER_ME } from '../core/laser';
 import { LC } from '../core/colors';
 import { shapeVertices, type ShapeKind } from '../tools/shapes/shape';
 import { snapToAnchors } from '../tools/anchors';
+import { nuzhnaPopravkaFo, sleditZaFo } from './webkitFo';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -150,6 +151,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     [flush],
   );
   useEffect(() => () => void (raf.current !== null && cancelAnimationFrame(raf.current)), []);
+  /* Safari: HTML-объекты в foreignObject без поправки рисуются мимо окон (webkitFo.ts). */
+  useEffect(() => {
+    const svg = svgRef.current;
+    return svg && nuzhnaPopravkaFo() ? sleditZaFo(svg) : undefined;
+  }, [svgRef]);
 
   /* Пока доска едет, дорогие эффекты (фактура кистей, размытие панелей) выключены: lab.css, [data-moving]. */
   const calm = useRef<number | null>(null);

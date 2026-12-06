@@ -1,6 +1,7 @@
 import { LC } from './colors';
 import { itemBounds, unionRect, type Rect } from './transform';
 import type { Item } from './types';
+import { snyatPopravku } from '../ui/webkitFo';
 
 /**
  * PNG из SVG холста: копия слоя объектов в отдельный SVG со стилями,
@@ -17,6 +18,7 @@ export async function exportPng(svg: SVGSVGElement, items: readonly Item[], ids:
   const clone = layer.cloneNode(true) as SVGGElement;
   clone.removeAttribute('transform');
   inlineStyles(layer, clone);
+  snyatPopravku(clone);
   if (ids?.length) {
     clone.querySelectorAll('[data-item]').forEach((el) => {
       if (!ids.includes(el.getAttribute('data-item') ?? '')) el.remove();

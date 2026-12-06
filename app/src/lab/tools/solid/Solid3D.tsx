@@ -9,6 +9,7 @@ import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineS
 import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
 
 import type { ToolApi } from '../../core/types';
+import { tochkaVElemente } from '../../ui/webkitFo';
 import { edges, type Polyhedron } from '../../math/polyhedra';
 import { planNet, unfold } from '../../math/net';
 import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
@@ -219,10 +220,7 @@ export function Solid3D({
     const c = ctx.current;
     if (!c) return;
     e.stopPropagation();
-    const r = e.currentTarget.getBoundingClientRect();
-    const k = w / r.width; // учёт зума холста
-    const px = (e.clientX - r.left) * k;
-    const py = (e.clientY - r.top) * k;
+    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     const s = specRef.current;
     if (s.section && s.poly && s.unfold === 0) {
       const i = s.section.findIndex((ep) => {
@@ -252,10 +250,7 @@ export function Solid3D({
       update({ yaw, pitch }, false);
       return;
     }
-    const r = e.currentTarget.getBoundingClientRect();
-    const k = w / r.width;
-    const px = (e.clientX - r.left) * k;
-    const py = (e.clientY - r.top) * k;
+    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     const poly = s.poly!;
     let best: EdgePoint | null = null;
     let bd = Infinity;
