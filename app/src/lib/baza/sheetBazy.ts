@@ -15,6 +15,19 @@ import { otvetBazy, razborBazy, uslovieBazy } from './listBazy';
 import type { ZadachiBazy } from './predprosmotrBazy';
 import type { ZadachaLite } from './types';
 
+/**
+ * Ширина рисунка на листе, мм. Графики, диаграммы и таблицы №3 (движок
+ * lib/baza/z03/grafik.ts) читают по клеткам — их печатаем почти в
+ * натуральную величину (не шире 100 мм и не выше 80 мм), иначе подписи
+ * осей выходят мельче 6 pt.
+ */
+function shirinaNaListe(svg: string): number {
+  if (!svg.includes('data-engine="baza-grafik"')) return shirinaRisunka(svg);
+  const w = Number(/width="([0-9.]+)"/.exec(svg)?.[1] ?? 0);
+  const h = Number(/height="([0-9.]+)"/.exec(svg)?.[1] ?? 0);
+  return Math.round(Math.min(100, w * 0.24, h > 0 ? (80 * w) / h : Infinity));
+}
+
 export interface SborkaBazy {
   config: GenConfig;
   model: ModelListaBazy;
@@ -34,7 +47,7 @@ export function sheetSpecBazy(o: SborkaBazy, vid: ListVid) {
       uslovie: (z) => ({
         html: uslovieBazy(z),
         figure:
-          z.risunok === undefined ? null : { svg: z.risunok, width: shirinaRisunka(z.risunok) },
+          z.risunok === undefined ? null : { svg: z.risunok, width: shirinaNaListe(z.risunok) },
       }),
       otvet: (z) => otvetBazy(dannye.reshit(z).otvet),
       razbor: (z) => razborKuski(razborBazy(dannye.reshit(z).etapy), 'baza'),
