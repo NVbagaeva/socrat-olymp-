@@ -473,8 +473,9 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     const htmlRoot = target.closest('[data-html]');
     const itemEl = target.closest('[data-item]');
     let itemId = itemEl?.getAttribute('data-item') ?? null;
-    // Поверх 3D-тела (data-ink) перо и маркер пишут: касание — доске, как поверх картинки
-    if (htmlRoot && !(target.closest('[data-ink]') && INK_OVER.has(store.getState().mode))) {
+    // Поверх 3D-тела (data-ink) перо и маркер пишут: касание — доске, как поверх картинки.
+    // Палец по телу его крутит (tools/solid/Solid3D.tsx): на телефоне иначе фигуру не повернуть.
+    if (htmlRoot && !(target.closest('[data-ink]') && INK_OVER.has(store.getState().mode) && e.pointerType !== 'touch')) {
       if (itemId && store.getState().mode === 'select' && !store.getState().selection.includes(itemId)) store.select([itemId]);
       return;
     }
