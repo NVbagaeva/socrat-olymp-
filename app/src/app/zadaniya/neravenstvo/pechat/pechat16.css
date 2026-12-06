@@ -1,0 +1,93 @@
+/* Страницы печати задания №16: только лист, без оболочки сайта. Та же
+   основа, что у pechat14.css; плюс решения учителя с числовыми прямыми
+   (чертежи z16-ch из zadanie16.css). */
+:root {
+  --sheet-font-sans: var(--font-sans);
+  --sheet-font-hand: var(--font-hand);
+  --font-math: 'KaTeX_Math', 'KaTeX_Main', var(--font-sans), serif;
+}
+
+@media screen {
+  .sheet-page {
+    margin: 0 auto;
+  }
+  .sheet-page + .sheet-page {
+    margin-top: var(--space-4);
+  }
+  #sheet-pages {
+    padding: var(--space-4) 0;
+  }
+  .z16-print-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    font-family: var(--font-sans);
+  }
+  .z16-print-bar__lead {
+    font-size: var(--fs-caption);
+    color: var(--color-text-secondary);
+  }
+}
+
+@media print {
+  .z16-print-bar {
+    display: none;
+  }
+}
+
+.z16-list-shagi {
+  padding-left: 5mm;
+  margin: 0;
+}
+.z16-list-shagi > li + li {
+  margin-top: 2mm;
+}
+.z16-list-shagi p {
+  margin: 1mm 0;
+}
+.z16-list-zag {
+  font-weight: 700;
+}
+.z16-list-formula {
+  overflow-x: auto;
+}
+.z16-list-formula .katex-display {
+  margin: 1.5mm 0;
+}
+.z16-list-otvet {
+  margin: 2mm 0 0;
+}
+.z16-list-pometka {
+  margin: 0 0 1mm;
+  color: #5b6472;
+  font-style: italic;
+}
+.z16-list-reshenie .z16-ch,
+.z16-list-obrazec .z16-ch {
+  max-width: 120mm;
+  margin: 1mm 0;
+}
+.z16-list-ramka,
+.z16-list-obrazec {
+  padding: 3mm 4mm;
+  border: 0.3mm solid #c3d3e6;
+  border-left: 1mm solid #1f5fd0;
+  border-radius: 2mm;
+}
+.z16-list-obrazec {
+  border-left-color: #e07a2f;
+}
+.z16-ch,
+.z16-list-reshenie,
+.z16-list-obrazec li {
+  break-inside: avoid;
+}
+
+/* Ответ в карточке учителя — обычным кеглем и чёрным: его сверяют. */
+.sheet-task-solution .z16-list-otvet {
+  font-size: var(--sheet-fs-body);
+  color: var(--sheet-ink);
+}
