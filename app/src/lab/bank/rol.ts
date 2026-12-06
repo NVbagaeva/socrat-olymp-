@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { generatorBezLimita, generatorOtkryt, probnyhOstalos } from '@/lib/tarify/dostup';
+import { generatorBezLimita } from '@/lib/tarify/dostup';
 import { dostupNomera, type Dostup } from './pravila';
 
 /**
@@ -14,17 +14,14 @@ interface Sostoyanie {
   uchitel: boolean;
   /** Полный доступ аккаунта (usePolnyyDostup): тариф или владелец. */
   polnyy: boolean;
-  /** Меняется, когда потратили пробную генерацию. */
-  probnye: number;
 }
 
-let tek: Sostoyanie = { uchitel: true, polnyy: false, probnye: 0 };
+let tek: Sostoyanie = { uchitel: true, polnyy: false };
 const slushateli = new Set<() => void>();
 
 export function ustanovit(patch: Partial<Sostoyanie>): void {
   const next = { ...tek, ...patch };
-  if (next.uchitel === tek.uchitel && next.polnyy === tek.polnyy && next.probnye === tek.probnye)
-    return;
+  if (next.uchitel === tek.uchitel && next.polnyy === tek.polnyy) return;
   tek = next;
   slushateli.forEach((f) => f());
 }
@@ -42,12 +39,7 @@ export function useSostoyanieDoski(): Sostoyanie {
   return useSyncExternalStore(podpiska, sostoyanieDoski, sostoyanieDoski);
 }
 
-/** Доступ к области генератора сейчас — правилом генератора. */
+/** Доступ доски к области генератора сейчас (bank/pravila.ts). */
 export function dostupScope(scope: string): Dostup {
-  return dostupNomera({
-    polnyy: tek.polnyy,
-    bezLimita: generatorBezLimita(scope),
-    otkrytBezTarifa: generatorOtkryt(scope),
-    probnyh: probnyhOstalos(scope),
-  });
+  return dostupNomera({ polnyy: tek.polnyy, bezLimita: generatorBezLimita(scope) });
 }

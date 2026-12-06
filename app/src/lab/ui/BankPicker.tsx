@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { topicAllowed, urovniPodtipa } from '@/lib/generator/obshchiy/state';
 import type { GenSubtype, Level, SourceId } from '@/lib/generator/obshchiy/types';
-import { potratitProbnuyu } from '@/lib/tarify/dostup';
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import { typesetText } from '@/lib/tex';
 import { useStore } from '../core/useLab';
 import { istochnik, katalog, type Istochnik } from '../bank/istochniki';
-import { mozhnoNovuyu, type Dostup } from '../bank/pravila';
+import { mozhnoNovuyu } from '../bank/pravila';
 import { podhodit } from '../bank/razbor';
 import { dostupScope, useSostoyanieDoski } from '../bank/rol';
 import type { NomerBanka, SobrannayaZadacha, SsylkaZadachi, UrovenBanka } from '../bank/types';
@@ -194,19 +193,17 @@ function KartochkaZadachi({
 
 /* ── Замок ──────────────────────────────────────────────────────── */
 
-function Zamok({ nomer, dostup }: { nomer: NomerBanka; dostup: Dostup }) {
+function Zamok({ nomer }: { nomer: NomerBanka }) {
   return (
     <div className="lab-bk-zamok" role="note">
       <Icon name="lock" size={22} />
       <div>
         <p className="lab-bk-zamok__z">
-          {dostup === 'potrachena'
-            ? `Пробная задача №${nomer.nomer} уже вставлена`
-            : `Задание №${nomer.nomer} — в тарифе «Учитель»`}
+          {`Задание №${nomer.nomer} — в тарифе «Учитель»`}
         </p>
         <p className="lab-bk-tikho">
-          Сколько угодно задач на доску, замена похожей, ответы и решения по шагам. Задания базы
-          открыты всем.
+          Сколько угодно задач на доску, замена похожей, ответы и решения по шагам. Бесплатные
+          номера и задания базы открыты всем. Пробная генерация в генераторе при этом не тратится.
         </p>
       </div>
       <a className="lab-btn lab-bk-btn" href={TARIFY_HREF} target="_blank" rel="noopener">
@@ -361,7 +358,6 @@ export function BankPicker({ onClose }: { onClose: () => void }) {
     if (nomer === null || refs.length === 0) return;
     const d = dostupScope(nomer.scope);
     if (!mozhnoNovuyu(d)) return;
-    if (d === 'probnaya') potratitProbnuyu(nomer.scope);
     vstavitKolonkoy(
       store,
       refs.map((ref) => ({ nomer, ref })),
@@ -395,7 +391,6 @@ export function BankPicker({ onClose }: { onClose: () => void }) {
       setNomerId(nb.id);
       return;
     }
-    if (d === 'probnaya') potratitProbnuyu(nb.scope);
     vstavitKolonkoy(store, [
       {
         nomer: nb,
@@ -521,19 +516,13 @@ export function BankPicker({ onClose }: { onClose: () => void }) {
             </ul>
           </>
         ) : nomer !== null && !mozhnoNovuyu(dostup) ? (
-          <Zamok nomer={nomer} dostup={dostup} />
+          <Zamok nomer={nomer} />
         ) : ist === null ? (
           <p className="lab-bk-tikho" role="status">
             Открываю задание…
           </p>
         ) : (
           <>
-            {dostup === 'probnaya' ? (
-              <p className="lab-bk-tikho">
-                Без тарифа в этом задании — одна пробная вставка на доску, как один лист в
-                генераторе.
-              </p>
-            ) : null}
             <div className="lab-bk-filtry">
               {istochniki.length > 1 ? (
                 <div className="lab-bk-segm" role="radiogroup" aria-label="Источник">
