@@ -1,4 +1,5 @@
 import type { P2 } from '../math/vec';
+import { dashArray, type Dash } from '../tools/kit';
 
 /** Точка штриха: x, y и нажим 0…1. */
 export type SP = [number, number, number];
@@ -155,3 +156,32 @@ export function ballpointOutline(pts: readonly SP[], width: number): string {
 /** Неровный ритм зерна карандаша и пастели, px холста: штрих, просвет, штрих… — мелко и без заметного периода. */
 export const GRAIN_PENCIL = [2.1, 0.6, 1.0, 0.4, 3.4, 0.7, 1.5, 0.5, 0.8, 0.4, 2.7, 0.8];
 export const GRAIN_PASTEL = GRAIN_PENCIL.map((k) => k * 2.2);
+
+/** Вид линии пера: сплошная, пунктир, точки, штрихпунктир — те же, что у отрезков. */
+export type StrokeDash = Dash;
+export const isDashed = (d: StrokeDash | undefined): d is Exclude<StrokeDash, 'solid'> => !!d && d !== 'solid';
+
+/** Раскладка штрихов и пробелов для canvas (в единицах, где толщина линии — w). */
+export function dashPattern(d: StrokeDash | undefined, w: number): number[] {
+  return dashArray(d, w)?.split(' ').map(Number) ?? [];
+}
+
+/**
+ * Пунктирное перо — ровная линия: нажим не меняет толщину, иначе штрихи
+ * разной ширины выглядят как обрывки. Толщина и прозрачность — по кисти.
+ */
+export function dashedLine(brush: Brush, width: number): { w: number; alpha: number } {
+  switch (brush) {
+    case 'highlighter':
+      return { w: width * 4, alpha: 0.38 };
+    case 'pastel':
+      return { w: width * 3, alpha: 0.5 };
+    case 'pencil':
+      return { w: Math.max(1, width * 0.8), alpha: 0.62 };
+    default:
+      return { w: width, alpha: 1 };
+  }
+}
+
+/** То же для SVG: строка stroke-dasharray. */
+export const dashArrayOf = (d: StrokeDash | undefined, w: number) => dashArray(d, w);

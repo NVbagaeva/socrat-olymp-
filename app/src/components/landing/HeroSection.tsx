@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { LevelTabs } from '@/components/level/LevelTabs';
 import { landing, landingOf } from '@/content/landing';
 import { site, startHref } from '@/content/site';
 import type { Level } from '@/lib/level';
@@ -57,8 +56,10 @@ export function HeroSection({
 
       <div className="hero__in">
         <div className="hero__text">
-          {/* Вкладки уровня — над заголовком. */}
-          <LevelTabs level={level} to="home" />
+          {/* Вкладок уровня над заголовком нет: тот же переключатель
+              «Профиль | База» стоит в шапке на всех ширинах, второй под
+              ней на телефоне выглядел задвоенной плашкой (как у главной
+              профиля, GlavnayaSumerki, — без него). */}
           <p className="hero__eyebrow">{hero.eyebrow}</p>
           <h1 className="hero__title">
             <TitleWithPerch title={hero.title} perch={hero.perch} />

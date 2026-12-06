@@ -20,7 +20,7 @@ import {
 import { INK_OVER, type BoardSettings, type Item, type Viewport } from '../core/types';
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
-import { settle, thin, type Brush, type SP } from './strokes';
+import { dashArrayOf, settle, thin, type Brush, type SP, type StrokeDash } from './strokes';
 import { LiveInk } from './liveInk';
 import { cacheable, coversIndex, StrokeCache, strokeAt } from './strokeCache';
 import { StrokeArt } from './StrokeArt';
@@ -31,6 +31,7 @@ import { lasers, ME as LASER_ME } from '../core/laser';
 import { LC } from '../core/colors';
 import { shapeVertices, type ShapeKind } from '../tools/shapes/shape';
 import { snapToAnchors } from '../tools/anchors';
+import { nuzhnaPopravkaFo, sleditZaFo } from './webkitFo';
 
 /** Ступень масштаба: объекты перерисовываются на смене ступени, а не на каждом кадре зума. */
 const zoomStep = (z: number) => 2 ** (Math.round(Math.log2(z) * 4) / 4);
@@ -85,7 +86,7 @@ type Gesture =
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
   | { kind: 'stretch'; axis: 'x' | 'y'; c: P2; rot: number; d0: number; items: Item[] }
-  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; edgeOwner?: string; brush: Brush; shape: Shape | null; hold: number | null; still: P2 }
+  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; edgeOwner?: string; brush: Brush; shape: Shape | null; hold: number | null; still: P2; ptype: string }
   | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
@@ -150,6 +151,11 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
     [flush],
   );
   useEffect(() => () => void (raf.current !== null && cancelAnimationFrame(raf.current)), []);
+  /* Safari: HTML-объекты в foreignObject без поправки рисуются мимо окон (webkitFo.ts). */
+  useEffect(() => {
+    const svg = svgRef.current;
+    return svg && nuzhnaPopravkaFo() ? sleditZaFo(svg) : undefined;
+  }, [svgRef]);
 
   /* Пока доска едет, дорогие эффекты (фактура кистей, размытие панелей) выключены: lab.css, [data-moving]. */
   const calm = useRef<number | null>(null);
@@ -711,10 +717,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
       const edge = found?.edge ?? null;
       const p0 = edge ? projectClamp(world, edge) : world;
       const brush: Brush = s.mode === 'marker' ? 'highlighter' : s.brush;
-      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, edgeOwner: found?.owner, brush, shape: null, hold: null, still: p0 };
+      gesture.current = { kind: 'draw', pts: [[p0.x, p0.y, pressure(e)]], edge, edgeOwner: found?.owner, brush, shape: null, hold: null, still: p0, ptype: e.pointerType };
       if (inkEl.current) {
         ink.current ??= new LiveInk(inkEl.current);
-        ink.current.begin({ brush, color: s.color, width: s.width, opacity: s.opacity, zoom: s.board.viewport.zoom });
+        ink.current.begin({ brush, color: s.color, width: s.width, opacity: s.opacity, zoom: s.board.viewport.zoom, dash: s.dash });
         if (!edge) ink.current.add(scr, pressure(e));
       }
       return;
@@ -1007,7 +1013,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           // Выпрямленная линия: тянем её конец
           const sh: Shape = { kind: 'line', a: g.shape.a, b: world };
           g.shape = sh;
-          frame(() => setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} />));
+          frame(() => setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} dash={store.getState().dash} />));
           return;
         }
         if (g.shape) return;
@@ -1032,11 +1038,12 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           g.still = world;
           if (g.hold !== null) window.clearTimeout(g.hold);
           g.hold = window.setTimeout(() => {
-            const sh = recognize(g.pts.map(([x, y]) => ({ x, y })));
+            // Пороги — в пикселях экрана и с допуском на дрожание мыши / пера / пальца
+            const sh = recognize(g.pts.map(([x, y]) => ({ x, y })), { px: 1 / store.getState().board.viewport.zoom, pointerType: g.ptype });
             if (sh && gesture.current === g) {
               g.shape = sh;
               ink.current?.clear();
-              setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} />);
+              setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} dash={store.getState().dash} />);
               navigator.vibrate?.(10);
             }
           }, 550);
@@ -1466,7 +1473,7 @@ function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolea
       type: 'stroke',
       x: cx,
       y: cy,
-      props: { points: pts, color: s.color, width: s.width, marker: false, brush, opacity: s.opacity },
+      props: { points: pts, color: s.color, width: s.width, marker: false, brush, opacity: s.opacity, ...(s.dash !== 'solid' ? { dash: s.dash } : {}) },
     },
     { select: false },
   );
@@ -1490,12 +1497,12 @@ function shapePoints(sh: Shape): SP[] {
   return out;
 }
 
-function ShapePreview({ shape, color, width, brush }: { shape: Shape; color: string; width: number; brush: Brush }) {
+function ShapePreview({ shape, color, width, brush, dash }: { shape: Shape; color: string; width: number; brush: Brush; dash?: StrokeDash }) {
   const pts = shapePoints(shape);
   return pts.length === 2 ? (
-    <line x1={pts[0]![0]} y1={pts[0]![1]} x2={pts[1]![0]} y2={pts[1]![1]} stroke={color} strokeWidth={width} strokeLinecap="round" />
+    <line x1={pts[0]![0]} y1={pts[0]![1]} x2={pts[1]![0]} y2={pts[1]![1]} stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={dashArrayOf(dash, width)} />
   ) : (
-    <StrokeArt pts={pts} color={color} width={width} brush={brush} />
+    <StrokeArt pts={pts} color={color} width={width} brush={brush} dash={dash} />
   );
 }
 

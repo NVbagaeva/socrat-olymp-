@@ -300,7 +300,7 @@ function GeneratorEkran({
   /* Пробная генерация (lib/tarify/dostup.ts). null — ещё не прочитано
      из браузера: ничего не закрыто. */
   const ostalos = useProbnyhOstalos(config.scope);
-  /* Бесплатный навсегда (№1, 3, 4, 10 и база) — подпись вместо счётчика. */
+  /* Бесплатный навсегда (BESPLATNO.generatorKody и база) — подпись вместо счётчика. */
   const besplatnyy = generatorBezLimita(config.scope);
   const probnayaPotrachena = !polnyy && ostalos !== null && ostalos <= 0;
   /**

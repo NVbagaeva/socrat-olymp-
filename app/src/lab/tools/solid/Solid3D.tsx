@@ -9,6 +9,8 @@ import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineS
 import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
 
 import { INK_OVER, type ToolApi } from '../../core/types';
+import { tochkaVElemente } from '../../ui/webkitFo';
+import { razobrat } from '@/lib/risunki/shrifty.js';
 import { edges, type Polyhedron } from '../../math/polyhedra';
 import { planNet, unfold } from '../../math/net';
 import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
@@ -171,7 +173,9 @@ export function Solid3D({
           return;
         }
         const canvas = document.createElement('canvas');
-        const g2 = canvas.getContext('2d');
+        /* Программный canvas: ускоренный WebKit выносит в отдельный слой,
+           а слои внутри <foreignObject> рисует мимо окна (lab.css). */
+        const g2 = canvas.getContext('2d', { willReadFrequently: true });
         if (!g2) {
           setFailed(true);
           return;
@@ -209,6 +213,14 @@ export function Solid3D({
     const info = build(c, spec, w, h);
     drawLabels(c, spec, labelsRef.current, w, h);
     onInfo?.(info);
+    /* Шрифт подписей мог ещё грузиться: размеры подписей — заново. */
+    let alive = true;
+    void document.fonts?.ready.then(() => {
+      if (alive && ctx.current === c) drawLabels(c, spec, labelsRef.current, w, h);
+    });
+    return () => {
+      alive = false;
+    };
   }, [ready, spec, w, h, onInfo]);
 
   /* Указатель: вращение или перетаскивание точки сечения по рёбрам */
@@ -219,10 +231,7 @@ export function Solid3D({
     // Перо, маркер, ластик: пишут поверх тела — касание уходит доске, тело не крутится
     if (INK_OVER.has(api.mode())) return;
     e.stopPropagation();
-    const r = e.currentTarget.getBoundingClientRect();
-    const k = w / r.width; // учёт зума холста
-    const px = (e.clientX - r.left) * k;
-    const py = (e.clientY - r.top) * k;
+    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     const s = specRef.current;
     if (s.section && s.poly && s.unfold === 0) {
       const i = s.section.findIndex((ep) => {
@@ -252,10 +261,7 @@ export function Solid3D({
       update({ yaw, pitch }, false);
       return;
     }
-    const r = e.currentTarget.getBoundingClientRect();
-    const k = w / r.width;
-    const px = (e.clientX - r.left) * k;
-    const py = (e.clientY - r.top) * k;
+    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     const poly = s.poly!;
     let best: EdgePoint | null = null;
     let bd = Infinity;
@@ -534,18 +540,91 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
   return info;
 }
 
+type Box = { x: number; y: number; w: number; h: number };
+type P2 = { x: number; y: number };
+
+/** Расстояние от прямоугольника до отрезка (0 — пересекаются); отрезок — по точкам. */
+function dalshe(b: Box, a: P2, c: P2): number {
+  let d = Infinity;
+  for (let k = 0; k <= 16; k++) {
+    const x = a.x + ((c.x - a.x) * k) / 16;
+    const y = a.y + ((c.y - a.y) * k) / 16;
+    const dx = Math.max(b.x - x, 0, x - (b.x + b.w));
+    const dy = Math.max(b.y - y, 0, y - (b.y + b.h));
+    d = Math.min(d, Math.hypot(dx, dy));
+  }
+  return d;
+}
+
+/** Зазор между прямоугольниками (0 — наложились). */
+function zazor(a: Box, b: Box): number {
+  const dx = Math.max(a.x - (b.x + b.w), 0, b.x - (a.x + a.w));
+  const dy = Math.max(a.y - (b.y + b.h), 0, b.y - (a.y + a.h));
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Подписи вершин: шрифтом рисунков сайта (KaTeX_Math курсивом, индекс
+ * прямыми цифрами — lib/risunki/shrifty), место — со стороны, где до рёбер
+ * и уже поставленных подписей дальше всего; при равенстве — снаружи фигуры.
+ */
 function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: number, h: number) {
   if (!el) return;
   el.replaceChildren();
   if (!spec.poly || spec.unfold > 0) return;
+  const poly = spec.poly;
+  const pts = poly.vertices.map((v) => project(c, v, w, h));
+  const otrezki = edges(poly).map(([a, b]) => [pts[a]!, pts[b]!] as const);
+  const centr = {
+    x: pts.reduce((s, q) => s + q.x, 0) / pts.length,
+    y: pts.reduce((s, q) => s + q.y, 0) / pts.length,
+  };
+  const zanyato: Box[] = [];
   const add = (text: string, v: V3, cls = '') => {
     const q = project(c, v, w, h);
     const s = document.createElement('span');
-    s.textContent = text;
     s.className = cls;
-    s.style.transform = `translate(${q.x + 6}px, ${q.y - 18}px)`;
+    const { bukva, indeks } = razobrat(text) as { bukva: string; indeks: string };
+    s.textContent = bukva;
+    if (indeks !== '') {
+      const sub = document.createElement('sub');
+      sub.textContent = indeks;
+      s.append(sub);
+    }
     el.append(s);
+    const bw = s.offsetWidth;
+    const bh = s.offsetHeight;
+    const nx = q.x - centr.x;
+    const ny = q.y - centr.y;
+    const nl = Math.hypot(nx, ny) || 1;
+    let luchshe: Box | null = null;
+    let ochki = -Infinity;
+    for (let k = 0; k < 16; k++) {
+      const a = (k * Math.PI) / 8;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      for (const r of [4, 8]) {
+        /* Центр подписи — на луче от вершины, край — в r пикселях от неё. */
+        const ext = (Math.abs(dx) * bw) / 2 + (Math.abs(dy) * bh) / 2;
+        const box = { x: q.x + dx * (r + ext) - bw / 2, y: q.y + dy * (r + ext) - bh / 2, w: bw, h: bh };
+        let d = Infinity;
+        for (const [p1, p2] of otrezki) d = Math.min(d, dalshe(box, p1, p2));
+        for (const z of zanyato) d = Math.min(d, zazor(box, z));
+        const vne = box.x < 0 || box.y < 0 || box.x + bw > w || box.y + bh > h;
+        const o = Math.min(d, 6) + ((dx * nx + dy * ny) / nl) * 0.8 - r * 0.05 - (vne ? 20 : 0);
+        if (o > ochki) {
+          ochki = o;
+          luchshe = box;
+        }
+      }
+    }
+    const b = luchshe!;
+    zanyato.push(b);
+    /* Поля, а не transform: transform внутри <foreignObject> — слой,
+       WebKit рисует его мимо окна (lab.css). */
+    s.style.marginLeft = `${b.x}px`;
+    s.style.marginTop = `${b.y}px`;
   };
-  if (spec.labels) spec.poly.vertices.forEach((v, i) => add(spec.poly!.labels[i]!, v));
-  if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(spec.poly!, ep), 'is-sec'));
+  if (spec.labels) poly.vertices.forEach((v, i) => add(poly.labels[i]!, v));
+  if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(poly, ep), 'is-sec'));
 }

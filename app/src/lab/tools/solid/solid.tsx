@@ -136,7 +136,8 @@ function SolidWindow({ item, update, api }: { item: Item<SolidProps>; update: (p
   }
   if (info.measure && p.unfold === 0) lines.push(info.measure);
   return (
-    <div className="lab-solid" data-html>
+    /* data-title — заголовок окна для Safari: там его рисует HTML (lab.css). */
+    <div className="lab-solid" data-html data-title={`${title(p)} · тяните, чтобы вращать`}>
       <Solid3D spec={spec} w={p.w} h={p.hgt} update={update as (patch: Record<string, unknown>, commit?: boolean) => void} api={api} onInfo={onInfo} />
       <div className="lab-solid__info" aria-live="polite">
         {lines.map((l, i) => (
@@ -233,7 +234,8 @@ const SOLID_TOOL = registerTool<SolidProps>({
         <text x={x + 12} y={y + 20} fontSize={13} className="lab-window__title">
           {title(p)} · тяните, чтобы вращать
         </text>
-        <foreignObject x={x} y={y + TITLE} width={p.w} height={p.hgt + 66}>
+        {/* Окно целиком, с полосой заголовка: в Safari HTML закрывает окна под ним (lab.css). */}
+        <foreignObject x={x} y={y} width={p.w} height={p.hgt + TITLE + 66}>
           <SolidWindow item={item} update={update} api={api} />
         </foreignObject>
       </>

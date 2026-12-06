@@ -112,9 +112,10 @@ export function Chertezh3({
       if (!zhiv) return;
       const m = new Map<string, { w: number; h: number }>();
       box.querySelectorAll<HTMLElement>('[data-tex]').forEach((el) => {
-        const r = el.getBoundingClientRect();
-        /* Запас по высоте: черта корня и дроби KaTeX выходит за строку. */
-        m.set(el.dataset.tex ?? '', { w: Math.ceil(r.width) + 2, h: Math.ceil(r.height) + 2 });
+        /* Размер раскладки, не getBoundingClientRect: на доске тот учитывает
+           зум (и transform поправки Safari), а нужны свои пиксели чертежа.
+           Запас по высоте: черта корня и дроби KaTeX выходит за строку. */
+        m.set(el.dataset.tex ?? '', { w: Math.ceil(el.offsetWidth) + 2, h: Math.ceil(el.offsetHeight) + 2 });
       });
       setRazmery(m);
     };

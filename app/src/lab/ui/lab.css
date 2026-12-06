@@ -1072,14 +1072,30 @@
 .lab-solid {
   display: flex;
   flex-direction: column;
+  /* Полоса заголовка окна: сам заголовок — SVG-текст под foreignObject;
+     нажатия по ней проходят к окну (перетаскивание за заголовок). */
+  padding-top: 30px;
+  pointer-events: none;
   align-items: stretch;
   font-size: 12.5px;
   color: var(--color-text);
 }
+/* Внутри <foreignObject> WebKit (Safari, iPad) рисует слои — position,
+   transform, ускоренный canvas — без transform родительских <g> доски:
+   куб и буквы уезжали за край окна, окно было пустым. Поэтому без слоёв:
+   canvas, подписи и сообщение лежат в одной ячейке сетки, буквы сдвинуты
+   полями (drawLabels), canvas — программный (willReadFrequently). */
+.lab-solid > * {
+  pointer-events: auto;
+}
 .lab-solid3d {
-  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   cursor: grab;
   touch-action: none;
+}
+.lab-solid3d > * {
+  grid-area: 1 / 1;
 }
 /* Перо и маркер пишут поверх тела (INK_OVER в core/types.ts): курсор — как у доски */
 .lab-canvas[data-mode="pen"] .lab-solid3d,
@@ -1095,25 +1111,40 @@
 .lab-solid3d canvas {
   display: block;
 }
-.lab-solid3d__labels span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-style: italic;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--color-text);
-  text-shadow: 0 0 3px var(--color-surface), 0 0 3px var(--color-surface);
+.lab-solid3d__labels {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   pointer-events: none;
+}
+/* Подписи вершин — как на рисунках сайта (lib/risunki/shrifty.js):
+   буква KaTeX_Math курсивом, индекс прямыми цифрами KaTeX_Main, 70 %
+   кегля, опущен на четверть; ореол цвета фона отделяет от рёбер. */
+.lab-solid3d__labels span {
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: start;
+  font-family: KaTeX_Math, KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-text);
+  text-shadow: 0 0 2px var(--color-surface), 0 0 3px var(--color-surface), 0 0 4px var(--color-surface);
+  pointer-events: none;
+}
+.lab-solid3d__labels sub {
+  font-family: KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
+  font-style: normal;
+  font-size: 70%;
+  line-height: 0;
+  vertical-align: -0.25em;
 }
 .lab-solid3d__labels span.is-sec {
   color: var(--color-accent);
 }
 .lab-solid3d__msg {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  place-self: center;
   color: var(--color-text-secondary);
 }
 .lab-solid__info {
@@ -3885,4 +3916,33 @@
 }
 .lab-trig__angle {
   fill: var(--color-text);
+}
+
+/* Safari: HTML окна с поправкой webkitFo.ts — слой, а слои WebKit рисует
+   поверх всего SVG, в том числе поверх фона окон, лежащих выше. Свой
+   фон и рамка окна (как у rect.lab-window) закрывают окна под ним. */
+.lab-bank[data-fo-webkit],
+.lab-problem[data-fo-webkit],
+.lab-solid[data-fo-webkit] {
+  background: var(--color-surface);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+.lab-solid[data-fo-webkit] {
+  box-sizing: border-box;
+  height: 100%;
+  padding-top: 0;
+  border-radius: 12px;
+}
+.lab-solid[data-fo-webkit]::before {
+  content: attr(data-title);
+  flex: none;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 7px 12px 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
 }

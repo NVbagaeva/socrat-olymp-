@@ -2083,6 +2083,15 @@ async function phoneHead(page) {
          темы скрыт — считается только видимый. */
       loginIcon: box(login?.querySelector('.auth-login__ico') ?? null) !== null,
       burger: box(q('.site-head .burger')),
+      level: box(q('.site-head .site-head__level')),
+      /* Правый край видимой части логотипа: название, вылезшее из ужатого
+         блока, наезжало на «Профиль / База». */
+      logoInkRight: logo
+        ? Math.max(...[logo, ...logo.querySelectorAll('*')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 1 ? Math.min(r.right, logo.getBoundingClientRect().right + (getComputedStyle(logo).overflow === 'hidden' ? 0 : 1e4)) : 0;
+          }))
+        : null,
       startVisible: box(q('.site-head .site-head__start')) !== null,
       logo: box(logo),
       nameVisible:
@@ -2282,10 +2291,14 @@ async function runEnabled() {
       `главная ${width}: бургер не меньше 44×44`,
     );
     check(!head.startVisible, `главная ${width}: «Начать бесплатно» в шапке нет`);
-    /* До 400px от логотипа остаётся знак (site.css), рядом «Профиль / База». */
+    /* До 480px от логотипа остаётся знак (site.css), рядом «Профиль / База». */
     check(
-      width < 400 || head.nameVisible,
+      width < 480 || head.nameVisible,
       `главная ${width}: название сайта видно рядом со знаком`,
+    );
+    check(
+      head.level !== null && head.logoInkRight !== null && head.logoInkRight <= head.level.x,
+      `главная ${width}: логотип не налезает на «Профиль / База»`,
     );
     check(
       head.login !== null && (head.logo === null || head.logo.right <= head.login.x - 4),
@@ -2927,7 +2940,7 @@ async function runEnabled() {
         `после входа ${width}: кружок не налезает на бургер`,
       );
       check(!head.startVisible, `после входа ${width}: «Начать бесплатно» в шапке нет`);
-      check(width < 400 || head.nameVisible, `после входа ${width}: название сайта видно`);
+      check(width < 480 || head.nameVisible, `после входа ${width}: название сайта видно`);
     }
     await page.focus(AVATAR);
     await page.keyboard.press('Enter');
