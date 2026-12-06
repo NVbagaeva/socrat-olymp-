@@ -8,6 +8,7 @@
  * «индивидуальных числах» — у каждого ученика свой.
  */
 
+import type { HintStep } from '@/lib/variant/types';
 import { normalnayaZapis, type ZadachaDz } from './model';
 
 /* ── Опорные №8: микрозадача и seed → генератор ─────────────────── */
@@ -104,7 +105,7 @@ export function sChertezhom(uslovieHtml: string, svg: string | null | undefined)
 }
 
 /** Рисунок ученика из задачи адаптера (lib/variant/types.ts, Figure). */
-function svgFigury(figure: unknown): string | null {
+export function svgFigury(figure: unknown): string | null {
   if (typeof figure !== 'object' || figure === null || !('svg' in figure)) return null;
   const svg = (figure as { svg: unknown }).svg;
   return typeof svg === 'string' ? svg : null;
@@ -162,6 +163,8 @@ export interface ZadachaAdaptera {
   answer: string;
   solutionStudent: string | null;
   figure?: unknown;
+  /** Подсказки-вопросы раздела; у разделов без них — нет. */
+  hints?: readonly HintStep[];
 }
 
 /**
@@ -194,8 +197,28 @@ export function zapasTrenazhera(
       question_html: sChertezhom(z.statement, svgFigury(z.figure)),
       level: uroven(z),
       answer,
-      ...(z.solutionStudent === null ? {} : { razbor: { shagi: [{ chto: z.solutionStudent }] } }),
+      ...razborZadachi(z.solutionStudent, z.hints),
     });
   }
   return out;
+}
+
+/**
+ * Разбор задачи для ключа ДЗ: решение одним шагом и подсказки-вопросы
+ * раздела. Нет ни того ни другого — разбора нет.
+ */
+export function razborZadachi(
+  reshenie: string | null,
+  hints: readonly HintStep[] | undefined,
+): Pick<ZadachaDz, 'razbor'> {
+  const voprosy = (hints ?? []).filter(
+    (h) => h.options.length > 1 && h.correct >= 0 && h.correct < h.options.length,
+  );
+  if (reshenie === null && voprosy.length === 0) return {};
+  return {
+    razbor: {
+      shagi: reshenie === null ? [] : [{ chto: reshenie }],
+      ...(voprosy.length > 0 ? { voprosy: voprosy.map((h) => ({ ...h, options: [...h.options] })) } : {}),
+    },
+  };
 }

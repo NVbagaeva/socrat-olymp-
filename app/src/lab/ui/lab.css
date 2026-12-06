@@ -1097,6 +1097,17 @@
 .lab-solid3d > * {
   grid-area: 1 / 1;
 }
+/* Перо и маркер пишут поверх тела (INK_OVER в core/types.ts): курсор — как у доски */
+.lab-canvas[data-mode="pen"] .lab-solid3d,
+.lab-canvas[data-mode="marker"] .lab-solid3d,
+.lab-canvas[data-mode="eraser"] .lab-solid3d,
+.lab-canvas[data-mode="line"] .lab-solid3d,
+.lab-canvas[data-mode="arrow"] .lab-solid3d,
+.lab-canvas[data-mode="lasso"] .lab-solid3d,
+.lab-canvas[data-mode="shape"] .lab-solid3d,
+.lab-canvas[data-mode="compass"] .lab-solid3d {
+  cursor: inherit;
+}
 .lab-solid3d canvas {
   display: block;
 }

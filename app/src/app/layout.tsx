@@ -10,6 +10,7 @@ import { MotionLevel } from '@/components/MotionLevel';
 import { NavigationGuard } from '@/components/NavigationGuard';
 import { OnboardingLazy } from '@/components/onboarding/OnboardingLazy';
 import { PodpisiChertezhey } from '@/components/PodpisiChertezhey';
+import { VodyanoyZnak } from '@/components/vodyanoy/VodyanoyZnak';
 import { caveat, inter, interGreek, ptSerif } from '@/lib/fonts';
 import { COOKIE_NOTICE_SCRIPT } from '@/lib/legal/cookieScript';
 import { MOTION_LEVEL_SCRIPT } from '@/lib/motion';
@@ -86,6 +87,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NavigationGuard />
         <FormulyPoShirine />
         <PodpisiChertezhey />
+        {/* Водяной знак бесплатных листов — только на печатных страницах. */}
+        <VodyanoyZnak />
         {children}
         <CookieNotice />
         {/* Яндекс Метрика — только с согласия в баннере cookie. */}

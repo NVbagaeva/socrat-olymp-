@@ -18,6 +18,7 @@ var ZAGOLOVKI = {
   dz_kommentariy: 'Комментарий учителя к ДЗ',
   dz_sdano: 'ДЗ сдано',
   dz_ne_sdali: 'Дедлайн прошёл: не все сдали ДЗ',
+  zanyatiya: 'Пора позаниматься: план на сегодня готов',
 };
 var TEKST = 'Подробности — на сайте.';
 var ZAPASNOY_ADRES = '/kabinet/uvedomleniya/';

@@ -78,7 +78,7 @@ export function SectionHeader({ kod, pereklyuchatel, actions }: SectionHeaderPro
             label: T.krohi.bank,
             href: chast === 2 ? `${tasksPage.href}?part=2` : tasksPage.href,
           },
-          { label: `№${nomer}` },
+          { label: `№${nomer}`, poisk: T.krohaPoisk(nomer, task.name) },
         ]}
       />
       {pereklyuchatel === undefined ? null : (

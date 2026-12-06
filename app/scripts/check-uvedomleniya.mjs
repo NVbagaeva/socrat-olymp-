@@ -86,6 +86,29 @@ check(
   'текст есть у каждого события',
 );
 
+/* «Пора позаниматься»: номер ЕГЭ, день недели ошибок, давний раздел, без плана. */
+const zan = (plan, dney = 3) => M.tekst(u('zanyatiya', { homework_id: undefined, payload: { plan, dney } }));
+const tOsh = zan([{ n: 8, k: 3, why: 'oshibki', kogda: '2026-12-01' }]);
+check(
+  /^Три задачи из №\d+ на 10 минут\. Во вторник там были ошибки — закрепи, пока свежо\.$/.test(tOsh),
+  `ошибки (${tOsh})`,
+);
+const tDav = zan([{ n: 12, k: 2, why: 'davno', nedel: 3 }]);
+check(/^№\d+ не открывался 3 недели\. Две задачи — проверить, что всё на месте\.$/.test(tDav), `давно (${tDav})`);
+check(zan([], 2) === '2 дня без задач. Пять минут сегодня — и серия продолжается.', 'без плана');
+check(zan([], 5).startsWith('5 дней'), '5 дней');
+check(M.ssylka(u('zanyatiya', { homework_id: undefined })) === '/kabinet/', 'напоминание ведёт в кабинет');
+check(![tOsh, tDav].some((x) => /(^|[^а-яё])(мы|нам|наш)/i.test(x)), 'напоминание без «мы»');
+
+/* Номера ЕГЭ в рассыльщике совпадают с сайтом. */
+{
+  const V = requireSrc('lib/zhurnal/vid.ts');
+  const { nomerEge } = await import('../../infra/lite/notifier/nomera.mjs');
+  const raznye = [];
+  for (let n = 1; n <= 40; n += 1) if (nomerEge(n) !== V.nomerEgeRazdela(n)) raznye.push(n);
+  check(raznye.length === 0, `номера ЕГЭ в infra/lite/notifier/nomera.mjs расходятся с сайтом: ${raznye.join(', ')}`);
+}
+
 /* Ссылки. */
 check(
   M.ssylka(u('dz_novoe')) === '/kabinet/domashki/reshat/?id=hw-1',

@@ -39,6 +39,7 @@ import {
 import { displayAnswer, formatHint, fractionRightHint, normalizeAnswer } from '@/lib/otvet';
 import { dataRu, nomerEgeRazdela } from '@/lib/zhurnal/vid';
 import { tonStatusa } from './MoiDomashki';
+import { RabotaNadOshibkami } from './RabotaNadOshibkami';
 import { UstnyyUchenik } from './UstnyyUchenik';
 import 'katex/dist/katex.min.css';
 import './dz2.css';
@@ -235,6 +236,8 @@ function Domashka({
           />
         ))}
       </ol>
+
+      {sdano(dz.status) ? <RabotaNadOshibkami dz={dz} /> : null}
 
       {error === null ? null : <FieldMessage tone="error">{error}</FieldMessage>}
 
@@ -700,7 +703,11 @@ function Zadacha({
         <div className="dz2-u-reshenie" data-block="reshenie">
           <p className="dz2-u-zametka__zag">{t.reshenie}</p>
           <p>{t.vernyyOtvet(displayAnswer(reshenie.answer))}</p>
-          {reshenie.razbor?.shagi !== undefined ? <Razbor shagi={reshenie.razbor.shagi} /> : null}
+          {reshenie.razbor !== undefined &&
+          reshenie.razbor !== null &&
+          reshenie.razbor.shagi.length > 0 ? (
+            <Razbor shagi={reshenie.razbor.shagi} />
+          ) : null}
         </div>
       ) : zakryta && dz.solutions_when !== 'instant' ? (
         <p className="t-caption">{t.resheniePozzhe[dz.solutions_when]}</p>

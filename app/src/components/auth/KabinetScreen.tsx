@@ -32,6 +32,7 @@ import { currentUser, useSessionUser } from '@/lib/auth/session';
 import { KartaUchenika } from '@/components/karta/KartaUchenika';
 import { DZ2 } from '@/content/dz2';
 import { DZ2_ON } from '@/lib/dz2/config';
+import { UchitelPult } from './UchitelPult';
 import { DZ2_HREF } from '@/lib/dz2/links';
 import { ShkolaKartochka } from '@/components/shkoly/ShkolaKartochka';
 import { MoiDomashkiKartochka } from '@/components/dz2/MoiDomashki';
@@ -256,7 +257,7 @@ export function KabinetScreen() {
               }}
             />
           ) : null}
-          {profile.role === 'tutor' ? <TutorHome kits={kits} /> : null}
+          {profile.role === 'tutor' ? <TutorHome kits={kits} imya={profile.name} /> : null}
           {profile.role === 'admin' ? (
             <>
               <Card className="kabinet__card" title={KABINET.admin.title}>
@@ -395,10 +396,11 @@ function StudentClasses({
 
 /* ── Кабинет репетитора ───────────────────────────────────────── */
 
-function TutorHome({ kits }: { kits: SavedKit[] | null }) {
+function TutorHome({ kits, imya }: { kits: SavedKit[] | null; imya: string }) {
   const t = KABINET.tutor;
   return (
     <>
+      <UchitelPult imya={imya} chas={new Date().getHours()} />
       <ShkolaKartochka />
       {/* Новая выдача ДЗ (кабинет v2, docs/kabinet-dz2.md) — за флагом. */}
       {DZ2_ON ? (

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useId, useMemo, useState, useSyncExternalStore } from 'react';
+import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { TaskGrid } from '@/components/tasks';
 import { VariantEntry } from '@/components/variant/VariantEntry';
 import type { TaskPart } from '@/content/tasks';
@@ -75,7 +75,14 @@ function queryFromUrl(): string {
 /* Адрес с ?q= меняется только при загрузке страницы — подписка не нужна. */
 const bezPodpiski = () => () => {};
 
-export function TaskBank({ level = 'profile' }: { level?: Level }) {
+export function TaskBank({
+  level = 'profile',
+  children,
+}: {
+  level?: Level;
+  /** Конец основной области: серверный текст для поиска (app/zadaniya/page.tsx). */
+  children?: ReactNode;
+}) {
   const tasks = tasksOf(level);
   const tasksPage = bankPageOf(level);
   /* В базе частей нет: все задания — с кратким ответом. */
@@ -238,6 +245,7 @@ export function TaskBank({ level = 'profile' }: { level?: Level }) {
           />
         </div>
       </section>
+      {children}
     </main>
   );
 }

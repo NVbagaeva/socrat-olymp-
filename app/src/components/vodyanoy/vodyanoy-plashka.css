@@ -1,0 +1,35 @@
+/* Плашка «бесплатный лист — с водяным знаком, без знака — по подписке»:
+   генератор и «Собрать вариант». Знак на самом листе —
+   lib/sheet/vodyanoy.css. */
+.vodyanoy-plashka {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-info);
+  font-size: var(--fs-caption);
+  color: var(--color-text-secondary);
+}
+.vodyanoy-plashka__znak {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+  transform: rotate(-4deg);
+}
+.vodyanoy-plashka a {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.vodyanoy-plashka a:hover {
+  text-decoration: underline;
+}

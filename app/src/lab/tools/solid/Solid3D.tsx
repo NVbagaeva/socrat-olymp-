@@ -8,7 +8,7 @@ import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments
 import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
 
-import type { ToolApi } from '../../core/types';
+import { INK_OVER, type ToolApi } from '../../core/types';
 import { tochkaVElemente } from '../../ui/webkitFo';
 import { razobrat } from '@/lib/risunki/shrifty.js';
 import { edges, type Polyhedron } from '../../math/polyhedra';
@@ -228,6 +228,8 @@ export function Solid3D({
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const c = ctx.current;
     if (!c) return;
+    // Перо, маркер, ластик: пишут поверх тела — касание уходит доске, тело не крутится
+    if (INK_OVER.has(api.mode())) return;
     e.stopPropagation();
     const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     const s = specRef.current;
@@ -296,6 +298,7 @@ export function Solid3D({
     <div
       ref={host}
       className="lab-solid3d"
+      data-ink
       style={{ width: w, height: h }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

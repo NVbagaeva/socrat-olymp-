@@ -13,7 +13,7 @@ import { razdelNomera } from '@/content/struktura';
 import type { VariantSet } from '@/lib/variant/types';
 import { DZ2_RAZDELY } from './config';
 import { normalnayaZapis, type ElementKorziny, type ZadachaDz } from './model';
-import { sChertezhom } from './zadachi';
+import { razborZadachi, sChertezhom } from './zadachi';
 
 function hranenie(ege: number): number | null {
   try {
@@ -40,6 +40,10 @@ export function elementIzVarianta(set: VariantSet, nomer: number, nazvanie: stri
       question_html: sChertezhom(`<p class="dz2-nomer-ege">№${t.egeNumber}</p>${t.statement}`, t.figure?.svg ?? null),
       level: 2,
       answer,
+      /* Решения у задач варианта в ДЗ не было и нет (разбор варианта —
+         своим экраном); сохраняются только подсказки-вопросы для
+         «Работы над ошибками» после сдачи. */
+      ...razborZadachi(null, t.hints),
     });
   }
   if (tasks.length === 0) return null;

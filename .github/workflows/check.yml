@@ -1430,6 +1430,13 @@ jobs:
         working-directory: app
         run: pnpm test:dostup-generatorov
 
+      # Водяной знак бесплатных листов (lib/tarify/config.ts, VODYANOY):
+      # без подписки — плашка в генераторе и знак budetege.ru на листе,
+      # с полным доступом — чистый лист (scripts/check-vodyanoy.mjs).
+      - name: Водяной знак бесплатных листов
+        working-directory: app
+        run: pnpm test:vodyanoy
+
       # Оферта: 14 разделов, цены и сроки из конфига тарифов, docs/oferta.md
       # не отстал от кода; без NEXT_PUBLIC_LEGAL_READY страницы /oferta/,
       # ссылок на неё и реквизитов в подвале нет (scripts/check-oferta.mjs).

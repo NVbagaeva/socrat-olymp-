@@ -97,6 +97,12 @@ export type ContextAction<P> =
   | { kind: 'text'; label: string; key: keyof P & string; placeholder?: string; wide?: boolean }
   | { kind: 'info'; text: (item: Item<P>) => string };
 
+/**
+ * Режимы, в которых перо пишет поверх живых объектов с пометкой data-ink
+ * (3D-тело): касание идёт доске, а не объекту. Вращают тело в «Выделении».
+ */
+export const INK_OVER: ReadonlySet<string> = new Set(['pen', 'marker', 'eraser', 'line', 'arrow', 'lasso', 'shape', 'compass']);
+
 export interface ToolApi {
   addItem(item: Partial<Item> & { type: string }): string;
   updateItem(id: string, patch: Partial<Item>): void;
@@ -112,6 +118,8 @@ export interface ToolApi {
   /** Начать/закончить жест: всё между ними — один шаг истории. */
   beginGesture(): void;
   endGesture(): void;
+  /** Текущий режим доски: 'select', 'pen', 'marker'… */
+  mode(): string;
 }
 
 export interface RenderCtx<P> {

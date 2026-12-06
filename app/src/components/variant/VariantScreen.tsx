@@ -66,6 +66,7 @@ import { Znak } from '@/components/tasks/steklo';
 import './variant-steklo.css';
 import { VariantPreview } from './VariantPreview';
 import { ChtoDalshe } from './ChtoDalshe';
+import { VodyanoyPlashka } from '@/components/vodyanoy/VodyanoyPlashka';
 import { CHTO_DALSHE_POKAZAN } from '@/content/pervyyShag';
 import { storage } from '@/lib/storage';
 import { OnlinePanel, readSettings } from './online/OnlinePanel';
@@ -628,6 +629,7 @@ export function VariantScreen({
             </Button>
           </div>
           <p className="var-field__note">{T.downloadsNote}</p>
+          {polnyy ? null : <VodyanoyPlashka />}
         </section>
       )}
 

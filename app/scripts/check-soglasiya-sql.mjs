@@ -454,6 +454,22 @@ const SUITES = [
     ],
   },
   {
+    /* Напоминание позаниматься: после 2 дней без задач, в 17:00 по поясу
+       ученика, раз в день, план из ошибок ДЗ и давних разделов, младше 14 —
+       без письма (supabase/tests/zanyatiya.test.sql). */
+    name: 'Напоминания позаниматься',
+    db: 'zanyatiya',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['zanyatiya.test.sql', path.join(SUPA, 'tests', 'zanyatiya.test.sql')],
+    ],
+  },
+  {
     /* Уведомления, push (PR 3г): подписка только на адрес известного
        сервиса push, своя, переход адреса к другому аккаунту, не больше 10;
        строка push — только с подпиской; в пачке без названия ДЗ и имён

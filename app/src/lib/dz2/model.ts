@@ -10,6 +10,8 @@
  * включены «индивидуальные числа»).
  */
 
+import type { HintStep } from '@/lib/variant/types';
+
 export type VidElementa = 'opornye' | 'trenazher' | 'kartochki' | 'variant' | 'teoriya' | 'ustnyy';
 
 /**
@@ -74,8 +76,13 @@ export interface ZadachaDz {
   level?: 1 | 2 | 3;
   /** Нормальная запись ответа ЕГЭ: «0.25», «-3». */
   answer: string;
-  /** Шаги разбора для подсказок и решения: {shagi: [{chto, tex}]}. */
-  razbor?: { shagi: { chto: string; tex?: string }[] };
+  /**
+   * Шаги разбора для подсказок и решения: {shagi: [{chto, tex}]}.
+   * voprosy — подсказки-вопросы раздела (lib/variant/types.ts, HintStep):
+   * ведут к ответу вопросами; после сдачи открываются в «Работе над
+   * ошибками» (dz2_voprosy). У разделов без своих подсказок их нет.
+   */
+  razbor?: { shagi: { chto: string; tex?: string }[]; voprosy?: HintStep[] };
 }
 
 export interface ElementKorziny {

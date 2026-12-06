@@ -31,6 +31,7 @@ export const UVED = {
       dz_srok: 'Срок прошёл',
       dz_sdano: 'Ученик сдал ДЗ',
       dz_ne_sdali: 'После срока: кто не сдал',
+      zanyatiya: 'Пора позаниматься: план на вечер, если 2 дня без задач',
     } as Record<string, string>,
     tihieZag: 'Тихие часы',
     tihieLead:
