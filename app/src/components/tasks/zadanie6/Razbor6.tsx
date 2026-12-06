@@ -1,7 +1,25 @@
 import { Tex } from '@/components/ui/Tex';
-import type { Solved } from '@/lib/zadanie6/types';
+import type { Etap, Solved } from '@/lib/zadanie6/types';
 import { Ris6 } from './Ris6';
 import { Tablica6 } from './Tablica6';
+
+/**
+ * Тело этапа под подписью: строки, таблица и рисунок. Его же берёт
+ * доска (predprosmotr6, GenTask.shagi) — там без строки ответа (lines).
+ */
+export function EtapTelo6({ e, lines = e.lines }: { e: Etap; lines?: readonly string[] }) {
+  return (
+    <>
+      {lines.map((l) => (
+        <p className="z6-razbor__line" key={l}>
+          <Tex text={l} />
+        </p>
+      ))}
+      {e.tablica ? <Tablica6 t={e.tablica} /> : null}
+      {e.ris ? <Ris6 ris={e.ris} /> : null}
+    </>
+  );
+}
 
 /**
  * Разбор задачи №6: подписанные этапы («Шаг 1. …»), таблица решения
@@ -18,13 +36,7 @@ export function Razbor6({ s, podskazki = false }: { s: Solved; podskazki?: boole
           <h4 className="z6-razbor__title">
             <Tex text={e.title} />
           </h4>
-          {e.lines.map((l) => (
-            <p className="z6-razbor__line" key={l}>
-              <Tex text={l} />
-            </p>
-          ))}
-          {e.tablica ? <Tablica6 t={e.tablica} /> : null}
-          {e.ris ? <Ris6 ris={e.ris} /> : null}
+          <EtapTelo6 e={e} />
         </section>
       ))}
       {s.vychisleniya.length > 0 ? (

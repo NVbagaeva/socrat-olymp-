@@ -82,8 +82,8 @@ for (const [w, h, want] of [[390, 844, 'iPhone, iOS'], [820, 1180, 'iPad, iPadOS
   await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }));
   const p2 = await ctx.newPage();
   await p2.goto(`${base}/diagnostika/`);
-  // Блок отчёта появляется раньше, чем заполняется: ждём раздел «Устройство»
-  await p2.waitForFunction(() => document.querySelector('.diag__raw pre')?.textContent?.includes('## Устройство'), null, { timeout: 60000 });
+  // Отчёт собирается после загрузки страницы: в готовом HTML он пустой — ждём строку про iOS
+  await p2.waitForFunction(() => /Версия iOS \/ iPadOS/.test(document.querySelector('.diag__raw pre')?.textContent ?? ''), null, { timeout: 60000 });
   const t = await p2.locator('.diag__raw pre').textContent();
   ok(t.includes(`${want} (Safari 18.2, включена «Версия для компьютера»)`), `${want.split(',')[0]} в режиме «Версия для компьютера» определяется верно`);
   await ctx.close();

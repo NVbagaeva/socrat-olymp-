@@ -1,41 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chastiVerkhnegoUrovnya, podhodit, shagiResheniya, tekstUsloviya } from './razbor.ts';
+import { podhodit, shagiZadachi, tekstUsloviya } from './razbor.ts';
 import { dostupNomera, mozhnoNovuyu, ohranitPolyaUchitelya, uchitel } from './pravila.ts';
 
-test('решение делится на шаги по абзацам', () => {
-  assert.deepEqual(shagiResheniya('<p>Один</p><p>Два <b>x</b></p><p>Три</p>'), [
-    '<p>Один</p>',
-    '<p>Два <b>x</b></p>',
-    '<p>Три</p>',
-  ]);
-});
-
-test('обёртка div раскрывается, список — по пунктам с номером', () => {
-  assert.deepEqual(shagiResheniya('<div><ol start="2"><li>а</li><li>б</li></ol></div>'), [
-    '<ol start="2"><li>а</li></ol>',
-    '<ol start="3"><li>б</li></ol>',
-  ]);
-});
-
-test('один блок — один шаг, пусто — нет шагов', () => {
-  assert.deepEqual(shagiResheniya('<p>Целиком</p>'), ['<p>Целиком</p>']);
-  assert.deepEqual(shagiResheniya('  '), []);
-});
-
-test('заголовок «а)» приклеивается к следующему шагу', () => {
-  assert.deepEqual(shagiResheniya('<p><b>а)</b></p><p>Решаем 2x = 4</p><p>x = 2</p>'), [
-    '<p><b>а)</b></p><p>Решаем 2x = 4</p>',
-    '<p>x = 2</p>',
-  ]);
-});
-
-test('вложенные теги и одиночные элементы не ломают разбор', () => {
-  const ch = chastiVerkhnegoUrovnya('<p>a<br>b<span><i>c</i></span></p><br/><div><p>d</p></div>');
+test('шаги — только этапами движка, с подписью', () => {
   assert.deepEqual(
-    ch.map((k) => k.tag),
-    ['p', 'br', 'div'],
+    shagiZadachi({
+      shagi: [
+        { zagolovok: 'Найдём катет', html: '<p>a = 3</p>' },
+        { zagolovok: '', html: '<p>b = 4</p>' },
+      ],
+      solutionHtml: '<p>всё</p>',
+    }),
+    ['<p class="lab-bank__etap">Найдём катет</p><p>a = 3</p>', '<p>b = 4</p>'],
   );
+});
+
+test('нет этапов — решение целиком, по абзацам не делится', () => {
+  assert.deepEqual(shagiZadachi({ solutionHtml: '<p>Один</p><p>Два</p>' }), [
+    '<p>Один</p><p>Два</p>',
+  ]);
+  assert.deepEqual(shagiZadachi({ shagi: [], solutionHtml: '<p>Целиком</p>' }), ['<p>Целиком</p>']);
+  assert.deepEqual(shagiZadachi({ solutionHtml: '  ' }), []);
 });
 
 test('текст условия для поиска: TeX формул, без разметки', () => {
@@ -47,15 +33,13 @@ test('текст условия для поиска: TeX формул, без р
   assert.ok(!podhodit('Ёлка', 'сосна'));
 });
 
-test('доступ — правилом генератора', () => {
-  const u = { polnyy: false, bezLimita: false, otkrytBezTarifa: false, probnyh: 1 };
+test('доступ доски: бесплатные и база — без ограничений, остальное — замок без пробной', () => {
+  const u = { polnyy: false, bezLimita: false };
   assert.equal(dostupNomera({ ...u, polnyy: true }), 'otkryt', 'полный доступ — всё');
-  assert.equal(dostupNomera({ ...u, bezLimita: true }), 'otkryt', 'база — открыта');
-  assert.equal(dostupNomera(u), 'zakryt', 'закрытый номер');
-  assert.equal(dostupNomera({ ...u, otkrytBezTarifa: true }), 'probnaya');
-  assert.equal(dostupNomera({ ...u, otkrytBezTarifa: true, probnyh: 0 }), 'potrachena');
-  assert.ok(mozhnoNovuyu('otkryt') && mozhnoNovuyu('probnaya'));
-  assert.ok(!mozhnoNovuyu('zakryt') && !mozhnoNovuyu('potrachena'));
+  assert.equal(dostupNomera({ ...u, bezLimita: true }), 'otkryt', 'бесплатный номер и база — открыты');
+  assert.equal(dostupNomera(u), 'zakryt', 'платный номер без тарифа — замок');
+  assert.ok(mozhnoNovuyu('otkryt'));
+  assert.ok(!mozhnoNovuyu('zakryt'));
 });
 
 test('учитель — ведущий комнаты или доска без комнаты', () => {

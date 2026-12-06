@@ -223,6 +223,11 @@ console.log('• вставка из окна, колонка, отмена и �
 
   // Замена на похожую — и отмена
   await page.evaluate((id) => window.__lab.select([id]), (await tasks(page))[0].id);
+  ok(
+    (await ctxBtn(page, 'Показать ответ').count()) === 1 &&
+      (await ctxBtn(page, 'Подсказка').count()) === 0,
+    'подсказки из куска решения нет: только своя у раздела, иначе кнопки нет',
+  );
   const do1 = await tekstZadachi(page);
   await ctxBtn(page, 'Заменить на похожую').click();
   ok(
@@ -311,31 +316,34 @@ console.log('• доступ без тарифа');
   await otkrytOkno(page);
   await page.waitForSelector('.lab-bk-plitka');
   const kat = await page.evaluate(() => window.__labBank.katalog());
-  /* Правило генератора (lib/tarify): бесплатные номера — без счётчика,
-     остальные — одна пробная, потом замок и тарифы. */
+  /* Правило доски (docs/math-lab/BANK-NA-DOSKE.md, п. 1): бесплатные номера
+     и база — без ограничений; платные без тарифа — замок, и пробная
+     генерация генератора при этом не тратится. */
   const besplatnye = BESPLATNO.generatorNomera;
+  const platnye = kat.filter((n) => n.uroven === 'profil' && !besplatnye.includes(n.scope));
   ok(
-    (await page.locator('.lab-bk-plitka[data-zakryt]').count()) === 0,
-    'без тарифа сначала закрытых нет: у каждого номера пробная',
+    platnye.length > 0 &&
+      (await page.locator('.lab-bk-plitka[data-zakryt]').count()) === platnye.length,
+    'без тарифа платные номера профиля сразу с замком',
   );
-  const probnyy = kat.find((n) => n.uroven === 'profil' && !besplatnye.includes(n.scope));
-  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${probnyy.nomer}."]`);
-  await vybratTip(page);
-  await page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
-  ok(await zhdatZadachu(page), 'платный номер: пробная вставка работает');
-  await otkrytOkno(page);
-  await page.waitForSelector('.lab-bk-plitka');
-  ok(
-    (await page
-      .locator(`.lab-bk-plitka[data-zakryt] button[aria-label^="Задание ${probnyy.nomer}."]`)
-      .count()) === 1,
-    'после пробной вставки номер закрыт, как генератор после пробного листа',
-  );
-  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${probnyy.nomer}."]`);
+  const platnyy = platnye[0];
+  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${platnyy.nomer}."]`);
   const tarif = page.locator('.lab-bk-zamok a');
   ok(
     (await tarif.getAttribute('href'))?.includes('/tarify/'),
     'закрытый номер ведёт на страницу тарифов',
+  );
+  ok(
+    (await page.locator('.lab-bk-kartochka button:has-text("Вставить")').count()) === 0,
+    'у закрытого номера нечего вставить',
+  );
+  ok(
+    await page.evaluate((scope) => {
+      const raw = localStorage.getItem('budetege:generator:probnye');
+      const v = raw ? JSON.parse(raw) : {};
+      return !v || v[scope] === undefined || v[scope] === 0;
+    }, platnyy.scope),
+    'пробная генерация генератора не потрачена',
   );
   await page.click('.lab-bk-nazad');
   // Бесплатный номер — без счётчика: после вставки не закрывается
@@ -343,7 +351,7 @@ console.log('• доступ без тарифа');
   await page.click(`.lab-bk-plitka button[aria-label^="Задание ${besplatnyy.nomer}."]`);
   await vybratTip(page);
   await page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
-  ok(await zhdatZadachu(page, 2), 'бесплатный номер: вставка работает');
+  ok(await zhdatZadachu(page), 'бесплатный номер: вставка работает');
   await otkrytOkno(page);
   await page.waitForSelector('.lab-bk-plitka');
   ok(
@@ -352,6 +360,12 @@ console.log('• доступ без тарифа');
       .count()) === 0,
     'бесплатный номер после вставки открыт',
   );
+  await page.click(`.lab-bk-plitka button[aria-label^="Задание ${besplatnyy.nomer}."]`);
+  await vybratTip(page);
+  await page.locator('.lab-bk-kartochka button:has-text("Вставить")').first().click();
+  ok(await zhdatZadachu(page, 2), 'бесплатный номер: вставок сколько угодно');
+  await otkrytOkno(page);
+  await page.waitForSelector('.lab-bk-plitka');
   // База — открыта без счётчика
   await page.click('.lab-bk-segm button:has-text("База")');
   ok((await page.locator('.lab-bk-plitka[data-zakryt]').count()) === 0, 'база открыта целиком');
@@ -359,8 +373,8 @@ console.log('• доступ без тарифа');
   // Замена на закрытом — не меняет задачу
   await page.evaluate((id) => window.__lab.select([id]), (await tasks(page))[0].id);
   ok(
-    (await ctxBtn(page, 'Заменить — в тарифе').count()) === 1,
-    'замена после пробной — «в тарифе»',
+    (await ctxBtn(page, 'Заменить на похожую').count()) === 1,
+    'замена у бесплатного номера — без ограничений',
   );
   await context.close();
 }

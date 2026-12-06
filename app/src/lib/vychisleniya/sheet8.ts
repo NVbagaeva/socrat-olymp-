@@ -32,6 +32,7 @@ import {
   sostavIzSlotov,
   sostavStroka,
 } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import answers from '@/lib/sheet/answers.js';
 import { answersItems } from '@/lib/sheet/answers8.js';
 import { typeset } from '../tex';
@@ -40,7 +41,7 @@ import { ru } from './numbers';
 import { prototypeById } from './prototypes';
 import { skillById, skillOfPrototype } from './skills';
 import type { Generated, Level } from './types';
-import { razborSheetHtml } from './razbor';
+import { razborSheetHtml, razborShagi } from './razbor';
 
 export interface SheetParams8 {
   /** Навыки: S1 … S11. */
@@ -187,6 +188,8 @@ interface SheetTask8 {
   answer: string;
   answerHtml: null;
   solutionHtml: string | null;
+  /** Шаги того же разбора для доски (GenTask.shagi): только у листа учителя. */
+  shagi?: GenShag[];
 }
 
 interface SheetBlock8 {
@@ -250,6 +253,7 @@ function tasksForSkill(
         answer: answerText,
         answerHtml: null,
         solutionHtml: withAnswers ? razborSheetHtml(task.razbor, answerText, task.delimost) : null,
+        ...(withAnswers ? { shagi: razborShagi(task.razbor, task.delimost) } : {}),
       });
     } catch {
       /* Параметры не подобрались на этом seed — берём следующий. */
@@ -330,6 +334,7 @@ function blokiPoKlyucham(params: SheetParams8, withAnswers: boolean, variant: nu
       answer: answerText,
       answerHtml: null,
       solutionHtml: withAnswers ? razborSheetHtml(task.razbor, answerText, task.delimost) : null,
+      ...(withAnswers ? { shagi: razborShagi(task.razbor, task.delimost) } : {}),
     };
     const last = out[out.length - 1];
     if (last !== undefined && last.set === skill.id) last.tasks.push(t);

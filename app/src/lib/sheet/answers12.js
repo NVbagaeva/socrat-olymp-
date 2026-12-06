@@ -307,6 +307,24 @@ export function solutionStepsHtml(task, generator, solutionBuilder, quadraticBui
 }
 
 /**
+ * Этапы полного решения по одному — для онлайн-доски: подпись этапа и
+ * его формулы той же разметкой, что у solutionStepsHtml (формулы —
+ * заглушки typography). null — разбора по этапам нет: у прямой и
+ * параболы краткое решение без подписей шагов.
+ */
+export function solutionStepsList(task, rationalBuilder) {
+  if (!stepwise(task)) { return null; }
+  const full = fullSolutionRational(task, rationalBuilder);
+  if (!full) { return null; }
+  const math = (tex) => '<span class="math math--display-frac" data-tex="' + typo.attr(tex) + '">' +
+    typo.escape(tex) + '</span>';
+  return full.map((step) => ({
+    title: typo.mathText(step.title),
+    html: step.formulas.map(math).join('<span class="sheet-solution-sep">;</span> '),
+  }));
+}
+
+/**
  * Решение задачи разметкой внутри карточки «Разобранный пример» листа
  * генератора по всем типам: шаги разбора движка и строка ответа. Тот же
  * разбор, что в листе учителя, — ничего не досочиняется. null — разбора

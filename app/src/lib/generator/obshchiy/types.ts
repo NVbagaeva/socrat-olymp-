@@ -219,6 +219,17 @@ export interface GenState {
   rakursy?: Record<string, [number, number]>;
 }
 
+/**
+ * Этап решения, как его отдаёт движок раздела: подпись и тело (HTML с
+ * KaTeX). Только из структуры движка — готовое решение по абзацам не
+ * делим. Строк «Ответ: …» в этапах нет: ответ показывается отдельно.
+ */
+export interface GenShag {
+  /** Подпись этапа; пусто — у раздела этапы без подписей (№3). */
+  zagolovok: string;
+  html: string;
+}
+
 /** Задача листа для предпросмотра. */
 export interface GenTask {
   /** «вариант.ключ позиции»: ключ замены. */
@@ -240,6 +251,11 @@ export interface GenTask {
    */
   figureZhivoy?: string;
   figureTeacherZhivoy?: string;
+  /**
+   * Решение по этапам (онлайн-доска, docs/math-lab/BANK-NA-DOSKE.md, п. 2).
+   * Нет — у раздела этапов нет, решение показывается целиком.
+   */
+  shagi?: GenShag[];
 }
 
 export interface GenSheet {

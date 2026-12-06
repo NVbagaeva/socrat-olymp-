@@ -391,8 +391,42 @@ function etapy(task: Generated): Generated['shagi'] {
 
 /** Один этап: «Заголовок этапа.» и строки — каждая с новой строки, выкладки не сливаются. */
 function etapHtml(s: Generated['shagi'][number]): string {
-  const lines = s.stroki.map((line) => typo.mathText(line.replace(/\*\*/g, ''))).join('<br>');
-  return `<li class="sheet-step"><b>${typo.mathText(s.zagolovok)}.</b><br>${lines}</li>`;
+  return `<li class="sheet-step"><b>${typo.mathText(s.zagolovok)}.</b><br>${strokiEtapa(s.stroki)}</li>`;
+}
+
+function strokiEtapa(stroki: readonly string[]): string {
+  return stroki.map((line) => typo.mathText(line.replace(/\*\*/g, ''))).join('<br>');
+}
+
+/** Строка ответа в этапе: «**Ответ:** …» — на доске ответ стоит отдельно. */
+const OTVET = /^\s*\*{0,2}Ответ:/;
+
+/**
+ * Этапы разбора задачи листа для доски (GenTask.shagi) — те же, что на
+ * листе учителя (без шага «Ответ» и строк ответа), той же разметкой;
+ * формулы — заглушками. id — как у задачи листа: «прототип|seed»
+ * (sheetTask); задача берётся из кэша сборки. Не та задача — null.
+ */
+export function etapyZadachi9(id: string): { zagolovok: string; html: string }[] | null {
+  const i = id.indexOf('|');
+  if (i < 0) return null;
+  let task: Generated;
+  try {
+    task = generate(id.slice(0, i), id.slice(i + 1));
+  } catch {
+    return null;
+  }
+  return etapy(task).flatMap((s) => {
+    const stroki = s.stroki.filter((l) => !OTVET.test(l));
+    return stroki.length === 0
+      ? []
+      : [
+          {
+            zagolovok: typo.mathText(s.zagolovok.replace(/\.$/, '')),
+            html: `<p>${strokiEtapa(stroki)}</p>`,
+          },
+        ];
+  });
 }
 
 /** Список этапов с номера start (нумерация не сбивается, когда разбор перенесён). */

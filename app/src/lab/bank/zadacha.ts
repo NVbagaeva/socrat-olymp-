@@ -9,7 +9,7 @@ import {
 } from '@/lib/generator/obshchiy/state';
 import type { GenConfig, GenState, GenTask, Level } from '@/lib/generator/obshchiy/types';
 import { istochnik } from './istochniki';
-import { shagiResheniya, tekstUsloviya } from './razbor';
+import { shagiZadachi, tekstUsloviya } from './razbor';
 import type { SobrannayaZadacha, SsylkaZadachi } from './types';
 
 /**
@@ -61,7 +61,7 @@ async function postroit(s: SsylkaZadachi): Promise<GenTask> {
 }
 
 export function izGenTask(t: GenTask): SobrannayaZadacha {
-  const shagi = shagiResheniya(t.solutionHtml);
+  const shagi = shagiZadachi(t);
   return {
     questionHtml: t.questionHtml,
     answerHtml: t.answerHtml,
@@ -70,7 +70,10 @@ export function izGenTask(t: GenTask): SobrannayaZadacha {
     figureSvg: t.figureSvg ?? null,
     figureZhivoy: t.figureZhivoy ?? null,
     shagi,
-    podskazka: shagi.length > 1 ? (shagi[0] ?? '') : '',
+    /* Подсказка — только своя система вопросов раздела, не кусок решения
+       (docs/math-lab/BANK-NA-DOSKE.md, п. 3). Движки генераторов своих
+       подсказок наружу пока не отдают, поэтому кнопки «Подсказка» нет. */
+    podskazka: '',
     tekst: tekstUsloviya(t.questionHtml),
   };
 }

@@ -235,8 +235,9 @@ export function examItems(variant: WorkVariant): ExamItem[] {
 /* Клетка чертежа, мм: как у листов генератора в одну колонку. */
 const CELL = 3.4;
 
-/* Разбор по шагам: модуль по семейству задачи. */
-const stepwiseBuilder = {
+/* Разбор по шагам: модуль по семейству задачи. Его же берёт генератор
+   (engine12.ts) для этапов решения на доске. */
+export const stepwiseBuilder = {
   fromTask(task: { meta: { family?: string } }) {
     if (task.meta.family === 'exponential') {
       return exponentialSolution.fromTask(task);

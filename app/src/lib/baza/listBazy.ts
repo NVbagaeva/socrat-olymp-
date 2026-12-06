@@ -5,6 +5,7 @@
  * Формулы набраны KaTeX (lib/tex): лист и экран показывают одно и то же.
  */
 
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import { typeset } from '@/lib/tex';
 import type { Etap, ZadachaLite } from './types';
 
@@ -41,4 +42,18 @@ export function razborBazy(etapy: readonly Etap[]): string {
       .join('') +
     '</div>'
   );
+}
+
+/** Строка «Ответ: …» в этапе: на доске ответ показывается отдельно. */
+const OTVET = /^\s*\*{0,2}Ответ:/;
+
+/** Те же этапы решателя для доски (GenTask.shagi): подпись и строки. */
+export function shagiBazy(etapy: readonly Etap[]): GenShag[] {
+  return etapy.map((e) => ({
+    zagolovok: typeset(e.title.replace(/\.$/, '')),
+    html: e.lines
+      .filter((l) => !OTVET.test(l))
+      .map((l) => `<p class="baza-razbor__line">${typeset(l)}</p>`)
+      .join(''),
+  }));
 }
