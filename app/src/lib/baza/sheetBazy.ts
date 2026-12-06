@@ -38,10 +38,12 @@ export interface SborkaBazy {
 const SHIRINA_TABLICY_MM = 150;
 
 /** Рисунок условия на листе: чертёж (№12) — по своей ширине, таблица
-    соответствия (№2) — широкой, поэтому под условием. */
+    соответствия (№2) и блок «график + таблица» (№7) — широкими, поэтому
+    под условием. */
 function risunokNaListe(risunok: string | undefined) {
   if (risunok === undefined) return null;
-  if (risunok.startsWith('<table')) return { svg: risunok, width: SHIRINA_TABLICY_MM };
+  if (risunok.startsWith('<table') || risunok.startsWith('<div class="baza-sootv-blok"'))
+    return { svg: risunok, width: SHIRINA_TABLICY_MM };
   return { svg: risunok, width: shirinaNaListe(risunok) };
 }
 
