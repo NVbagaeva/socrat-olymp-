@@ -502,13 +502,20 @@ function odno(tex) {
     );
     /* L округляет почти целое: log₃9 в двоичной арифметике — 2,0000000000000004,
        и в произведении с большим множителем ноль превращается в 1e-11. */
-    return (x) => {
+    return (x, tochno = false) => {
       const [a, b] = f(x);
       if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
       const d = a - b;
       /* Справа ноль — допуск абсолютный (погрешность в нулях); иначе
-         относительный: степени вроде 7^(-45) и 7^(-21) различимы. */
-      const eps = b === 0 ? 1e-12 : 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+         относительный: степени вроде 7^(-45) и 7^(-21) различимы.
+         Вдали от нулей (tochno) допуска у нуля нет: малое значение вроде
+         5^(-40) — не ноль, его знак и решает. */
+      const eps =
+        b === 0
+          ? tochno
+            ? 0
+            : 1e-12
+          : (tochno ? 1e-12 : 1e-9) * Math.max(Math.abs(a), Math.abs(b));
       return js === '>=' ? d >= -eps : js === '<=' ? d <= eps : js === '>' ? d > eps : d < -eps;
     };
   }
@@ -526,7 +533,7 @@ function uslovie(text) {
       .split('\\\\')
       .map((c) => odno(c.replace(/&/g, '').replace(/[.,;]\s*$/, '')));
     if (chasti.some((c) => c === null)) return null;
-    return sistema ? (x) => chasti.every((c) => c(x)) : (x) => chasti.some((c) => c(x));
+    return sistema ? (x, t) => chasti.every((c) => c(x, t)) : (x, t) => chasti.some((c) => c(x, t));
   }
   return odno(f);
 }
@@ -543,18 +550,28 @@ function sveritOtvet(text, otvetTex, gde) {
     return;
   }
   const mnozh = mn(otvetTex);
-  const tochki = [];
-  for (let k = -2000; k <= 2000; k += 1) tochki.push(k / 100 + 0.003, k / 100);
+  /* Сетка со сдвигами 0,003 и 0,0071 и точки в 0,001 от концов — не нули
+     выражений (нули задач — целые и простые дроби): там сравнение без
+     допуска, малое значение вроде 5^(-40) — не ноль. Сами концы — с
+     допуском: в нуле выражение считается с погрешностью. */
+  const tochnye = [];
+  for (let k = -2000; k <= 2000; k += 1) tochnye.push(k / 100 + 0.003, k / 100 + 0.0071);
+  const koncy = [];
   for (const p of mnozh) {
     for (const v of [p.ot, p.do]) {
-      if (Number.isFinite(v)) tochki.push(v, v - 1e-3, v + 1e-3);
+      if (Number.isFinite(v)) {
+        koncy.push(v);
+        tochnye.push(v - 1e-3, v + 1e-3);
+      }
     }
   }
   checks += 1;
-  const plohaya = tochki.find((x) => f(x) !== vMnozhestve(mnozh, x));
+  const plohaya =
+    tochnye.find((x) => f(x, true) !== vMnozhestve(mnozh, x)) ??
+    koncy.find((x) => f(x) !== vMnozhestve(mnozh, x));
   if (plohaya !== undefined) {
     problems.push(
-      `${gde}: ответ ${otvetTex} неверен — при x=${plohaya} условие ${f(plohaya) ? 'выполнено' : 'не выполнено'}`,
+      `${gde}: ответ ${otvetTex} неверен — при x=${plohaya} условие ${f(plohaya, !koncy.includes(plohaya)) ? 'выполнено' : 'не выполнено'}`,
     );
   }
 }
