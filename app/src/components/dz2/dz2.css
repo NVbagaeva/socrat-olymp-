@@ -1089,15 +1089,31 @@ button.dz2-vybor__plashka {
   border-radius: 16px;
   background: var(--color-bg);
 }
+/* Телефон: высота — по содержимому раздела, своей прокрутки нет. */
+.dz2-vk__frame--po-vysote {
+  min-height: 0;
+}
 @media (max-width: 900px) {
   .dz2-vk__telo {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Разделы — одной лентой с прокруткой вбок: столбиком они
+     занимали экран, и до самого раздела приходилось листать. */
   .dz2-vk__spisok {
     position: static;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     max-height: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .dz2-vk__spisok::-webkit-scrollbar {
+    display: none;
+  }
+  .dz2-vk__punkt {
+    flex: none;
+    white-space: nowrap;
   }
   .dz2-vk__gruppa {
     display: none;

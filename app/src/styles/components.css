@@ -3678,3 +3678,20 @@ a.task-card--bank:focus-visible {
 .dz2-v-kabinete .shell {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Телефон: фрейм растёт по содержимому (components/dz2/VyborVKabinete.tsx),
+   поэтому страница раздела не тянется на высоту экрана и не держит
+   место под спрятанной нижней панелью. Шапки раздела нет: она
+   занимала весь экран, а какой раздел открыт, видно по ленте
+   разделов над фреймом. Учителю сразу нужны вкладки. */
+@media (max-width: 900px) {
+  .dz2-v-kabinete .app-shell {
+    min-height: 0;
+  }
+  .dz2-v-kabinete body {
+    padding-bottom: 0 !important;
+  }
+  .dz2-v-kabinete .shapka,
+  .dz2-v-kabinete .shapka-crumbs {
+    display: none !important;
+  }
+}
