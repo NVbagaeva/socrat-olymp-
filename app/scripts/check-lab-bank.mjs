@@ -223,6 +223,11 @@ console.log('• вставка из окна, колонка, отмена и �
 
   // Замена на похожую — и отмена
   await page.evaluate((id) => window.__lab.select([id]), (await tasks(page))[0].id);
+  ok(
+    (await ctxBtn(page, 'Показать ответ').count()) === 1 &&
+      (await ctxBtn(page, 'Подсказка').count()) === 0,
+    'подсказки из куска решения нет: только своя у раздела, иначе кнопки нет',
+  );
   const do1 = await tekstZadachi(page);
   await ctxBtn(page, 'Заменить на похожую').click();
   ok(
