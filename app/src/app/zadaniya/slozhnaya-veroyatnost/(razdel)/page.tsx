@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { OZadanii5Karta } from '@/components/tasks/veroyatnost/karta/OZadanii5Karta';
 import { veroyatnostTitle, vkladka } from '@/content/veroyatnost';
 import { metaRazdela } from '@/lib/seoOpisanie';
+import { TekstRazdela } from '@/components/seo/TekstRazdela';
 
 export const metadata: Metadata = metaRazdela(veroyatnostTitle('5', vkladka('5', 'o-zadanii')));
 
@@ -10,5 +11,10 @@ export const metadata: Metadata = metaRazdela(veroyatnostTitle('5', vkladka('5',
  * карта задания по методам («Стеклянная сцена»).
  */
 export default function OZadanii5Tab() {
-  return <OZadanii5Karta />;
+  return (
+    <>
+      <OZadanii5Karta />
+      <TekstRazdela kod="slozhnaya-veroyatnost" />
+    </>
+  );
 }
