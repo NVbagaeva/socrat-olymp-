@@ -11,7 +11,7 @@ import type { GenConfig } from '@/lib/generator/obshchiy/types';
 import { shirinaRisunka } from '@/lib/planimetriya/shirina';
 import { listSheetSpec, razborKuski, type ListVid } from '@/lib/sheetList';
 import type { ModelListaBazy } from './generatorBazy';
-import { otvetBazy, razborBazy, uslovieBazy } from './listBazy';
+import { otvetBazy, razborBazy, risunokHtml, uslovieBazy } from './listBazy';
 import type { ZadachiBazy } from './predprosmotrBazy';
 import type { ZadachaLite } from './types';
 
@@ -41,7 +41,7 @@ const SHIRINA_TABLICY_MM = 150;
     соответствия (№2) — широкой, поэтому под условием. */
 function risunokNaListe(risunok: string | undefined) {
   if (risunok === undefined) return null;
-  if (risunok.startsWith('<table')) return { svg: risunok, width: SHIRINA_TABLICY_MM };
+  if (risunok.startsWith('<table')) return { svg: risunokHtml(risunok), width: SHIRINA_TABLICY_MM };
   return { svg: risunok, width: shirinaNaListe(risunok) };
 }
 

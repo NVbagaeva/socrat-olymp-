@@ -64,3 +64,34 @@
     white-space: normal;
   }
 }
+
+/* Таблица с формулами («Числа и неравенства», lib/baza/z18): формула
+   ячейки не рвётся на строки; узкий экран прокручивает таблицу. */
+.baza-sootv--tex td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.baza-sootv--tex td:first-child {
+  width: auto;
+}
+
+@media (max-width: 480px) {
+  .baza-sootv--tex td:last-child {
+    white-space: nowrap;
+  }
+}
+
+.trn-risunok:has(> .baza-sootv--tex),
+.baza-list__risunok:has(> .baza-sootv--tex) {
+  overflow-x: auto;
+}
+
+/* Координатная прямая под таблицей. */
+.trn-risunok svg.g18,
+.baza-list__risunok svg.g18 {
+  display: block;
+  margin: var(--space-2) auto 0;
+  max-height: none;
+  height: auto;
+}
