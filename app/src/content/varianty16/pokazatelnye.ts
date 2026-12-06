@@ -16,16 +16,46 @@ export const VARIANTY_POKAZATELNYE: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $2^{x+6}>4$.', otvet: '(-4;\\,+\\infty)' },
   ],
   'pk-2': [
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x}\\le27$.', otvet: '[-3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{5}\\right)^{x}\\le25$.', otvet: '[-2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le16$.', otvet: '[-4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{4}\\right)^{x}\\le64$.', otvet: '[-3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{7}\\right)^{x}\\le7$.', otvet: '[-1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x}\\le81$.', otvet: '[-4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le32$.', otvet: '[-5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{6}\\right)^{x}\\le36$.', otvet: '[-2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{10}\\right)^{x}\\le1000$.', otvet: '[-3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le8$.', otvet: '[-3;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x}\\le27$.',
+      otvet: '[-3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{5}\\right)^{x}\\le25$.',
+      otvet: '[-2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le16$.',
+      otvet: '[-4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{4}\\right)^{x}\\le64$.',
+      otvet: '[-3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{7}\\right)^{x}\\le7$.',
+      otvet: '[-1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x}\\le81$.',
+      otvet: '[-4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le32$.',
+      otvet: '[-5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{6}\\right)^{x}\\le36$.',
+      otvet: '[-2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{10}\\right)^{x}\\le1000$.',
+      otvet: '[-3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{2}\\right)^{x}\\le8$.',
+      otvet: '[-3;\\,+\\infty)',
+    },
   ],
   'pk-3': [
     { uslovie: 'Решите неравенство $2^{x^2-5x}\\le\\dfrac{1}{64}$.', otvet: '[2;\\,3]' },
@@ -52,28 +82,88 @@ export const VARIANTY_POKAZATELNYE: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $0{,}5^{x+5}\\ge0{,}0625$.', otvet: '(-\\infty;\\,-1]' },
   ],
   'pk-5': [
-    { uslovie: 'Решите неравенство $2^{x^2}>4^{x+12}$.', otvet: '(-\\infty;\\,-4)\\cup(6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $2^{x^2}>8^{x+6}$.', otvet: '(-\\infty;\\,-3)\\cup(6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $5^{x^2}>25^{x+24}$.', otvet: '(-\\infty;\\,-6)\\cup(8;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $2^{x^2}>16^{x+3}$.', otvet: '(-\\infty;\\,-2)\\cup(6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $3^{x^2}>81^{x+8}$.', otvet: '(-\\infty;\\,-4)\\cup(8;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $2^{x^2}>32^{x+10}$.', otvet: '(-\\infty;\\,-5)\\cup(10;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $6^{x^2}>36^{x+12}$.', otvet: '(-\\infty;\\,-4)\\cup(6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $3^{x^2}>27^{x+18}$.', otvet: '(-\\infty;\\,-6)\\cup(9;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $2^{x^2}>16^{x+15}$.', otvet: '(-\\infty;\\,-6)\\cup(10;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $3^{x^2}>27^{x+6}$.', otvet: '(-\\infty;\\,-3)\\cup(6;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $2^{x^2}>4^{x+12}$.',
+      otvet: '(-\\infty;\\,-4)\\cup(6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $2^{x^2}>8^{x+6}$.',
+      otvet: '(-\\infty;\\,-3)\\cup(6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $5^{x^2}>25^{x+24}$.',
+      otvet: '(-\\infty;\\,-6)\\cup(8;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $2^{x^2}>16^{x+3}$.',
+      otvet: '(-\\infty;\\,-2)\\cup(6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $3^{x^2}>81^{x+8}$.',
+      otvet: '(-\\infty;\\,-4)\\cup(8;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $2^{x^2}>32^{x+10}$.',
+      otvet: '(-\\infty;\\,-5)\\cup(10;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $3^{x^2}>9^{x+12}$.',
+      otvet: '(-\\infty;\\,-4)\\cup(6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $3^{x^2}>27^{x+18}$.',
+      otvet: '(-\\infty;\\,-6)\\cup(9;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $2^{x^2}>16^{x+15}$.',
+      otvet: '(-\\infty;\\,-6)\\cup(10;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $3^{x^2}>27^{x+6}$.',
+      otvet: '(-\\infty;\\,-3)\\cup(6;\\,+\\infty)',
+    },
   ],
   'pk-6': [
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{3}{4}\\right)^{x^2-9}\\ge1$.', otvet: '[-3;\\,3]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{5}\\right)^{x^2-2x}\\ge1$.', otvet: '[0;\\,2]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{2}{5}\\right)^{x^2-x-6}\\ge1$.', otvet: '[-2;\\,3]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{4}{7}\\right)^{x^2-1}\\ge1$.', otvet: '[-1;\\,1]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{5}{6}\\right)^{x^2-16}\\ge1$.', otvet: '[-4;\\,4]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x^2+x-2}\\ge1$.', otvet: '[-2;\\,1]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{3}{8}\\right)^{x^2-3x}\\ge1$.', otvet: '[0;\\,3]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{2}{7}\\right)^{x^2-25}\\ge1$.', otvet: '[-5;\\,5]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{5}{9}\\right)^{x^2-4x+3}\\ge1$.', otvet: '[1;\\,3]' },
-    { uslovie: 'Решите неравенство $\\left(\\dfrac{3}{7}\\right)^{x^2+2x-8}\\ge1$.', otvet: '[-4;\\,2]' },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{3}{4}\\right)^{x^2-9}\\ge1$.',
+      otvet: '[-3;\\,3]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{5}\\right)^{x^2-2x}\\ge1$.',
+      otvet: '[0;\\,2]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{2}{5}\\right)^{x^2-x-6}\\ge1$.',
+      otvet: '[-2;\\,3]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{4}{7}\\right)^{x^2-1}\\ge1$.',
+      otvet: '[-1;\\,1]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{5}{6}\\right)^{x^2-16}\\ge1$.',
+      otvet: '[-4;\\,4]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{1}{3}\\right)^{x^2+x-2}\\ge1$.',
+      otvet: '[-2;\\,1]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{3}{8}\\right)^{x^2-3x}\\ge1$.',
+      otvet: '[0;\\,3]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{2}{7}\\right)^{x^2-25}\\ge1$.',
+      otvet: '[-5;\\,5]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{5}{9}\\right)^{x^2-4x+3}\\ge1$.',
+      otvet: '[1;\\,3]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\left(\\dfrac{3}{7}\\right)^{x^2+2x-8}\\ge1$.',
+      otvet: '[-4;\\,2]',
+    },
   ],
   'pk-7': [
     { uslovie: 'Решите неравенство $3^{3x-4}<3^{x+2}$.', otvet: '(-\\infty;\\,3)' },
@@ -196,16 +286,46 @@ export const VARIANTY_POKAZATELNYE: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $3^x+3^{4-x}<30$.', otvet: '(1;\\,3)' },
   ],
   'pz-7': [
-    { uslovie: 'Решите неравенство $2\\cdot9^x-5\\cdot6^x+3\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $6\\cdot9^x-13\\cdot6^x+6\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,-1]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $9\\cdot9^x-13\\cdot6^x+4\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,-2]\\cup[0;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $8\\cdot9^x-30\\cdot6^x+27\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,1]\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $2\\cdot25^x-7\\cdot10^x+5\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $10\\cdot25^x-29\\cdot10^x+10\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,-1]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $3\\cdot16^x-7\\cdot12^x+4\\cdot9^x\\ge0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $9\\cdot16^x-25\\cdot12^x+16\\cdot9^x\\ge0$.', otvet: '(-\\infty;\\,0]\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $3\\cdot25^x-8\\cdot15^x+5\\cdot9^x\\ge0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $4\\cdot25^x-29\\cdot10^x+25\\cdot4^x\\ge0$.', otvet: '(-\\infty;\\,0]\\cup[2;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $2\\cdot9^x-5\\cdot6^x+3\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $6\\cdot9^x-13\\cdot6^x+6\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,-1]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $9\\cdot9^x-13\\cdot6^x+4\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,-2]\\cup[0;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $8\\cdot9^x-30\\cdot6^x+27\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,1]\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $2\\cdot25^x-7\\cdot10^x+5\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $10\\cdot25^x-29\\cdot10^x+10\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,-1]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $3\\cdot16^x-7\\cdot12^x+4\\cdot9^x\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $9\\cdot16^x-25\\cdot12^x+16\\cdot9^x\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $3\\cdot25^x-8\\cdot15^x+5\\cdot9^x\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $4\\cdot25^x-29\\cdot10^x+25\\cdot4^x\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup[2;\\,+\\infty)',
+    },
   ],
   'pz-8': [
     { uslovie: 'Решите неравенство $9\\cdot4^x-13\\cdot6^x+4\\cdot9^x<0$.', otvet: '(0;\\,2)' },
@@ -216,31 +336,94 @@ export const VARIANTY_POKAZATELNYE: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $4\\cdot9^x-7\\cdot12^x+3\\cdot16^x<0$.', otvet: '(0;\\,1)' },
     { uslovie: 'Решите неравенство $16\\cdot9^x-25\\cdot12^x+9\\cdot16^x<0$.', otvet: '(0;\\,2)' },
     { uslovie: 'Решите неравенство $5\\cdot9^x-8\\cdot15^x+3\\cdot25^x<0$.', otvet: '(0;\\,1)' },
-    { uslovie: 'Решите неравенство $10\\cdot4^x-29\\cdot10^x+10\\cdot25^x<0$.', otvet: '(-1;\\,1)' },
+    {
+      uslovie: 'Решите неравенство $10\\cdot4^x-29\\cdot10^x+10\\cdot25^x<0$.',
+      otvet: '(-1;\\,1)',
+    },
     { uslovie: 'Решите неравенство $25\\cdot4^x-29\\cdot10^x+4\\cdot25^x<0$.', otvet: '(0;\\,2)' },
   ],
   'pz-9': [
-    { uslovie: 'Решите неравенство $\\dfrac{3^x-27}{3^x-1}\\ge0$.', otvet: '(-\\infty;\\,0)\\cup[3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{2^x-8}{2^x-2}\\ge0$.', otvet: '(-\\infty;\\,1)\\cup[3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{5^x-25}{5^x-1}\\ge0$.', otvet: '(-\\infty;\\,0)\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{2^x-16}{2^x-4}\\ge0$.', otvet: '(-\\infty;\\,2)\\cup[4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{7^x-7}{7^x-1}\\ge0$.', otvet: '(-\\infty;\\,0)\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{3^x-81}{3^x-3}\\ge0$.', otvet: '(-\\infty;\\,1)\\cup[4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{2^x-32}{2^x-1}\\ge0$.', otvet: '(-\\infty;\\,0)\\cup[5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-64}{4^x-4}\\ge0$.', otvet: '(-\\infty;\\,1)\\cup[3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{10^x-100}{10^x-1}\\ge0$.', otvet: '(-\\infty;\\,0)\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{2^x-64}{2^x-8}\\ge0$.', otvet: '(-\\infty;\\,3)\\cup[6;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{3^x-27}{3^x-1}\\ge0$.',
+      otvet: '(-\\infty;\\,0)\\cup[3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{2^x-8}{2^x-2}\\ge0$.',
+      otvet: '(-\\infty;\\,1)\\cup[3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{5^x-25}{5^x-1}\\ge0$.',
+      otvet: '(-\\infty;\\,0)\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{2^x-16}{2^x-4}\\ge0$.',
+      otvet: '(-\\infty;\\,2)\\cup[4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{7^x-7}{7^x-1}\\ge0$.',
+      otvet: '(-\\infty;\\,0)\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{3^x-81}{3^x-3}\\ge0$.',
+      otvet: '(-\\infty;\\,1)\\cup[4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{2^x-32}{2^x-1}\\ge0$.',
+      otvet: '(-\\infty;\\,0)\\cup[5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-64}{4^x-4}\\ge0$.',
+      otvet: '(-\\infty;\\,1)\\cup[3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{10^x-100}{10^x-1}\\ge0$.',
+      otvet: '(-\\infty;\\,0)\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{2^x-64}{2^x-8}\\ge0$.',
+      otvet: '(-\\infty;\\,3)\\cup[6;\\,+\\infty)',
+    },
   ],
   'pz-10': [
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-6\\cdot2^x+8}{2^x-16}\\le0$.', otvet: '(-\\infty;\\,1]\\cup[2;\\,4)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-5\\cdot2^x+4}{2^x-8}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[2;\\,3)' },
-    { uslovie: 'Решите неравенство $\\dfrac{9^x-12\\cdot3^x+27}{3^x-81}\\le0$.', otvet: '(-\\infty;\\,1]\\cup[2;\\,4)' },
-    { uslovie: 'Решите неравенство $\\dfrac{25^x-6\\cdot5^x+5}{5^x-25}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,2)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-9\\cdot2^x+8}{2^x-32}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[3;\\,5)' },
-    { uslovie: 'Решите неравенство $\\dfrac{9^x-10\\cdot3^x+9}{3^x-27}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[2;\\,3)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-3\\cdot2^x+2}{2^x-8}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,3)' },
-    { uslovie: 'Решите неравенство $\\dfrac{16^x-5\\cdot4^x+4}{4^x-16}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,2)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-10\\cdot2^x+16}{2^x-64}\\le0$.', otvet: '(-\\infty;\\,1]\\cup[3;\\,6)' },
-    { uslovie: 'Решите неравенство $\\dfrac{49^x-8\\cdot7^x+7}{7^x-49}\\le0$.', otvet: '(-\\infty;\\,0]\\cup[1;\\,2)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-6\\cdot2^x+8}{2^x-16}\\le0$.',
+      otvet: '(-\\infty;\\,1]\\cup[2;\\,4)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-5\\cdot2^x+4}{2^x-8}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[2;\\,3)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{9^x-12\\cdot3^x+27}{3^x-81}\\le0$.',
+      otvet: '(-\\infty;\\,1]\\cup[2;\\,4)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{25^x-6\\cdot5^x+5}{5^x-25}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,2)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-9\\cdot2^x+8}{2^x-32}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[3;\\,5)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{9^x-10\\cdot3^x+9}{3^x-27}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[2;\\,3)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-3\\cdot2^x+2}{2^x-8}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,3)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{16^x-5\\cdot4^x+4}{4^x-16}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,2)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-10\\cdot2^x+16}{2^x-64}\\le0$.',
+      otvet: '(-\\infty;\\,1]\\cup[3;\\,6)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{49^x-8\\cdot7^x+7}{7^x-49}\\le0$.',
+      otvet: '(-\\infty;\\,0]\\cup[1;\\,2)',
+    },
   ],
 };

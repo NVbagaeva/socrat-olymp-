@@ -40,40 +40,130 @@ export const VARIANTY_ZAMENA_MNOZHITELYA: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $\\dfrac{10^x-1000}{x+6}\\le0$.', otvet: '(-6;\\,3]' },
   ],
   'zm-4': [
-    { uslovie: 'Решите неравенство $(2^x-8)(x+2)\\ge0$.', otvet: '(-\\infty;\\,-2]\\cup[3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(3^x-81)(x+1)\\ge0$.', otvet: '(-\\infty;\\,-1]\\cup[4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(4^x-64)(x-1)\\ge0$.', otvet: '(-\\infty;\\,1]\\cup[3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(2^x-4)(x+5)\\ge0$.', otvet: '(-\\infty;\\,-5]\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(7^x-7)(x+3)\\ge0$.', otvet: '(-\\infty;\\,-3]\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(3^x-243)(x-2)\\ge0$.', otvet: '(-\\infty;\\,2]\\cup[5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(6^x-36)(x+6)\\ge0$.', otvet: '(-\\infty;\\,-6]\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(2^x-64)(x-4)\\ge0$.', otvet: '(-\\infty;\\,4]\\cup[6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(9^x-81)(x+2)\\ge0$.', otvet: '(-\\infty;\\,-2]\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $(10^x-100)(x+7)\\ge0$.', otvet: '(-\\infty;\\,-7]\\cup[2;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $(2^x-8)(x+2)\\ge0$.',
+      otvet: '(-\\infty;\\,-2]\\cup[3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(3^x-81)(x+1)\\ge0$.',
+      otvet: '(-\\infty;\\,-1]\\cup[4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(4^x-64)(x-1)\\ge0$.',
+      otvet: '(-\\infty;\\,1]\\cup[3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(2^x-4)(x+5)\\ge0$.',
+      otvet: '(-\\infty;\\,-5]\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(7^x-7)(x+3)\\ge0$.',
+      otvet: '(-\\infty;\\,-3]\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(3^x-243)(x-2)\\ge0$.',
+      otvet: '(-\\infty;\\,2]\\cup[5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(6^x-36)(x+6)\\ge0$.',
+      otvet: '(-\\infty;\\,-6]\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(2^x-64)(x-4)\\ge0$.',
+      otvet: '(-\\infty;\\,4]\\cup[6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(9^x-81)(x+2)\\ge0$.',
+      otvet: '(-\\infty;\\,-2]\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $(10^x-100)(x+7)\\ge0$.',
+      otvet: '(-\\infty;\\,-7]\\cup[2;\\,+\\infty)',
+    },
   ],
   'zm-5': [
-    { uslovie: 'Решите неравенство $\\dfrac{x+1}{2^x-4}\\ge0$.', otvet: '(-\\infty;\\,-1]\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x-2}{5^x-625}\\ge0$.', otvet: '(-\\infty;\\,2]\\cup(4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x+3}{4^x-4}\\ge0$.', otvet: '(-\\infty;\\,-3]\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x}{2^x-8}\\ge0$.', otvet: '(-\\infty;\\,0]\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x+2}{3^x-9}\\ge0$.', otvet: '(-\\infty;\\,-2]\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x+4}{7^x-343}\\ge0$.', otvet: '(-\\infty;\\,-4]\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x-3}{2^x-32}\\ge0$.', otvet: '(-\\infty;\\,3]\\cup(5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x+5}{6^x-6}\\ge0$.', otvet: '(-\\infty;\\,-5]\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x-1}{3^x-81}\\ge0$.', otvet: '(-\\infty;\\,1]\\cup(4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{x+1}{10^x-1000}\\ge0$.', otvet: '(-\\infty;\\,-1]\\cup(3;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x+1}{2^x-4}\\ge0$.',
+      otvet: '(-\\infty;\\,-1]\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x-2}{5^x-625}\\ge0$.',
+      otvet: '(-\\infty;\\,2]\\cup(4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x+3}{4^x-4}\\ge0$.',
+      otvet: '(-\\infty;\\,-3]\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x}{2^x-8}\\ge0$.',
+      otvet: '(-\\infty;\\,0]\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x+2}{3^x-9}\\ge0$.',
+      otvet: '(-\\infty;\\,-2]\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x+4}{7^x-343}\\ge0$.',
+      otvet: '(-\\infty;\\,-4]\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x-3}{2^x-32}\\ge0$.',
+      otvet: '(-\\infty;\\,3]\\cup(5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x+5}{6^x-6}\\ge0$.',
+      otvet: '(-\\infty;\\,-5]\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x-1}{3^x-81}\\ge0$.',
+      otvet: '(-\\infty;\\,1]\\cup(4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{x+1}{10^x-1000}\\ge0$.',
+      otvet: '(-\\infty;\\,-1]\\cup(3;\\,+\\infty)',
+    },
   ],
   'zm-6': [
-    { uslovie: 'Решите неравенство $\\dfrac{|x-5|-|x+1|}{x-6}\\le0$.', otvet: '(-\\infty;\\,2]\\cup(6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-1|-|x+3|}{x-2}\\le0$.', otvet: '(-\\infty;\\,-1]\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-4|-|x|}{x-3}\\le0$.', otvet: '(-\\infty;\\,2]\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-7|-|x-1|}{x-5}\\le0$.', otvet: '(-\\infty;\\,4]\\cup(5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x+1|-|x+5|}{x+1}\\le0$.', otvet: '(-\\infty;\\,-3]\\cup(-1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-6|-|x+2|}{x-7}\\le0$.', otvet: '(-\\infty;\\,2]\\cup(7;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-2|-|x+4|}{x-3}\\le0$.', otvet: '(-\\infty;\\,-1]\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-9|-|x-3|}{x-8}\\le0$.', otvet: '(-\\infty;\\,6]\\cup(8;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x-3|-|x+5|}{x}\\le0$.', otvet: '(-\\infty;\\,-1]\\cup(0;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{|x|-|x+6|}{x+2}\\le0$.', otvet: '(-\\infty;\\,-3]\\cup(-2;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-5|-|x+1|}{x-6}\\le0$.',
+      otvet: '(-\\infty;\\,2]\\cup(6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-1|-|x+3|}{x-2}\\le0$.',
+      otvet: '(-\\infty;\\,-1]\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-4|-|x|}{x-3}\\le0$.',
+      otvet: '(-\\infty;\\,2]\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-7|-|x-1|}{x-5}\\le0$.',
+      otvet: '(-\\infty;\\,4]\\cup(5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x+1|-|x+5|}{x+1}\\le0$.',
+      otvet: '(-\\infty;\\,-3]\\cup(-1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-6|-|x+2|}{x-7}\\le0$.',
+      otvet: '(-\\infty;\\,2]\\cup(7;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-2|-|x+4|}{x-3}\\le0$.',
+      otvet: '(-\\infty;\\,-1]\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-9|-|x-3|}{x-8}\\le0$.',
+      otvet: '(-\\infty;\\,6]\\cup(8;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x-3|-|x+5|}{x}\\le0$.',
+      otvet: '(-\\infty;\\,-1]\\cup(0;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{|x|-|x+6|}{x+2}\\le0$.',
+      otvet: '(-\\infty;\\,-3]\\cup(-2;\\,+\\infty)',
+    },
   ],
   'zm-7': [
     { uslovie: 'Решите неравенство $\\dfrac{\\sqrt{x+5}-2}{x-3}\\le0$.', otvet: '[-1;\\,3)' },
@@ -100,28 +190,88 @@ export const VARIANTY_ZAMENA_MNOZHITELYA: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $(7^x-1)(2^x-64)\\le0$.', otvet: '[0;\\,6]' },
   ],
   'zm-9': [
-    { uslovie: 'Решите неравенство $\\dfrac{9^x-3^{x+2}}{x^2-4}\\ge0$.', otvet: '(-2;\\,2)\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+2}}{x^2-x-2}\\ge0$.', otvet: '(-1;\\,2)\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{25^x-5^{x+1}}{x^2-1}\\ge0$.', otvet: '(-1;\\,1)\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+4}}{x^2-16}\\ge0$.', otvet: '(-4;\\,4)\\cup(4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{9^x-3^{x+3}}{x^2-x-6}\\ge0$.', otvet: '(-2;\\,3)\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+1}}{x^2+2x-3}\\ge0$.', otvet: '(-3;\\,1)\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{16^x-4^{x+2}}{x^2+3x-10}\\ge0$.', otvet: '(-5;\\,2)\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{49^x-7^{x+1}}{x^2+4x-5}\\ge0$.', otvet: '(-5;\\,1)\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+5}}{x^2-25}\\ge0$.', otvet: '(-5;\\,5)\\cup(5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{9^x-3^{x+4}}{x^2-3x-4}\\ge0$.', otvet: '(-1;\\,4)\\cup(4;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{9^x-3^{x+2}}{x^2-4}\\ge0$.',
+      otvet: '(-2;\\,2)\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+2}}{x^2-x-2}\\ge0$.',
+      otvet: '(-1;\\,2)\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+1}}{x^2-1}\\ge0$.',
+      otvet: '(-1;\\,1)\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+4}}{x^2-16}\\ge0$.',
+      otvet: '(-4;\\,4)\\cup(4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{9^x-3^{x+3}}{x^2-x-6}\\ge0$.',
+      otvet: '(-2;\\,3)\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+1}}{x^2+2x-3}\\ge0$.',
+      otvet: '(-3;\\,1)\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+2}}{x^2+3x-10}\\ge0$.',
+      otvet: '(-5;\\,2)\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+3}}{x^2+2x-15}\\ge0$.',
+      otvet: '(-5;\\,3)\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{4^x-2^{x+5}}{x^2-25}\\ge0$.',
+      otvet: '(-5;\\,5)\\cup(5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{9^x-3^{x+4}}{x^2-3x-4}\\ge0$.',
+      otvet: '(-1;\\,4)\\cup(4;\\,+\\infty)',
+    },
   ],
   'zm-10': [
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-1)(\\sqrt{x+2}-1)}{3^x-3}\\ge0$.', otvet: '[-2;\\,1)\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-3)(\\sqrt{x+4}-1)}{2^x-8}\\ge0$.', otvet: '[-4;\\,3)\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-2)(\\sqrt{x+6}-2)}{5^x-25}\\ge0$.', otvet: '[-6;\\,2)\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-1)(\\sqrt{x+5}-2)}{2^x-2}\\ge0$.', otvet: '[-5;\\,1)\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-4)(\\sqrt{x+5}-1)}{2^x-16}\\ge0$.', otvet: '[-5;\\,4)\\cup(4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-3)(\\sqrt{x+7}-2)}{3^x-27}\\ge0$.', otvet: '[-7;\\,3)\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-5)(\\sqrt{x+9}-2)}{2^x-32}\\ge0$.', otvet: '[-9;\\,5)\\cup(5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-1)(\\sqrt{x+10}-3)}{4^x-4}\\ge0$.', otvet: '[-10;\\,1)\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-2)(\\sqrt{x+11}-3)}{3^x-9}\\ge0$.', otvet: '[-11;\\,2)\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{(|x|-4)(\\sqrt{x+8}-2)}{4^x-256}\\ge0$.', otvet: '[-8;\\,4)\\cup(4;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-1)(\\sqrt{x+2}-1)}{3^x-3}\\ge0$.',
+      otvet: '[-2;\\,1)\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-3)(\\sqrt{x+4}-1)}{2^x-8}\\ge0$.',
+      otvet: '[-4;\\,3)\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-2)(\\sqrt{x+6}-2)}{5^x-25}\\ge0$.',
+      otvet: '[-6;\\,2)\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-1)(\\sqrt{x+5}-2)}{2^x-2}\\ge0$.',
+      otvet: '[-5;\\,1)\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-4)(\\sqrt{x+5}-1)}{2^x-16}\\ge0$.',
+      otvet: '[-5;\\,4)\\cup(4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-3)(\\sqrt{x+7}-2)}{3^x-27}\\ge0$.',
+      otvet: '[-7;\\,3)\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-5)(\\sqrt{x+9}-2)}{2^x-32}\\ge0$.',
+      otvet: '[-9;\\,5)\\cup(5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-1)(\\sqrt{x+10}-3)}{4^x-4}\\ge0$.',
+      otvet: '[-10;\\,1)\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-2)(\\sqrt{x+11}-3)}{3^x-9}\\ge0$.',
+      otvet: '[-11;\\,2)\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{(|x|-4)(\\sqrt{x+8}-2)}{4^x-256}\\ge0$.',
+      otvet: '[-8;\\,4)\\cup(4;\\,+\\infty)',
+    },
   ],
   'lg-1': [
     { uslovie: 'Решите неравенство $\\log_{2}(x-3)\\cdot(x-7)\\le0$.', otvet: '[4;\\,7]' },
@@ -136,16 +286,46 @@ export const VARIANTY_ZAMENA_MNOZHITELYA: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $\\log_{3}(x-7)\\cdot(x-12)\\le0$.', otvet: '[8;\\,12]' },
   ],
   'lg-2': [
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{3}(x+5)}{x-2}\\ge0$.', otvet: '(-5;\\,-4]\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{5}(x+2)}{x-3}\\ge0$.', otvet: '(-2;\\,-1]\\cup(3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{2}(x-1)}{x-4}\\ge0$.', otvet: '(1;\\,2]\\cup(4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{7}(x+4)}{x+1}\\ge0$.', otvet: '(-4;\\,-3]\\cup(-1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{3}(x+1)}{x-2}\\ge0$.', otvet: '(-1;\\,0]\\cup(2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{4}(x+6)}{x-1}\\ge0$.', otvet: '(-6;\\,-5]\\cup(1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{2}(x-3)}{x-6}\\ge0$.', otvet: '(3;\\,4]\\cup(6;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{6}(x+8)}{x+2}\\ge0$.', otvet: '(-8;\\,-7]\\cup(-2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{5}(x-2)}{x-5}\\ge0$.', otvet: '(2;\\,3]\\cup(5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{3}(x+7)}{x}\\ge0$.', otvet: '(-7;\\,-6]\\cup(0;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{3}(x+5)}{x-2}\\ge0$.',
+      otvet: '(-5;\\,-4]\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{5}(x+2)}{x-3}\\ge0$.',
+      otvet: '(-2;\\,-1]\\cup(3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{2}(x-1)}{x-4}\\ge0$.',
+      otvet: '(1;\\,2]\\cup(4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{7}(x+4)}{x+1}\\ge0$.',
+      otvet: '(-4;\\,-3]\\cup(-1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{3}(x+1)}{x-2}\\ge0$.',
+      otvet: '(-1;\\,0]\\cup(2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{4}(x+6)}{x-1}\\ge0$.',
+      otvet: '(-6;\\,-5]\\cup(1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{2}(x-3)}{x-6}\\ge0$.',
+      otvet: '(3;\\,4]\\cup(6;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{6}(x+8)}{x+2}\\ge0$.',
+      otvet: '(-8;\\,-7]\\cup(-2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{5}(x-2)}{x-5}\\ge0$.',
+      otvet: '(2;\\,3]\\cup(5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{3}(x+7)}{x}\\ge0$.',
+      otvet: '(-7;\\,-6]\\cup(0;\\,+\\infty)',
+    },
   ],
   'lg-3': [
     { uslovie: 'Решите неравенство $\\log_{x}(x+6)\\ge2$.', otvet: '(1;\\,3]' },
@@ -184,16 +364,46 @@ export const VARIANTY_ZAMENA_MNOZHITELYA: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $\\log_{x+6}(6-x)<1$.', otvet: '(-6;\\,-5)\\cup(0;\\,6)' },
   ],
   'lg-6': [
-    { uslovie: 'Решите неравенство $\\log_{2x}(x+5)\\le1$.', otvet: '(0;\\,\\frac{1}{2})\\cup[5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{3x}(x+4)\\le1$.', otvet: '(0;\\,\\frac{1}{3})\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{4x}(x+6)\\le1$.', otvet: '(0;\\,\\frac{1}{4})\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{3x}(2x+5)\\le1$.', otvet: '(0;\\,\\frac{1}{3})\\cup[5;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{5x}(x+8)\\le1$.', otvet: '(0;\\,\\frac{1}{5})\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{2x}(x+1)\\le1$.', otvet: '(0;\\,\\frac{1}{2})\\cup[1;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{3x}(x+8)\\le1$.', otvet: '(0;\\,\\frac{1}{3})\\cup[4;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{4x}(3x+2)\\le1$.', otvet: '(0;\\,\\frac{1}{4})\\cup[2;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{5x}(2x+9)\\le1$.', otvet: '(0;\\,\\frac{1}{5})\\cup[3;\\,+\\infty)' },
-    { uslovie: 'Решите неравенство $\\log_{4x}(x+9)\\le1$.', otvet: '(0;\\,\\frac{1}{4})\\cup[3;\\,+\\infty)' },
+    {
+      uslovie: 'Решите неравенство $\\log_{2x}(x+5)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{2})\\cup[5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{3x}(x+4)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{3})\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{4x}(x+6)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{4})\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{3x}(2x+5)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{3})\\cup[5;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{5x}(x+8)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{5})\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{2x}(x+1)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{2})\\cup[1;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{3x}(x+8)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{3})\\cup[4;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{4x}(3x+2)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{4})\\cup[2;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{5x}(2x+9)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{5})\\cup[3;\\,+\\infty)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{4x}(x+9)\\le1$.',
+      otvet: '(0;\\,\\frac{1}{4})\\cup[3;\\,+\\infty)',
+    },
   ],
   'lg-7': [
     { uslovie: 'Решите неравенство $\\log_{x-2}(x^2-8x+17)\\ge0$.', otvet: '(3;\\,+\\infty)' },
@@ -208,39 +418,120 @@ export const VARIANTY_ZAMENA_MNOZHITELYA: Record<string, Analog16[]> = {
     { uslovie: 'Решите неравенство $\\log_{x-1}(x^2-10x+26)\\ge0$.', otvet: '(2;\\,+\\infty)' },
   ],
   'lg-8': [
-    { uslovie: 'Решите неравенство $\\log_{3}(x+2)\\cdot\\log_{2}(6-x)\\ge0$.', otvet: '[-1;\\,5]' },
+    {
+      uslovie: 'Решите неравенство $\\log_{3}(x+2)\\cdot\\log_{2}(6-x)\\ge0$.',
+      otvet: '[-1;\\,5]',
+    },
     { uslovie: 'Решите неравенство $\\log_{5}(x-1)\\cdot\\log_{2}(7-x)\\ge0$.', otvet: '[2;\\,6]' },
-    { uslovie: 'Решите неравенство $\\log_{2}(x+4)\\cdot\\log_{7}(3-x)\\ge0$.', otvet: '[-3;\\,2]' },
-    { uslovie: 'Решите неравенство $\\log_{4}(x+3)\\cdot\\log_{3}(4-x)\\ge0$.', otvet: '[-2;\\,3]' },
+    {
+      uslovie: 'Решите неравенство $\\log_{2}(x+4)\\cdot\\log_{7}(3-x)\\ge0$.',
+      otvet: '[-3;\\,2]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{4}(x+3)\\cdot\\log_{3}(4-x)\\ge0$.',
+      otvet: '[-2;\\,3]',
+    },
     { uslovie: 'Решите неравенство $\\log_{2}(x-2)\\cdot\\log_{5}(9-x)\\ge0$.', otvet: '[3;\\,8]' },
-    { uslovie: 'Решите неравенство $\\log_{6}(x+5)\\cdot\\log_{2}(1-x)\\ge0$.', otvet: '[-4;\\,0]' },
+    {
+      uslovie: 'Решите неравенство $\\log_{6}(x+5)\\cdot\\log_{2}(1-x)\\ge0$.',
+      otvet: '[-4;\\,0]',
+    },
     { uslovie: 'Решите неравенство $\\log_{3}(x+1)\\cdot\\log_{4}(8-x)\\ge0$.', otvet: '[0;\\,7]' },
-    { uslovie: 'Решите неравенство $\\log_{7}(x+6)\\cdot\\log_{3}(2-x)\\ge0$.', otvet: '[-5;\\,1]' },
-    { uslovie: 'Решите неравенство $\\log_{2}(x-3)\\cdot\\log_{3}(10-x)\\ge0$.', otvet: '[4;\\,9]' },
-    { uslovie: 'Решите неравенство $\\log_{5}(x+2)\\cdot\\log_{6}(5-x)\\ge0$.', otvet: '[-1;\\,4]' },
+    {
+      uslovie: 'Решите неравенство $\\log_{7}(x+6)\\cdot\\log_{3}(2-x)\\ge0$.',
+      otvet: '[-5;\\,1]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{2}(x-3)\\cdot\\log_{3}(10-x)\\ge0$.',
+      otvet: '[4;\\,9]',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{5}(x+2)\\cdot\\log_{6}(5-x)\\ge0$.',
+      otvet: '[-1;\\,4]',
+    },
   ],
   'lg-9': [
-    { uslovie: 'Решите неравенство $\\log_{x+3}(x+4)\\cdot\\log_{5-x}(x+1)\\le0$.', otvet: '(-1;\\,0]\\cup(4;\\,5)' },
-    { uslovie: 'Решите неравенство $\\log_{x+5}(x+6)\\cdot\\log_{4-x}(x+3)\\le0$.', otvet: '(-3;\\,-2]\\cup(3;\\,4)' },
-    { uslovie: 'Решите неравенство $\\log_{x+6}(x+7)\\cdot\\log_{3-x}(x+4)\\le0$.', otvet: '(-4;\\,-3]\\cup(2;\\,3)' },
-    { uslovie: 'Решите неравенство $\\log_{x+4}(x+5)\\cdot\\log_{7-x}(x+1)\\le0$.', otvet: '(-1;\\,0]\\cup(6;\\,7)' },
-    { uslovie: 'Решите неравенство $\\log_{x+1}(x+2)\\cdot\\log_{8-x}(x-1)\\le0$.', otvet: '(1;\\,2]\\cup(7;\\,8)' },
-    { uslovie: 'Решите неравенство $\\log_{x+3}(x+4)\\cdot\\log_{9-x}(x+2)\\le0$.', otvet: '(-2;\\,-1]\\cup(8;\\,9)' },
-    { uslovie: 'Решите неравенство $\\log_{x-2}(x-1)\\cdot\\log_{10-x}(x-4)\\le0$.', otvet: '(4;\\,5]\\cup(9;\\,10)' },
-    { uslovie: 'Решите неравенство $\\log_{x+7}(x+8)\\cdot\\log_{2-x}(x+5)\\le0$.', otvet: '(-5;\\,-4]\\cup(1;\\,2)' },
-    { uslovie: 'Решите неравенство $\\log_{x+5}(x+6)\\cdot\\log_{4-x}(x+2)\\le0$.', otvet: '(-2;\\,-1]\\cup(3;\\,4)' },
-    { uslovie: 'Решите неравенство $\\log_{x+2}(x+3)\\cdot\\log_{8-x}(x+1)\\le0$.', otvet: '(-1;\\,0]\\cup(7;\\,8)' },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+3}(x+4)\\cdot\\log_{5-x}(x+1)\\le0$.',
+      otvet: '(-1;\\,0]\\cup(4;\\,5)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+5}(x+6)\\cdot\\log_{4-x}(x+3)\\le0$.',
+      otvet: '(-3;\\,-2]\\cup(3;\\,4)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+6}(x+7)\\cdot\\log_{3-x}(x+4)\\le0$.',
+      otvet: '(-4;\\,-3]\\cup(2;\\,3)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+4}(x+5)\\cdot\\log_{7-x}(x+1)\\le0$.',
+      otvet: '(-1;\\,0]\\cup(6;\\,7)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+1}(x+2)\\cdot\\log_{8-x}(x-1)\\le0$.',
+      otvet: '(1;\\,2]\\cup(7;\\,8)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+3}(x+4)\\cdot\\log_{9-x}(x+2)\\le0$.',
+      otvet: '(-2;\\,-1]\\cup(8;\\,9)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x-2}(x-1)\\cdot\\log_{10-x}(x-4)\\le0$.',
+      otvet: '(4;\\,5]\\cup(9;\\,10)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+7}(x+8)\\cdot\\log_{2-x}(x+5)\\le0$.',
+      otvet: '(-5;\\,-4]\\cup(1;\\,2)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+5}(x+6)\\cdot\\log_{4-x}(x+2)\\le0$.',
+      otvet: '(-2;\\,-1]\\cup(3;\\,4)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\log_{x+2}(x+3)\\cdot\\log_{8-x}(x+1)\\le0$.',
+      otvet: '(-1;\\,0]\\cup(7;\\,8)',
+    },
   ],
   'lg-10': [
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+1}(3x)}{x-4}\\le0$.', otvet: '[\\frac{1}{3};\\,4)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+2}(2x)}{x-3}\\le0$.', otvet: '[\\frac{1}{2};\\,3)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+3}(4x)}{x-1}\\le0$.', otvet: '[\\frac{1}{4};\\,1)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+1}(5x)}{x-2}\\le0$.', otvet: '[\\frac{1}{5};\\,2)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+4}(3x)}{x-5}\\le0$.', otvet: '[\\frac{1}{3};\\,5)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+2}(4x)}{x-6}\\le0$.', otvet: '[\\frac{1}{4};\\,6)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+5}(2x)}{x-4}\\le0$.', otvet: '[\\frac{1}{2};\\,4)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+3}(5x)}{x-3}\\le0$.', otvet: '[\\frac{1}{5};\\,3)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+1}(6x)}{x-1}\\le0$.', otvet: '[\\frac{1}{6};\\,1)' },
-    { uslovie: 'Решите неравенство $\\dfrac{\\log_{x+2}(3x)}{x-7}\\le0$.', otvet: '[\\frac{1}{3};\\,7)' },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+1}(3x)}{x-4}\\le0$.',
+      otvet: '[\\frac{1}{3};\\,4)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+2}(2x)}{x-3}\\le0$.',
+      otvet: '[\\frac{1}{2};\\,3)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+3}(4x)}{x-1}\\le0$.',
+      otvet: '[\\frac{1}{4};\\,1)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+1}(5x)}{x-2}\\le0$.',
+      otvet: '[\\frac{1}{5};\\,2)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+4}(3x)}{x-5}\\le0$.',
+      otvet: '[\\frac{1}{3};\\,5)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+2}(4x)}{x-6}\\le0$.',
+      otvet: '[\\frac{1}{4};\\,6)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+5}(2x)}{x-4}\\le0$.',
+      otvet: '[\\frac{1}{2};\\,4)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+3}(5x)}{x-3}\\le0$.',
+      otvet: '[\\frac{1}{5};\\,3)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+1}(6x)}{x-1}\\le0$.',
+      otvet: '[\\frac{1}{6};\\,1)',
+    },
+    {
+      uslovie: 'Решите неравенство $\\dfrac{\\log_{x+2}(3x)}{x-7}\\le0$.',
+      otvet: '[\\frac{1}{3};\\,7)',
+    },
   ],
 };
