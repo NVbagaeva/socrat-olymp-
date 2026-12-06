@@ -73,6 +73,50 @@ export function kletkiUsloviya(t: ConditionTable): Kletki {
   };
 }
 
+/** Примерная ширина формулы в пикселях на телефоне (KaTeX, кегль ячейки). */
+function shirinaTex(tex: string): number {
+  let px = 0;
+  let s = tex.replace(/\\text\{([^{}]*)\}/g, '$1');
+  const drob = /\\d?frac\{([^{}]*)\}\{([^{}]*)\}/;
+  while (drob.test(s))
+    s = s.replace(drob, (_, a: string, b: string) => (a.length >= b.length ? a : b));
+  const znaki: [RegExp, number][] = [
+    [/\\approx/g, 16],
+    [/\\cdot/g, 10],
+    [/\\dots/g, 18],
+    [/\\,/g, 3],
+    [/\{,\}/g, 5],
+    [/\\[a-zA-Z]+/g, 10],
+  ];
+  for (const [re, w] of znaki) {
+    s = s.replace(re, () => {
+      px += w;
+      return '';
+    });
+  }
+  for (const c of s.replace(/[{}^_]/g, '')) {
+    px += /[0-9]/.test(c) ? 9.7 : /\s/.test(c) ? 4 : /[-+=]/.test(c) ? 15 : 10;
+  }
+  return px;
+}
+
+/**
+ * Таблица заметно шире телефона (оценка по самым длинным клеткам и
+ * самым длинным словам шапки). Такая на узком экране раскладывается
+ * карточками по строкам; чуть широкие помещаются, ужавшись (CSS).
+ */
+export function shirokaya(k: Kletki): boolean {
+  let px = 0;
+  k.head.forEach((h, j) => {
+    const kletki =
+      j === 0 ? k.labels : [...k.rows.map((r) => r[j - 1] ?? ''), k.itog?.[j - 1] ?? ''];
+    const slovo = Math.max(...h.split(/\s+/).map((w) => w.length)) * 7.2;
+    px += Math.max(slovo, ...kletki.map(shirinaTex)) + 8;
+  });
+  return px > SHIROKAYA_PX;
+}
+const SHIROKAYA_PX = 410;
+
 function escape(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -84,21 +128,25 @@ function yacheyka(tex: string): string {
 /** Разметка таблицы — та же, что у таблицы теории (класс z13-tablitsa). */
 export function tablitsaHtml(k: Kletki, podpis?: string): string {
   const head = k.head.map((h) => `<th scope="col">${escape(h)}</th>`).join('');
+  /* Подписи столбцов у клеток — для раскладки карточками на телефоне. */
+  const label = (j: number) => escape(k.head[j + 1] ?? '').replace(/"/g, '&quot;');
+  const period = escape(k.head[0] ?? '').replace(/"/g, '&quot;');
   const body = k.rows
     .map(
       (row, i) =>
-        `<tr><th scope="row">${yacheyka(k.labels[i] ?? '')}</th>${row
-          .map((c) => `<td>${yacheyka(c)}</td>`)
+        `<tr><th scope="row" data-period="${period}">${yacheyka(k.labels[i] ?? '')}</th>${row
+          .map((c, j) => `<td data-label="${label(j)}">${yacheyka(c)}</td>`)
           .join('')}</tr>`,
     )
     .join('');
   const itog = k.itog
     ? `<tr class="z13-tablitsa__itog"><th scope="row">Итого</th>${k.itog
-        .map((c) => `<td>${yacheyka(c)}</td>`)
+        .map((c, j) => `<td data-label="${label(j)}">${yacheyka(c)}</td>`)
         .join('')}</tr>`
     : '';
   const caption = podpis ? `<figcaption>${typeset(podpis)}</figcaption>` : '';
-  return `<figure class="z13-tablitsa"><div class="z13-tablitsa__scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}${itog}</tbody></table></div>${caption}</figure>`;
+  const cls = shirokaya(k) ? 'z13-tablitsa z13-tablitsa--shirokaya' : 'z13-tablitsa';
+  return `<figure class="${cls}"><div class="z13-tablitsa__scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}${itog}</tbody></table></div>${caption}</figure>`;
 }
 
 /** «Ответ: 1 417,5 рублей», «Ответ: 12 %». */
