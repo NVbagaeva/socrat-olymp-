@@ -2,7 +2,7 @@
 
 import { LC } from '../../core/colors';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as THREE from 'three';
 import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -142,6 +142,7 @@ export function Solid3D({
   update,
   api,
   onInfo,
+  poverh,
 }: {
   spec: SceneSpec;
   w: number;
@@ -149,6 +150,8 @@ export function Solid3D({
   update: (patch: Record<string, unknown>, commit?: boolean) => void;
   api: ToolApi;
   onInfo?: (i: SolidInfo) => void;
+  /** Поверх фигуры, в правом верхнем углу (кнопка «Вид учителя»). */
+  poverh?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -308,6 +311,7 @@ export function Solid3D({
       <div ref={labelsRef} className="lab-solid3d__labels" aria-hidden="true" />
       {!ready && !failed && <div className="lab-solid3d__msg">Загружаю 3D…</div>}
       {failed && <div className="lab-solid3d__msg">Браузер не поддерживает WebGL — 3D недоступно</div>}
+      {poverh}
     </div>
   );
 }
