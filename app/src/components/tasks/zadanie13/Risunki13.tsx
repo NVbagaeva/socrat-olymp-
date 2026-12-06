@@ -116,11 +116,11 @@ function Lesenka({
   /* Свой id у градиента: дифференцированная лесенка стоит на странице дважды. */
   const grad = `z13-les${useId().replace(/[^\w-]/g, '')}`;
   const w = 360;
-  const h = 236;
-  const left = 22;
-  const right = 22;
-  const top = 44;
-  const bottom = h - 30;
+  const h = 250;
+  const left = 24;
+  const right = 24;
+  const top = 52;
+  const bottom = h - 34;
   const max = Math.max(...tochki) * 1.04;
   const step = (w - left - right) / (tochki.length - 1);
   const x = (i: number) => left + i * step;
@@ -154,7 +154,7 @@ function Lesenka({
               rx={8}
             />
           ) : null}
-          <text className="z13-les__mesyac" x={x(2 * m) + step} y={bottom + 18} textAnchor="middle">
+          <text className="z13-les__mesyac" x={x(2 * m) + step} y={bottom + 22} textAnchor="middle">
             {m + 1}-й {period}
           </text>
         </g>
@@ -162,16 +162,16 @@ function Lesenka({
 
       {/* Легенда. */}
       <g className="z13-les__legenda">
-        <line className="z13-les__vverh" x1={left} y1={16} x2={left + 16} y2={16} />
-        <text x={left + 22} y={20}>
+        <line className="z13-les__vverh" x1={left - 4} y1={18} x2={left + 10} y2={18} />
+        <text x={left + 15} y={22.5}>
           начислили %
         </text>
-        <line className="z13-les__vniz" x1={left + 112} y1={16} x2={left + 128} y2={16} />
-        <text x={left + 134} y={20}>
+        <line className="z13-les__vniz" x1={left + 104} y1={18} x2={left + 118} y2={18} />
+        <text x={left + 123} y={22.5}>
           платёж
         </text>
-        <line className="z13-les__trend" x1={left + 196} y1={16} x2={left + 212} y2={16} />
-        <text x={left + 218} y={20}>
+        <line className="z13-les__trend" x1={left + 180} y1={18} x2={left + 194} y2={18} />
+        <text x={left + 199} y={22.5}>
           долг на конец
         </text>
       </g>
@@ -205,11 +205,11 @@ function Lesenka({
         const cx = (x(a) + x(a + 1)) / 2;
         const cy = (y(tochki[a] ?? 0) + y(tochki[a + 1] ?? 0)) / 2;
         const text = `−${platezh}`;
-        const bw = text.length * 6.4 + 10;
+        const bw = text.length * 8 + 12;
         return (
           <g key={m} className="z13-les__plashka">
-            <rect x={cx - bw / 2} y={cy - 9} width={bw} height={18} rx={9} />
-            <text x={cx} y={cy + 4} textAnchor="middle">
+            <rect x={cx - bw / 2} y={cy - 10.5} width={bw} height={21} rx={10.5} />
+            <text x={cx} y={cy + 4.5} textAnchor="middle">
               {text}
             </text>
           </g>
@@ -231,8 +231,8 @@ function Lesenka({
             <text
               className={vverhu ? 'z13-les__chislo z13-les__chislo--vverh' : 'z13-les__chislo'}
               /* Последний ноль — справа от точки: под ним подпись месяца. */
-              x={i === pts.length - 1 ? px + 11 : px}
-              y={vverhu ? py - 11 : i === pts.length - 1 ? py + 4 : py + 19}
+              x={i === pts.length - 1 ? px + 12 : px}
+              y={vverhu ? py - 12 : i === pts.length - 1 ? py + 5 : py + 22}
               textAnchor={i === pts.length - 1 ? 'start' : 'middle'}
             >
               {tochki[i]}

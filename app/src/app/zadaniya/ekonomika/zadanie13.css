@@ -402,6 +402,8 @@
 
 /* Лесенка долга. */
 .z13-les {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   background:
     radial-gradient(120% 90% at 100% 0%, var(--color-surface-info), transparent 60%),
     var(--color-surface);
@@ -410,13 +412,12 @@
   fill: color-mix(in srgb, var(--color-primary) 5%, transparent);
 }
 .z13-les__mesyac {
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.03em;
   fill: var(--color-text-secondary);
 }
 .z13-les__legenda text {
-  font-size: 10.5px;
+  font-size: 12.5px;
   fill: var(--color-text-secondary);
 }
 .z13-les__grad-verh {
@@ -462,10 +463,9 @@
   stroke: var(--color-accent);
 }
 .z13-les__chislo {
-  font-size: 11.5px;
+  font-size: 14.5px;
   font-weight: 700;
   fill: var(--color-text-brand);
-  font-variant-numeric: tabular-nums;
 }
 .z13-les__chislo--vverh {
   font-weight: 600;
@@ -475,10 +475,9 @@
   fill: var(--color-primary);
 }
 .z13-les__plashka text {
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 700;
   fill: var(--color-text-on-accent);
-  font-variant-numeric: tabular-nums;
 }
 .z13-ris-legenda {
   grid-column: 1 / -1;
