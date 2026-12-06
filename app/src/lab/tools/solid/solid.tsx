@@ -9,7 +9,10 @@ import { edges, makeSolid, surfaceArea, volume, type SolidKind } from '../../mat
 import { flatNet, planNet, coneNet } from '../../math/net';
 import { fmt } from '../../math/vec';
 import type { EdgePoint } from '../../math/section';
-import { Solid3D, type RenderMode, type SceneSpec, type SolidInfo } from './Solid3D';
+import { Solid3D, type Popadanie, type RenderMode, type SceneSpec, type SolidInfo, type Stroyka } from './Solid3D';
+import { newId } from '../../core/ids';
+import { koordinaty, nachaloV, novoeImya, opisanie, polozhenie, refPolozhenie, udalit, type Gde, type Ref, type Tochka } from '../../math/tochki';
+import { StroykaTela, type Instrument } from './StroykaTela';
 import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
 import { VidUchitelya } from '../../ui/VidUchitelya';
 import { VidTela } from './VidTela';
@@ -39,6 +42,10 @@ export interface SolidProps {
   osi: boolean;
   /** Сетка плоскости xOy. */
   setka: boolean;
+  /** Точки построений (math/tochki.ts). */
+  tochki: Tochka[];
+  /** Начало координат в вершине A, а не в центре основания. */
+  nachaloA: boolean;
   w: number;
   hgt: number;
   color: string;
@@ -83,6 +90,16 @@ function title(p: SolidProps) {
 
 type Vid = { yaw: number; pitch: number; zoom: number };
 
+const SEC_NAMES = ['K', 'L', 'M'];
+const NET: Tochka[] = [];
+const odinakovo = (a: Ref, b: Ref) => ('v' in a && 'v' in b && a.v === b.v) || ('p' in a && 'p' in b && a.p === b.p);
+
+/** Тело в координатах доски: с началом в A, если так выбрано. */
+function poleTela(p: Pick<SolidProps, 'kind' | 'n' | 'a' | 'b' | 'c' | 'h' | 'nachaloA'>) {
+  const b = polyOf(p);
+  return b && p.nachaloA ? nachaloV(b) : b;
+}
+
 function SolidWindow({
   item,
   update: obshcheeIzmenenie,
@@ -121,7 +138,98 @@ function SolidWindow({
     [obshchiy, obshcheeIzmenenie, item.props.yaw, item.props.pitch, item.props.zoom],
   );
   const p = svoy ? { ...item.props, ...svoy } : item.props;
-  const poly = useMemo(() => polyOf(p), [p.kind, p.n, p.a, p.b, p.c, p.h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const poly = useMemo(() => poleTela(p), [p.kind, p.n, p.a, p.b, p.c, p.h, p.nachaloA]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Построения: инструмент, выбранная точка, первая опора середины —
+     у каждого свои, на доску уходят только сами точки. */
+  const tochki = p.tochki ?? NET;
+  const [instr, setInstr] = useState<Instrument>(null);
+  const [aktivnaya, setAktivnaya] = useState<string | null>(null);
+  const [pervaya, setPervaya] = useState<Ref | null>(null);
+  const [fokus, setFokus] = useState(0);
+  const posledneeNazhatie = useRef<{ id: string; t: number } | null>(null);
+  if (!selected && (instr || aktivnaya || pervaya)) {
+    setInstr(null);
+    setAktivnaya(null);
+    setPervaya(null);
+  }
+  const naydeny = useMemo(
+    () =>
+      tochki.flatMap((t) => {
+        const q = polozhenie(t, poly, tochki);
+        return q ? [{ id: t.id, imya: t.imya, gde: t.gde, p: q }] : [];
+      }),
+    [tochki, poly],
+  );
+  const vybrannaya = aktivnaya ? tochki.find((t) => t.id === aktivnaya) ?? null : null;
+  const zanyato = useMemo(
+    () => [...(poly?.labels ?? []), ...(p.section ? SEC_NAMES : []), ...tochki.map((t) => t.imya)],
+    [poly, p.section, tochki],
+  );
+  const vydeleno = useMemo(() => {
+    if (pervaya) return refPolozhenie(pervaya, poly, tochki);
+    return naydeny.find((t) => t.id === aktivnaya)?.p ?? null;
+  }, [pervaya, aktivnaya, naydeny, poly, tochki]);
+
+  const dobavit = (gde: Gde) => {
+    const id = newId();
+    obshcheeIzmenenie({ tochki: [...tochki, { id, imya: novoeImya(zanyato), gde }] });
+    setAktivnaya(id);
+  };
+  const onTap = (h: Popadanie | null) => {
+    if (h?.t === 'tochka') {
+      const sey = performance.now();
+      const pr = posledneeNazhatie.current;
+      posledneeNazhatie.current = { id: h.id, t: sey };
+      // Двойное нажатие на точку — переименовать
+      if (instr !== 'seredina' && pr?.id === h.id && sey - pr.t < 450) setFokus((f) => f + 1);
+    }
+    if (instr === 'seredina') {
+      const ref: Ref | null = h?.t === 'tochka' ? { p: h.id } : h?.t === 'vershina' ? { v: h.v } : null;
+      if (!ref || !pervaya) {
+        setPervaya(ref);
+        return;
+      }
+      if (odinakovo(ref, pervaya)) return;
+      setPervaya(null);
+      const est = tochki.find((t) => t.gde.t === 'seredina' && ((odinakovo(t.gde.a, ref) && odinakovo(t.gde.b, pervaya)) || (odinakovo(t.gde.b, ref) && odinakovo(t.gde.a, pervaya))));
+      if (est) setAktivnaya(est.id);
+      else dobavit({ t: 'seredina', a: pervaya, b: ref });
+      return;
+    }
+    if (instr === 'tochka' && h?.t === 'mesto') {
+      dobavit(h.gde);
+      return;
+    }
+    setAktivnaya(h?.t === 'tochka' ? h.id : null);
+  };
+  const onSdvig = (id: string, gde: Gde) =>
+    obshcheeIzmenenie({ tochki: tochki.map((t) => (t.id === id ? { ...t, gde } : t)) }, false);
+  const stroyka: Stroyka = { seredina: instr === 'seredina', onTap, onSdvig };
+  const udalitTochku = useCallback(() => {
+    if (!aktivnaya) return;
+    obshcheeIzmenenie({ tochki: udalit(tochki, aktivnaya) });
+    setAktivnaya(null);
+  }, [aktivnaya, tochki, obshcheeIzmenenie]);
+
+  /* Delete убирает выбранную точку, а не всю фигуру; Esc — выход из построения */
+  useEffect(() => {
+    if (!selected || (!aktivnaya && !instr && !pervaya)) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (aktivnaya && (e.key === 'Delete' || e.key === 'Backspace')) udalitTochku();
+      else if (e.key === 'Escape') {
+        setInstr(null);
+        setAktivnaya(null);
+        setPervaya(null);
+      } else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [selected, aktivnaya, instr, pervaya, udalitTochku]);
   const spec: SceneSpec = useMemo(
     () => ({
       poly,
@@ -140,8 +248,10 @@ function SolidWindow({
       osi: p.osi,
       setka: p.setka,
       color: p.color,
+      tochki: naydeny,
+      vydeleno,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno],
   );
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
@@ -187,6 +297,13 @@ function SolidWindow({
     lines.push(`Вращение ${fig} вокруг оси: ${Math.round(p.revolve * 360)}°`);
   }
   if (info.measure && p.unfold === 0) lines.push(info.measure);
+  if (selected && p.unfold === 0) {
+    const q = vybrannaya && p.osi ? naydeny.find((t) => t.id === vybrannaya.id) : null;
+    // Выбранная точка с осями — её координаты; иначе подсказка инструмента
+    if (q) lines.push(`${q.imya}${koordinaty(q.p)}`);
+    else if (instr === 'seredina') lines.push(pervaya ? 'Середина: теперь вторая точка или вершина' : 'Середина: нажмите на точку или вершину');
+    else if (instr === 'tochka') lines.push(poly ? 'Нажмите на ребро, грань, ось или сетку — появится точка' : 'Нажмите на ось или сетку — появится точка');
+  }
   return (
     /* data-title — заголовок окна для Safari: там его рисует HTML (lab.css). */
     <div className="lab-solid" data-html data-title={`${title(p)} · тяните, чтобы вращать`}>
@@ -198,8 +315,23 @@ function SolidWindow({
         api={api}
         onInfo={onInfo}
         vybrano={selected}
+        stroyka={stroyka}
         poverh={
           <>
+            {selected && p.unfold === 0 ? (
+              <StroykaTela
+                instr={instr}
+                onInstr={(i) => {
+                  setInstr(i);
+                  setPervaya(null);
+                }}
+                tochka={vybrannaya ? { id: vybrannaya.id, imya: vybrannaya.imya, opisanie: opisanie(vybrannaya, poly, tochki) } : null}
+                zanyato={zanyato}
+                fokus={fokus}
+                onImya={(imya) => obshcheeIzmenenie({ tochki: tochki.map((t) => (t.id === vybrannaya?.id ? { ...t, imya } : t)) })}
+                onUdalit={udalitTochku}
+              />
+            ) : null}
             {selected ? <VidTela zoom={p.zoom} onVid={(v) => update(v)} /> : null}
             {svoy ? <VidUchitelya onClick={() => setSvoy(null)} /> : null}
           </>
@@ -286,6 +418,8 @@ const SOLID_TOOL = registerTool<SolidProps>({
     zoom: 1,
     osi: false,
     setka: false,
+    tochki: [],
+    nachaloA: false,
     w: 360,
     hgt: 300,
     color: LC.violet,
@@ -318,8 +452,9 @@ const SOLID_TOOL = registerTool<SolidProps>({
       { kind: 'toggle', label: 'Оси', key: 'osi' },
       { kind: 'toggle', label: 'Сетка', key: 'setka' },
     ];
-    // Пустое пространство — только оси и сетка
-    if (p.kind === 'prostranstvo') return osi;
+    const izmerit: ContextAction<SolidProps> = { kind: 'text', label: 'Измерить', key: 'measure', placeholder: 'AC1 · A, BCD · AC1, ABC' };
+    // Пустое пространство — оси, сетка и измерения по точкам
+    if (p.kind === 'prostranstvo') return (p.tochki?.length ?? 0) > 1 ? [...osi, { ...izmerit, placeholder: 'KL · K, LMN' }] : osi;
     const poly = !ROUND.has(p.kind);
     const acts: ContextAction<SolidProps>[] = [
       {
@@ -373,9 +508,11 @@ const SOLID_TOOL = registerTool<SolidProps>({
       );
     }
     acts.push({ kind: 'toggle', label: 'Высота', key: 'height' });
-    if (poly) acts.push({ kind: 'text', label: 'Измерить', key: 'measure', placeholder: 'AC1 · A, BCD · AC1, ABC' });
+    if (poly) acts.push(izmerit);
     if (p.kind !== 'sphere') acts.push({ kind: 'button', label: 'Развёртку — на холст', run: (it, api) => netItem(it, api) });
     acts.push(...osi);
+    // Начало координат в вершине — как в задачах с координатами
+    if (poly && p.osi) acts.push({ kind: 'toggle', label: 'Начало в A', key: 'nachaloA' });
     return acts;
   },
 });
@@ -408,7 +545,7 @@ for (const pr of PRESETS) {
     type: `solid:${pr.kind}`,
     category: 'solid',
     title: pr.title,
-    hint: 'Вращайте мышью или пальцем. Развёртка, сечение через три точки на рёбрах, измерения.',
+    hint: 'Вращайте мышью или пальцем. Точки на рёбрах, гранях и осях, середины, развёртка, сечение, измерения.',
     keywords: ['3d', 'стереометрия', ...(pr.keywords ?? [])],
     icon: pr.icon,
     version: 1,
