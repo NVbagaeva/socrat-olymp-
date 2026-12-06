@@ -12,14 +12,16 @@
 import type { SeoTekst } from '@/components/seo/SeoTekst';
 import { nomeraChasti, STRUKTURA } from '@/content/struktura';
 
-const CH1 = nomeraChasti(1);
-const CH2 = nomeraChasti(2);
+/* «13–19» не рвётся на строки после тире: соединитель слов U+2060. */
+const skleit = (s: string) => s.replace('–', '\u2060–\u2060');
+const CH1 = skleit(nomeraChasti(1));
+const CH2 = skleit(nomeraChasti(2));
 const VSEGO = STRUKTURA.zadaniya.length;
 
 export const ZADANIYA_SEO = {
   title: 'Банк заданий ЕГЭ по профильной математике 2027 — Будет на ЕГЭ',
   description:
-    `Все ${VSEGO} заданий ЕГЭ по профильной математике 2027 по номерам: ` +
+    'Задания ЕГЭ по профильной математике 2027 по номерам: ' +
     'теория, разобранные опорные задачи, тренажёр с подсказками и генератор листов. ' +
     'Автор — учитель математики. Начать можно бесплатно.',
 };
