@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FiguraZhivaya } from '@/components/stereo/FiguraZhivaya';
 import { VidSnaruzhiContext, type VidSnaruzhi } from '@/components/stereo/vrashchenie/vidSnaruzhi';
 import { TARIFY_HREF } from '@/lib/tarify/href';
@@ -8,6 +8,8 @@ import { registerTool } from '../../core/registry';
 import type { ContextAction } from '../../core/types';
 import { mozhnoNovuyu, ohranitPolyaUchitelya } from '../../bank/pravila';
 import { dostupScope, sostoyanieDoski } from '../../bank/rol';
+import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
+import { VidUchitelya } from '../../ui/VidUchitelya';
 import { zadacha } from '../../bank/zadacha';
 import type { SobrannayaZadacha, SsylkaZadachi } from '../../bank/types';
 import '../../bank/bank.css';
@@ -105,21 +107,35 @@ function BankTaskView({
 }) {
   const { z, err } = useZadacha(p.ref);
   const box = useVysota(p.h, update);
+  /* Ученик без права вращать для всех крутит чертёж у себя: ракурс живёт
+     здесь и никуда не уходит (core/vrashchenie.ts). */
+  const obshchiy = useVrashchenieObshchee();
+  const [svoy, setSvoy] = useState<{ az: number; el: number } | null>(null);
+  const [pokolenie, setPokolenie] = useState(0);
+  // Учитель разрешил вращать для всех — свой ракурс больше не нужен
+  const [bylObshchiy, setBylObshchiy] = useState(obshchiy);
+  if (bylObshchiy !== obshchiy) {
+    setBylObshchiy(obshchiy);
+    if (obshchiy) setSvoy(null);
+  }
+  const vidUchitelya = useCallback(() => {
+    setSvoy(null);
+    // Новый ключ — 3D-вид пересоздаётся и встаёт в общий ракурс
+    setPokolenie((n) => n + 1);
+  }, []);
   const vid = useMemo<VidSnaruzhi>(
     () => ({
-      vid: p.az === null || p.el === null ? null : { az: p.az, el: p.el },
+      // Повёрнут у себя — повороты учителя не сбивают ракурс, пока не нажата «Вид учителя»
+      vid: svoy ?? (p.az === null || p.el === null ? null : { az: p.az, el: p.el }),
       onPovorot: (az, el) => {
-        if (
-          p.az !== null &&
-          p.el !== null &&
-          Math.abs(p.az - az) < 0.5 &&
-          Math.abs(p.el - el) < 0.5
-        )
-          return;
-        update({ az: Math.round(az * 10) / 10, el: Math.round(el * 10) / 10 }, false);
+        const r = { az: Math.round(az * 10) / 10, el: Math.round(el * 10) / 10 };
+        const tek = svoy ?? (p.az === null || p.el === null ? null : { az: p.az, el: p.el });
+        if (tek !== null && Math.abs(tek.az - az) < 0.5 && Math.abs(tek.el - el) < 0.5) return;
+        if (obshchiy) update(r, false);
+        else setSvoy(r);
       },
     }),
-    [p.az, p.el, update],
+    [p.az, p.el, update, obshchiy, svoy],
   );
   const shagi = z?.shagi ?? [];
   const pokazano = Math.min(p.shagov, shagi.length);
@@ -145,15 +161,18 @@ function BankTaskView({
               z.figureZhivoy ? (
                 /* 3D: крутится только у выделенной задачи — по невыделенной
                    можно писать пером, жест не уйдёт в фигуру. */
-                <figure
-                  className="lab-bank__fig lab-bank__fig--3d"
-                  data-zhivoy={selected || undefined}
-                  onPointerDown={selected ? (e) => e.stopPropagation() : undefined}
-                >
-                  <VidSnaruzhiContext.Provider value={vid}>
-                    <FiguraZhivaya svg={z.figureSvg} zhivoy={z.figureZhivoy} />
-                  </VidSnaruzhiContext.Provider>
-                </figure>
+                <>
+                  <figure
+                    className="lab-bank__fig lab-bank__fig--3d"
+                    data-zhivoy={selected || undefined}
+                    onPointerDown={selected ? (e) => e.stopPropagation() : undefined}
+                  >
+                    <VidSnaruzhiContext.Provider value={vid}>
+                      <FiguraZhivaya key={pokolenie} svg={z.figureSvg} zhivoy={z.figureZhivoy} />
+                    </VidSnaruzhiContext.Provider>
+                  </figure>
+                  {svoy ? <VidUchitelya onClick={vidUchitelya} /> : null}
+                </>
               ) : (
                 <figure
                   className="lab-bank__fig"
@@ -262,7 +281,8 @@ export default registerTool<BankTaskProps>({
   },
   fromGuest: (chuzhoy, svoy) => ({
     ...chuzhoy,
-    props: ohranitPolyaUchitelya(chuzhoy.props, svoy?.props),
+    // Ответ и шаги открывает учитель; ракурс 3D-чертежа — тоже он, если ученикам вращать не разрешено
+    props: ostavitSvoyRakurs(ohranitPolyaUchitelya(chuzhoy.props, svoy?.props), svoy?.props, ['az', 'el']),
   }),
   contextActions: (item) => {
     const p = item.props;

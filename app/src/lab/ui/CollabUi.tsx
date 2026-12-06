@@ -238,6 +238,10 @@ function HostControls({ c }: { c: Collab }) {
         <input type="checkbox" checked={c.policy.zoomLock} onChange={(e) => c.setPolicy({ zoomLock: e.target.checked })} />
         <span>Закрепить масштаб всем: у учеников щипок только двигает доску, масштаб не сбивается при письме</span>
       </label>
+      <label className="lab-check">
+        <input type="checkbox" checked={c.policy.rotate} onChange={(e) => c.setPolicy({ rotate: e.target.checked })} />
+        <span>Ученики вращают 3D-фигуры для всех. Выключено — ученик крутит фигуру только у себя, а у всех она стоит так, как повернули вы</span>
+      </label>
     </>
   );
 }
