@@ -47,15 +47,13 @@ test('текст условия для поиска: TeX формул, без р
   assert.ok(!podhodit('Ёлка', 'сосна'));
 });
 
-test('доступ — правилом генератора', () => {
-  const u = { polnyy: false, bezLimita: false, otkrytBezTarifa: false, probnyh: 1 };
+test('доступ доски: бесплатные и база — без ограничений, остальное — замок без пробной', () => {
+  const u = { polnyy: false, bezLimita: false };
   assert.equal(dostupNomera({ ...u, polnyy: true }), 'otkryt', 'полный доступ — всё');
-  assert.equal(dostupNomera({ ...u, bezLimita: true }), 'otkryt', 'база — открыта');
-  assert.equal(dostupNomera(u), 'zakryt', 'закрытый номер');
-  assert.equal(dostupNomera({ ...u, otkrytBezTarifa: true }), 'probnaya');
-  assert.equal(dostupNomera({ ...u, otkrytBezTarifa: true, probnyh: 0 }), 'potrachena');
-  assert.ok(mozhnoNovuyu('otkryt') && mozhnoNovuyu('probnaya'));
-  assert.ok(!mozhnoNovuyu('zakryt') && !mozhnoNovuyu('potrachena'));
+  assert.equal(dostupNomera({ ...u, bezLimita: true }), 'otkryt', 'бесплатный номер и база — открыты');
+  assert.equal(dostupNomera(u), 'zakryt', 'платный номер без тарифа — замок');
+  assert.ok(mozhnoNovuyu('otkryt'));
+  assert.ok(!mozhnoNovuyu('zakryt'));
 });
 
 test('учитель — ведущий комнаты или доска без комнаты', () => {

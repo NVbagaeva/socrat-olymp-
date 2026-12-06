@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiguraZhivaya } from '@/components/stereo/FiguraZhivaya';
 import { VidSnaruzhiContext, type VidSnaruzhi } from '@/components/stereo/vrashchenie/vidSnaruzhi';
-import { potratitProbnuyu } from '@/lib/tarify/dostup';
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import { registerTool } from '../../core/registry';
 import type { ContextAction } from '../../core/types';
@@ -212,7 +211,6 @@ export function zamenit(p: BankTaskProps): Partial<BankTaskProps> | void {
     window.open(TARIFY_HREF, '_blank', 'noopener');
     return;
   }
-  if (d === 'probnaya') potratitProbnuyu(p.scope);
   return {
     ref: { ...p.ref, z: p.ref.z + 1 },
     otvet: false,
