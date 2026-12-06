@@ -3,8 +3,9 @@
 /**
  * Доступ к генераторам, пока нет оплаты и тарифов в аккаунте.
  *
- *   — Генераторы заданий из BESPLATNO.generatorNomera (№1, 3, 4, 10 по
- *     ЕГЭ) и генераторы базы открыты целиком, без счётчика.
+ *   — Генераторы разделов из BESPLATNO.generatorKody (единственный
+ *     источник, lib/tarify/config.ts) и генераторы базы открыты
+ *     целиком, без счётчика.
  *   — Остальные генераторы и «Собрать вариант» открыты с одной пробной
  *     генерацией (BESPLATNO.generatorProbnyh). Потом — окно тарифов со
  *     снимком листа учителя этого задания (GenZamok.tsx). Собранный лист
@@ -56,7 +57,7 @@ export function generatorOtkryt(_scope: string): boolean {
 
 /**
  * Генератор открыт целиком, без счётчика пробных генераций: бесплатные
- * задания профиля (BESPLATNO.generatorNomera — №1, 3, 4, 10 по ЕГЭ) и
+ * разделы профиля (BESPLATNO.generatorKody → generatorNomera) и
  * генераторы базы (BESPLATNO.generatorBazy).
  */
 export function generatorBezLimita(scope: string): boolean {
