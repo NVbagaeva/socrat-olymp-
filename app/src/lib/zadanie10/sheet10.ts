@@ -115,21 +115,50 @@ export function uslovie10(
 /** Разбор учителя кусками: чертёж моста с построениями, затем шаги. */
 export function razbor10(o: Sborka10, z: ZadachaLite): string[] {
   const s = o.proto(z.prototypeId).solve(z.params);
-  const most =
-    z.prototypeId === 'P01'
-      ? [
-          `<div class="z10-list__most" style="width:${SHIRINA_MM.most}mm">${mostSvg(z, 'uchitel')}</div>`,
-        ]
-      : [];
+  const most = mostUchitelya(z);
   return [
-    ...most,
+    ...(most === '' ? [] : [most]),
     ...s.etapy.map(
       (e) =>
         `<div class="z10-list__shag"><p class="z10-list__shag-title">${typo.escape(
           e.title,
-        )}</p>${e.lines.map((l) => `<p class="z10-list__shag-line">${tex(l)}</p>`).join('')}</div>`,
+        )}</p>${strokiShaga(e.lines)}</div>`,
     ),
   ];
+}
+
+/** Чертёж моста с построениями — в начале разбора; у других прототипов пусто. */
+function mostUchitelya(z: ZadachaLite): string {
+  return z.prototypeId === 'P01'
+    ? `<div class="z10-list__most" style="width:${SHIRINA_MM.most}mm">${mostSvg(z, 'uchitel')}</div>`
+    : '';
+}
+
+function strokiShaga(lines: readonly string[]): string {
+  return lines.map((l) => `<p class="z10-list__shag-line">${tex(l)}</p>`).join('');
+}
+
+/** Строка ответа в этапе: «**Ответ:** …» — на доске ответ стоит отдельно. */
+const OTVET = /^\s*\*{0,2}Ответ:/;
+
+/**
+ * Этапы разбора для доски (GenTask.shagi): подпись и строки этапа той же
+ * разметкой, что в razbor10, без строки ответа (этап, где была только
+ * она, пропускается). Чертёж моста — в начале первого этапа, как в
+ * начале разбора.
+ */
+export function etapy10(o: Sborka10, z: ZadachaLite): { zagolovok: string; html: string }[] {
+  const s = o.proto(z.prototypeId).solve(z.params);
+  const out = s.etapy.flatMap((e) => {
+    const lines = e.lines.filter((l) => !OTVET.test(l));
+    return lines.length === 0
+      ? []
+      : [{ zagolovok: typo.escape(e.title.replace(/\.$/, '')), html: strokiShaga(lines) }];
+  });
+  const most = mostUchitelya(z);
+  const [pervyy] = out;
+  if (most !== '' && pervyy !== undefined) out[0] = { ...pervyy, html: most + pervyy.html };
+  return out;
 }
 
 /** Разобранный пример: рамка с условием, шагами и чертежом моста. */

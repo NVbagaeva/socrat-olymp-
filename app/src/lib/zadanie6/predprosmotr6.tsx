@@ -6,12 +6,14 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RamkiTeorii6 } from '@/components/tasks/zadanie6/RamkiTeorii6';
-import { Razbor6 } from '@/components/tasks/zadanie6/Razbor6';
+import { EtapTelo6, Razbor6 } from '@/components/tasks/zadanie6/Razbor6';
 import { Uslovie6 } from '@/components/tasks/zadanie6/Uslovie6';
 import { GEN_UI } from '@/content/generatorUi';
 import { TEORIYA_6_DLYA_PROTOTIPA } from '@/content/teoriya6';
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import { typeset } from '@/lib/tex';
+import type { Solved } from './types';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
 import { parseZapros, parseZaprosKlyuchi, sobratList, sobratListKlyuchi } from './sborka';
 
@@ -25,6 +27,27 @@ const BRAUZER: Dannye6 = { indeks: zagruzitIndeks, zadachi: zagruzitZadachi };
 
 function otvetText(x: number): string {
   return String(x).replace('.', ',').replace('-', '−');
+}
+
+/** Строка ответа в этапе: «**Ответ:** $17$.» — ответ стоит отдельно. */
+const OTVET = /^\s*\*{0,2}Ответ:/;
+
+/**
+ * Этапы разбора для доски (GenTask.shagi): подпись и тело этапа теми же
+ * компонентами, что у Razbor6, без строки ответа. Этап, где была только
+ * она, пропускается; панель «Считаем с умом» — не этап.
+ */
+function shagi6(s: Solved): GenShag[] {
+  return s.etapy.flatMap((e) => {
+    const lines = e.lines.filter((l) => !OTVET.test(l));
+    if (lines.length === 0 && e.tablica === undefined && e.ris === undefined) return [];
+    return [
+      {
+        zagolovok: typeset(e.title.replace(/\.$/, '')),
+        html: renderToStaticMarkup(<EtapTelo6 e={e} lines={lines} />),
+      },
+    ];
+  });
 }
 
 export function sobratList6(dannye: Dannye6 = BRAUZER): SobratListHtml {
@@ -52,6 +75,7 @@ export function sobratList6(dannye: Dannye6 = BRAUZER): SobratListHtml {
           question: renderToStaticMarkup(<Uslovie6 u={uslovie(x)} />),
           answer: typeset(otvetText(s.answer)),
           solution: renderToStaticMarkup(<Razbor6 s={s} />),
+          shagi: shagi6(s),
           analog: x.source === 'analog',
         };
       },

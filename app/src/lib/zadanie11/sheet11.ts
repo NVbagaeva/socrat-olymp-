@@ -35,6 +35,7 @@ import {
   sostavStroka,
   type Slot,
 } from '@/lib/generator/obshchiy/klyuchi';
+import type { GenShag } from '@/lib/generator/obshchiy/types';
 import { typesetKrupno as typeset } from '../tex';
 import { rngOf } from '../vychisleniya/rng';
 import { generateBez, paramsKey, pohozhaNa, type Pohozha } from './gen/core';
@@ -435,6 +436,8 @@ export interface ListZadacha {
   answerHtml: string;
   /** Решение по этапам с таблицами: для листа учителя. */
   solutionHtml: string;
+  /** Те же этапы по одному — для доски; у микрозадач маршрута их нет. */
+  shagi?: GenShag[];
 }
 
 /** Таблица модели для листа: та же методика, что на сайте. */
@@ -466,15 +469,33 @@ export function reshenieHtml(
   tables: Tablitsa[],
   k: Kontekst,
 ): string {
+  return reshenieIShagi(etapy, tables, k).html;
+}
+
+/**
+ * То же решение и его этапы по одному (доска, BANK-NA-DOSKE.md, п. 2):
+ * тела набираются один раз — правило пропорции печатается целиком только
+ * при первом упоминании (k.pokazano), — поэтому лист и этапы совпадают.
+ * Таблицы модели стоят перед первым этапом, как на листе.
+ */
+export function reshenieIShagi(
+  etapy: { title: string; lines: string[] }[],
+  tables: Tablitsa[],
+  k: Kontekst,
+): { html: string; shagi: GenShag[] } {
   const tab = tables.map((t) => tablitsaHtml(t)).join('');
-  const items = etapy
-    .map((e) => {
-      const lines = e.lines.filter((l) => !/^\*\*Ответ:\*\*/.test(l));
-      if (lines.length === 0) return '';
-      return `<li class="sheet-step"><b>${typeset(e.title)}.</b> ${lines.map((l) => strokaHtml(l, k)).join(' ')}</li>`;
-    })
+  const shagi = etapy.flatMap((e): GenShag[] => {
+    const lines = e.lines.filter((l) => !/^\*\*Ответ:\*\*/.test(l));
+    if (lines.length === 0) return [];
+    return [{ zagolovok: typeset(e.title), html: lines.map((l) => strokaHtml(l, k)).join(' ') }];
+  });
+  const items = shagi
+    .map((x) => `<li class="sheet-step"><b>${x.zagolovok}.</b> ${x.html}</li>`)
     .join('');
-  return `${tab}<ol class="sheet-steps z11-sheet-steps">${items}</ol>`;
+  return {
+    html: `${tab}<ol class="sheet-steps z11-sheet-steps">${items}</ol>`,
+    shagi: shagi.map((x, i) => (i === 0 ? { ...x, html: tab + x.html } : x)),
+  };
 }
 
 function zadachaIzBanka(
@@ -621,6 +642,7 @@ export function sobratList(p: SheetParams11, bank: readonly UslovieBanka[]): Sob
       const st = subtype(poz.id);
       const vybor = s.vybor;
       const otvetVybor = vybor === undefined ? null : (vybor.options[vybor.correct] ?? '');
+      const reshenie = reshenieIShagi(s.etapy, s.tables ?? [], k);
       return {
         no,
         pos,
@@ -634,7 +656,8 @@ export function sobratList(p: SheetParams11, bank: readonly UslovieBanka[]): Sob
         ),
         answer: otvetVybor === null ? chislo(s.answer) : otvetVybor.replace(/\$/g, ''),
         answerHtml: otvetVybor === null ? typeset(`$${d(s.answer)}$`) : typeset(otvetVybor),
-        solutionHtml: reshenieHtml(s.etapy, s.tables ?? [], k),
+        solutionHtml: reshenie.html,
+        shagi: reshenie.shagi,
       };
     }
   });
