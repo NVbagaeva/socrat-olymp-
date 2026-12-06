@@ -127,7 +127,7 @@ function predstavimo(N, cnt, maks = Math.floor(Math.sqrt(N))) {
   return false;
 }
 
-export default {
+const RESHATELI_SEMEYSTV = {
   olimpiada: {
     proverka: 'динамика по всем последовательностям баллов n участников (0..T) с суммой P',
     reshit(p) {
@@ -136,11 +136,11 @@ export default {
       const poC = dostizhimo(p.n, p.T, p.P, p.C);
       let min = -1;
       for (let c = 0; c <= p.n && min < 0; c += 1) if (poC[c]) min = c;
-      return { 'а': poB[p.k1] === 1, 'б': poB[k2] === 1, 'в': min };
+      return { а: poB[p.k1] === 1, б: poB[k2] === 1, в: min };
     },
     primer: {
-      'а': (pr, _v, p) => proverkaOlimpiady(pr, p, p.B, p.k1),
-      'в': (pr, v, p) => proverkaOlimpiady(pr, p, p.C, v),
+      а: (pr, _v, p) => proverkaOlimpiady(pr, p, p.B, p.k1),
+      в: (pr, v, p) => proverkaOlimpiady(pr, p, p.C, v),
     },
   },
 
@@ -149,14 +149,14 @@ export default {
     reshit(p) {
       const est = sharyVse(p.U, p.A, p.B);
       return {
-        'а': est.some((e) => e.n === p.k1),
-        'б': est.some((e) => e.x === p.X),
-        'в': Math.max(...est.map((e) => e.n)),
+        а: est.some((e) => e.n === p.k1),
+        б: est.some((e) => e.x === p.X),
+        в: Math.max(...est.map((e) => e.n)),
       };
     },
     primer: {
-      'а': (pr, _v, p) => proverkaSharov(pr, p, p.k1),
-      'в': (pr, v, p) => proverkaSharov(pr, p, v),
+      а: (pr, _v, p) => proverkaSharov(pr, p, p.k1),
+      в: (pr, v, p) => proverkaSharov(pr, p, v),
     },
   },
 
@@ -172,17 +172,28 @@ export default {
       // в) перебор n по возрастанию: первое найденное — наименьшее
       let v = -1;
       for (let n = 1; n <= 100000 && v < 0; n += 1)
-        for (let w = 0; w <= n; w += 1) if (ok(n, w)) {
-          v = n;
-          break;
-        }
-      return { 'а': a, 'б': b, 'в': v };
+        for (let w = 0; w <= n; w += 1)
+          if (ok(n, w)) {
+            v = n;
+            break;
+          }
+      return { а: a, б: b, в: v };
     },
     primer: {
-      'а': (pr, _v, p) =>
-        pr.n === p.N1 && Number.isInteger(pr.w) && pr.w >= 0 && pr.w <= pr.n && p.q1 * pr.w > p.p1 * pr.n && p.q2 * pr.w < p.p2 * pr.n,
-      'в': (pr, v, p) =>
-        pr.n === v && Number.isInteger(pr.w) && pr.w >= 0 && pr.w <= pr.n && p.q1 * pr.w > p.p1 * pr.n && p.q2 * pr.w < p.p2 * pr.n,
+      а: (pr, _v, p) =>
+        pr.n === p.N1 &&
+        Number.isInteger(pr.w) &&
+        pr.w >= 0 &&
+        pr.w <= pr.n &&
+        p.q1 * pr.w > p.p1 * pr.n &&
+        p.q2 * pr.w < p.p2 * pr.n,
+      в: (pr, v, p) =>
+        pr.n === v &&
+        Number.isInteger(pr.w) &&
+        pr.w >= 0 &&
+        pr.w <= pr.n &&
+        p.q1 * pr.w > p.p1 * pr.n &&
+        p.q2 * pr.w < p.p2 * pr.n,
     },
   },
 
@@ -194,11 +205,23 @@ export default {
         const ost = p.S - p.b * y;
         if (ost % p.a === 0 && ost / p.a >= 1) vsego.add(ost / p.a + y);
       }
-      return { 'а': vsego.has(p.K1), 'б': vsego.has(p.K2), 'в': Math.max(...vsego) };
+      return { а: vsego.has(p.K1), б: vsego.has(p.K2), в: Math.max(...vsego) };
     },
     primer: {
-      'а': (pr, _v, p) => Number.isInteger(pr.x) && Number.isInteger(pr.y) && pr.x >= 1 && pr.y >= 1 && p.a * pr.x + p.b * pr.y === p.S && pr.x + pr.y === p.K1,
-      'в': (pr, v, p) => Number.isInteger(pr.x) && Number.isInteger(pr.y) && pr.x >= 1 && pr.y >= 1 && p.a * pr.x + p.b * pr.y === p.S && pr.x + pr.y === v,
+      а: (pr, _v, p) =>
+        Number.isInteger(pr.x) &&
+        Number.isInteger(pr.y) &&
+        pr.x >= 1 &&
+        pr.y >= 1 &&
+        p.a * pr.x + p.b * pr.y === p.S &&
+        pr.x + pr.y === p.K1,
+      в: (pr, v, p) =>
+        Number.isInteger(pr.x) &&
+        Number.isInteger(pr.y) &&
+        pr.x >= 1 &&
+        pr.y >= 1 &&
+        p.a * pr.x + p.b * pr.y === p.S &&
+        pr.x + pr.y === v,
     },
   },
 
@@ -215,16 +238,26 @@ export default {
         if (N % 9 === 0) b = true;
         if (N % p.D === 0 && N > v) v = N;
       }
-      return { 'а': a, 'б': b, 'в': v };
+      return { а: a, б: b, в: v };
     },
     primer: {
-      'а': (pr, _v, p) => {
+      а: (pr, _v, p) => {
         const s = String(pr);
-        return s.length === p.k && [...s].sort().join('') === Array.from({ length: p.k }, (_, i) => i + 1).join('') && s[0] === '1' && pr % p.D === 0;
+        return (
+          s.length === p.k &&
+          [...s].sort().join('') === Array.from({ length: p.k }, (_, i) => i + 1).join('') &&
+          s[0] === '1' &&
+          pr % p.D === 0
+        );
       },
-      'в': (pr, v, p) => {
+      в: (pr, v, p) => {
         const s = String(pr);
-        return pr === v && s.length === p.k && [...s].sort().join('') === Array.from({ length: p.k }, (_, i) => i + 1).join('') && pr % p.D === 0;
+        return (
+          pr === v &&
+          s.length === p.k &&
+          [...s].sort().join('') === Array.from({ length: p.k }, (_, i) => i + 1).join('') &&
+          pr % p.D === 0
+        );
       },
     },
   },
@@ -236,16 +269,18 @@ export default {
       for (let d = 1; d <= p.L; d += 1) if (p.L % d === 0) del.push(d);
       const pary = [];
       for (const a of del)
-        for (const b of del) if (nod(a, b) === p.g && (a * b) / nod(a, b) === p.L) pary.push([a, b]);
+        for (const b of del)
+          if (nod(a, b) === p.g && (a * b) / nod(a, b) === p.L) pary.push([a, b]);
       return {
-        'а': pary.some(([a]) => a === p.Y1),
-        'б': pary.some(([a]) => a === p.Y2),
-        'в': Math.min(...pary.map(([a, b]) => a + b)),
+        а: pary.some(([a]) => a === p.Y1),
+        б: pary.some(([a]) => a === p.Y2),
+        в: Math.min(...pary.map(([a, b]) => a + b)),
       };
     },
     primer: {
-      'а': ([a, b], _v, p) => nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && (a === p.Y1 || b === p.Y1),
-      'в': ([a, b], v, p) => nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && a + b === v,
+      а: ([a, b], _v, p) =>
+        nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && (a === p.Y1 || b === p.Y1),
+      в: ([a, b], v, p) => nod(a, b) === p.g && (a * b) / nod(a, b) === p.L && a + b === v,
     },
   },
 
@@ -263,11 +298,21 @@ export default {
         for (let x = min; x <= ost; x += 1) rec(ost - x, x + 1, cnt + 1, vseNechet && x % 2 === 1);
       };
       rec(p.S, 1, 0, true);
-      return { 'а': vse.has(p.k1), 'б': vse.has(p.k2), 'в': Math.max(...nechet) };
+      return { а: vse.has(p.k1), б: vse.has(p.k2), в: Math.max(...nechet) };
     },
     primer: {
-      'а': (pr, _v, p) => celye(pr) && pr.length === p.k1 && razlichny(pr) && pr.every((x) => x >= 1) && sum(pr) === p.S,
-      'в': (pr, v, p) => celye(pr) && pr.length === v && razlichny(pr) && pr.every((x) => x >= 1 && x % 2 === 1) && sum(pr) === p.S,
+      а: (pr, _v, p) =>
+        celye(pr) &&
+        pr.length === p.k1 &&
+        razlichny(pr) &&
+        pr.every((x) => x >= 1) &&
+        sum(pr) === p.S,
+      в: (pr, v, p) =>
+        celye(pr) &&
+        pr.length === v &&
+        razlichny(pr) &&
+        pr.every((x) => x >= 1 && x % 2 === 1) &&
+        sum(pr) === p.S,
     },
   },
 
@@ -280,12 +325,15 @@ export default {
         if ((p.A * n + p.B) % (n + p.C) === 0) dolya.set(n, (p.A * n + p.B) / (n + p.C));
       }
       const zn = [...dolya.values()];
-      return { 'а': zn.includes(p.V1), 'б': zn.includes(p.V2), 'в': dolya.size };
+      return { а: zn.includes(p.V1), б: zn.includes(p.V2), в: dolya.size };
     },
     primer: {
-      'а': (n, _v, p) => Number.isInteger(n) && n >= 1 && (p.A * n + p.B) === p.V1 * (n + p.C),
-      'в': (ns, v, p) =>
-        celye(ns) && ns.length === v && razlichny(ns) && ns.every((n) => n >= 1 && (p.A * n + p.B) % (n + p.C) === 0),
+      а: (n, _v, p) => Number.isInteger(n) && n >= 1 && p.A * n + p.B === p.V1 * (n + p.C),
+      в: (ns, v, p) =>
+        celye(ns) &&
+        ns.length === v &&
+        razlichny(ns) &&
+        ns.every((n) => n >= 1 && (p.A * n + p.B) % (n + p.C) === 0),
     },
   },
 
@@ -303,11 +351,21 @@ export default {
           if (x === X2) b = true;
           v = Math.max(v, x + y);
         }
-      return { 'а': a, 'б': b, 'в': v };
+      return { а: a, б: b, в: v };
     },
     primer: {
-      'а': (pr, _v, p) => pr.x >= 1 && pr.x <= pr.y && pr.y <= 2 * pr.x && p.a * pr.x + p.b * pr.y <= p.M && pr.x + pr.y === p.k1,
-      'в': (pr, v, p) => pr.x >= 1 && pr.x <= pr.y && pr.y <= 2 * pr.x && p.a * pr.x + p.b * pr.y <= p.M && pr.x + pr.y === v,
+      а: (pr, _v, p) =>
+        pr.x >= 1 &&
+        pr.x <= pr.y &&
+        pr.y <= 2 * pr.x &&
+        p.a * pr.x + p.b * pr.y <= p.M &&
+        pr.x + pr.y === p.k1,
+      в: (pr, v, p) =>
+        pr.x >= 1 &&
+        pr.x <= pr.y &&
+        pr.y <= 2 * pr.x &&
+        p.a * pr.x + p.b * pr.y <= p.M &&
+        pr.x + pr.y === v,
     },
   },
 
@@ -320,18 +378,23 @@ export default {
         const d = cifry(n);
         if (d[0] * d[1] * d[2] === p.P) kody.push(sum(d));
       }
-      return { 'а': kody.includes(p.s1), 'б': kody.includes(p.s2), 'в': kody.length };
+      return { а: kody.includes(p.s1), б: kody.includes(p.s2), в: kody.length };
     },
     primer: {
-      'а': (n, _v, p) => {
+      а: (n, _v, p) => {
         const d = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
         return n >= 100 && n <= 999 && d[0] * d[1] * d[2] === p.P && sum(d) === p.s1;
       },
-      'в': (ns, v, p) =>
+      в: (ns, v, p) =>
         celye(ns) &&
         ns.length === v &&
         razlichny(ns) &&
-        ns.every((n) => n >= 100 && n <= 999 && Math.floor(n / 100) * (Math.floor(n / 10) % 10) * (n % 10) === p.P),
+        ns.every(
+          (n) =>
+            n >= 100 &&
+            n <= 999 &&
+            Math.floor(n / 100) * (Math.floor(n / 10) % 10) * (n % 10) === p.P,
+        ),
     },
   },
 
@@ -351,11 +414,11 @@ export default {
       busyKrugi(p.n3, p.k, p.M, (x) => {
         v = Math.min(v, sum(x));
       });
-      return { 'а': a, 'б': b, 'в': v };
+      return { а: a, б: b, в: v };
     },
     primer: {
-      'а': (pr, _v, p) => proverkaBus(pr, p, p.n1) && sum(pr) === (p.n1 * (2 * p.M - p.k)) / 2,
-      'в': (pr, v, p) => proverkaBus(pr, p, p.n3) && sum(pr) === v,
+      а: (pr, _v, p) => proverkaBus(pr, p, p.n1) && sum(pr) === (p.n1 * (2 * p.M - p.k)) / 2,
+      в: (pr, v, p) => proverkaBus(pr, p, p.n3) && sum(pr) === v,
     },
   },
 
@@ -364,11 +427,21 @@ export default {
     reshit(p) {
       let v = 1;
       while (!predstavimo(p.N3, v)) v += 1;
-      return { 'а': predstavimo(p.N1, 3), 'б': predstavimo(p.N2, 3), 'в': v };
+      return { а: predstavimo(p.N1, 3), б: predstavimo(p.N2, 3), в: v };
     },
     primer: {
-      'а': (pr, _v, p) => celye(pr) && pr.length === 3 && pr.every((s) => s >= 1) && sum(pr.map((s) => s * s)) === p.N1,
-      'в': (pr, v, p) => celye(pr) && pr.length === v && pr.every((s) => s >= 1) && sum(pr.map((s) => s * s)) === p.N3,
+      а: (pr, _v, p) =>
+        celye(pr) &&
+        pr.length === 3 &&
+        pr.every((s) => s >= 1) &&
+        sum(pr.map((s) => s * s)) === p.N1,
+      в: (pr, v, p) =>
+        celye(pr) &&
+        pr.length === v &&
+        pr.every((s) => s >= 1) &&
+        sum(pr.map((s) => s * s)) === p.N3,
     },
   },
 };
+
+export default RESHATELI_SEMEYSTV;

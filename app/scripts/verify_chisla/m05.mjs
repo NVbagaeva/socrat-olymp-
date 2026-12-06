@@ -17,13 +17,14 @@ function* perestanovki(arr) {
   }
 }
 
-/** Числа, которые в k раз больше суммы цифр. У d-значного числа N ≥ 10^(d−1),
-    а kS ≤ 9dk; при k ≤ 100 это даёт d ≤ 5, поэтому хватает N < 10^6. */
-function kratnye(k) {
-  const res = [];
-  for (let n = 1; n < 1e6; n += 1) if (n === k * S(n)) res.push(n);
-  return res;
-}
+/** Коды сейфа: шестизначные, цифры различны и не нули, делятся на 72 — все 900 000 чисел подряд. */
+const kodOk = (n) => {
+  const s = String(n);
+  return s.length === 6 && !s.includes('0') && new Set(s).size === 6 && n % 72 === 0;
+};
+const KODY = [];
+for (let n = 100000; n <= 999999; n += 1) if (kodOk(n)) KODY.push(n);
+const cifryKoda = (n) => String(n).split('').map(Number);
 
 /** Числа из карточек 1…7 (все семь, каждая по разу). */
 const KARTOCHKI = [...perestanovki([7, 6, 5, 4, 3, 2, 1])].map((p) => Number(p.join('')));
@@ -91,11 +92,18 @@ function znacheniyaS2N(summa) {
 
 export default {
   'm05-r': {
-    proverka: 'все N < 10^6 (у d-значного N ≥ 10^(d−1), а kS ≤ 9dk, поэтому при k ≤ 62 d ≤ 4)',
+    proverka: 'все шестизначные числа подряд; отбор: цифры различны и не нули, делимость на 72 — делением',
     reshit() {
-      return { а: kratnye(41).length > 0, б: kratnye(62).length > 0, в: kratnye(43) };
+      return {
+        а: KODY.some((n) => [1, 2, 3, 4].every((d) => cifryKoda(n).includes(d))),
+        б: KODY.some((n) => String(n).startsWith('98765')),
+        в: Math.max(...KODY),
+      };
     },
-    primer: { а: (n) => n === 41 * S(n) },
+    primer: {
+      а: (n) => kodOk(n) && [1, 2, 3, 4].every((d) => cifryKoda(n).includes(d)),
+      в: (n, v) => kodOk(n) && n === v,
+    },
   },
 
   'm05-z1': {
