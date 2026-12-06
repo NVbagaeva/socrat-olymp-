@@ -63,6 +63,8 @@ function useZadacha(r: SsylkaZadachi): { z: SobrannayaZadacha | null; err: strin
         if (alive) setRes({ key, z, err: null });
       })
       .catch((e: unknown) => {
+        /* На доске — заглушка «Не удалось собрать задачу», причина — в консоль. */
+        console.error('Задача из банка не собралась', key, e);
         if (alive) setRes({ key, z: null, err: e instanceof Error ? e.message : 'ошибка' });
       });
     return () => {
