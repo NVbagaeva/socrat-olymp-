@@ -85,3 +85,9 @@
 .z16-list-obrazec li {
   break-inside: avoid;
 }
+
+/* Ответ в карточке учителя — обычным кеглем и чёрным: его сверяют. */
+.sheet-task-solution .z16-list-otvet {
+  font-size: var(--sheet-fs-body);
+  color: var(--sheet-ink);
+}

@@ -65,9 +65,16 @@ function uchenikBloki(p: Params16, ryad: Poziciya16[]): SheetBlock[] {
   });
 }
 
+/**
+ * Лист учителя: условие и начало решения — одна карточка (ответ к
+ * заданию работы целиком в ней), поэтому условие не отрывается от
+ * ответа. Остальные пункты длинного решения — следом, переносятся
+ * между страницами по пунктам.
+ */
 function uchitelBloki(ryad: Poziciya16[]): SheetBlock[] {
-  return ryad.flatMap((poz) => [
-    {
+  return ryad.flatMap((poz) => {
+    const [pervaya = '', ...dalshe] = resheniyeHtml16(poz.z);
+    const zadacha: SheetBlock = {
       title: '',
       note: '',
       head: false,
@@ -78,20 +85,24 @@ function uchitelBloki(ryad: Poziciya16[]): SheetBlock[] {
           questionHtml: uslovieHtml16(poz.z),
           options: null,
           figureSvg: null,
-          solutionHtml: null,
+          solutionHtml: `<div class="z16-list-reshenie">${pervaya}</div>`,
         },
       ],
-    },
-    {
-      title: '',
-      note: '',
-      head: false,
-      leadItems: resheniyeHtml16(poz.z).map(
-        (chast) => `<div class="sheet-item z16-list-reshenie">${chast}</div>`,
-      ),
-      tasks: [],
-    },
-  ]);
+    };
+    if (dalshe.length === 0) return [zadacha];
+    return [
+      zadacha,
+      {
+        title: '',
+        note: '',
+        head: false,
+        leadItems: dalshe.map(
+          (chast) => `<div class="sheet-item z16-list-reshenie">${chast}</div>`,
+        ),
+        tasks: [],
+      },
+    ];
+  });
 }
 
 export function sheetSpec16(p: Params16, vid: VidPechati16) {
