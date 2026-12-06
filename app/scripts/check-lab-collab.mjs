@@ -251,6 +251,8 @@ ok(await until(H, () => window.__lab.getState().board.items.some((i) => i.props.
 await H.getByRole('radio', { name: /могут писать/ }).check();
 
 console.log('• 3D-фигуры вращает учитель (правило «Ученики вращают»)');
+// Вид досок вернём после проверки: следующие проверки рассчитаны на прежний
+const vidDo = await Promise.all([H, S].map((p) => p.evaluate(() => ({ ...window.__lab.getState().board.viewport }))));
 const solidId = await H.evaluate(() => {
   window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
   return window.__lab.addItem({ type: 'solid', x: 300, y: 120, props: { kind: 'cube' } }, { select: false });
@@ -298,6 +300,8 @@ ok(await until(H, ([id, y]) => Math.abs(window.__lab.itemById(id).props.yaw - y)
 await H.locator('.lab-collab-badge').click();
 await H.getByRole('checkbox', { name: /^Ученики вращают/ }).uncheck();
 await H.evaluate((id) => window.__lab.removeItems([id]), solidId);
+ok(await until(S, (id) => !window.__lab.itemById(id), solidId), 'тело убрано и у ученика');
+await Promise.all([H, S].map((p, i) => p.evaluate((v) => window.__lab.setViewport(v), vidDo[i])));
 
 console.log('• указка');
 await S.evaluate(() => window.__lab.setMode('laser'));
