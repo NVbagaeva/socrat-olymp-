@@ -720,12 +720,49 @@ section.band {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
+  /* Кнопки первого экрана — как у главной профиля (sumerki.css:
+     .sm-start, .sm-dver): «Начать бесплатно» — светлое стекло, а не
+     крупная синяя кнопка; двери — низкие плашки 78 px: заголовок,
+     под ним действие, стрелка справа. Пояснение двери на телефоне
+     не показывается — у профиля его нет, дверь вырастала вдвое. */
+  .hero .hero__start {
+    min-height: 52px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-ring), var(--glass-hi);
+    color: var(--color-primary);
+  }
   .door {
-    padding: var(--space-5);
-    border-radius: 18px;
+    position: relative;
+    align-content: center;
+    gap: 2px;
+    min-height: 78px;
+    padding: 14px 58px 14px 30px;
+    border-radius: 22px;
   }
   .door__title {
-    font-size: 18px;
+    font-size: 21px;
+    line-height: 1.2;
+    font-weight: 650;
+  }
+  .door__text {
+    display: none;
+  }
+  .door__action {
+    margin-top: 0;
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--lend-dver-tekst-2);
+  }
+  .door__action svg {
+    position: absolute;
+    top: calc(50% - 10px);
+    right: 26px;
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-inverse);
   }
   .hero__fact {
     padding: var(--space-4) var(--space-3);
