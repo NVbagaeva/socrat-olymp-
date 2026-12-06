@@ -121,6 +121,23 @@ console.log('• банк доски: номера и подтипы генер�
     kat.some((n) => n.uroven === 'baza'),
     'номера базы с генератором',
   );
+  /* Номера экзамена без генератора — приглушённые, «появится позже» (п. 7 плана). */
+  const ves = await page.evaluate(() => fetch('/lab/bank/katalog.json').then((r) => r.json()));
+  const pozzhe = ves.filter((n) => n.pozzhe);
+  ok(
+    pozzhe.length > 0 && pozzhe.every((n) => !kat.some((k) => k.id === n.id)),
+    `номера без генератора в каталоге отдельно: ${pozzhe.map((n) => n.nomer).join(', ')}`,
+  );
+  await otkrytOkno(page);
+  await page.waitForSelector('.lab-bk-plitka');
+  const plitki = page.locator('.lab-bk-plitka[data-pozzhe]');
+  ok(
+    (await plitki.count()) === pozzhe.length &&
+      (await plitki.first().innerText()).includes('появится позже'),
+    'в окне выбора они видны приглушёнными с подписью «появится позже»',
+  );
+  ok((await plitki.locator('button').count()) === 0, 'и их нельзя открыть');
+  await page.keyboard.press('Escape');
   const vse = arg('vse', false);
   const res = await page.evaluate(async (vse) => {
     const B = window.__labBank;
