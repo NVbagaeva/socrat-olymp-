@@ -5,6 +5,7 @@
  */
 
 import { RAZDEL_01 } from '@/content/baza/z01';
+import { RAZDEL_02 } from '@/content/baza/z02';
 import { RAZDEL_03 } from '@/content/baza/z03';
 import { RAZDEL_04 } from '@/content/baza/z04';
 import { RAZDEL_05 } from '@/content/baza/z05';
@@ -18,6 +19,7 @@ import type { RazdelBazy } from './types';
 
 const RAZDELY: Readonly<Record<string, RazdelBazy>> = {
   '1': RAZDEL_01,
+  '2': RAZDEL_02,
   '3': RAZDEL_03,
   '4': RAZDEL_04,
   '5': RAZDEL_05,

@@ -1,0 +1,66 @@
+/* Таблица соответствия базы (№2: величины ↔ значения). Строит её
+   прототип (lib/baza/z02/prototipy.ts) как «рисунок» условия; одна и та
+   же разметка стоит в тренажёре, в генераторе и на печатном листе. */
+
+.baza-sootv {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.baza-sootv th,
+.baza-sootv td {
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--color-border-strong, currentColor);
+  vertical-align: top;
+}
+
+.baza-sootv th {
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--color-surface-2);
+}
+
+.baza-sootv td:first-child {
+  width: 60%;
+}
+
+.baza-sootv td:last-child {
+  white-space: nowrap;
+}
+
+.baza-sootv sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+/* Таблица шире чертежа: свои рамки тренажёра и генератора шире. */
+.trn-risunok:has(> .baza-sootv) {
+  max-width: 36rem;
+}
+.baza-list__risunok:has(> .baza-sootv) {
+  max-width: 32rem;
+}
+
+/* Печатный лист: таблица во всю ширину рисунка, кегль листа, рамки
+   чёрные, без заливки. */
+.sheet-figure .baza-sootv {
+  font-size: var(--sheet-fs-small, 0.9em);
+}
+.sheet-figure .baza-sootv th,
+.sheet-figure .baza-sootv td {
+  border-color: currentColor;
+}
+.sheet-figure .baza-sootv th {
+  background: none;
+}
+
+@media (max-width: 480px) {
+  .baza-sootv td:last-child {
+    white-space: normal;
+  }
+}

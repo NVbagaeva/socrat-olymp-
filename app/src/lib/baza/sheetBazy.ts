@@ -34,6 +34,17 @@ export interface SborkaBazy {
   dannye: ZadachiBazy;
 }
 
+/** Ширина таблицы соответствия (№2) на листе, мм: под условием, во всю строку. */
+const SHIRINA_TABLICY_MM = 150;
+
+/** Рисунок условия на листе: чертёж (№12) — по своей ширине, таблица
+    соответствия (№2) — широкой, поэтому под условием. */
+function risunokNaListe(risunok: string | undefined) {
+  if (risunok === undefined) return null;
+  if (risunok.startsWith('<table')) return { svg: risunok, width: SHIRINA_TABLICY_MM };
+  return { svg: risunok, width: shirinaNaListe(risunok) };
+}
+
 /** Описание листа базы для buildDocument (lib/sheetList.ts). */
 export function sheetSpecBazy(o: SborkaBazy, vid: ListVid) {
   const { config, dannye } = o;
@@ -46,8 +57,7 @@ export function sheetSpecBazy(o: SborkaBazy, vid: ListVid) {
       id: (z) => z.id,
       uslovie: (z) => ({
         html: uslovieBazy(z),
-        figure:
-          z.risunok === undefined ? null : { svg: z.risunok, width: shirinaNaListe(z.risunok) },
+        figure: risunokNaListe(z.risunok),
       }),
       otvet: (z) => otvetBazy(dannye.reshit(z).otvet),
       razbor: (z) => razborKuski(razborBazy(dannye.reshit(z).etapy), 'baza'),

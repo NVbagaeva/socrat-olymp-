@@ -29,9 +29,13 @@ export function zadachiPrototipa(slug: string, proto: Prototip): ZadachaBazy[] {
     }
     const params = proto.generate(rngOf(`baza:${slug}:${proto.id}:${i}`));
     const text = proto.text(params);
-    /* Одинаковое условие — та же задача, даже если параметры записаны иначе. */
-    if (vidennye.has(text)) continue;
-    vidennye.add(text);
+    const risunok = proto.risunok?.(params);
+    /* Одинаковое условие — та же задача, даже если параметры записаны
+       иначе. Условие — текст вместе с рисунком: у №2 текст один и тот
+       же, задачи различает таблица соответствия. */
+    const uslovie = risunok === undefined ? text : `${text}\n${risunok}`;
+    if (vidennye.has(uslovie)) continue;
+    vidennye.add(uslovie);
     const r = proto.solve(params);
     out.push({
       id: klyuchZadachi(proto.id, out.length + 1, proto.zadach),
@@ -41,7 +45,7 @@ export function zadachiPrototipa(slug: string, proto: Prototip): ZadachaBazy[] {
       otvet: r.otvet,
       ...(r.dopustimye === undefined ? {} : { dopustimye: r.dopustimye }),
       tip: proto.tip,
-      ...(proto.risunok === undefined ? {} : { risunok: proto.risunok(params) }),
+      ...(risunok === undefined ? {} : { risunok }),
       ...(proto.syuzhet === undefined ? {} : { kartinka: proto.syuzhet(params) }),
     });
   }

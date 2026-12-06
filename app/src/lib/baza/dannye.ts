@@ -20,6 +20,7 @@ import type { Prototip, Resheno, ZadachaLite } from './types';
    знал адреса кусков. Новый раздел базы добавляет сюда строку. */
 const PROTOTIPY: Readonly<Record<string, () => Promise<{ prototipy: readonly Prototip[] }>>> = {
   '1': () => import('./z01/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_01 })),
+  '2': () => import('./z02/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_02 })),
   '3': () => import('./z03/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_03 })),
   '4': () => import('./z04/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_04 })),
   '5': () => import('./z05/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_05 })),
