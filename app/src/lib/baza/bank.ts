@@ -23,13 +23,25 @@ export function klyuchZadachi(prototip: string, n: number, zadach: number): stri
 export function zadachiPrototipa(slug: string, proto: Prototip): ZadachaBazy[] {
   const out: ZadachaBazy[] = [];
   const vidennye = new Set<string>();
+  /* Рисунок по параметрам строится один раз: генератор часто повторяет
+     те же параметры, а чертёж (№12, №13) дорогой. */
+  const risunki = new Map<string, string | undefined>();
   for (let i = 0; out.length < proto.zadach; i += 1) {
     if (i > proto.zadach * 60) {
       throw new Error(`База №${slug}, ${proto.id}: разных задач меньше ${proto.zadach}`);
     }
     const params = proto.generate(rngOf(`baza:${slug}:${proto.id}:${i}`));
     const text = proto.text(params);
-    const risunok = proto.risunok?.(params);
+    let risunok: string | undefined;
+    if (proto.risunok !== undefined) {
+      const klyuch = JSON.stringify(params);
+      if (risunki.has(klyuch)) {
+        risunok = risunki.get(klyuch);
+      } else {
+        risunok = proto.risunok(params);
+        risunki.set(klyuch, risunok);
+      }
+    }
     /* Одинаковое условие — та же задача, даже если параметры записаны
        иначе. Условие — текст вместе с рисунком: у №2 текст один и тот
        же, задачи различает таблица соответствия. */
