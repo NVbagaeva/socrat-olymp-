@@ -10,6 +10,7 @@ import { KLYUCH_BAZY } from '@/lib/baza/bank';
 import { brauzerRazdela } from '@/lib/baza/dannye';
 import { prochitat } from '@/lib/baza/secret';
 import type { Resheno, ZadachaLite } from '@/lib/baza/types';
+import { kartinkaSyuzheta } from '@/lib/kartinkiZadach';
 import { levelInfo } from '@/lib/level';
 import type { KatalogBanka } from '@/lib/trening/bank';
 
@@ -75,6 +76,11 @@ export function TrenazherBazy({
         z.risunok === undefined ? null : (
           <div className="trn-risunok" dangerouslySetInnerHTML={{ __html: z.risunok }} />
         ),
+      /* Картинка сюжета (№1): справа от условия, общая у задач с тем же сюжетом. */
+      kartinka: (z) => {
+        const k = kartinkaSyuzheta(`b${slug}`, z.kartinka);
+        return k === undefined ? undefined : { src: k.src, src280: k.src280, alt: k.alt };
+      },
       shagi: (s) => shagiIzEtapov(s.etapy),
       voprosy: (s) => voprosyIzRazbora(s.hints),
       zadachaHref: (id) =>

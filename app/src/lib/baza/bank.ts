@@ -42,6 +42,7 @@ export function zadachiPrototipa(slug: string, proto: Prototip): ZadachaBazy[] {
       ...(r.dopustimye === undefined ? {} : { dopustimye: r.dopustimye }),
       tip: proto.tip,
       ...(proto.risunok === undefined ? {} : { risunok: proto.risunok(params) }),
+      ...(proto.syuzhet === undefined ? {} : { kartinka: proto.syuzhet(params) }),
     });
   }
   return out;
@@ -58,6 +59,7 @@ export function lite(z: ZadachaBazy): ZadachaLite {
     params: z.params,
     text: z.text,
     ...(z.risunok === undefined ? {} : { risunok: z.risunok }),
+    ...(z.kartinka === undefined ? {} : { kartinka: z.kartinka }),
     seal: zapechatat({
       tip: z.tip,
       otvet: z.otvet,

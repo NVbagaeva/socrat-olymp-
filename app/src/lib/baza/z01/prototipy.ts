@@ -1658,6 +1658,50 @@ const P23: Prototip = {
   },
 };
 
+/**
+ * Картинки сюжетов (lib/kartinkiZadach.ts, папка images/zadachi/b1/):
+ * прототип → ключ на каждый вариант сюжета `v`. Нет `v` или вариантов
+ * больше, чем картинок, — общая картинка прототипа (первая или
+ * последняя в списке). Промпты — tools/kartinki-zadach.json.
+ */
+const SYUZHETY_01: Readonly<Record<string, readonly string[]>> = {
+  P01: ['b1-oboi-klej', 'b1-plitka-klej', 'b1-shurupy'],
+  P02: ['b1-palatki', 'b1-obshchezhitie', 'b1-lodki'],
+  P03: ['b1-lager-avtobusy', 'b1-teplohod-shlyupki', 'b1-ekskursiya-mikroavtobus'],
+  P04: ['b1-chay-konferenciya', 'b1-bumaga-ofis', 'b1-vatman'],
+  P05: ['b1-kraska-potolok', 'b1-sahar-lager'],
+  P06: ['b1-marinad'],
+  P07: ['b1-syrki', 'b1-yogurty', 'b1-tetradi', 'b1-karandashi', 'b1-bulochki'],
+  P08: ['b1-tarif-telefon'],
+  P09: ['b1-buket-romashki', 'b1-buket-tyulpany', 'b1-buket-rozy', 'b1-buket-hrizantemy'],
+  P10: ['b1-akciya-shokolad', 'b1-akciya-pechene', 'b1-akciya-sok'],
+  P11: ['b1-schetchiki-vody'],
+  P12: ['b1-podpiska-zhurnal', 'b1-proezdnoy', 'b1-abonement-basseyn'],
+  P13: ['b1-zapravka', 'b1-benzokolonka-voda'],
+  P14: ['b1-polnyy-bak'],
+  P15: ['b1-buket-uchitelyam'],
+  P16: ['b1-schetchik-goryachey', 'b1-taksi-benzin'],
+  P17: ['b1-klubnika', 'b1-chereshnya', 'b1-vinograd'],
+  P18: ['b1-razgovor-telefon'],
+  P19: ['b1-poezd-noch'],
+  P20: ['b1-motocikl', 'b1-velosiped', 'b1-skachivanie-fayla'],
+  P21: ['b1-printer'],
+  P22: ['b1-samolet-vysota', 'b1-spidometr-mili'],
+  P23: ['b1-begun'],
+};
+
+function sKartinkoy(proto: Prototip): Prototip {
+  const klyuchi = SYUZHETY_01[proto.id];
+  if (klyuchi === undefined || klyuchi.length === 0) return proto;
+  return {
+    ...proto,
+    syuzhet(p) {
+      const v = typeof p.v === 'number' ? p.v : 0;
+      return klyuchi[Math.min(v, klyuchi.length - 1)] ?? klyuchi[0] ?? '';
+    },
+  };
+}
+
 export const PROTOTIPY_01: Prototip[] = [
   P01,
   P02,
@@ -1682,7 +1726,7 @@ export const PROTOTIPY_01: Prototip[] = [
   P21,
   P22,
   P23,
-];
+].map(sKartinkoy);
 
 /** Для опорных задач и проверок: деление с остатком и перебор. */
 export { delenie, pereborVverh, pereborVniz };

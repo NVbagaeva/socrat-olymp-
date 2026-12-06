@@ -52,12 +52,14 @@ SCENY: dict[str, str] = {
           'segments over a square grid, with a small realistic thermometer leaning on the board.',
     '04': 'a modern calculator with blank keys (no symbols) next to a small brass stopwatch and a '
           'little toy taxi car.',
-    '05': 'two realistic white dice with black pips and a shiny gold coin standing on its edge.',
+    '05': 'two realistic white dice with black pips and a shiny gold coin standing on its edge.'
+          ' Only these objects on a simple round glass base, large and centered; nothing else: no figurines, no buildings, no vehicles, no extra props.',
     '06': 'three different realistic smartphones standing side by side, the middle one slightly '
           'raised and marked by a glowing glass checkmark above it.',
     '07': 'a glass coordinate plane with a smooth wavy curve, and a straight glowing tangent line '
           'touching the curve at a single point marked by a bead.',
-    '08': 'two glass speech bubbles, one holding a green checkmark and the other a red cross mark.',
+    '08': 'two glass speech bubbles, one holding a green checkmark and the other a red cross mark.'
+          ' Only these objects on a simple round glass base, large and centered; nothing else: no figurines, no buildings, no vehicles, no extra props.',
     '09': 'a sheet of squared graph paper slightly curled, with a colored triangle and a trapezoid '
           'drawn exactly along the grid lines, a pencil lying beside.',
     '10': 'a small garden plot seen from above at an angle: a rectangular lawn with a low wooden '
@@ -72,9 +74,12 @@ SCENY: dict[str, str] = {
     '16': 'a wooden abacus with colorful beads.',
     '17': 'a classic balance scale in equilibrium, with brass weights on one pan and colored boxes '
           'on the other.',
-    '18': 'a long glass number line arrow with two bead markers and the interval between them '
-          'glowing amber.',
-    '19': 'colorful glass marbles arranged in several neat rows of equal groups on a tray.',
+    '18': 'a long glass number line arrow with small tick marks lying across the platform, two '
+          'amber bead markers on it and the segment between them glowing amber, a realistic '
+          'magnifying glass with a wooden handle leaning over the segment. Large and centered, '
+          'no food, no baskets, no buildings, no vehicles.',
+    '19': 'colorful glass marbles arranged in several neat rows of equal groups on a tray.'
+          ' Only these objects on a simple round glass base, large and centered; nothing else: no figurines, no buildings, no vehicles, no extra props.',
     '20': 'a small motorboat on a strip of river water with a glass arrow showing the current, '
           'and a toy cyclist on the riverside road.',
     '21': 'a realistic puzzle cube and a jigsaw puzzle piece, with a small glowing lightbulb above '
@@ -88,6 +93,25 @@ def popytki(nn: str) -> list[Path]:
     return sorted(RAW.glob(f'{nn}-*.png'), key=lambda p: int(p.stem.rsplit('-', 1)[1]))
 
 
+# Для «строгих» сцен образцом служат уже принятые плашки базы: на них нет
+# фигурок, и модель не дорисовывает лишнего.
+STROGIE = {'18'}
+OBRAZCY_BAZY = ['02', '05', '08']
+
+
+def obrazcy(tmp: Path, nn: str) -> list[Path]:
+    if nn not in STROGIE:
+        return kz.obrazcy_png(tmp)
+    out = []
+    for i, o in enumerate(OBRAZCY_BAZY):
+        im = Image.open(REF / f'{o}.png').convert('RGBA')
+        im.thumbnail((768, 768))
+        p = tmp / f'baza-{i}.png'
+        im.save(p)
+        out.append(p)
+    return out
+
+
 def gen(nn: str) -> Path:
     n = len(popytki(nn)) + 1
     RAW.mkdir(parents=True, exist_ok=True)
@@ -97,7 +121,7 @@ def gen(nn: str) -> Path:
         tmp = Path(t)
         cmd = ['curl', '-sS', '--max-time', '600', 'https://api.openai.com/v1/images/edits',
                '--form-string', f'model={kz.MODEL}', '--form-string', f'prompt={prompt}']
-        for p in kz.obrazcy_png(tmp):
+        for p in obrazcy(tmp, nn):
             cmd += ['-F', f'image[]=@{p};type=image/png']
         for k, v in [('size', '1024x1024'), ('quality', 'high'), ('background', 'transparent'),
                      ('output_format', 'png'), ('n', '1')]:

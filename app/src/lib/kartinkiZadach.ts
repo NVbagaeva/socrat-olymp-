@@ -17,7 +17,8 @@
 import DANNYE from '@/data/kartinkiZadach.json';
 import { assetUrl } from './assetUrl';
 
-export type NomerKartinki = 4 | 5 | 9 | 10;
+/** Номер ЕГЭ профиля или «b<номер>» — задание базы (папка images/zadachi/b1/). */
+export type NomerKartinki = 4 | 5 | 9 | 10 | `b${number}`;
 
 export interface KartinkaZadachi {
   /** Путь от корня public с версией: 560 px — основной, для экранов 2x. */

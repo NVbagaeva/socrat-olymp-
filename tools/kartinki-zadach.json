@@ -4875,5 +4875,505 @@
   "size": "1024x1024",
   "scene": "Two realistic chocolate eggs in colourful foil, one unwrapped and split open with a small plastic capsule inside; next to it exactly two small different princess figurines standing on a glass shelf; a faceless glass figurine girl looking at them. No text, no logos.",
   "alt": "Шоколадные яйца с сюрпризом и две фигурки принцесс на полке"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-oboi-klej",
+  "ids": [
+   "P01 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "several realistic rolls of patterned wallpaper standing upright next to two boxes of wallpaper paste and a paint roller",
+  "alt": "Рулоны обоев и пачки обойного клея"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-plitka-klej",
+  "ids": [
+   "P01 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a neat stack of realistic glossy ceramic wall tiles beside a paper sack of tile adhesive and a notched trowel",
+  "alt": "Стопка плитки и мешок плиточного клея"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-shurupy",
+  "ids": [
+   "P01 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "an open small cardboard box full of realistic metal screws, a few screws scattered, a screwdriver and a flat-pack furniture board",
+  "alt": "Коробка шурупов, отвёртка и деталь мебели"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-palatki",
+  "ids": [
+   "P02 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "two realistic colorful camping tents pitched on a grassy glass platform with small glass hiker figurines and backpacks",
+  "alt": "Туристические палатки и туристы с рюкзаками"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-obshchezhitie",
+  "ids": [
+   "P02 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a cutaway dormitory room with two realistic single beds, a desk and a window, small glass student figurines with suitcases at the door",
+  "alt": "Комната общежития и студенты с чемоданами"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-lodki",
+  "ids": [
+   "P02 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "three realistic small rowing boats with oars moored at a wooden pier on a strip of blue water",
+  "alt": "Прогулочные лодки у причала"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-lager-avtobusy",
+  "ids": [
+   "P03 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "two realistic yellow-and-white coach buses parked near the gates of a summer camp with pine trees, small glass child and adult figurines lining up",
+  "alt": "Автобусы у ворот летнего лагеря"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-teplohod-shlyupki",
+  "ids": [
+   "P03 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic white river cruise ship with orange lifeboats hanging along its side, on a strip of water",
+  "alt": "Теплоход со спасательными шлюпками"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-ekskursiya-mikroavtobus",
+  "ids": [
+   "P03 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "two realistic white minibuses parked by a museum entrance with columns, small glass school children figurines and a teacher figurine",
+  "alt": "Микроавтобусы у музея и школьники"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-chay-konferenciya",
+  "ids": [
+   "P04 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a conference coffee-break table with realistic boxes of tea bags, cups and a kettle, a few loose tea bags",
+  "alt": "Чай на кофе-брейке конференции"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-bumaga-ofis",
+  "ids": [
+   "P04 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "realistic wrapped reams of white A4 office paper stacked next to an office printer",
+  "alt": "Пачки бумаги А4 и принтер"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-vatman",
+  "ids": [
+   "P04 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "rolled and flat large sheets of white drawing paper on an art easel with pencils and a watercolor set",
+  "alt": "Листы ватмана на мольберте"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-kraska-potolok",
+  "ids": [
+   "P05 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "realistic white paint cans with a paint roller and tray, a step ladder under a fragment of ceiling",
+  "alt": "Банки краски, валик и стремянка"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-sahar-lager",
+  "ids": [
+   "P05 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "realistic one-kilogram paper packs of sugar on a summer camp canteen table with a sugar bowl and mugs",
+  "alt": "Пачки сахара в столовой лагеря"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-marinad",
+  "ids": [
+   "P06 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "realistic glass jars of pickled cucumbers with dill, a jug of water and small sachets of citric acid",
+  "alt": "Банки с огурцами и пакетики лимонной кислоты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-syrki",
+  "ids": [
+   "P07 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "several realistic glazed curd cheese snack bars in wrappers on a shop shelf, a few coins nearby",
+  "alt": "Глазированные сырки и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-yogurty",
+  "ids": [
+   "P07 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a row of realistic yogurt cups of different flavors with fruit next to them, a few coins",
+  "alt": "Йогурты и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-tetradi",
+  "ids": [
+   "P07 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "a fanned stack of realistic school exercise books with colorful covers, a few coins",
+  "alt": "Школьные тетради и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-karandashi",
+  "ids": [
+   "P07 v3"
+  ],
+  "size": "1024x1024",
+  "scene": "a bunch of realistic colored pencils in a cup and a few loose pencils, a few coins",
+  "alt": "Цветные карандаши и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-bulochki",
+  "ids": [
+   "P07 v4"
+  ],
+  "size": "1024x1024",
+  "scene": "a wooden tray of realistic fresh buns with sesame and sugar, a few coins",
+  "alt": "Свежие булочки и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-tarif-telefon",
+  "ids": [
+   "P08 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic smartphone with a blank glowing screen beside a small glass calendar and a coin stack that gets lower step by step",
+  "alt": "Телефон, календарь и тающая стопка монет"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-buket-romashki",
+  "ids": [
+   "P09 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic bouquet of white chamomile daisies wrapped in paper",
+  "alt": "Букет ромашек"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-buket-tyulpany",
+  "ids": [
+   "P09 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic bouquet of red and yellow tulips wrapped in paper",
+  "alt": "Букет тюльпанов"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-buket-rozy",
+  "ids": [
+   "P09 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic bouquet of red roses wrapped in paper with a ribbon",
+  "alt": "Букет роз"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-buket-hrizantemy",
+  "ids": [
+   "P09 v3"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic bouquet of yellow and white chrysanthemums wrapped in paper",
+  "alt": "Букет хризантем"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-akciya-shokolad",
+  "ids": [
+   "P10 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "three realistic chocolate bars in colorful wrappers, the third one tied with a gift ribbon",
+  "alt": "Три шоколадки, одна с подарочной лентой"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-akciya-pechene",
+  "ids": [
+   "P10 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "three realistic packs of cookies, the third one tied with a gift ribbon",
+  "alt": "Три пачки печенья, одна в подарок"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-akciya-sok",
+  "ids": [
+   "P10 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "three realistic cartons of juice, the third one tied with a gift ribbon",
+  "alt": "Три пакета сока, один в подарок"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-schetchiki-vody",
+  "ids": [
+   "P11 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "two realistic household water meters (one with a blue ring, one with a red ring) mounted on pipes, a stack of coins growing beside them",
+  "alt": "Счётчики холодной и горячей воды и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-podpiska-zhurnal",
+  "ids": [
+   "P12 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a stack of realistic glossy magazines with blank covers next to a mailbox",
+  "alt": "Журналы и почтовый ящик"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-proezdnoy",
+  "ids": [
+   "P12 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic transport card and a strip of paper single-ride tickets in front of a city bus",
+  "alt": "Проездной, разовые билеты и автобус"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-abonement-basseyn",
+  "ids": [
+   "P12 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "a small swimming pool lane with blue water, swim goggles, a swim cap and a plastic membership card",
+  "alt": "Бассейн, очки и абонемент"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-zapravka",
+  "ids": [
+   "P13 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic fuel pump at a gas station with the nozzle in a car tank, a banknote beside it",
+  "alt": "Заправка автомобиля и купюра"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-benzokolonka-voda",
+  "ids": [
+   "P13 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic fuel pump with a small car being refueled and a bottle of water on a counter beside it",
+  "alt": "Бензоколонка, машина и бутылка воды"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-polnyy-bak",
+  "ids": [
+   "P14 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic car at a fuel pump, a glowing glass fuel gauge needle pointing to full, a banknote and a few coins of change",
+  "alt": "Машина на заправке, полный бак и сдача"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-buket-uchitelyam",
+  "ids": [
+   "P15 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "several realistic bouquets of roses of two sizes (small and large) laid on a school desk with a school bell",
+  "alt": "Букеты роз для учителей и школьный колокольчик"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-schetchik-goryachey",
+  "ids": [
+   "P16 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic hot water meter with a red ring on a pipe and a glass calendar beside it",
+  "alt": "Счётчик горячей воды и календарь"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-taksi-benzin",
+  "ids": [
+   "P16 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic yellow taxi car driving on a glass road with a canister of fuel beside",
+  "alt": "Такси на дороге и канистра бензина"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-klubnika",
+  "ids": [
+   "P17 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic basket of fresh strawberries on a market scale",
+  "alt": "Клубника на весах"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-chereshnya",
+  "ids": [
+   "P17 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic paper bag of dark red sweet cherries on a market scale",
+  "alt": "Черешня на весах"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-vinograd",
+  "ids": [
+   "P17 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "realistic bunches of green and purple grapes on a market scale",
+  "alt": "Виноград на весах"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-razgovor-telefon",
+  "ids": [
+   "P18 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic smartphone with a blank screen and glass sound waves, a few coins sliding away from it",
+  "alt": "Телефонный разговор и монеты"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-poezd-noch",
+  "ids": [
+   "P19 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic red long-distance passenger train on rails at night with a glass crescent moon and stars above",
+  "alt": "Ночной поезд дальнего следования"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-motocikl",
+  "ids": [
+   "P20 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic sport motorcycle with a rider in a helmet on a glass road with motion lines",
+  "alt": "Мотоциклист на дороге"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-velosiped",
+  "ids": [
+   "P20 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic bicycle with a cyclist figurine riding on a glass path",
+  "alt": "Велосипедист на дорожке"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-skachivanie-fayla",
+  "ids": [
+   "P20 v2"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic laptop with a blank screen and a glass download arrow above it pointing down into a folder",
+  "alt": "Ноутбук и скачивание файла"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-printer",
+  "ids": [
+   "P21 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic office printer printing sheets of paper with a small stopwatch beside it",
+  "alt": "Принтер печатает листы, рядом секундомер"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-samolet-vysota",
+  "ids": [
+   "P22 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic passenger airliner flying above glass clouds",
+  "alt": "Самолёт над облаками"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-spidometr-mili",
+  "ids": [
+   "P22 v1"
+  ],
+  "size": "1024x1024",
+  "scene": "a realistic car dashboard speedometer dial without numbers or letters, the needle pointing up, a toy American-style car beside",
+  "alt": "Спидометр автомобиля"
+ },
+ {
+  "nomer": "b1",
+  "key": "b1-begun",
+  "ids": [
+   "P23 v0"
+  ],
+  "size": "1024x1024",
+  "scene": "a glass runner figurine sprinting on a realistic red running track lane with a stopwatch beside",
+  "alt": "Бегун на дорожке стадиона и секундомер"
  }
 ]

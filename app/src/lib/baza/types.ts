@@ -78,6 +78,11 @@ export interface Prototip {
    * Строится на сборке и уходит в браузер вместе с условием.
    */
   risunok?(params: Params): string;
+  /**
+   * Ключ сюжета для картинки-иллюстрации (lib/kartinkiZadach.ts): у
+   * задач с тем же сюжетом и другими числами картинка общая.
+   */
+  syuzhet?(params: Params): string;
 }
 
 /** Группа прототипов в выборе тем тренажёра. */
@@ -101,6 +106,8 @@ export interface ZadachaBazy {
   tip: TipOtveta;
   /** SVG чертежа условия, если он есть у прототипа. */
   risunok?: string;
+  /** Ключ сюжета картинки-иллюстрации. */
+  kartinka?: string;
 }
 
 /** Задача для браузера: ответ — отпечатком. */
@@ -111,6 +118,8 @@ export interface ZadachaLite {
   text: string;
   /** SVG чертежа условия. */
   risunok?: string;
+  /** Ключ сюжета картинки-иллюстрации. */
+  kartinka?: string;
   seal: string;
 }
 
