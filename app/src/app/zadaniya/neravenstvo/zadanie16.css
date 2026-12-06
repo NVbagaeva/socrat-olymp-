@@ -619,3 +619,24 @@
 .z16-mi .z16-card__text {
   margin: 0;
 }
+
+/* ── Тренажёр на общей сессии: ответ — множество, поле шире числового ── */
+
+.z16-ttask .ttask__input {
+  width: 100%;
+  max-width: 560px;
+}
+.z16-ttask__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.z16-ttask__otvet {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+  min-width: 0;
+  overflow-x: auto;
+}
