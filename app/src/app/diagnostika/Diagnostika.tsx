@@ -27,9 +27,13 @@ const yesNo = (v: unknown) => (v ? 'да' : 'нет');
 function iosVersion(ua: string): string {
   const m = /OS (\d+)[_.](\d+)(?:[_.](\d+))? like Mac OS X/.exec(ua);
   if (m) return `${m[1]}.${m[2]}${m[3] ? '.' + m[3] : ''}`;
-  // iPadOS 13+ в режиме «как на компьютере» называет себя Mac: версия Safari вместо версии системы
+  // С «Версией для компьютера» и iPad, и iPhone называют себя Mac: версия Safari вместо версии
+  // системы, а что за устройство — по экрану (у iPhone короткая сторона меньше 600 точек)
   const s = /Version\/(\d+(?:\.\d+)*)/.exec(ua);
-  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && s) return `iPadOS (Safari ${s[1]}, режим «как на компьютере»)`;
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && s) {
+    const phone = Math.min(screen.width, screen.height) < 600;
+    return `${phone ? 'iPhone, iOS' : 'iPad, iPadOS'} (Safari ${s[1]}, включена «Версия для компьютера»)`;
+  }
   return '—';
 }
 
@@ -281,6 +285,9 @@ interface InkStats {
   maxBatch: number;
   lat: number[];
   frames: number;
+  /** Кадры и время, пока палец или перо на экране: паузы между линиями в частоту не входят. */
+  liveFrames: number;
+  liveMs: number;
   t0: number;
   t1: number;
   types: Set<string>;
@@ -301,11 +308,18 @@ function InkTest({ onStats }: { onStats: (rows: Row[]) => void }) {
     };
     fit();
     const ctx = c.getContext('2d')!;
-    const s: InkStats = { events: 0, points: 0, maxBatch: 0, lat: [], frames: 0, t0: 0, t1: 0, types: new Set(), pressure: false };
+    const s: InkStats = { events: 0, points: 0, maxBatch: 0, lat: [], frames: 0, liveFrames: 0, liveMs: 0, t0: 0, t1: 0, types: new Set(), pressure: false };
     let pending: { x: number; y: number; t: number }[] = [];
     let last: { x: number; y: number } | null = null;
     let raf = 0;
     let down = false;
+    /** Счётчик кадров, пока палец или перо на экране. */
+    let live = 0;
+    let downAt = 0;
+    const count = () => {
+      s.liveFrames++;
+      live = requestAnimationFrame(count);
+    };
     const draw = (now: number) => {
       raf = 0;
       s.frames++;
@@ -333,6 +347,9 @@ function InkTest({ onStats }: { onStats: (rows: Row[]) => void }) {
       c.setPointerCapture(e.pointerId);
       down = true;
       last = null;
+      downAt = performance.now();
+      cancelAnimationFrame(live);
+      live = requestAnimationFrame(count);
       if (!s.t0) s.t0 = performance.now();
       s.types.add(e.pointerType);
       pending.push(at(e));
@@ -351,6 +368,8 @@ function InkTest({ onStats }: { onStats: (rows: Row[]) => void }) {
       raf ||= requestAnimationFrame(draw);
     };
     const onUp = () => {
+      if (down) s.liveMs += performance.now() - downAt;
+      cancelAnimationFrame(live);
       down = false;
       s.t1 = performance.now();
       const lat = [...s.lat].sort((a, b) => a - b);
@@ -362,7 +381,8 @@ function InkTest({ onStats }: { onStats: (rows: Row[]) => void }) {
         ['Точек (с getCoalescedEvents)', `${s.points}, в одной пачке до ${s.maxBatch}`],
         ['Сила нажатия (pressure)', s.pressure ? 'приходит' : 'не меняется'],
         ['Задержка «точка → кадр»: медиана / 95% / макс', `${q(0.5)} / ${q(0.95)} / ${q(1)} мс`],
-        ['Кадров в секунду при рисовании', ((s.frames / dur) * 1000).toFixed(1)],
+        ['Кадров в секунду при рисовании (пока палец или перо на экране)', s.liveMs > 0 ? ((s.liveFrames / s.liveMs) * 1000).toFixed(1) : '—'],
+        ['Время рисования', `${(s.liveMs / 1000).toFixed(1)} с из ${(dur / 1000).toFixed(1)} с`],
         ['Размер тестового холста', `${c.width} × ${c.height} (DPR ${dpr})`],
       ]);
     };
@@ -374,6 +394,7 @@ function InkTest({ onStats }: { onStats: (rows: Row[]) => void }) {
     c.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      cancelAnimationFrame(live);
     };
   }, [onStats]);
   return <canvas ref={ref} className="diag-ink" aria-label="Тестовый холст: проведите по нему пальцем или пером" />;

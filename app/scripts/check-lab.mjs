@@ -1145,6 +1145,94 @@ async function section(name, fn) {
     ok((await items(page)).length === n0, 'тап тремя пальцами вернул его');
   });
 
+  await section('пунктирное перо и свой цвет у каждого инструмента (по умолчанию — как на iPad)', async () => {
+    await fresh();
+    const now = () => page.evaluate(() => { const s = window.__lab.getState(); return { color: s.color, dash: s.dash }; });
+    await page.evaluate(() => window.__lab.setBrush('gel'));
+    ok((await now()).color === '#101728', 'ручка по умолчанию чёрная, как на iPad');
+    await page.evaluate(() => window.__lab.setBrush('highlighter'));
+    ok((await now()).color === '#e6b800', 'текстовыделитель по умолчанию жёлтый');
+    await page.evaluate(() => {
+      window.__lab.setBrush('gel');
+      window.__lab.setColor('#dc2626');
+      window.__lab.setBrush('highlighter');
+    });
+    ok((await now()).color === '#e6b800', 'красная ручка не перекрасила текстовыделитель');
+    await page.evaluate(() => window.__lab.setBrush('pencil'));
+    ok((await now()).color === '#101728', 'и карандаш остался своим');
+    await page.evaluate(() => window.__lab.setMode('line'));
+    ok((await now()).color === '#101728', 'и отрезок');
+    await page.evaluate(() => window.__lab.setBrush('gel'));
+    ok((await now()).color === '#dc2626', 'ручка вернулась красной');
+    ok((await page.evaluate(() => JSON.parse(localStorage.getItem('lab:prefs')).colors?.gel)) === '#dc2626', 'цвет ручки запомнен');
+    await page.evaluate(() => {
+      window.__lab.setMode('select');
+      window.__lab.setColor('#2563eb');
+      window.__lab.setBrush('gel');
+    });
+    ok((await now()).color === '#dc2626', 'цвет, выбранный в «Выделении», ручку не перекрасил');
+
+    // Пунктир — в окне ручки
+    const pen = page.locator('.lab-pens [role="radio"][aria-checked="true"]');
+    await pen.click();
+    await page.locator('.lab-penpop [role="radio"][aria-label="Пунктир"]').click();
+    ok((await now()).dash === 'dashed', 'в окне ручки выбран пунктир');
+    await pen.click();
+    const c = await page.locator('.lab-canvas').boundingBox();
+    const y = c.y + c.height / 2;
+    await page.mouse.move(c.x + c.width / 2 - 150, y);
+    await page.mouse.down();
+    for (let k = 1; k <= 20; k++) await page.mouse.move(c.x + c.width / 2 - 150 + k * 15, y + Math.sin(k / 3) * 20);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const last = await page.evaluate(() => window.__lab.getState().board.items.filter((i) => i.type === 'stroke').at(-1)?.props);
+    ok(last?.dash === 'dashed' && last?.color === '#dc2626', 'линия пунктирная и красная');
+    await page.evaluate(() => window.__lab.setBrush('highlighter'));
+    ok((await now()).dash === 'solid', 'у текстовыделителя линия своя — сплошная');
+    await page.evaluate(() => window.__lab.setBrush('gel'));
+    ok((await now()).dash === 'dashed', 'ручка помнит пунктир');
+    await page.evaluate(() => {
+      window.__lab.setDash('solid');
+      window.__lab.setColor('#101728');
+    });
+  });
+
+  await section('перо пишет поверх 3D-тела, а в «Выделении» тело вращается', async () => {
+    await fresh();
+    const id = await page.evaluate(() => {
+      window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+      const id = window.__lab.addItem({ type: 'solid', x: 450, y: 50, props: { kind: 'cube' } }, { select: false });
+      window.__lab.select([]);
+      return id;
+    });
+    await page.waitForSelector('.lab-solid3d canvas');
+    const b = await page.locator('.lab-solid3d').first().boundingBox();
+    const solid = () => page.evaluate((id) => window.__lab.itemById(id), id);
+    const strokes = () => page.evaluate(() => window.__lab.getState().board.items.filter((i) => i.type === 'stroke'));
+    const drag = async () => {
+      await page.mouse.move(b.x + 40, b.y + 50);
+      await page.mouse.down();
+      for (let k = 1; k <= 12; k++) await page.mouse.move(b.x + 40 + k * 15, b.y + 50 + k * 10);
+      await page.mouse.up();
+      await page.waitForTimeout(150);
+    };
+    ok(
+      await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.lab-solid3d'), [b.x + 40, b.y + 50]),
+      'начало штриха — на самом теле (не под панелью)',
+    );
+    const yaw0 = (await solid()).props.yaw;
+    await page.evaluate(() => window.__lab.setMode('pen'));
+    await drag();
+    const st = await strokes();
+    ok(st.length === 1, `перо по телу — линия есть (${st.length})`);
+    ok((await solid()).props.yaw === yaw0, 'перо тело не повернуло');
+    ok(st[0] && st[0].z > (await solid()).z, 'линия лежит поверх тела');
+    await page.evaluate(() => window.__lab.setMode('select'));
+    await drag();
+    ok((await solid()).props.yaw !== yaw0, 'в «Выделении» тело вращается, как раньше');
+    ok((await strokes()).length === 1, 'вращение линий не рисует');
+  });
+
   await section('20 тел на доске — один WebGL на все (Safari держит не больше 16)', async () => {
     await fresh();
     await page.evaluate(() => {

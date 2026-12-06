@@ -1,4 +1,4 @@
-import { ballpointOutline, calligraphyOutline, GRAIN_PASTEL, GRAIN_PENCIL, pressureOutline, smoothPath, type Brush, type SP } from './strokes';
+import { ballpointOutline, calligraphyOutline, dashArrayOf, dashedLine, GRAIN_PASTEL, GRAIN_PENCIL, isDashed, pressureOutline, smoothPath, type Brush, type SP, type StrokeDash } from './strokes';
 
 /** Контуры считаются один раз на массив точек: перенос, выделение и смена масштаба их не пересчитывают. */
 const cache = new WeakMap<readonly SP[], Map<string, string>>();
@@ -11,8 +11,27 @@ function memo(pts: readonly SP[], key: string, make: () => string): string {
 }
 
 /** Как выглядит штрих данной кисти. Одно место для холста, предпросмотра и чужих штрихов. */
-export function StrokeArt({ pts, color, width, brush, fill }: { pts: readonly SP[]; color: string; width: number; brush: Brush; fill?: string | null }) {
+export function StrokeArt({ pts, color, width, brush, fill, dash }: { pts: readonly SP[]; color: string; width: number; brush: Brush; fill?: string | null; dash?: StrokeDash }) {
   const area = fill ? <path d={memo(pts, 'line', () => smoothPath(pts)) + 'Z'} fill={fill} fillOpacity={0.35} stroke="none" /> : null;
+  if (isDashed(dash)) {
+    const { w, alpha } = dashedLine(brush, width);
+    return (
+      <>
+        {area}
+        <path
+          d={memo(pts, 'line', () => smoothPath(pts))}
+          fill="none"
+          stroke={color}
+          strokeOpacity={alpha}
+          strokeWidth={w}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={dashArrayOf(dash, w)}
+          style={brush === 'highlighter' ? { mixBlendMode: 'multiply' } : undefined}
+        />
+      </>
+    );
+  }
   switch (brush) {
     case 'highlighter':
       return <path d={memo(pts, 'line', () => smoothPath(pts))} fill="none" stroke={color} strokeOpacity={0.38} strokeWidth={width * 4} strokeLinecap="butt" strokeLinejoin="round" style={{ mixBlendMode: 'multiply' }} />;
