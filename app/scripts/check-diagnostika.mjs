@@ -50,6 +50,20 @@ await page.mouse.up();
 ok(await h2('Рисование на тестовом холсте'), 'рисование на тестовом холсте попадает в отчёт');
 text = await raw();
 ok(/Событий pointermove: [1-9]/.test(text) && /Задержка «точка → кадр»: медиана/.test(text), 'есть число событий и задержка «точка → кадр»');
+// Пауза между линиями не должна занижать частоту кадров: считаются только кадры, пока палец на экране
+await page.waitForTimeout(2000);
+await page.mouse.move(c.x + 20, c.y + 120);
+await page.mouse.down();
+for (let i = 1; i <= 30; i++) {
+  await page.mouse.move(c.x + 20 + i * 10, c.y + 120 + i * 3);
+  await page.waitForTimeout(16);
+}
+await page.mouse.up();
+await page.waitForTimeout(300);
+text = await raw();
+const fps = Number(/Кадров в секунду при рисовании \(пока палец или перо на экране\): ([\d.]+)/.exec(text)?.[1] ?? 0);
+ok(fps > 20, `частота кадров считается без пауз между линиями (получилось ${fps})`);
+ok(/Время рисования: [\d.]+ с из [\d.]+ с/.test(text), 'в отчёте — время рисования отдельно от паузы');
 await page.getByRole('button', { name: 'Проверить лимит WebGL' }).click();
 ok(await h2('Лимит WebGL-контекстов'), 'лимит WebGL-контекстов проверяется');
 await page.getByRole('button', { name: 'Скопировать отчёт' }).click();
@@ -57,6 +71,21 @@ ok(await page.locator('.diag__done').waitFor({ timeout: 5000 }).then(() => true,
 const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
 ok(clip.startsWith('Отчёт диагностики budetege.ru') && clip.includes('## Лимит WebGL-контекстов'), 'в буфере обмена — полный отчёт');
 ok(errors.length === 0, 'нет ошибок страницы: ' + errors.slice(0, 2).join(' | '));
+// iPhone и iPad с «Версией для компьютера» называют себя Mac — различаем по экрану
+for (const [w, h, want] of [[390, 844, 'iPhone, iOS'], [820, 1180, 'iPad, iPadOS']]) {
+  const ctx = await browser.newContext({
+    viewport: { width: w, height: h },
+    screen: { width: w, height: h },
+    hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+  });
+  await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }));
+  const p2 = await ctx.newPage();
+  await p2.goto(`${base}/diagnostika/`);
+  const t = await p2.locator('.diag__raw pre').textContent({ timeout: 60000 });
+  ok(t.includes(`${want} (Safari 18.2, включена «Версия для компьютера»)`), `${want.split(',')[0]} в режиме «Версия для компьютера» определяется верно`);
+  await ctx.close();
+}
 await browser.close();
 close();
 console.log(fails.length ? `\nПроблем: ${fails.length}\n` + fails.map((f) => ' — ' + f).join('\n') : `\nДиагностика: все проверки пройдены (${passed}).`);
