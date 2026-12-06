@@ -221,7 +221,13 @@ for (const razdel of napolnennyeRazdely()) {
   const bank = bankRazdela(razdel.slug, prototipy);
   zadachVsego += bank.length;
   eq(new Set(bank.map((z) => z.id)).size, bank.length, `${N}: ключи задач не повторяются`);
-  eq(new Set(bank.map((z) => z.text)).size, bank.length, `${N}: условия не повторяются`);
+  /* Условие — текст вместе с рисунком (у №2 текст общий, задачи
+     различает таблица соответствия). */
+  eq(
+    new Set(bank.map((z) => `${z.text}\n${z.risunok ?? ''}`)).size,
+    bank.length,
+    `${N}: условия не повторяются`,
+  );
   for (const proto of prototipy) {
     eq(/^P\d\d$/.test(proto.id), true, `${N}: имя прототипа ${proto.id}`);
     eq(gruppy.has(proto.gruppa), true, `${N}, ${proto.id}: группа ${proto.gruppa} есть`);

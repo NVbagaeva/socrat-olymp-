@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import './sootvetstvie.css';
 import type { GruppaVybora } from '@/components/tasks/trening';
 import { TrenazherBanka } from '@/components/tasks/trening/bank/TrenazherBanka';
 import { shagiIzEtapov, voprosyIzRazbora } from '@/components/tasks/trening/bank/shagi';
