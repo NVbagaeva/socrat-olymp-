@@ -1117,6 +1117,25 @@ for (const R of RAZDELY.filter((x) => x.name.startsWith('База') && x.name.st
   ok(figury.length === sRisunkom.length, `чертежи условий на листе (${figury.length})`);
 }
 
+/* ── №4: формулы условия набраны, а не выведены разметкой ───────── */
+console.log('№4: формулы в условии');
+{
+  const { vopros45 } = requireSrc('lib/veroyatnost/predprosmotr45.ts');
+  const { dannyeVeroyatnosti } = requireSrc('lib/variant/data/z04.ts');
+  const sFormuloy = JSON.stringify(dannyeVeroyatnosti(4))
+    .match(/"uslovie":"(?:[^"\\]|\\.)*"/g)
+    .map((s) => JSON.parse(s.slice('"uslovie":'.length)))
+    .filter((u) => u.includes('$'));
+  const plohie = sFormuloy.filter((u) => {
+    const html = vopros45(u);
+    return !html.includes('class="katex"') || /&lt;|«katex/.test(html);
+  });
+  ok(
+    sFormuloy.length > 0 && plohie.length === 0,
+    `условия с $…$ набраны KaTeX (${sFormuloy.length}; сломано ${plohie.length})`,
+  );
+}
+
 /* ── №8: уровень листа и повторы ────────────────────────────────── */
 console.log('№8: уровень и повторы');
 {
