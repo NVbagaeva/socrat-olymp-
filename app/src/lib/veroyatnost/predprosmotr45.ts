@@ -11,7 +11,6 @@ import { nabratFormuly } from '@/lib/generator/nabrat';
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
 import { dataUrl } from '@/lib/dataUrl';
 import typo from '@/lib/sheet/typography.js';
-import { typesetText } from '@/lib/tex';
 import {
   teacherHtml,
   type Dannye45,
@@ -31,9 +30,14 @@ function marshrut(zadanie: 4 | 5): Zagruzka45 {
     });
 }
 
-/** Условие той же разметкой, что на листе печати (sheet4.ts), с набранными формулами. */
+/**
+ * Условие той же разметкой, что на листе печати (sheet4.ts), с
+ * набранными формулами. Формулы $…$ набираются один раз —
+ * nabratFormuly по заглушкам mathText: готовый HTML KaTeX, пропущенный
+ * через mathText, выходил на экран текстом.
+ */
 export function vopros45(uslovie: string): string {
-  return nabratFormuly(typo.mathText(typesetText(uslovie)));
+  return nabratFormuly(typo.mathText(uslovie));
 }
 
 export function sobratList45(zadanie: 4 | 5, zagruzka?: Zagruzka45): SobratListHtml {
