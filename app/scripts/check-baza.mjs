@@ -20,7 +20,9 @@
 
    Ненулевой код возврата — расхождение, оно печатается. */
 
-import { requireSrc } from './lib/load-ts.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { APP, requireSrc } from './lib/load-ts.mjs';
 
 const { levelOfPath, levelTwin, levelKey, levelInfo } = requireSrc('lib/level.ts');
 const { tasks, tasksOf, taskHref, shortTasksOf } = requireSrc('content/tasks.ts');
@@ -237,6 +239,10 @@ const { prochitat, tipOtpechatka } = requireSrc('lib/baza/secret.ts');
 const { normalizeAnswer } = requireSrc('lib/otvet/index.ts');
 const { tex: texZapisi } = requireSrc('lib/baza/chisla.ts');
 const { shirinaGrafikaMm, MIN_PT_NA_LISTE } = requireSrc('lib/baza/sheetBazy.ts');
+const chitatJson = (f) => JSON.parse(fs.readFileSync(path.join(APP, f), 'utf8'));
+const KARTA_KARTINOK = chitatJson('src/lib/baza/kartinkiBazy.json');
+const ALT_BAZY = chitatJson('src/data/kartinkiBazy.json');
+const ALT_ZADACH = chitatJson('src/data/kartinkiZadach.json');
 let zadachVsego = 0;
 for (const razdel of napolnennyeRazdely()) {
   const N = `база №${razdel.slug}`;
@@ -327,6 +333,17 @@ for (const razdel of napolnennyeRazdely()) {
           `${gde}: подписи графика на листе ${pt.toFixed(1)} pt, нужно не меньше ${MIN_PT_NA_LISTE}`,
         );
       }
+    }
+    /* Картинка сюжета: у размеченного прототипа (lib/baza/kartinkiBazy.json)
+       ключ есть у каждой задачи, и у ключа есть подпись. */
+    if (KARTA_KARTINOK[razdel.slug]?.[z.prototypeId] !== undefined) {
+      eq(
+        typeof z.kartinka === 'string' &&
+          (ALT_BAZY[`b${razdel.slug}`]?.[z.kartinka] ??
+            ALT_ZADACH[`b${razdel.slug}`]?.[z.kartinka]) !== undefined,
+        true,
+        `${gde}: ключ картинки сюжета «${z.kartinka}» с подписью`,
+      );
     }
     if (z.tip === 'nomera') {
       const naoborot = [...r.otvet].reverse().join('');

@@ -15,6 +15,7 @@
  */
 
 import DANNYE from '@/data/kartinkiZadach.json';
+import BAZA from '@/data/kartinkiBazy.json';
 import { assetUrl } from './assetUrl';
 
 /** Номер ЕГЭ профиля или «b<номер>» — задание базы (папка images/zadachi/b1/). */
@@ -36,8 +37,7 @@ const ALT = DANNYE as Readonly<Record<string, Readonly<Record<string, string>>>>
    ASSET_VERSIONS 800 строк попали бы в первую загрузку каждой страницы. */
 let versii: Record<string, string> | null = null;
 
-/** Путь с версией: '/images/zadachi/9/x-560.webp' → '…?v=1a2b3c4d'. */
-function sVersiey(put: string): string {
+function tablicaVersiy(): Record<string, string> {
   if (versii === null) {
     try {
       versii = JSON.parse(process.env.KARTINKI_ASSET_VERSIONS ?? '{}') as Record<string, string>;
@@ -45,7 +45,12 @@ function sVersiey(put: string): string {
       versii = {};
     }
   }
-  const v = versii[put];
+  return versii;
+}
+
+/** Путь с версией: '/images/zadachi/9/x-560.webp' → '…?v=1a2b3c4d'. */
+function sVersiey(put: string): string {
+  const v = tablicaVersiy()[put];
   return v === undefined ? put : `${put}?v=${v}`;
 }
 
@@ -64,6 +69,42 @@ export function kartinkaSyuzheta(
     return undefined;
   }
   const baza = `${PAPKA_KARTINOK_ZADACH}/${nomer}/${klyuch}`;
+  return {
+    src: sVersiey(`${baza}-560.webp`),
+    src280: sVersiey(`${baza}-280.webp`),
+    alt,
+    razmer: 560,
+  };
+}
+
+const ALT_BAZY = BAZA as Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/**
+ * Картинка сюжета задачи базы. №1 — как у профиля (data/kartinkiZadach.json).
+ * №2–21: ключи сюжетов задач размечены заранее (lib/baza/kartinkiBazy.json),
+ * подписи — data/kartinkiBazy.json; картинка показывается, как только оба
+ * файла лежат в public/images/zadachi/b<номер>/: <ключ>-560.webp и
+ * <ключ>-280.webp (их видит сборка, next.config.ts). Пока файла нет —
+ * undefined, условие без картинки.
+ */
+export function kartinkaBazy(
+  nomer: `b${string}`,
+  klyuch: string | undefined,
+): KartinkaZadachi | undefined {
+  const gotovaya = kartinkaSyuzheta(nomer, klyuch);
+  if (gotovaya !== undefined || klyuch === undefined) {
+    return gotovaya;
+  }
+  const alt = ALT_BAZY[nomer]?.[klyuch];
+  const baza = `${PAPKA_KARTINOK_ZADACH}/${nomer}/${klyuch}`;
+  const est = tablicaVersiy();
+  if (
+    alt === undefined ||
+    est[`${baza}-560.webp`] === undefined ||
+    est[`${baza}-280.webp`] === undefined
+  ) {
+    return undefined;
+  }
   return {
     src: sVersiey(`${baza}-560.webp`),
     src280: sVersiey(`${baza}-280.webp`),

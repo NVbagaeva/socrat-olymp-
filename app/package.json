@@ -28,6 +28,7 @@
     "build:razdely": "node scripts/build-razdely-icons.mjs",
     "build:shapka": "node scripts/build-shapka.mjs",
     "build:kak-polzovatsya": "node scripts/build-kak-polzovatsya-kartinki.mjs",
+    "build:kartinki-bazy": "node scripts/kartinki-bazy.mjs",
     "validate:graph": "node scripts/validate-graph.mjs",
     "build:graph-answers": "node scripts/build-graph-answers.mjs",
     "build:pereezd": "node scripts/build-pereezd.mjs",

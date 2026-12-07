@@ -1,0 +1,731 @@
+{
+  "2": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b2-massa"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b2-dlina"]
+    },
+    "P03": {
+      "param": null,
+      "klyuchi": ["b2-ploshchad"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b2-obem"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b2-vremya"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b2-raznye-velichiny"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b2-raznye-velichiny"]
+    }
+  },
+  "3": {
+    "P01": {
+      "param": "v",
+      "klyuchi": ["b3-termometr", "b3-kurs-evro", "b3-olovo"]
+    },
+    "P02": {
+      "param": "v",
+      "klyuchi": ["b3-termometr", "b3-kurs-evro", "b3-olovo"]
+    },
+    "P03": {
+      "param": "v",
+      "klyuchi": ["b3-termometr", "b3-kurs-evro", "b3-olovo"]
+    },
+    "P04": {
+      "param": "v",
+      "klyuchi": ["b3-termometr", "b3-kurs-evro", "b3-olovo"]
+    },
+    "P05": {
+      "param": "v",
+      "klyuchi": ["b3-termometr", "b3-kurs-evro", "b3-olovo"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b3-termometr"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b3-termometr"]
+    },
+    "P08": {
+      "param": null,
+      "klyuchi": ["b3-termometr"]
+    },
+    "P09": {
+      "param": null,
+      "klyuchi": ["b3-termometr"]
+    },
+    "P10": {
+      "param": "v",
+      "klyuchi": ["b3-sayt", "b3-osadki"]
+    },
+    "P11": {
+      "param": null,
+      "klyuchi": ["b3-barometr"]
+    },
+    "P12": {
+      "param": null,
+      "klyuchi": ["b3-dvigatel"]
+    },
+    "P13": {
+      "param": null,
+      "klyuchi": ["b3-dvigatel"]
+    },
+    "P14": {
+      "param": null,
+      "klyuchi": ["b3-barometr"]
+    },
+    "P15": {
+      "param": null,
+      "klyuchi": ["b3-avto-doroga"]
+    },
+    "P16": {
+      "param": null,
+      "klyuchi": ["b3-avto-doroga"]
+    },
+    "P17": {
+      "param": null,
+      "klyuchi": ["b3-kvn"]
+    },
+    "P18": {
+      "param": null,
+      "klyuchi": ["b3-ceny-tehnika"]
+    },
+    "P19": {
+      "param": null,
+      "klyuchi": ["b3-elektrichka"]
+    },
+    "P20": {
+      "param": null,
+      "klyuchi": ["b3-medali"]
+    }
+  },
+  "4": {
+    "P01": {
+      "param": "s",
+      "klyuchi": ["b4-kolodec", "b4-zabor", "b4-fotoalbom"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b4-taksi"]
+    },
+    "P17": {
+      "param": null,
+      "klyuchi": ["b4-shagi"]
+    },
+    "P18": {
+      "param": null,
+      "klyuchi": ["b4-termometr-shkaly"]
+    }
+  },
+  "5": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b5-brak"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b5-ekzamen-bilety"]
+    },
+    "P03": {
+      "param": null,
+      "klyuchi": ["b5-sportsmeny"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b5-taksi-cveta"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b5-brak"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b5-konferenciya"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b5-zhrebiy"]
+    },
+    "P08": {
+      "param": "v",
+      "klyuchi": ["b5-ruchka", "b5-batareyka", "b5-gradusnik"]
+    },
+    "P09": {
+      "param": null,
+      "klyuchi": ["b5-ekzamen-bilety"]
+    },
+    "P10": {
+      "param": null,
+      "klyuchi": ["b5-avtomaty"]
+    },
+    "P11": {
+      "param": null,
+      "klyuchi": ["b5-moneta"]
+    }
+  },
+  "6": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b6-bytovaya-tehnika"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b6-poezd"]
+    },
+    "P03": {
+      "param": null,
+      "klyuchi": ["b6-bagazh"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b6-bagazh"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b6-gramoty"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b6-postuplenie"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b6-bytovaya-tehnika"]
+    },
+    "P08": {
+      "param": null,
+      "klyuchi": ["b6-gostinica"]
+    },
+    "P09": {
+      "param": "v",
+      "klyuchi": ["b6-attrakciony", "b6-turist", "b6-turist", "b6-perevodchiki"]
+    },
+    "P10": {
+      "param": "v",
+      "klyuchi": ["b6-turist", "b6-dacha-instrument", "b6-remont-kraska"]
+    },
+    "P11": {
+      "param": null,
+      "klyuchi": ["b6-piccy"]
+    },
+    "P12": {
+      "param": "v",
+      "klyuchi": [
+        "b6-reyting-avto",
+        "b6-bytovaya-tehnika",
+        "b6-bytovaya-tehnika",
+        "b6-bytovaya-tehnika"
+      ]
+    },
+    "P13": {
+      "param": null,
+      "klyuchi": ["b6-stroyka"]
+    },
+    "P14": {
+      "param": null,
+      "klyuchi": ["b6-poezd-ili-mashina"]
+    },
+    "P15": {
+      "param": null,
+      "klyuchi": ["b6-pryazha"]
+    },
+    "P16": {
+      "param": "v",
+      "klyuchi": ["b6-putevoditeli", "b6-stroyka", "b6-stroyka"]
+    },
+    "P17": {
+      "param": null,
+      "klyuchi": ["b6-gruzoperevozki"]
+    },
+    "P18": {
+      "param": null,
+      "klyuchi": ["b6-arenda-avto"]
+    },
+    "P19": {
+      "param": null,
+      "klyuchi": ["b6-internet-tarif"]
+    },
+    "P20": {
+      "param": null,
+      "klyuchi": ["b6-telefon-tarif"]
+    },
+    "P21": {
+      "param": null,
+      "klyuchi": ["b6-mebel"]
+    },
+    "P22": {
+      "param": null,
+      "klyuchi": ["b6-kredit-smartfon"]
+    },
+    "P23": {
+      "param": null,
+      "klyuchi": ["b6-pryzhki-v-vodu"]
+    }
+  },
+  "7": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b7-avtobus"]
+    },
+    "P02": {
+      "param": "sc",
+      "klyuchi": ["b7-pogoda", "b7-tec-voda", "b7-akcii", "b7-ugol", "b7-holodilniki", "b7-pogoda"]
+    },
+    "P03": {
+      "param": "sc",
+      "klyuchi": ["b7-gimnast", "b7-dvigatel", "b7-dvigatel"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b7-firma"]
+    },
+    "P13": {
+      "param": "sc",
+      "klyuchi": ["b7-gorodok", "b7-zonty-ochki", "b7-basseyn-katok", "b7-kafe"]
+    }
+  },
+  "8": {
+    "P01": {
+      "param": "tema",
+      "klyuchi": ["b8-derevya", "b8-vozrast", "b8-koshki"]
+    },
+    "P02": {
+      "param": "tema",
+      "klyuchi": ["b8-vozrast", "b8-zoopark", "b8-produkty"]
+    },
+    "P03": {
+      "param": "tema",
+      "klyuchi": ["b8-rost-komanda", "b8-akvarium", "b8-poselok"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b8-ege"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b8-shariki"]
+    },
+    "P09": {
+      "param": "s",
+      "klyuchi": ["b8-koshka-zabor", "b8-uchitel-telefon", "b8-rekord", "b8-babushka-kosichki"]
+    },
+    "P10": {
+      "param": null,
+      "klyuchi": ["b8-poselok"]
+    },
+    "P11": {
+      "param": "s",
+      "klyuchi": [
+        "b8-sobaka-park",
+        "b8-blini",
+        "b8-biblioteka",
+        "b8-ogorod-poliv",
+        "b8-elektrichka"
+      ]
+    },
+    "P12": {
+      "param": "s",
+      "klyuchi": [
+        "b8-fotograf",
+        "b8-dedushka-ochki",
+        "b8-rybak-sapogi",
+        "b8-vrach-halat",
+        "b8-plovec-ochki"
+      ]
+    }
+  },
+  "15": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b15-pansionat"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b15-gripp"]
+    },
+    "P03": {
+      "param": null,
+      "klyuchi": ["b15-sayt"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b15-vybory"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b15-farsh"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b15-akcii-pribyl"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b15-ferma-polya"]
+    },
+    "P08": {
+      "param": null,
+      "klyuchi": ["b15-park-derevya"]
+    },
+    "P09": {
+      "param": null,
+      "klyuchi": ["b15-vybory"]
+    },
+    "P10": {
+      "param": null,
+      "klyuchi": ["b15-reki"]
+    },
+    "P11": {
+      "param": null,
+      "klyuchi": ["b15-chay"]
+    },
+    "P12": {
+      "param": null,
+      "klyuchi": ["b15-gorod"]
+    },
+    "P13": {
+      "param": null,
+      "klyuchi": ["b15-gorod"]
+    },
+    "P14": {
+      "param": null,
+      "klyuchi": ["b15-vypuskniki"]
+    },
+    "P15": {
+      "param": null,
+      "klyuchi": ["b15-vypuskniki"]
+    },
+    "P16": {
+      "param": null,
+      "klyuchi": ["b15-akcii-pribyl"]
+    },
+    "P17": {
+      "param": null,
+      "klyuchi": ["b15-vklad"]
+    },
+    "P18": {
+      "param": null,
+      "klyuchi": ["b15-shkaf-sborka"]
+    },
+    "P19": {
+      "param": null,
+      "klyuchi": ["b15-slivy"]
+    },
+    "P20": {
+      "param": null,
+      "klyuchi": ["b15-plata-telefon"]
+    },
+    "P21": {
+      "param": null,
+      "klyuchi": ["b15-zarplata-nalog"]
+    },
+    "P22": {
+      "param": null,
+      "klyuchi": ["b15-kniga-skidka"]
+    },
+    "P23": {
+      "param": null,
+      "klyuchi": ["b15-skidka-pensioneram"]
+    },
+    "P24": {
+      "param": null,
+      "klyuchi": ["b15-pogremushki"]
+    },
+    "P25": {
+      "param": null,
+      "klyuchi": ["b15-svitera"]
+    },
+    "P26": {
+      "param": null,
+      "klyuchi": ["b15-polotenca"]
+    },
+    "P27": {
+      "param": null,
+      "klyuchi": ["b15-tetradi"]
+    },
+    "P28": {
+      "param": null,
+      "klyuchi": ["b15-chaynik"]
+    },
+    "P29": {
+      "param": "f",
+      "klyuchi": ["b15-vinograd", "b15-klubnika"]
+    },
+    "P30": {
+      "param": null,
+      "klyuchi": ["b15-shkola"]
+    },
+    "P31": {
+      "param": null,
+      "klyuchi": ["b15-olimpiada"]
+    },
+    "P32": {
+      "param": null,
+      "klyuchi": ["b15-vypuskniki"]
+    },
+    "P33": {
+      "param": null,
+      "klyuchi": ["b15-ucenka"]
+    },
+    "P34": {
+      "param": null,
+      "klyuchi": ["b15-zarplata-nalog"]
+    },
+    "P35": {
+      "param": null,
+      "klyuchi": ["b15-chaynik"]
+    },
+    "P36": {
+      "param": null,
+      "klyuchi": ["b15-abonenty"]
+    },
+    "P37": {
+      "param": null,
+      "klyuchi": ["b15-shkola"]
+    },
+    "P38": {
+      "param": null,
+      "klyuchi": ["b15-mobilnyy"]
+    },
+    "P39": {
+      "param": null,
+      "klyuchi": ["b15-futbolka"]
+    },
+    "P40": {
+      "param": null,
+      "klyuchi": ["b15-futbolka"]
+    },
+    "P41": {
+      "param": null,
+      "klyuchi": ["b15-skidka-pensioneram"]
+    },
+    "P42": {
+      "param": null,
+      "klyuchi": ["b15-ucenka"]
+    },
+    "P43": {
+      "param": null,
+      "klyuchi": ["b15-dtp"]
+    },
+    "P44": {
+      "param": null,
+      "klyuchi": ["b15-shkola"]
+    },
+    "P45": {
+      "param": null,
+      "klyuchi": ["b15-shkola"]
+    },
+    "P46": {
+      "param": null,
+      "klyuchi": ["b15-shkola"]
+    },
+    "P47": {
+      "param": null,
+      "klyuchi": ["b15-kostyum"]
+    },
+    "P48": {
+      "param": null,
+      "klyuchi": ["b15-sumki"]
+    }
+  },
+  "20": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b20-rastvor-voda"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b20-rastvory-porovnu"]
+    },
+    "P03": {
+      "param": null,
+      "klyuchi": ["b20-rastvory-smes"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b20-splavy"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b20-splavy"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b20-avto-navstrechu"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b20-avto-navstrechu"]
+    },
+    "P08": {
+      "param": null,
+      "klyuchi": ["b20-peshehod-velosipedist"]
+    },
+    "P09": {
+      "param": null,
+      "klyuchi": ["b20-turist-podem"]
+    },
+    "P10": {
+      "param": null,
+      "klyuchi": ["b20-avto-pozzhe"]
+    },
+    "P11": {
+      "param": null,
+      "klyuchi": ["b20-avto-pozzhe"]
+    },
+    "P12": {
+      "param": null,
+      "klyuchi": ["b20-teplohod"]
+    },
+    "P13": {
+      "param": null,
+      "klyuchi": ["b20-lodka"]
+    },
+    "P14": {
+      "param": null,
+      "klyuchi": ["b20-avto-uchastki"]
+    },
+    "P15": {
+      "param": null,
+      "klyuchi": ["b20-avto-uchastki"]
+    },
+    "P16": {
+      "param": null,
+      "klyuchi": ["b20-avto-uchastki"]
+    },
+    "P17": {
+      "param": "s",
+      "klyuchi": ["b20-yahta-samolet", "b20-baydarka-kater", "b20-velosiped-avtobus"]
+    },
+    "P18": {
+      "param": "s",
+      "klyuchi": ["b20-mastera", "b20-basseyn-truby", "b20-printery"]
+    },
+    "P19": {
+      "param": null,
+      "klyuchi": ["b20-nasosy-bak"]
+    },
+    "P20": {
+      "param": "s",
+      "klyuchi": ["b20-gryadka", "b20-zabor", "b20-okna"]
+    },
+    "P21": {
+      "param": null,
+      "klyuchi": ["b20-test"]
+    },
+    "P22": {
+      "param": null,
+      "klyuchi": ["b20-malyary"]
+    },
+    "P23": {
+      "param": null,
+      "klyuchi": ["b20-plitka"]
+    }
+  },
+  "21": {
+    "P01": {
+      "param": null,
+      "klyuchi": ["b21-ulitka"]
+    },
+    "P02": {
+      "param": null,
+      "klyuchi": ["b21-kuznechik"]
+    },
+    "P03": {
+      "param": "s",
+      "klyuchi": ["b21-griby", "b21-yabloki-grushi", "b21-karandashi"]
+    },
+    "P04": {
+      "param": null,
+      "klyuchi": ["b21-vazy-rozy"]
+    },
+    "P05": {
+      "param": null,
+      "klyuchi": ["b21-stolby-provoda"]
+    },
+    "P06": {
+      "param": null,
+      "klyuchi": ["b21-dogovory-stran"]
+    },
+    "P07": {
+      "param": null,
+      "klyuchi": ["b21-globus"]
+    },
+    "P08": {
+      "param": null,
+      "klyuchi": ["b21-druzhba-klass"]
+    },
+    "P10": {
+      "param": null,
+      "klyuchi": ["b21-kolodec"]
+    },
+    "P11": {
+      "param": null,
+      "klyuchi": ["b21-nastolnyy-tennis"]
+    },
+    "P12": {
+      "param": null,
+      "klyuchi": ["b21-kniga-listy"]
+    },
+    "P15": {
+      "param": null,
+      "klyuchi": ["b21-viktorina"]
+    },
+    "P16": {
+      "param": null,
+      "klyuchi": ["b21-lenta"]
+    },
+    "P17": {
+      "param": null,
+      "klyuchi": ["b21-raspil"]
+    },
+    "P18": {
+      "param": null,
+      "klyuchi": ["b21-raspil"]
+    },
+    "P21": {
+      "param": null,
+      "klyuchi": ["b21-mnogoetazhka"]
+    },
+    "P22": {
+      "param": null,
+      "klyuchi": ["b21-mnogoetazhka"]
+    },
+    "P23": {
+      "param": null,
+      "klyuchi": ["b21-mnogoetazhka"]
+    },
+    "P24": {
+      "param": null,
+      "klyuchi": ["b21-mnogoetazhka"]
+    },
+    "P25": {
+      "param": null,
+      "klyuchi": ["b21-fishki"]
+    },
+    "P26": {
+      "param": null,
+      "klyuchi": ["b21-pechene-varene"]
+    },
+    "P27": {
+      "param": null,
+      "klyuchi": ["b21-kvas"]
+    },
+    "P30": {
+      "param": null,
+      "klyuchi": ["b21-obmennyy-punkt"]
+    }
+  }
+}
