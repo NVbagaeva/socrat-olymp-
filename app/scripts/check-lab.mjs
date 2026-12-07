@@ -1274,8 +1274,9 @@ async function section(name, fn) {
       await page.waitForSelector('.lab-solid3d__vid');
       const b = await page.locator('.lab-solid3d').first().boundingBox();
       // Тянем вниз далеко: наклон проходит через полюс, а не упирается в ±83°.
-      // Начало — ниже кнопок построений вверху слева (их ширина зависит от шрифта)
-      const y0 = b.y + 70;
+      // Начало — ниже кнопок построений вверху слева: в узком окне они в два ряда
+      const knopki = await page.locator('.lab-solid3d__stroyka').first().boundingBox();
+      const y0 = Math.max(b.y + 70, knopki.y + knopki.height + 24);
       ok(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [b.x + b.width / 2, y0]), 'начало перетаскивания — на самой фигуре');
       await page.mouse.move(b.x + b.width / 2, y0);
       await page.mouse.down();
@@ -1454,6 +1455,118 @@ async function section(name, fn) {
       await page.mouse.click(o2.x + o2.width * 0.62, o2.y + o2.height * 0.7);
       const t2 = await page.evaluate((id) => window.__lab.itemById(id).props.tochki, pid);
       ok(t2.length === 1 && ['svob', 'os'].includes(t2[0].gde.t), `в пространстве точка ставится в сетку (${t2[0]?.gde.t})`);
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
+  await section('3D: прямые — отрезок, прямая, перпендикуляр, параллель, удаление', async () => {
+    await fresh();
+    const razmerDo = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    try {
+      const id = await page.evaluate(() => {
+        window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+        // Окно побольше: кнопки построений и вида не закрывают вершины
+        return window.__lab.addItem({ type: 'solid', x: 500, y: 700, props: { kind: 'cube', w: 620, hgt: 520 } }, { select: true });
+      });
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="B"]');
+      const props = () => page.evaluate((id) => window.__lab.itemById(id).props, id);
+      const okno = await page.locator('.lab-solid3d').first().boundingBox();
+      // Нажатия по чертежу — в сам canvas, а не в кнопки поверх него
+      for (const v of ['A', 'B', 'C', 'D', 'C₁', 'D₁']) {
+        const q = await page.evaluate(
+          ([imya, b]) => {
+            const s = document.querySelector(`.lab-solid3d__labels [data-imya="${imya}"]`);
+            return document.elementFromPoint(b.x + Number(s.dataset.x), b.y + Number(s.dataset.y))?.tagName;
+          },
+          [v, okno],
+        );
+        ok(q === 'CANVAS', `вершина ${v} не под кнопками (${q})`);
+      }
+      const gde = (imya) =>
+        page.evaluate(
+          ([imya, b]) => {
+            const s = document.querySelector(`.lab-solid3d__labels [data-imya="${imya}"]`);
+            return s ? { x: b.x + Number(s.dataset.x), y: b.y + Number(s.dataset.y) } : null;
+          },
+          [imya, okno],
+        );
+      const instr = (t) => page.locator(`.lab-solid3d__instr button[title^="${t}"]`);
+      const opisanie = () => page.locator('.lab-solid3d__tochka .lab-solid3d__opisanie').first().innerText();
+      // Вершины куба: 0–3 — ABCD, 4–7 — A₁B₁C₁D₁ (math/polyhedra.ts)
+      const yaw0 = (await props()).yaw;
+
+      // Отрезок AC₁ по двум вершинам
+      await instr('Отрезок').click();
+      ok((await instr('Отрезок').getAttribute('aria-pressed')) === 'true', '«Отрезок» включается');
+      const A = await gde('A');
+      const C1 = await gde('C₁');
+      await page.mouse.click(A.x, A.y);
+      await page.mouse.click(C1.x, C1.y);
+      let p = await props();
+      ok(p.yaw === yaw0, 'нажатия с инструментом не вращают фигуру');
+      ok(p.linii.length === 1 && p.linii[0].vid === 'otrezok' && p.linii[0].a.v === 0 && p.linii[0].b.v === 6, `отрезок AC₁ (${JSON.stringify(p.linii)})`);
+      ok((await opisanie()) === 'Отрезок AC₁, AC₁ = 1,73', `карточка отрезка с длиной («${await opisanie()}»)`);
+
+      // Тот же отрезок в обратном порядке — не дубль
+      await page.mouse.click(C1.x, C1.y);
+      await page.mouse.click(A.x, A.y);
+      ok((await props()).linii.length === 1, 'C₁A — тот же отрезок, второй не появился');
+
+      // Вид в карточке: отрезок → прямая
+      await page.locator('.lab-solid3d__vidy button', { hasText: 'Прямая' }).click();
+      ok((await props()).linii[0].vid === 'pryamaya', 'отрезок стал прямой');
+
+      // Перпендикуляр из B к прямой AC₁: середина AC₁ на экране — сама прямая
+      await instr('Перпендикуляр').click();
+      const B = await gde('B');
+      await page.mouse.click(B.x, B.y);
+      await page.mouse.click((A.x + C1.x) / 2, (A.y + C1.y) / 2);
+      p = await props();
+      if (process.env.LAB_DEBUG_PRYAMYE) {
+        console.log(JSON.stringify(p.linii), JSON.stringify(p.tochki), await page.locator('.lab-solid__info').first().innerText(), JSON.stringify({ A, B, C1 }));
+        await page.screenshot({ path: process.env.LAB_DEBUG_PRYAMYE });
+      }
+      ok(p.linii.length === 2 && p.linii[1].vid === 'perp' && p.linii[1].a.v === 1 && p.linii[1].k.l === p.linii[0].id, `перпендикуляр из B к AC₁ (${JSON.stringify(p.linii[1])})`);
+      ok((await opisanie()) === 'a — перпендикуляр из B к AC₁, расстояние 0,82', `расстояние от B до AC₁ («${await opisanie()}»)`);
+      ok((await page.locator('.lab-solid3d__labels .is-liniya').count()) === 1, 'у перпендикуляра — буква a');
+
+      // Параллель: сначала ребро AB, потом точка D₁
+      await instr('Параллельная').click();
+      await page.mouse.click(A.x + (B.x - A.x) * 0.4, A.y + (B.y - A.y) * 0.4);
+      const D1 = await gde('D₁');
+      await page.mouse.click(D1.x, D1.y);
+      p = await props();
+      ok(p.linii.length === 3 && p.linii[2].vid === 'parallel' && p.linii[2].a.v === 7 && p.linii[2].k.r?.join() === '0,1', `параллель AB через D₁ (${JSON.stringify(p.linii[2])})`);
+      ok(p.tochki.length === 0, 'нажатие на ребро при параллели выбирает ребро, а не ставит точку');
+      ok((await opisanie()) === 'b — через D₁ параллельно AB', `описание параллели («${await opisanie()}»)`);
+
+      // Отрезок к новой точке: нажатие на ребро ставит точку K
+      await instr('Отрезок').click();
+      const C = await gde('C');
+      const D = await gde('D');
+      await page.mouse.click(C.x + (D.x - C.x) / 2, C.y + (D.y - C.y) / 2);
+      await page.mouse.click(B.x, B.y);
+      p = await props();
+      ok(p.tochki.length === 1 && p.tochki[0].imya === 'K' && p.linii.length === 4, 'отрезок KB: на ребре появилась точка K');
+
+      // Выбор прямой и Delete: уходит AC₁ и перпендикуляр к ней
+      await page.keyboard.press('Escape');
+      await page.mouse.click(A.x + (C1.x - A.x) * 0.3, A.y + (C1.y - A.y) * 0.3);
+      ok((await page.locator('.lab-solid3d__vidy button[aria-pressed="true"]').innerText().catch(() => '')) === 'Прямая', 'нажатие на прямую выбирает её');
+      await page.keyboard.press('Delete');
+      p = await props();
+      ok(p.linii.length === 2 && p.linii.every((l) => l.vid !== 'perp' && l.vid !== 'pryamaya'), `Delete убрал AC₁ и перпендикуляр к ней (${p.linii.map((l) => l.vid)})`);
+      ok(await page.evaluate((id) => !!window.__lab.itemById(id), id), 'а сама фигура на месте');
+
+      // Удаление точки K уносит отрезок KB
+      const K = await gde('K');
+      await page.mouse.click(K.x, K.y);
+      await page.keyboard.press('Delete');
+      p = await props();
+      ok(p.tochki.length === 0 && p.linii.length === 1 && p.linii[0].vid === 'parallel', 'Delete у точки K убрал и отрезок KB');
       await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
     } finally {
       await page.setViewportSize(razmerDo);
