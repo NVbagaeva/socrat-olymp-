@@ -46,6 +46,7 @@
   #draw .hit{cursor:pointer}
   #draw .lbl{font:600 18px/1 "Times New Roman",Georgia,serif;font-style:italic;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
   #draw .lbl.strong{font-weight:700;font-size:20px}
+  #draw .lbl.plane{font:italic 600 20px "Times New Roman",Georgia,serif;opacity:.85}
   #draw .lbl.small{font:italic 14px system-ui,sans-serif;text-anchor:start}
   @keyframes pulse{0%,100%{opacity:.25}50%{opacity:.7}}
   #draw .pulse{animation:pulse 1.2s ease-in-out infinite}
@@ -78,6 +79,14 @@
   footer{padding:10px 16px;color:var(--gray);font-size:15px;text-align:center}
   footer a{color:var(--gray)}
   #print-sheet{display:none}
+  body[data-module="1"] #planesToggle{display:none}
+  .chips{gap:6px}
+  .chips button.chip{min-height:38px;padding:4px 10px;font-size:15px;border-radius:999px;background:#f8fafc}
+  .chips button.chip.on{background:#fef3c7;border-color:#f59e0b;font-weight:600}
+  .chips button.chip:hover{border-color:#2563eb}
+  button.link{border:0;background:none;padding:0;min-height:0;color:#1d4ed8;text-decoration:underline;font-size:15px}
+  .whyrow{margin-top:6px}
+  .why{margin-top:6px;padding-top:6px;border-top:1px dashed currentColor;font-size:15.5px;opacity:.9}
   #selftest-box{position:fixed;inset:20px;background:#fff;overflow:auto;padding:20px;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);z-index:20}
   #selftest-box table{border-collapse:collapse;width:100%}
   #selftest-box td{border-bottom:1px solid var(--line);padding:4px 8px;font-size:14px;vertical-align:top}
@@ -86,7 +95,7 @@
     header{padding:8px 10px;gap:6px}
     header .tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
     header .tabs button{flex:none}
-    .viewbar{left:6px;right:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+    .viewbar{left:6px;right:6px;max-width:none;flex-wrap:wrap;justify-content:flex-start}
     .viewbar button{flex:none;min-height:36px}
     .stagehint{display:none}
     .panel{overflow:visible}
@@ -110,7 +119,7 @@
   <div class="brand">Математическая лаборатория</div>
   <nav class="tabs" id="modules">
     <button class="on" data-module="1">1. Сечение: метод следов</button>
-    <button disabled title="Следующий этап">2. Вспомогательная плоскость</button>
+    <button data-module="2">2. Вспомогательная плоскость</button>
     <button disabled title="Следующий этап">3. Две плоскости</button>
     <button disabled title="Следующий этап">4. Прямая и плоскость</button>
     <button disabled title="Следующий этап">5. Угол между прямыми</button>
@@ -134,6 +143,7 @@
         <button data-zoom="-1" title="Уменьшить">−</button>
         <button data-zoom="1" title="Увеличить">+</button>
         <button id="auxToggle" class="on" title="Показать или скрыть вспомогательные линии">Вспомогательные</button>
+        <button id="planesToggle" class="on" title="Показать или скрыть заливку вспомогательных плоскостей">Плоскости</button>
       </div>
       <div class="stagehint">Вращать — перетаскиванием, масштаб — колесом или двумя пальцами</div>
     </div>
@@ -1070,6 +1080,630 @@ const Traces = (function (G) {
 if (typeof globalThis !== 'undefined') globalThis.Traces = Traces;
 </script>
 
+<!-- ===================== МОДУЛЬ 2: ВСПОМОГАТЕЛЬНАЯ ПЛОСКОСТЬ (ВНУТРЕННЕЕ ПРОЕКТИРОВАНИЕ) ===================== -->
+<script id="lab-aux">
+'use strict';
+/*
+ * Метод внутреннего проектирования. Без DOM.
+ * Проектирование на плоскость основания: у призмы — параллельно боковым рёбрам,
+ * у пирамиды — центральное, из вершины.
+ * Точка сечения на боковом ребре e ищется так: β = (K, e) — вспомогательная плоскость;
+ * β ∩ основание = L K′; прямая PQ секущей плоскости ∩ β = O (через проекции: O′ = P′Q′ ∩ LK′);
+ * β ∩ α = KO; KO ∩ e — искомая точка.
+ */
+const Aux = (function (G, Traces) {
+  const { sub, eq, dist } = G;
+  const PR = '′';
+  const SEC_NAMES = ['P', 'Q', 'R', 'T', 'L', 'H', 'U', 'W'];
+  const AUX_NAMES = ['O', 'X', 'Y', 'Z', 'G', 'I', 'J', 'V'];
+  const PLANE_NAMES = ['β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'λ', 'μ', 'ν', 'π', 'ρ'];
+  const E7 = 1e-6;
+
+  /* ---------- проектирование для данной фигуры ---------- */
+  function geometry(m) {
+    const basePl = m.faces[0].plane;
+    const apex = m.kind === 'pyramid' ? m.verts[m.apex].p : null;
+    const dir = apex ? null : G.norm(sub(m.verts[m.top[0]].p, m.verts[m.base[0]].p));
+    const lateral = m.edges.map((e, k) => k).filter(k => {
+      const e = m.edges[k];
+      return apex ? (e.a === m.apex || e.b === m.apex) : (m.base.includes(e.a) !== m.base.includes(e.b));
+    });
+    const baseEnd = k => (m.base.includes(m.edges[k].a) ? m.edges[k].a : m.edges[k].b);
+    const projLine = Bp => (apex ? G.lineThrough(apex, Bp) : { p: Bp, d: dir });
+    const inBase = P => G.pointOnPlane(P, basePl);
+    function proj(P) {
+      if (inBase(P)) return P;
+      if (apex && eq(P, apex)) return null;
+      const r = G.intersectLinePlane(apex ? G.lineThrough(apex, P) : { p: P, d: dir }, basePl);
+      return r.type === 'point' ? r.point : null;
+    }
+    const lateralFaces = m.faces.map((f, i) => i).filter(i => i !== 0 && !(m.kind === 'prism' && i === 1));
+    const what = apex ? `центральное, из вершины ${m.verts[m.apex].label}` : `параллельно боковому ребру ${m.edges[lateral[0]].name}`;
+    return { basePl, apex, dir, lateral, baseEnd, projLine, proj, inBase, lateralFaces, what };
+  }
+  const sameLine = (a, b) => G.linesParallel(a, b) && G.pointOnLine(b.p, a, E7);
+  const lineHas = (L, P) => G.pointOnLine(P, L, E7);
+
+  /* ---------- пригодность задачи для метода: все вершины сечения — на боковых рёбрах ---------- */
+  function suits(pr, geo) {
+    if (pr.section.type !== 'polygon') return 'нет сечения';
+    for (const v of pr.section.vertices) {
+      if (v.on.kind !== 'edge' || !geo.lateral.includes(v.on.edge)) return 'сечение задевает основание';
+      if (v.on.u < 0.04 || v.on.u > 0.96) return 'вершина сечения слишком близко к концу ребра';
+    }
+    return null;
+  }
+
+  /* ---------- планировщик ---------- */
+  /* known — точки секущей плоскости, известные ученику (координаты). */
+  /* preProj — точки, проекции которых уже даны (точка внутри фигуры). */
+  function plan(pr, geo, knownIn, preProj = []) {
+    const m = pr.model, size = pr.size;
+    if (suits(pr, geo)) return { ok: false, reason: suits(pr, geo) };
+    const target = {};
+    pr.section.vertices.forEach(v => { target[v.on.edge] = v.p; });
+    const known = knownIn.slice();
+    const isKnown = p => known.some(q => eq(q, p, E7));
+    const steps = [];
+    const st = { lines: [], planes: [], projOf: preProj.slice(), projLines: preProj.map(p => geo.projLine(geo.proj(p))), pts: [] };
+    const meetStep = x => { if (st.pts.some(q => eq(q, x.X, E7)) || known.some(q => eq(q, x.X, E7))) return; st.pts.push(x.X); steps.push(x); };
+    const edgeLine = k => pr.edgeLines[k];
+    const addLine = (A, B, role) => {
+      const L = G.lineThrough(A, B);
+      if (!st.lines.some(x => sameLine(x, L)) && !m.edges.some((e, k) => sameLine(edgeLine(k), L))) { st.lines.push(L); steps.push({ type: 'line', A, B, role }); }
+      return L;
+    };
+    const project = (P, role) => {
+      const onEdge = L => m.edges.some((e, k) => sameLine(edgeLine(k), L));
+      if (geo.inBase(P)) {
+        const L = geo.projLine(P);
+        if (!st.projLines.some(x => sameLine(x, L)) && !onEdge(L)) { st.projLines.push(L); steps.push({ type: 'project', P, role }); }
+        return P;
+      }
+      const Pp = geo.proj(P);
+      if (!st.projOf.some(x => eq(x, P, E7))) { st.projOf.push(P); st.projLines.push(geo.projLine(Pp)); steps.push({ type: 'project', P, role }); }
+      return Pp;
+    };
+    const sidesDone = new Set();
+    const flush = () => pr.sides.forEach((sd, s) => {
+      if (!sidesDone.has(s) && isKnown(sd.a) && isKnown(sd.b)) { sidesDone.add(s); steps.push({ type: 'side', side: s, A: sd.a, B: sd.b, role: 'side' }); }
+    });
+    flush();
+    let guard = 0;
+    while (Object.values(target).some(p => !isKnown(p)) && guard++ < 20) {
+      // 1) ход в грани: две известные точки одной боковой грани → прямая → пересечение с ребром
+      let moved = false;
+      for (const F of geo.lateralFaces) {
+        const f = m.faces[F], inF = known.filter(p => G.pointOnPlane(p, f.plane));
+        for (let i = 0; i < inF.length && !moved; i++) for (let j = i + 1; j < inF.length && !moved; j++) {
+          const L = G.lineThrough(inF[i], inF[j]);
+          if (!L) continue;
+          for (const k of geo.lateral) {
+            if (moved || !m.edges[k].faces.includes(F) || isKnown(target[k])) continue;
+            const r = G.intersectLines(L, edgeLine(k));
+            if (r.type !== 'point' || !eq(r.point, target[k], E7)) continue;
+            const LL = addLine(inF[i], inF[j], 'faceLine');
+            meetStep({ type: 'meet', l1: { L: LL }, l2: { L: edgeLine(k), edge: k }, X: target[k], role: 'faceMeet' });
+            known.push(target[k]); moved = true;
+          }
+        }
+        if (moved) break;
+      }
+      if (moved) { flush(); continue; }
+      // 2) ход через вспомогательную плоскость
+      let best = null;
+      for (const k of geo.lateral) {
+        if (isKnown(target[k])) continue;
+        const Lv = m.verts[geo.baseEnd(k)].p, X = target[k];
+        known.forEach((K, ik) => {
+          if (lineHas(edgeLine(k), K)) return;
+          const bt = G.planeFrom3(K, m.verts[m.edges[k].a].p, m.verts[m.edges[k].b].p);
+          if (!bt || m.faces.some(f => G.samePlane(f.plane, bt))) return;   // плоскость грани — не вспомогательная
+          const Kp = geo.proj(K);
+          if (!Kp || eq(Kp, Lv, E7)) return;
+          const LK = G.lineThrough(Lv, Kp);
+          for (let a = 0; a < known.length; a++) for (let b = a + 1; b < known.length; b++) {
+            if (a === ik || b === ik) continue;
+            const P = known[a], Q = known[b];
+            const PQ = G.lineThrough(P, Q);
+            if (lineHas(PQ, K)) continue;
+            const Pp = geo.proj(P), Qp = geo.proj(Q);
+            if (!Pp || !Qp || eq(Pp, Qp, E7)) continue;
+            const r1 = G.intersectLines(G.lineThrough(Pp, Qp), LK);
+            if (r1.type !== 'point') continue;
+            const Op = r1.point;
+            if (dist(Op, m.center) > 3.2 * size) continue;
+            const r2 = G.intersectLines(geo.projLine(Op), PQ);
+            if (r2.type !== 'point') continue;
+            const O = r2.point;
+            if (eq(O, K, E7)) continue;
+            let Xr;
+            if (eq(O, X, E7)) Xr = O;
+            else {
+              const r3 = G.intersectLines(G.lineThrough(K, O), edgeLine(k));
+              if (r3.type !== 'point' || !eq(r3.point, X, E7)) continue;
+              Xr = r3.point;
+            }
+            const newProj = [K, P, Q].filter(p => !geo.inBase(p) && !st.projOf.some(x => eq(x, p, E7))).length;
+            const cost = newProj + dist(Op, m.center) / size + (st.lines.some(x => sameLine(x, PQ)) ? 0 : 0.5) + k * 1e-3 + (ik + a + b) * 1e-4;
+            if (!best || cost < best.cost) best = { cost, k, K, P, Q, Kp, Pp, Qp, Op, O, X: Xr, Lv };
+          }
+        });
+      }
+      if (!best) return { ok: false, reason: 'Не нашлось подходящей вспомогательной плоскости' };
+      const { k, K, P, Q, Kp, Pp, Qp, Op, O, X, Lv } = best;
+      project(K, 'projK');
+      const beta = G.planeFrom3(K, m.verts[m.edges[k].a].p, m.verts[m.edges[k].b].p);
+      if (!st.planes.some(x => G.samePlane(x, beta))) { st.planes.push(beta); steps.push({ type: 'plane', K, edge: k, plane: beta, role: 'plane' }); }
+      const LK = G.lineThrough(Lv, Kp);
+      if (!st.lines.some(x => sameLine(x, LK))) { st.lines.push(LK); steps.push({ type: 'planes', plane: beta, other: 'base', A: Lv, B: Kp, L: LK, role: 'baseLine' }); }
+      project(P, 'projPQ'); project(Q, 'projPQ');
+      const PpQp = addLine(Pp, Qp, 'projLine');
+      if (!eq(Op, Lv, E7) && !eq(Op, Kp, E7) && !eq(Op, Pp, E7) && !eq(Op, Qp, E7)) meetStep({ type: 'meet', l1: { L: PpQp }, l2: { L: LK }, X: Op, role: 'Op' });
+      project(Op, 'lift');
+      const PQ = addLine(P, Q, 'linePQ');
+      meetStep({ type: 'meet', l1: { L: geo.projLine(Op), proj: true }, l2: { L: PQ }, X: O, role: eq(O, X, E7) ? 'X' : 'O' });
+      if (!eq(O, X, E7)) {
+        const KO = G.lineThrough(K, O);
+        if (!st.lines.some(x => sameLine(x, KO))) { st.lines.push(KO); steps.push({ type: 'planes', plane: beta, other: 'cut', A: K, B: O, L: KO, role: 'cutLine' }); }
+        meetStep({ type: 'meet', l1: { L: KO }, l2: { L: edgeLine(k), edge: k }, X, role: 'X' });
+      }
+      known.push(X);
+      flush();
+    }
+    if (Object.values(target).some(p => !isKnown(p))) return { ok: false, reason: 'Построение не замкнулось' };
+    let spread = 1;
+    steps.forEach(s => { if (s.type === 'meet') spread = Math.max(spread, dist(s.X, m.center) / size); });
+    return { ok: true, steps, spread };
+  }
+
+  /* ---------- зачем этот шаг ---------- */
+  const WHY = {
+    projK: 'Проекция переносит задачу в плоскость основания: там все прямые лежат в одной плоскости, и их пересечения находятся без скрещиваний.',
+    plane: 'Искомая точка лежит на боковом ребре. Плоскость через это ребро и известную точку сечения пересекает секущую плоскость по прямой — эта прямая и встретит ребро.',
+    baseLine: 'Вспомогательная плоскость проходит через конец ребра и через проекцию точки — обе эти точки лежат и в основании. Две общие точки задают линию пересечения плоскостей.',
+    projPQ: 'Нужна вторая общая точка секущей и вспомогательной плоскостей. Её ищут на прямой, соединяющей две точки сечения, — для этого нужны их проекции.',
+    projLine: 'Прямая между проекциями — это проекция прямой секущей плоскости. В основании она пересекается с линией вспомогательной плоскости «честно», в одной плоскости.',
+    Op: 'Эта точка основания — проекция той точки прямой секущей плоскости, которая лежит во вспомогательной плоскости.',
+    lift: 'Проектирующая прямая «поднимает» точку из основания обратно на прямую секущей плоскости.',
+    linePQ: 'Прямая через две точки сечения целиком лежит в секущей плоскости — на ней и найдём общую точку со вспомогательной плоскостью.',
+    O: 'Проектирующая прямая и прямая секущей плоскости лежат в одной проектирующей плоскости, поэтому пересекаются. Получили вторую общую точку секущей и вспомогательной плоскостей.',
+    cutLine: 'Теперь у секущей и вспомогательной плоскостей две общие точки — значит, известна и прямая их пересечения.',
+    X: 'Ребро и найденная прямая лежат во вспомогательной плоскости и не параллельны. Их общая точка лежит и на ребре, и в секущей плоскости — это вершина сечения.',
+    faceLine: 'Две точки сечения лежат в одной грани — прямая через них лежит в этой грани и в секущей плоскости.',
+    faceMeet: 'Прямая в грани пересекает ребро этой грани — так сразу получаем новую вершину сечения, без вспомогательной плоскости.',
+    side: 'Две вершины сечения лежат в одной грани — отрезок между ними и есть сторона сечения.',
+  };
+
+  function R(status, code, msg, why) { return { status, code, msg, why }; }
+
+  /* ---------- сессия ученика ---------- */
+  class Session {
+    constructor(model, given) {
+      this.module = 2;
+      this.model = model;
+      this.base = 0;
+      this.pr = Traces.setup(model, given, 0);
+      this.geo = geometry(model);
+      this.points = []; this.lines = []; this.planes = [];
+      this.cover = this.pr.sides.map(() => []);
+      this.done = false; this.nextId = 0; this.history = []; this.log = [];
+      this.used = new Set(model.verts.map(v => v.label).concat(given.map(g => g.name)));
+      given.forEach(g => this.addPoint(g.p, 'given', g.name));
+      // у точки внутри фигуры проекция дана в условии
+      this.points.slice().forEach(q => {
+        if (G.locatePoint(model, q.p).kind === 'interior') {
+          const pp = this.addPoint(this.geo.proj(q.p), 'proj', q.name + PR);
+          pp.givenProj = true; q.projId = pp.id;
+          this.addLine(this.geo.projLine(pp.p), 'proj');
+        }
+      });
+    }
+    /* --- состояние --- */
+    snapshot() { return JSON.stringify({ points: this.points, lines: this.lines, planes: this.planes, cover: this.cover, done: this.done, nextId: this.nextId, used: [...this.used] }); }
+    restore(s) { const o = JSON.parse(s); Object.assign(this, o); this.used = new Set(o.used); }
+    undo() { if (!this.history.length) return false; this.restore(this.history.pop()); this.log.push({ status: 'info', code: 'undo', msg: 'Шаг назад' }); return true; }
+    commit() { this.history.push(this.snapshot()); }
+    take(pool) {
+      for (let k = 0; k < 9; k++) for (const n of pool) { const nm = k ? n + (k + 1) : n; if (!this.used.has(nm)) { this.used.add(nm); return nm; } }
+      return '?';
+    }
+    addPoint(p, kind, name) {
+      const vi = this.model.verts.findIndex(v => eq(v.p, p, E7));
+      const onCut = G.pointOnPlane(p, this.pr.plane);
+      const boundary = onCut && this.pr.sides.some(sd => G.onSegment(p, sd.a, sd.b));
+      if (vi >= 0) name = this.model.verts[vi].label;
+      if (name) this.used.add(name);
+      const q = { id: this.nextId++, name: name || '?', p, kind, onCut, boundary, vertex: vi >= 0 ? vi : undefined };
+      this.points.push(q);
+      return q;
+    }
+    addLine(L, kind, extra = {}) {
+      const rec = Object.assign({ id: this.nextId++, p: L.p, d: L.d, kind }, extra);
+      this.lines.push(rec);
+      return rec;
+    }
+    findPoint(p) { return this.points.find(q => eq(q.p, p, E7)); }
+    findLine(L) { return this.lines.find(r => sameLine(r, L)); }
+    planeOf(id) { return id === 'cut' ? this.pr.plane : id === 'base' ? this.geo.basePl : (this.planes.find(x => x.id === id) || {}).plane; }
+    planeName(id) { return id === 'cut' ? 'α' : id === 'base' ? '(' + this.model.faces[0].name + ')' : (this.planes.find(x => x.id === id) || {}).name; }
+    /* именованные точки на прямой: точки чертежа, затем вершины */
+    namedOn(L) {
+      const out = this.points.filter(q => lineHas(L, q.p)).map(q => ({ name: q.name, p: q.p }));
+      this.model.verts.forEach(v => { if (lineHas(L, v.p) && !out.some(o => eq(o.p, v.p, E7))) out.push({ name: v.label, p: v.p }); });
+      return out;
+    }
+    lineName(rec) {
+      const on = this.namedOn(rec);
+      if (on.length >= 2) return on[0].name + on[1].name;
+      if (rec.kind === 'proj' && on.length) return 'проектирующая через ' + on[0].name;
+      return on.length ? 'прямая через ' + on[0].name : 'прямая';
+    }
+    refName(r) {
+      if (r.t === 'pt') return this.points.find(q => q.id === r.id).name;
+      if (r.t === 'v') return this.model.verts[r.i].label;
+      if (r.t === 'edge') return 'ребро ' + this.model.edges[r.k].name;
+      if (r.t === 'line') return 'прямая ' + this.lineName(this.lines.find(l => l.id === r.id));
+      if (r.t === 'plane') return 'плоскость ' + this.planeName(r.id);
+      return '';
+    }
+    pointOf(ref) {
+      if (ref.t === 'pt') { const q = this.points.find(x => x.id === ref.id); return { p: q.p, name: q.name, q }; }
+      if (ref.t === 'v') { const v = this.model.verts[ref.i]; const q = this.findPoint(v.p); return { p: v.p, name: v.label, q, vi: ref.i }; }
+      return null;
+    }
+    lineOf(ref) {
+      if (ref.t === 'line') { const rec = this.lines.find(l => l.id === ref.id); return { g: rec, name: this.lineName(rec), rec }; }
+      if (ref.t === 'edge') return { g: this.pr.edgeLines[ref.k], name: this.model.edges[ref.k].name, edge: ref.k };
+      return null;
+    }
+    record(res, action) { this.log.push(Object.assign({ action }, res)); return res; }
+    act(action, refs, opts = {}) {
+      if (this.done && action !== 'finish') return R('info', 'done', 'Сечение уже построено.');
+      const fn = { project: this.project, plane: this.plane, line: this.line, meet: this.meet, planes: this.planes2, join: this.join, finish: this.finish }[action];
+      return this.record(fn.call(this, refs, opts), action);
+    }
+
+    /* --- проекция --- */
+    project([ref]) {
+      const P = this.pointOf(ref);
+      if (!P) return R('err', 'notPoint', 'Выберите точку.');
+      const geo = this.geo;
+      if (geo.apex && eq(P.p, geo.apex)) return R('err', 'apex', `${P.name} — центр проектирования: через неё проходят все проектирующие прямые, её проекция не определена.`);
+      if (geo.inBase(P.p)) {
+        const L = geo.projLine(P.p);
+        if (this.findLine(L) || this.model.edges.some((e, k) => sameLine(this.pr.edgeLines[k], L))) return R('info', 'already', `Проектирующая прямая через ${P.name} уже есть.`);
+        this.commit();
+        if (!P.q) this.addPoint(P.p, 'proj', P.name);
+        this.addLine(L, 'proj');
+        return R('ok', 'projLine', `Через ${P.name} провели проектирующую прямую (${geo.apex ? 'через вершину ' + this.model.verts[this.model.apex].label : '∥ ' + this.model.edges[geo.lateral[0]].name}). Каждая её точка проектируется в ${P.name}.`, 'lift');
+      }
+      const Pp = geo.proj(P.p);
+      const ex = this.findPoint(Pp);
+      const L = geo.projLine(Pp);
+      const onEdge = this.model.edges.findIndex((e, k) => sameLine(this.pr.edgeLines[k], L));
+      if (ex && (onEdge >= 0 || this.findLine(L))) return R('info', 'already', `Проекция ${P.name} уже построена: это ${ex.name}.`);
+      this.commit();
+      let q = ex;
+      if (!q) {
+        const vi = this.model.verts.findIndex(v => eq(v.p, Pp, E7));
+        q = this.addPoint(Pp, 'proj', vi >= 0 ? null : (this.used.has(P.name + PR) ? this.take(AUX_NAMES.map(n => n + PR)) : P.name + PR));
+      }
+      if (P.q) P.q.projId = q.id;
+      if (onEdge < 0 && !this.findLine(L)) this.addLine(L, 'proj');
+      if (onEdge >= 0) return R('ok', 'project', `${P.name} лежит на ребре ${this.model.edges[onEdge].name}, поэтому её проекция — вершина ${q.name}: само ребро служит проектирующей прямой.`, 'projK');
+      return R('ok', 'project', `${q.name} — проекция точки ${P.name} на плоскость основания (проектирование ${geo.what}).`, 'projK');
+    }
+
+    /* --- вспомогательная плоскость --- */
+    plane(refs) {
+      const pts = refs.map(r => this.pointOf(r)).filter(Boolean), lns = refs.map(r => this.lineOf(r)).filter(Boolean);
+      let pl = null, desc = '';
+      if (pts.length === 3 && !lns.length) {
+        pl = G.planeFrom3(pts[0].p, pts[1].p, pts[2].p);
+        if (!pl) return R('err', 'collinear', `Точки ${pts.map(x => x.name).join(', ')} лежат на одной прямой — через них проходит бесконечно много плоскостей. Нужны три точки не на одной прямой.`);
+        desc = pts.map(x => x.name).join(', ');
+      } else if (pts.length === 1 && lns.length === 1) {
+        if (lineHas(lns[0].g, pts[0].p)) return R('err', 'pointOnLine', `Точка ${pts[0].name} лежит на прямой ${lns[0].name} — плоскость так не задать. Нужна точка вне прямой.`);
+        pl = G.planeFromPointLine(pts[0].p, lns[0].g);
+        desc = `${pts[0].name} и ${lns[0].edge != null ? 'ребро ' : 'прямую '}${lns[0].name}`;
+      } else if (lns.length === 2 && !pts.length) {
+        pl = G.planeFromLines(lns[0].g, lns[1].g);
+        if (!pl) return R('err', 'skewLines', `Прямые ${lns[0].name} и ${lns[1].name} ${sameLine(lns[0].g, lns[1].g) ? 'совпадают' : 'скрещиваются'} — плоскость через них провести нельзя.`);
+        desc = `прямые ${lns[0].name} и ${lns[1].name}`;
+      } else return R('err', 'planeArgs', 'Плоскость задают: три точки, точка и прямая (ребро) или две прямые. Выделите один из этих наборов.');
+      if (G.samePlane(pl, this.pr.plane)) return R('warn', 'isCut', 'Это и есть секущая плоскость α — её мы и строим. Вспомогательная плоскость должна быть другой: например, через ребро и точку сечения.');
+      const face = this.model.faces.findIndex(f => G.samePlane(f.plane, pl));
+      if (face >= 0) return R('warn', 'isFace', `Это плоскость грани ${this.model.faces[face].name} — она уже есть на чертеже. Вспомогательную плоскость проводят внутри фигуры: например, через боковое ребро и точку сечения.`);
+      const ex = this.planes.find(x => G.samePlane(x.plane, pl));
+      if (ex) return R('info', 'already', `Эта плоскость уже проведена: ${ex.name}.`);
+      if (G.sectionByPlane(this.model, pl).type !== 'polygon') return R('warn', 'outside', 'Эта плоскость не пересекает фигуру — для построения она не поможет.');
+      this.commit();
+      const name = PLANE_NAMES.find(n => !this.planes.some(x => x.name === n)) || 'β';
+      this.planes.push({ id: this.nextId++, name, plane: pl, desc });
+      const edge = lns.find(l => l.edge != null && this.geo.lateral.includes(l.edge));
+      const extra = edge ? ` Она содержит боковое ребро ${edge.name}: ищем, где секущая плоскость пересекает это ребро.` : '';
+      return R('ok', 'plane', `Провели вспомогательную плоскость ${name} через ${desc}.${extra}`, 'plane');
+    }
+
+    /* --- прямая через две точки --- */
+    line(refs) {
+      const [A, B] = refs.map(r => this.pointOf(r));
+      if (!A || !B) return R('err', 'notPoint', 'Выберите две точки.');
+      if (eq(A.p, B.p)) return R('info', 'same', 'Выберите две разные точки.');
+      const L = G.lineThrough(A.p, B.p);
+      const k = this.model.edges.findIndex((e, i) => sameLine(this.pr.edgeLines[i], L));
+      if (k >= 0) return R('info', 'already', `Это прямая ребра ${this.model.edges[k].name} — она уже есть.`);
+      const ex = this.findLine(L);
+      if (ex) return R('info', 'already', `Прямая ${this.lineName(ex)} уже проведена.`);
+      this.commit();
+      this.addLine(L, 'line');
+      const nm = A.name + B.name;
+      const inBase = this.geo.inBase(A.p) && this.geo.inBase(B.p);
+      const inCut = G.pointOnPlane(A.p, this.pr.plane) && G.pointOnPlane(B.p, this.pr.plane);
+      const face = this.model.faces.findIndex(f => G.pointOnPlane(A.p, f.plane) && G.pointOnPlane(B.p, f.plane));
+      if (inBase) return R('ok', 'lineBase', `Прямая ${nm} лежит в плоскости основания.`, 'projLine');
+      if (inCut && face >= 0) return R('ok', 'lineFace', `Прямая ${nm} лежит в грани ${this.model.faces[face].name} и в секущей плоскости.`, 'faceLine');
+      if (inCut) return R('ok', 'lineCut', `Прямая ${nm} лежит в секущей плоскости (внутри фигуры — поэтому штриховая).`, 'linePQ');
+      return R('ok', 'line', `Провели прямую ${nm}.`);
+    }
+
+    /* --- пересечение двух прямых --- */
+    meet(refs) {
+      const [l1, l2] = refs.map(r => this.lineOf(r));
+      if (!l1 || !l2) return R('err', 'notLines', 'Для пересечения выберите две прямые (проведённую прямую или ребро).');
+      if (sameLine(l1.g, l2.g)) return R('info', 'same', 'Эти прямые совпадают.');
+      const r = G.intersectLines(l1.g, l2.g);
+      const pair = `${l1.name} и ${l2.name}`;
+      if (r.type === 'skew') {
+        const e = [l1, l2].find(l => l.edge != null && this.geo.lateral.includes(l.edge));
+        const other = e === l1 ? l2 : l1;
+        const inCut = e && other.rec && G.lineInPlane(other.g, this.pr.plane);
+        return R('err', 'skew', `Прямые ${pair} не лежат в одной плоскости — они скрещиваются, общей точки нет, хотя на чертеже кажется иначе. ` +
+          (inCut ? `Чтобы найти, где секущая плоскость пересекает ребро ${e.name}, проведите через это ребро вспомогательную плоскость и найдите её линию пересечения с секущей.`
+            : 'Пересекать можно только прямые одной плоскости: грани, основания, вспомогательной или проектирующей плоскости.'));
+      }
+      if (r.type === 'parallel' || dist(r.point, this.model.center) > 40 * this.pr.size) return R('warn', 'parallel', `Прямые ${pair} параллельны — точки пересечения нет. Выберите другую пару.`);
+      const X = r.point, ex = this.findPoint(X);
+      if (ex) return R('info', 'already', `Это точка ${ex.name} — она уже построена.`);
+      const vi = this.model.verts.findIndex(v => eq(v.p, X, E7));
+      this.commit();
+      const onCut = G.pointOnPlane(X, this.pr.plane);
+      const boundary = onCut && this.pr.sides.some(sd => G.onSegment(X, sd.a, sd.b));
+      let name;
+      const lifted = this.points.find(q => q.kind !== 'given' && this.geo.inBase(q.p) && !this.geo.inBase(X) && q.name.endsWith(PR) && lineHas(this.geo.projLine(q.p), X));
+      if (vi >= 0) name = this.model.verts[vi].label;
+      else if (boundary) name = this.take(SEC_NAMES);
+      else if (lifted && !this.used.has(lifted.name.slice(0, -1))) { name = lifted.name.slice(0, -1); this.used.add(name); }
+      else if (this.geo.inBase(X)) name = this.take(AUX_NAMES.map(n => n + PR));
+      else name = this.take(AUX_NAMES);
+      const q = this.addPoint(X, boundary ? 'section' : 'aux', name);
+      if (lifted) q.projId = lifted.id;
+      const head = `${q.name} = ${l1.name} ∩ ${l2.name}${vi >= 0 ? ' — прямые пересекаются в вершине' : ''}.`;
+      const ext = [l1, l2].filter(l => l.edge != null).map(l => { const e = this.model.edges[l.edge]; const w = G.locateOnSegment(X, this.model.verts[e.a].p, this.model.verts[e.b].p).where; return w === 'beyondA' || w === 'beyondB' ? e.name : null; }).filter(Boolean);
+      const extText = ext.length ? ` Точка на продолжении ребра ${ext.join(', ')} — показано пунктиром.` : '';
+      if (boundary) {
+        const edge = this.model.edges.find(e => G.onSegment(X, this.model.verts[e.a].p, this.model.verts[e.b].p));
+        const faceMove = [l1, l2].some(l => l.rec && this.model.faces.some(f => G.lineInPlane(l.g, f.plane)));
+        return R('ok', 'meetSection', `${head} Вершина сечения${edge ? ' на ребре ' + edge.name : ''}.`, faceMove ? 'faceMeet' : 'X');
+      }
+      if (this.geo.inBase(X)) return R('ok', 'meetBase', head + extText, 'Op');
+      if (onCut) return R('ok', 'meetCut', `${head} Точка лежит в секущей плоскости (внутри фигуры).`, 'O');
+      return R('warn', 'offplane', `${head}${extText} Точка построена верно, но она не лежит ни в секущей плоскости, ни в основании — для сечения она не поможет.`);
+    }
+
+    /* --- линия пересечения двух плоскостей --- */
+    planes2(refs) {
+      const ids = refs.filter(r => r.t === 'plane').map(r => r.id);
+      if (ids.length !== 2) return R('err', 'planeArgs', 'Выберите две плоскости (кнопки плоскостей под чертежом).');
+      const [p1, p2] = ids.map(id => this.planeOf(id)), [n1, n2] = ids.map(id => this.planeName(id));
+      const r = G.intersectPlanes(p1, p2);
+      if (r.type === 'coincident') return R('info', 'same', 'Это одна и та же плоскость.');
+      if (r.type === 'parallel') return R('info', 'parallel', `Плоскости ${n1} и ${n2} параллельны — общих точек нет.`);
+      const cand = this.points.map(q => ({ p: q.p, name: q.name })).concat(this.model.verts.map(v => ({ p: v.p, name: v.label })));
+      const common = G.dedupe(cand.filter(c => G.pointOnPlane(c.p, p1) && G.pointOnPlane(c.p, p2)).map(c => Object.assign({}, c)), E7);
+      if (common.length < 2) {
+        const known = common.length ? `Пока известна только одна общая точка — ${common[0].name}.` : 'Пока не построено ни одной общей точки.';
+        return R('err', 'needPoints', `Чтобы провести линию пересечения плоскостей ${n1} и ${n2}, нужны две их общие точки (аксиома: если две плоскости имеют общую точку, они пересекаются по прямой). ${known} Общую точку ищут как пересечение прямой одной плоскости с прямой другой плоскости, лежащих в одной плоскости.`);
+      }
+      const L = G.lineThrough(common[0].p, common[1].p);
+      const ex = this.findLine(L) || this.model.edges.map((e, k) => (sameLine(this.pr.edgeLines[k], L) ? { edge: e } : null)).find(Boolean);
+      if (ex) return R('info', 'already', `Линия пересечения ${n1} и ${n2} уже на чертеже: ${ex.edge ? ex.edge.name : this.lineName(ex)}.`);
+      this.commit();
+      this.addLine(L, 'inter', { of: [n1, n2] });
+      const isBase = ids.includes('base'), isCut = ids.includes('cut');
+      return R('ok', isBase ? 'planesBase' : isCut ? 'planesCut' : 'planes', `${n1} ∩ ${n2} = ${common[0].name}${common[1].name}: точки ${common[0].name} и ${common[1].name} лежат в обеих плоскостях.`, isBase ? 'baseLine' : isCut ? 'cutLine' : null);
+    }
+
+    /* --- сторона сечения --- */
+    join(refs, opts) {
+      const [A, B] = refs.map(r => this.pointOf(r));
+      if (!A || !B) return R('err', 'notPoint', 'Выберите две точки.');
+      if (eq(A.p, B.p)) return R('info', 'same', 'Выберите две разные точки.');
+      for (const X of [A, B]) {
+        if (!G.pointOnPlane(X.p, this.pr.plane)) return R('err', 'offplane', `Точка ${X.name} не лежит в секущей плоскости — её нельзя соединять как точку сечения.`);
+        if (!this.pr.sides.some(sd => G.onSegment(X.p, sd.a, sd.b))) return R('err', 'inner', `Точка ${X.name} лежит в секущей плоскости, но внутри фигуры. Стороны сечения лежат в гранях — соединяйте точки на рёбрах и гранях.`);
+        if (X.vi != null && !X.q) return R('err', 'unknownPoint', `Вершину ${X.name} сначала нужно получить построением.`);
+      }
+      const faces = this.model.faces.map((f, i) => i).filter(i => Traces.inFace(this.pr, A.p, i) && Traces.inFace(this.pr, B.p, i));
+      if (!faces.length) {
+        const inside = !this.model.faces.some(f => G.pointOnPlane(A.p, f.plane) && G.pointOnPlane(B.p, f.plane));
+        return R('err', 'diffFaces', `Точки ${A.name} и ${B.name} не лежат в одной грани${inside ? ': отрезок ' + A.name + B.name + ' проходит внутри фигуры' : ''}. Сторона сечения — это отрезок в грани, поэтому соединять можно только точки одной грани.`);
+      }
+      const s = this.pr.sides.findIndex(sd => G.onSegment(A.p, sd.a, sd.b) && G.onSegment(B.p, sd.a, sd.b));
+      if (s < 0) return R('err', 'notSide', `Отрезок ${A.name}${B.name} не лежит в секущей плоскости.`);
+      const vis = opts.visibleFaces;
+      if (vis && !opts.autoStyle) {
+        const hidden = !faces.some(F => vis.includes(F)), fn = faces.map(F => this.model.faces[F].name).join(' и ');
+        if (hidden && opts.style !== 'dashed') return R('err', 'style', `Отрезок ${A.name}${B.name} лежит в невидимой грани ${fn}. Невидимые линии проводят штриховой. Переключите тип линии и соедините ещё раз.`);
+        if (!hidden && opts.style === 'dashed') return R('err', 'style', `Грань ${fn} видна — отрезок ${A.name}${B.name} проводят сплошной линией.`);
+      }
+      const sd = this.pr.sides[s];
+      const u = P => G.dot(sub(P, sd.a), sub(sd.b, sd.a)) / G.dot(sub(sd.b, sd.a), sub(sd.b, sd.a));
+      const iv = [u(A.p), u(B.p)].sort((x, y) => x - y);
+      if (this.cover[s].some(([x, y]) => x <= iv[0] + 1e-6 && y >= iv[1] - 1e-6)) return R('info', 'already', `Отрезок ${A.name}${B.name} уже проведён.`);
+      this.commit();
+      this.cover[s].push(iv);
+      let msg = `${A.name}${B.name} — ${this.sideCovered(s) ? 'сторона' : 'часть стороны'} сечения в грани ${faces.map(F => this.model.faces[F].name).join(' и ')}.`;
+      if (this.pr.sides.every((x, i) => this.sideCovered(i))) { this.done = true; msg += ' ' + this.doneText(); }
+      return R('ok', this.done ? 'closed' : 'side', msg, 'side');
+    }
+    sideCovered(s) {
+      const iv = this.cover[s].slice().sort((a, b) => a[0] - b[0]);
+      let reach = 0;
+      for (const [u0, u1] of iv) { if (u0 > reach + 1e-6) return false; reach = Math.max(reach, u1); }
+      return reach >= 1 - 1e-6;
+    }
+    sectionNames() { return this.pr.section.vertices.map(v => (this.findPoint(v.p) || { name: '?' }).name).join(''); }
+    doneText() {
+      const n = this.pr.section.vertices.length;
+      const kinds = { 3: 'треугольник', 4: 'четырёхугольник', 5: 'пятиугольник', 6: 'шестиугольник' };
+      return `Контур замкнулся: сечение — ${kinds[n] || n + '-угольник'} ${this.sectionNames()}.`;
+    }
+    finish() {
+      if (this.done) return R('ok', 'closed', this.doneText());
+      const miss = this.pr.sides.map((s, i) => i).filter(i => !this.sideCovered(i));
+      const unknown = this.pr.section.vertices.filter(v => !this.findPoint(v.p)).length;
+      return R('err', 'notClosed', `Контур не замкнут: не хватает ${miss.length === 1 ? 'одной стороны' : miss.length + ' сторон'}${unknown ? `, не найдено вершин сечения: ${unknown}` : ''}. Каждая сторона сечения лежит в своей грани.`);
+    }
+
+    /* --- подсказки: следующий шаг плана от текущего состояния --- */
+    stepDone(st) {
+      const geo = this.geo;
+      if (st.type === 'project') {
+        if (geo.inBase(st.P)) return !!this.findLine(geo.projLine(st.P)) || this.model.edges.some((e, k) => sameLine(this.pr.edgeLines[k], geo.projLine(st.P)));
+        const Pp = geo.proj(st.P), L = geo.projLine(Pp);
+        return !!this.findPoint(Pp) && (!!this.findLine(L) || this.model.edges.some((e, k) => sameLine(this.pr.edgeLines[k], L)));
+      }
+      if (st.type === 'plane') return this.planes.some(x => G.samePlane(x.plane, st.plane));
+      if (st.type === 'planes' || st.type === 'line') {
+        const L = st.L || G.lineThrough(st.A, st.B);
+        return !!this.findLine(L) || this.model.edges.some((e, k) => sameLine(this.pr.edgeLines[k], L));
+      }
+      if (st.type === 'meet') return !!this.findPoint(st.X);
+      if (st.type === 'side') return this.sideCovered(st.side);
+      return false;
+    }
+    nextStep() {
+      if (this.done) return null;
+      const known = this.points.filter(q => q.onCut && (q.kind === 'given' || q.kind === 'section')).map(q => q.p);
+      const pl = plan(this.pr, this.geo, known);
+      if (!pl.ok) return null;
+      return pl.steps.find(st => !this.stepDone(st)) || { type: 'finish' };
+    }
+    ptRef(p) {
+      const q = this.findPoint(p); if (q) return { t: 'pt', id: q.id };
+      const vi = this.model.verts.findIndex(v => eq(v.p, p, E7)); return vi >= 0 ? { t: 'v', i: vi } : null;
+    }
+    lineRef(d) {
+      if (d.edge != null) return { t: 'edge', k: d.edge };
+      const rec = this.findLine(d.L); if (rec) return { t: 'line', id: rec.id };
+      const k = this.model.edges.findIndex((e, i) => sameLine(this.pr.edgeLines[i], d.L));
+      return k >= 0 ? { t: 'edge', k } : null;
+    }
+    stepRefs(st) {
+      if (st.type === 'project') return [this.ptRef(st.P)];
+      if (st.type === 'plane') return [this.ptRef(st.K), { t: 'edge', k: st.edge }];
+      if (st.type === 'planes') { const pl = this.planes.find(x => G.samePlane(x.plane, st.plane)); return [pl ? { t: 'plane', id: pl.id } : null, { t: 'plane', id: st.other }]; }
+      if (st.type === 'line' || st.type === 'side') return [this.ptRef(st.A), this.ptRef(st.B)];
+      if (st.type === 'meet') return [this.lineRef(st.l1), this.lineRef(st.l2)];
+      return [];
+    }
+    hint(level, opts = {}) {
+      const st = this.nextStep();
+      if (!st) return { text: 'Подсказка недоступна для этого состояния.', refs: [] };
+      if (st.type === 'finish') return { text: 'Все стороны построены? Нажмите «Сечение готово».', refs: [] };
+      const refs = this.stepRefs(st).filter(Boolean);
+      const nm = r => this.refName(r).replace(/^(прямая|ребро|плоскость) /, '');
+      const N = refs.map(nm);
+      const base = this.model.faces[0].name;
+      const T = {
+        project: st.role === 'lift'
+          ? ['Точка в основании найдена. Как вернуться от неё на прямую секущей плоскости?', `Проведите проектирующую прямую через ${N[0]}.`, `Выделите ${N[0]} → «Проекция».`]
+          : [`Где окажется точка ${N[0]}, если спроецировать её на плоскость основания ${base}?`, `Постройте проекцию точки ${N[0]} (проектирование ${this.geo.what}).`, `Выделите ${N[0]} → «Проекция».`],
+        plane: ['На каком ребре ещё не найдена вершина сечения? Через это ребро и известную точку сечения можно провести плоскость.', `Нужна вспомогательная плоскость через точку ${N[0]} и ребро ${N[1]}.`, `Выделите ${N[0]} и ребро ${N[1]} → «Вспомогательная плоскость».`],
+        planes: st.other === 'base'
+          ? ['Какие две точки лежат и во вспомогательной плоскости, и в основании?', `Найдите линию пересечения ${N[0]} и основания: она проходит через конец ребра и проекцию точки.`, `Выделите плоскости ${N[0]} и ${N[1]} → «Линия пересечения».`]
+          : ['Сколько общих точек у секущей и вспомогательной плоскостей уже найдено? Если две — проведите прямую.', `Найдите линию пересечения ${N[0]} и α.`, `Выделите плоскости ${N[0]} и α → «Линия пересечения».`],
+        line: [st.role === 'projLine' ? 'Через какие проекции можно провести прямую в основании?' : 'Через какие две построенные точки секущей плоскости можно провести прямую?', `Проведите прямую ${N[0]}${N[1]}.`, `Выделите ${N[0]} и ${N[1]} → «Провести прямую».`],
+        meet: [st.role === 'Op' ? 'Какие две прямые основания пересекаются там, где нужно?' : st.role === 'O' ? 'Проектирующая прямая и прямая секущей плоскости лежат в одной плоскости. Где они пересекаются?' : 'Какие прямые лежат в одной плоскости с ребром и пересекают его?', `Найдите точку пересечения прямых ${N[0]} и ${N[1]}.`, `Выделите ${N[0]} и ${N[1]} → «Пересечение».`],
+        side: ['Какие две вершины сечения лежат в одной грани?', `${N[0]} и ${N[1]} лежат в одной грани — отрезок между ними будет стороной сечения.`, `Выделите ${N[0]} и ${N[1]} → «Соединить»${opts.visibleFaces && st.type === 'side' && !this.pr.sides[st.side].faces.some(F => opts.visibleFaces.includes(F)) ? ' (штриховая — грань невидима)' : ''}.`],
+      }[st.type];
+      return { text: T[Math.min(level, 3) - 1], all: T.slice(0, level), refs: level >= 3 ? refs : [], why: WHY[st.role] };
+    }
+
+    /* --- что рисовать --- */
+    extent(rec) {
+      const ts = this.namedOn(rec).map(o => G.dot(sub(o.p, rec.p), rec.d));
+      if (!ts.length) return null;
+      const mg = (rec.kind === 'proj' ? 0.06 : 0.12) * this.pr.size;
+      return [G.add(rec.p, G.mul(rec.d, Math.min(...ts) - mg)), G.add(rec.p, G.mul(rec.d, Math.max(...ts) + mg))];
+    }
+    scene(o) {
+      const m = this.model, size = this.pr.size, sc = { points: [], lines: [], sides: [], planes: [], fill: null };
+      this.points.forEach(q => sc.points.push({ p: q.p, name: q.name, kind: q.kind, ref: { t: 'pt', id: q.id } }));
+      if (o.showAux) {
+        this.lines.forEach(rec => { const ex = this.extent(rec); if (ex) sc.lines.push({ a: ex[0], b: ex[1], kind: rec.kind === 'line' ? 'aux' : rec.kind, ref: { t: 'line', id: rec.id } }); });
+        this.points.forEach(q => m.edges.forEach(e => {
+          const A = m.verts[e.a].p, B = m.verts[e.b].p, w = G.locateOnSegment(q.p, A, B).where;
+          if (w !== 'beyondA' && w !== 'beyondB') return;
+          const from = w === 'beyondA' ? A : B;
+          sc.lines.push({ a: from, b: G.add(q.p, G.mul(G.norm(sub(q.p, from)), 0.08 * size)), kind: 'ext' });
+        }));
+      }
+      if (o.showPlanes) {
+        this.planes.forEach(pl => {
+          const s = G.sectionByPlane(m, pl.plane);
+          if (s.type === 'polygon') sc.planes.push({ poly: s.vertices.map(v => v.p), name: pl.name, ref: { t: 'plane', id: pl.id }, hl: o.hoverPlane === pl.id });
+        });
+      }
+      if (o.hoverPlane === 'base') sc.planes.push({ poly: m.faces[0].v.map(i => m.verts[i].p), hl: true });
+      this.pr.sides.forEach((sd, s) => (o.fill ? [[0, 1]] : this.cover[s]).forEach(([u0, u1]) => sc.sides.push({ a: G.lerp(sd.a, sd.b, u0), b: G.lerp(sd.a, sd.b, u1), faces: sd.faces })));
+      if (o.fill) sc.fill = this.pr.section.vertices.map(v => v.p);
+      if (o.hoverPlane != null) {
+        const pl = this.planeOf(o.hoverPlane);
+        sc.hl = this.lines.filter(l => G.lineInPlane(l, pl)).map(l => ({ t: 'line', id: l.id }))
+          .concat(this.points.filter(q => G.pointOnPlane(q.p, pl)).map(q => ({ t: 'pt', id: q.id })));
+      }
+      return sc;
+    }
+  }
+
+  /* ---------- «Разбор» ---------- */
+  const ACT = { project: 'project', plane: 'plane', planes: 'planes', line: 'line', meet: 'meet', side: 'join' };
+  function walkthrough(model, given) {
+    const s = new Session(model, given);
+    const known = s.points.filter(q => q.kind === 'given').map(q => q.p);
+    const pl = plan(s.pr, s.geo, known, s.points.filter(q => q.projId != null).map(q => q.p));
+    if (!pl.ok) return { ok: false, reason: pl.reason };
+    const out = [];
+    for (const st of pl.steps) {
+      if (s.stepDone(st)) continue;
+      const refs = s.stepRefs(st);
+      if (refs.some(r => !r)) return { ok: false, reason: 'Внутренняя ошибка разбора: нет объекта для шага ' + st.type };
+      const names = refs.map(r => s.refName(r).replace(/^(прямая|ребро|плоскость) /, ''));
+      const before = s.points.length;
+      const res = s.act(ACT[st.type], refs, { autoStyle: true });
+      if (res.status !== 'ok') return { ok: false, reason: 'Внутренняя ошибка разбора: ' + res.msg };
+      const newPt = s.points.length > before ? s.points[s.points.length - 1].name : null;
+      let plan;
+      if (st.type === 'project') plan = s.geo.inBase(st.P) ? `Через ${names[0]} проводим проектирующую прямую.` : `${newPt || s.findPoint(s.geo.proj(st.P)).name} — проекция точки ${names[0]} на (${model.faces[0].name}).`;
+      else if (st.type === 'plane') plan = `${s.planes[s.planes.length - 1].name} — вспомогательная плоскость через ${names[0]} и ребро ${names[1]}.`;
+      else if (st.type === 'planes') plan = `${names[0]} ∩ ${st.other === 'base' ? '(' + model.faces[0].name + ')' : 'α'} = ${s.lineName(s.lines[s.lines.length - 1])}.`;
+      else if (st.type === 'line') plan = `Проводим прямую ${names[0]}${names[1]}.`;
+      else if (st.type === 'meet') plan = `${newPt} = ${names[0]} ∩ ${names[1]}${st.role === 'X' || st.role === 'faceMeet' ? ' — вершина сечения' : ''}.`;
+      else plan = `${names[0]}${names[1]} — сторона сечения.`;
+      out.push({ step: st, text: res.msg, plan, why: WHY[st.role], snap: s.snapshot() });
+    }
+    out.push({ step: { type: 'done' }, text: s.doneText() + ' Это и есть искомое сечение.', plan: `${s.sectionNames()} — искомое сечение.`, snap: s.snapshot(), final: true });
+    return { ok: true, steps: out, session: s };
+  }
+
+  return { geometry, plan, suits, Session, walkthrough, WHY, PR };
+})(LabCore, Traces);
+if (typeof globalThis !== 'undefined') globalThis.Aux = Aux;
+</script>
+
 <!-- ===================== БАНК ЗАДАЧ И ГЕНЕРАТОР ===================== -->
 <script id="lab-bank">
 'use strict';
@@ -1132,6 +1766,12 @@ const Bank = (function (G, Traces) {
       const f = m.faces[faceByName(m, s.f)], ids = f.nameIds, V0 = m.verts[ids[0]].p;
       return G.add(V0, G.add(G.mul(G.sub(m.verts[ids[1]].p, V0), s.a), G.mul(G.sub(m.verts[ids[ids.length - 1]].p, V0), s.b)));
     }
+    if (s.pb) {
+      const f = m.faces[0], ids = f.nameIds, V0 = m.verts[ids[0]].p;
+      const Kp = G.add(V0, G.add(G.mul(G.sub(m.verts[ids[1]].p, V0), s.pb[0]), G.mul(G.sub(m.verts[ids[ids.length - 1]].p, V0), s.pb[1])));
+      const top = m.kind === 'pyramid' ? m.verts[m.apex].p : G.add(Kp, G.sub(m.verts[m.top[0]].p, m.verts[m.base[0]].p));
+      return G.lerp(Kp, top, s.h);
+    }
     return G.V(...s.c);
   }
   function baseIndex(m, task) { return task.base ? faceByName(m, task.base) : 0; }
@@ -1160,6 +1800,7 @@ const Bank = (function (G, Traces) {
         return { text: `${s.n} ∈ ${a}${b}` };
       }
       if (s.f) return { text: `${s.n} лежит в грани ${s.f} (см. чертёж)` };
+      if (s.pb) return { text: `${s.n} — точка внутри фигуры, её проекция ${s.n}′ на основание дана (см. чертёж)` };
       const loc = G.locatePoint(m, g.p);
       return { text: `${s.n} — ${loc.kind === 'interior' ? 'точка внутри фигуры' : 'точка ' + (loc.name || '')} (см. чертёж)` };
     });
@@ -1246,9 +1887,89 @@ const Bank = (function (G, Traces) {
   }
   function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
+  /* ---------- модуль 2: вспомогательная плоскость ---------- */
+  const I = (n, a, b, h) => ({ n, pb: [a, b], h });
+  /* Модуль 2. Уровни: 1 — точки на боковых рёбрах, 2 — точка на боковой грани, 3 — точка внутри фигуры
+     ({n, pb:[a,b], h}: проекция на основание в координатах основания и доля высоты). */
+  const TASKS2 = [
+    { id: 'V1-1', level: 1, fig: 'pyramid4', pts: [E('M', 'S', 'A', 1 / 3), E('N', 'S', 'B', 3 / 4), E('K', 'S', 'C', 2 / 3)] },
+    { id: 'V1-2', level: 1, fig: 'cube', pts: [E('M', 'A', 'A₁', 2 / 3), E('N', 'B', 'B₁', 1 / 3), E('K', 'D', 'D₁', 3 / 4)] },
+    { id: 'V1-3', level: 1, fig: 'pyramid6', pts: [E('M', 'S', 'A', 1 / 2), E('N', 'S', 'C', 1 / 3), E('K', 'S', 'E', 1 / 2)] },
+    { id: 'V2-1', level: 2, fig: 'pyramid4', pts: [E('M', 'S', 'A', 1 / 3), Fp('N', 'SCD', 1 / 3, 1 / 3), E('K', 'S', 'C', 3 / 4)] },
+    { id: 'V2-2', level: 2, fig: 'prism3', pts: [Fp('M', 'ABB₁A₁', 1 / 4, 1 / 3), Fp('N', 'BCC₁B₁', 1 / 3, 1 / 2), Fp('K', 'ACC₁A₁', 1 / 2, 1 / 4)] },
+    { id: 'V2-3', level: 2, fig: 'tetra', pts: [Fp('M', 'DAB', 1 / 4, 2 / 3), Fp('N', 'DBC', 1 / 3, 1 / 2), Fp('K', 'DAC', 1 / 2, 1 / 3)] },
+    { id: 'V2-4', level: 2, fig: 'box', pts: [E('M', 'A', 'A₁', 1 / 3), Fp('N', 'ADD₁A₁', 1 / 4, 1 / 3), E('K', 'C', 'C₁', 3 / 4)] },
+    { id: 'V3-1', level: 3, fig: 'pyramid4', pts: [E('M', 'S', 'B', 1 / 2), E('N', 'S', 'D', 3 / 4), I('K', 0.2, 0.2, 1 / 3)] },
+    { id: 'V3-2', level: 3, fig: 'cube', pts: [E('M', 'C', 'C₁', 2 / 3), E('N', 'D', 'D₁', 1 / 2), I('K', 0.3, 0.3, 1 / 2)] },
+    { id: 'V3-3', level: 3, fig: 'tetra', pts: [E('M', 'D', 'B', 3 / 4), E('N', 'D', 'C', 2 / 3), I('K', 0.4, 0.4, 2 / 3)] },
+  ].map(t => Object.assign(t, { module: 2 }));
+  function features2(task) {
+    const { model: m, given } = instantiate(task);
+    const pr = Traces.setup(m, given, 0), geo = Aux.geometry(m);
+    const bad = Aux.suits(pr, geo);
+    if (bad) return { ok: false, reason: bad };
+    const pl = Aux.plan(pr, geo, given.map(g => g.p), given.filter(g => G.locatePoint(m, g.p).kind === 'interior').map(g => g.p));
+    if (!pl.ok) return { ok: false, reason: pl.reason };
+    const level = task.pts.some(s => s.pb) ? 3 : task.pts.some(s => s.f) ? 2 : 1;
+    return { ok: true, steps: pl.steps.length, planes: pl.steps.filter(x => x.type === 'plane').length, spread: pl.spread, level, n: pr.section.vertices.length };
+  }
+  function randomTask2(fig, level) {
+    const m = model(fig), geo = Aux.geometry(m), names = ['M', 'N', 'K'], pts = [];
+    const lat = geo.lateral.slice(), faces = geo.lateralFaces.slice();
+    const kinds = level === 3 ? ['i', rnd(['e', 'f']), rnd(['e', 'f'])] : level === 2 ? ['f', rnd(['e', 'f']), rnd(['e', 'f'])] : ['e', 'e', 'e'];
+    kinds.sort(() => Math.random() - 0.5);
+    const usedE = new Set(), usedF = new Set();
+    for (let i = 0; i < 3; i++) {
+      if (kinds[i] === 'e') {
+        let k, g = 0; do { k = rnd(lat); g++; } while (usedE.has(k) && g < 30);
+        usedE.add(k);
+        const [la, lb] = m.edges[k].ends.map(j => m.verts[j].label);
+        pts.push(E(names[i], la, lb, rnd(RATIOS)));
+      } else if (kinds[i] === 'f') {
+        let F, g = 0; do { F = rnd(faces); g++; } while (usedF.has(F) && g < 30);
+        usedF.add(F);
+        pts.push(Fp(names[i], m.faces[F].name, rnd([0.25, 1 / 3, 0.5, 2 / 3]), rnd([0.25, 1 / 3, 0.5, 2 / 3])));
+      } else {
+        const tri = m.faces[0].v.length === 3;
+        const a = rnd([0.2, 0.25, 0.3, 0.4, 0.5]), b = rnd([0.2, 0.25, 0.3, 0.4, 0.5]);
+        if (tri && a + b > 0.8) return null;
+        pts.push(I(names[i], a, b, rnd([1 / 4, 1 / 3, 1 / 2, 2 / 3])));
+      }
+    }
+    return { fig, pts, module: 2 };
+  }
+  /* filters: {fig, level 1–3}. Отбрасываются: невалидные условия, сечения, задевающие основание,
+     задачи без вспомогательной плоскости, слишком длинные или «расползающиеся» построения. */
+  function generate2(filters = {}, maxTries = 4000) {
+    const figs = filters.fig ? [filters.fig] : Object.keys(FIGS);
+    const stats = { tries: 0, rejected: {} };
+    const rej = r => { stats.rejected[r] = (stats.rejected[r] || 0) + 1; };
+    for (let t = 0; t < maxTries; t++) {
+      stats.tries++;
+      const level = filters.level || 1 + Math.floor(Math.random() * 3);
+      const task = randomTask2(rnd(figs), level);
+      if (!task) { rej('точка вне основания'); continue; }
+      const { model: m, given } = instantiate(task);
+      if (task.pts.some(s => s.pb) && given.some((g, i) => task.pts[i].pb && G.locatePoint(m, g.p).kind !== 'interior')) { rej('точка не внутри фигуры'); continue; }
+      if (task.pts.some(s => s.f) && given.some((g, i) => task.pts[i].f && G.locatePoint(m, g.p).kind !== 'face')) { rej('точка не внутри грани'); continue; }
+      const v = G.validateSectionTask(m, given.map(g => g.p));
+      if (!v.ok) { rej(v.reason); continue; }
+      const ft = features2(task);
+      if (!ft.ok) { rej(ft.reason); continue; }
+      if (!ft.planes) { rej('вспомогательная плоскость не нужна'); continue; }
+      if (ft.steps > (ft.n >= 6 ? 40 : 30)) { rej('слишком много шагов'); continue; }
+      if (ft.spread > 2.6) { rej('точки уходят далеко от фигуры'); continue; }
+      task.level = ft.level;
+      task.id = 'gen2-' + hash(JSON.stringify(task.pts) + task.fig);
+      task.generated = true;
+      return { ok: true, task, features: ft, stats };
+    }
+    return { ok: false, stats };
+  }
+
   /* ---------- код задачи для ссылки ---------- */
   function encode(task) {
-    const o = { v: 1, fig: task.fig, pts: task.pts, base: task.base };
+    const o = { v: 1, fig: task.fig, pts: task.pts, base: task.base, m: task.module === 2 ? 2 : undefined };
     const b = btoa(unescape(encodeURIComponent(JSON.stringify(o))));
     return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -1257,14 +1978,14 @@ const Bank = (function (G, Traces) {
       const b = code.trim().replace(/-/g, '+').replace(/_/g, '/');
       const o = JSON.parse(decodeURIComponent(escape(atob(b))));
       if (!FIGS[o.fig] || !Array.isArray(o.pts) || o.pts.length !== 3) return null;
-      const task = { fig: o.fig, pts: o.pts, base: o.base, id: 'code-' + hash(code), custom: true };
+      const task = { fig: o.fig, pts: o.pts, base: o.base, id: 'code-' + hash(code), custom: true, module: o.m === 2 ? 2 : 1 };
       const { model: m, given } = instantiate(task);
       if (!G.validateSectionTask(m, given.map(g => g.p)).ok) return null;
       return task;
     } catch (e) { return null; }
   }
 
-  return { FIGS, TASKS, model, instantiate, describe, features, generate, encode, decode, resolve, faceByName, edgeByLabels, frac, hash };
+  return { FIGS, TASKS, TASKS2, features2, generate2, model, instantiate, describe, features, generate, encode, decode, resolve, faceByName, edgeByLabels, frac, hash };
 })(LabCore, Traces);
 if (typeof globalThis !== 'undefined') globalThis.Bank = Bank;
 </script>
@@ -1501,6 +2222,80 @@ function runCoreTests() {
   for (let i = 0; i < 25; i++) { const r = Bank.generate({ level: 1 + (i % 5) }); if (r.ok && r.features.level === 1 + (i % 5)) gok++; }
   TR('генератор: 25 задач по уровням 1–5, все валидны и нужного уровня', gok === 25, gok + '/25');
 
+  /* 10. Вспомогательная плоскость (внутреннее проектирование) */
+  const TA = (name, cond, got) => T('Вспомогательная плоскость', name, cond, got);
+  {
+    const pyr = Bank.model('pyramid4'), geo = Aux.geometry(pyr);
+    const S0 = pyr.P('S'), Kp = geo.proj(G.mid(S0, pyr.P('A')));
+    TA('пирамида: проекция середины SA из вершины — вершина A', G.eq(Kp, pyr.P('A')), fmt(Kp));
+    const Fc = G.lerp(G.mid(pyr.P('A'), pyr.P('B')), S0, 0.5);
+    TA('пирамида: проекция точки грани SAB — на ребре AB основания', G.onSegment(geo.proj(Fc), pyr.P('A'), pyr.P('B')), fmt(geo.proj(Fc)));
+    const cb = Bank.model('cube'), gc = Aux.geometry(cb);
+    TA('куб: проекция (0,3; 0,7; 0,4) параллельно AA₁ — (0,3; 0,7; 0)', G.eq(gc.proj(V(0.3, 0.7, 0.4)), V(0.3, 0.7, 0)));
+    TA('у куба 4 боковых ребра, у 6-уг. пирамиды — 6', gc.lateral.length === 4 && Aux.geometry(Bank.model('pyramid6')).lateral.length === 6);
+  }
+  const t2 = Bank.TASKS2.find(t => t.id === 'V1-1'), I2 = Bank.instantiate(t2);
+  const s2 = new Aux.Session(I2.model, I2.given);
+  const m2 = I2.model;
+  const p2 = n => ({ t: 'pt', id: s2.points.find(q => q.name === n).id });
+  const e2 = n => ({ t: 'edge', k: m2.edges.findIndex(e => e.name === n) });
+  const v2 = n => ({ t: 'v', i: m2.byLabel[n] });
+  let r2 = s2.act('line', [p2('M'), p2('K')]);
+  TA('прямая MK (через M∈SA и K∈SC) — в секущей плоскости', r2.status === 'ok' && r2.code === 'lineCut', r2.msg);
+  r2 = s2.act('meet', [{ t: 'line', id: s2.lines[0].id }, e2('SD')]);
+  TA('MK ∩ SD → ✖ скрещиваются, совет про вспомогательную плоскость', r2.status === 'err' && r2.code === 'skew' && /вспомогательную плоскость/.test(r2.msg), r2.msg);
+  r2 = s2.act('planes', [{ t: 'plane', id: 'cut' }, { t: 'plane', id: 'base' }]);
+  TA('α ∩ основание без общих точек → ✖ «нужны две общие точки»', r2.status === 'err' && r2.code === 'needPoints', r2.msg);
+  r2 = s2.act('plane', [p2('M'), p2('N'), p2('K')]);
+  TA('плоскость через M, N, K → ⚠ это и есть секущая', r2.status === 'warn' && r2.code === 'isCut', r2.msg);
+  r2 = s2.act('plane', [v2('S'), v2('A'), v2('B')]);
+  TA('плоскость SAB → ⚠ это грань', r2.status === 'warn' && r2.code === 'isFace', r2.msg);
+  r2 = s2.act('plane', [p2('N'), e2('SD')]);
+  TA('β через N и ребро SD → ✔', r2.status === 'ok' && s2.planes.length === 1, r2.msg);
+  r2 = s2.act('project', [v2('S')]);
+  TA('проекция вершины S → ✖ центр проектирования', r2.status === 'err' && r2.code === 'apex', r2.msg);
+  r2 = s2.act('project', [p2('N')]);
+  TA('проекция N∈SB — вершина B', r2.status === 'ok' && s2.points.some(q => q.name === 'B' && q.kind === 'proj'), r2.msg);
+  r2 = s2.act('planes', [{ t: 'plane', id: s2.planes[0].id }, { t: 'plane', id: 'base' }]);
+  TA('β ∩ основание = BD (общие точки B и D)', r2.status === 'ok' && /BD|DB/.test(r2.msg), r2.msg);
+  r2 = s2.act('join', [p2('M'), p2('K')]);
+  TA('соединить M и K → ✖ отрезок внутри фигуры', r2.status === 'err' && r2.code === 'diffFaces', r2.msg);
+  const byHints2 = (S, opts) => {
+    const A = { project: 'project', plane: 'plane', planes: 'planes', line: 'line', meet: 'meet', side: 'join' };
+    for (let g = 0; g < 60 && !S.done; g++) {
+      const st = S.nextStep(); if (!st || st.type === 'finish') break;
+      const r = S.act(A[st.type], S.stepRefs(st), Object.assign({ autoStyle: true }, opts));
+      if (r.status !== 'ok') return r.msg;
+    }
+    return S.done ? null : 'не замкнулось';
+  };
+  const eh = byHints2(s2, {});
+  TA('после ошибок досрочно решается по подсказкам', !eh && s2.done, eh || s2.doneText());
+  TA('сечение совпадает с геометрическим ответом (порядок обхода не важен)', s2.done && G.samePointSet(s2.pr.section.vertices.map(v => v.p), s2.points.filter(q => q.boundary && (q.kind === 'section' || q.kind === 'given')).map(q => q.p)), s2.sectionNames());
+  const n0 = s2.points.length; s2.done = false; s2.undo();
+  TA('«Шаг назад» после замыкания возвращает незамкнутый контур', !s2.done && s2.points.length <= n0);
+  for (const t of Bank.TASKS2) {
+    const I = Bank.instantiate(t), ft = Bank.features2(t);
+    TA(`${t.id}: уровень ${t.level}, вспомогательная плоскость нужна`, ft.ok && ft.level === t.level && ft.planes >= 1, ft.ok ? `шагов ${ft.steps}, плоскостей ${ft.planes}` : ft.reason);
+    const w = Aux.walkthrough(I.model, I.given);
+    TA(`${t.id}: «Разбор» доходит до конца, у каждого шага есть «зачем»`, w.ok && w.session.done && w.steps.slice(0, -1).every(s => s.why), w.ok ? w.steps.length + ' шагов' : w.reason);
+    const S2 = new Aux.Session(I.model, I.given);
+    let seed = 11;
+    const rand = n => { seed = (seed * 16807) % 2147483647; return seed % n; };
+    for (let k = 0; k < 6; k++) {
+      const P = S2.points; const x = P[rand(P.length)], y = P[rand(P.length)];
+      if (x.id !== y.id) S2.act(['line', 'project', 'join'][rand(3)], [{ t: 'pt', id: x.id }, { t: 'pt', id: y.id }].slice(0, k % 3 === 1 ? 1 : 2));
+      if (S2.lines.length) S2.act('meet', [{ t: 'line', id: S2.lines[rand(S2.lines.length)].id }, { t: 'edge', k: rand(I.model.edges.length) }]);
+    }
+    const e = byHints2(S2, {});
+    TA(`${t.id}: свой путь + подсказки → сечение замкнуто`, !e && S2.done, e || S2.doneText());
+  }
+  let g2 = 0;
+  for (let i = 0; i < 12; i++) { const r = Bank.generate2({ level: 1 + (i % 3) }); if (r.ok && r.features.level === 1 + (i % 3) && r.features.planes >= 1) g2++; }
+  TA('генератор: 12 задач по уровням 1–3, все валидны и нужного уровня', g2 === 12, g2 + '/12');
+  const c2 = Bank.decode(Bank.encode(Object.assign({}, t2)));
+  TA('код задачи модуля 2 открывается в модуле 2', c2 && c2.module === 2, c2 && c2.module);
+
   return out;
 }
 if (typeof globalThis !== 'undefined') globalThis.runCoreTests = runCoreTests;
@@ -1518,7 +2313,7 @@ const Render = (function (G) {
   const OBL_K = 0.5, OBL_A = Math.PI / 4;
   const C = {
     edge: '#1f2937', given: '#2563eb', sec: '#ea580c', secFill: 'rgba(249,115,22,0.20)', aux: '#64748b',
-    ext: '#94a3b8', off: '#94a3b8', sel: '#f59e0b', hl: '#16a34a', trace: '#475569', plane: 'rgba(37,99,235,0.10)',
+    ext: '#94a3b8', off: '#94a3b8', proj: '#8b95a7', sel: '#f59e0b', hl: '#16a34a', trace: '#475569', plane: 'rgba(37,99,235,0.10)',
   };
 
   function makeView(vs) {
@@ -1591,32 +2386,42 @@ const Render = (function (G) {
   const key = r => r.t + ':' + (r.id ?? r.k ?? r.i ?? r.F);
 
   /* opts: {model, vs, W, H, ses, sel, hl, showAux, bw, ctorPts, faceHits, fill, zoom} */
+  /* Сцена модуля 1 (метод следов): что рисовать по состоянию сессии. */
+  function scene1(ses, o) {
+    const pr = ses.pr, m = pr.model, size = pr.size;
+    const sc = { points: ses.points.map(q => ({ p: q.p, name: q.name, kind: q.kind, ref: { t: 'pt', id: q.id } })), lines: [], sides: [], planes: [], fill: null };
+    if (o.showAux) {
+      ses.lines.filter(l => l.aux).forEach(l => {
+        const ex = lineExtent(ses, l.F);
+        if (ex) sc.lines.push({ a: ex[0], b: ex[1], kind: 'aux', ref: { t: 'line', id: l.id }, trace: l.trace, letter: l.letter });
+      });
+      ses.ext.forEach(x => {
+        const e = m.edges[x.edge], A = m.verts[e.a].p, B = m.verts[e.b].p;
+        const from = G.dist(x.p, A) < G.dist(x.p, B) ? A : B;
+        sc.lines.push({ a: from, b: G.add(x.p, G.mul(G.norm(G.sub(x.p, from)), 0.08 * size)), kind: 'ext' });
+      });
+    }
+    pr.sides.forEach((sd, s) => {
+      const rec = ses.lineRec(sd.faces[0]);
+      (o.fill ? [[0, 1]] : ses.cover[s]).forEach(([u0, u1]) => sc.sides.push({ a: G.lerp(sd.a, sd.b, u0), b: G.lerp(sd.a, sd.b, u1), faces: sd.faces, ref: rec ? { t: 'line', id: rec.id } : null }));
+    });
+    if (o.fill && pr.section.type === 'polygon') sc.fill = pr.section.vertices.map(v => v.p);
+    return sc;
+  }
+
+  /* o: {model, vs, W, H, scene, sel, hl, showAux, bw, ctorPts, faceHits, zoom, pad, padTop, padBot} */
   function draw(svg, o) {
     const m = o.model, view = makeView(o.vs), w = view.w;
     const size = Math.max(...m.verts.map(v => G.dist(v.p, m.center)));
-    const ses = o.ses, pr = ses && ses.pr;
+    const sc = o.scene || { points: [], lines: [], sides: [], planes: [], fill: null };
     const showAux = o.showAux !== false;
     const bw = !!o.bw;
     const col = c => (bw ? '#000' : c);
 
     // --- что попадает на чертёж (3D)
     const fitPts = m.verts.map(v => v.p);
-    const lines3 = [];   // {a,b,kind,ref,trace,letter}
-    if (ses) {
-      ses.points.forEach(q => fitPts.push(q.p));
-      if (showAux) {
-        ses.lines.filter(l => l.aux).forEach(l => {
-          const ex = lineExtent(ses, l.F);
-          if (ex) { lines3.push({ a: ex[0], b: ex[1], kind: 'aux', ref: { t: 'line', id: l.id }, trace: l.trace, letter: l.letter }); fitPts.push(ex[0], ex[1]); }
-        });
-        ses.ext.forEach(x => {
-          const e = m.edges[x.edge], A = m.verts[e.a].p, B = m.verts[e.b].p;
-          const from = G.dist(x.p, A) < G.dist(x.p, B) ? A : B;
-          const d = G.norm(G.sub(x.p, from));
-          lines3.push({ a: from, b: G.add(x.p, G.mul(d, 0.08 * size)), kind: 'ext' });
-        });
-      }
-    }
+    sc.points.forEach(q => fitPts.push(q.p));
+    sc.lines.forEach(l => { if (l.kind !== 'ext') fitPts.push(l.a, l.b); });
     (o.ctorPts || []).forEach(q => fitPts.push(q.p));
 
     // --- масштаб: вписать всё в окно
@@ -1631,8 +2436,8 @@ const Render = (function (G) {
 
     const vis = visibleFaces(m, w);
     const segs2 = [];   // экранные отрезки — для расстановки подписей
-    let body = '', hits = '', halo = '', ptsSvg = '', labels = '';
-    const selK = new Set((o.sel || []).map(key)), hlK = new Set((o.hl || []).map(key));
+    let body = '', hits = '', halo = '', ptsSvg = '', labels = '', planes = '';
+    const selK = new Set((o.sel || []).map(key)), hlK = new Set((o.hl || []).concat(sc.hl || []).map(key));
     const seg = (a, b, st) => {
       const A = S(a), B = S(b);
       segs2.push([A.X, A.Y, B.X, B.Y]);
@@ -1644,16 +2449,19 @@ const Render = (function (G) {
       const A = S(a), B = S(b);
       return `<line x1="${A.X}" y1="${A.Y}" x2="${B.X}" y2="${B.Y}" stroke="${c}" stroke-width="12" stroke-linecap="round" opacity=".45" ${hlK.has(k) && !selK.has(k) ? 'class="pulse"' : ''}/>`;
     };
+    const poly = pts => pts.map(p => S(p)).map(p => `${p.X.toFixed(1)},${p.Y.toFixed(1)}`).join(' ');
 
+    // --- вспомогательные плоскости (полупрозрачная заливка)
+    sc.planes.forEach(pl => {
+      const s = pl.ref && selK.has(key(pl.ref));
+      planes += `<polygon points="${poly(pl.poly)}" fill="${s ? 'rgba(245,158,11,0.22)' : pl.hl ? 'rgba(37,99,235,0.26)' : C.plane}" stroke="${pl.hl || s ? '#2563eb' : 'rgba(37,99,235,0.35)'}" stroke-width="1" stroke-dasharray="${pl.hl ? '' : '3 3'}"/>`;
+      if (pl.name) { const c = G.centroid(pl.poly), P = S(c); labels += `<text x="${P.X}" y="${P.Y}" class="lbl plane" fill="#1d4ed8">${esc(pl.name)}</text>`; }
+    });
     // --- заливка сечения
-    if (ses && o.fill && pr.section.type === 'polygon') {
-      const pts = pr.section.vertices.map(v => S(v.p)).map(p => `${p.X},${p.Y}`).join(' ');
-      body += `<polygon points="${pts}" fill="${bw ? 'rgba(0,0,0,0.08)' : C.secFill}" stroke="none"/>`;
-    }
+    if (sc.fill) body += `<polygon points="${poly(sc.fill)}" fill="${bw ? 'rgba(0,0,0,0.08)' : C.secFill}" stroke="none"/>`;
     // --- кликабельные грани (конструктор)
     if (o.faceHits) vis.forEach(F => {
-      const pts = m.faces[F].v.map(i => S(m.verts[i].p)).map(p => `${p.X},${p.Y}`).join(' ');
-      hits += `<polygon class="hit face" data-ref="face:${F}" points="${pts}" fill="rgba(37,99,235,0.04)" stroke="none"/>`;
+      hits += `<polygon class="hit face" data-ref="face:${F}" points="${poly(m.faces[F].v.map(i => m.verts[i].p))}" fill="rgba(37,99,235,0.04)" stroke="none"/>`;
     });
 
     // --- рёбра
@@ -1666,49 +2474,44 @@ const Render = (function (G) {
       hits += `<line class="hit" data-ref="edge:${k}" x1="${A.X}" y1="${A.Y}" x2="${B.X}" y2="${B.Y}" stroke="transparent" stroke-width="22"/>`;
     });
 
-    // --- вспомогательные прямые и продолжения рёбер
-    lines3.forEach(l => {
+    // --- вспомогательные и проектирующие прямые, продолжения рёбер
+    sc.lines.forEach(l => {
       if (l.kind === 'ext') { body += seg(l.a, l.b, `stroke="${col(C.ext)}" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"`); return; }
-      const color = l.trace ? C.trace : C.aux, wdt = l.trace ? 2 : 1.5;
-      splitVis(m, l.a, l.b, w, size).forEach(p => {
-        body += seg(p.a, p.b, `stroke="${col(color)}" stroke-width="${wdt}" ${p.hidden ? 'stroke-dasharray="6 5"' : ''}`);
-      });
+      if (l.kind === 'proj') body += seg(l.a, l.b, `stroke="${col(C.proj)}" stroke-width="1.4" stroke-dasharray="3 4"`);
+      else {
+        const color = l.trace || l.kind === 'inter' ? C.trace : C.aux, wdt = l.trace || l.kind === 'inter' ? 2 : 1.5;
+        splitVis(m, l.a, l.b, w, size).forEach(p => {
+          body += seg(p.a, p.b, `stroke="${col(color)}" stroke-width="${wdt}" ${p.hidden ? 'stroke-dasharray="6 5"' : ''}`);
+        });
+        if (l.trace || l.letter) {
+          const A = S(l.a), B = S(l.b), d = Math.hypot(B.X - A.X, B.Y - A.Y) || 1;
+          labels += `<text x="${B.X + (B.X - A.X) / d * 4 + 6}" y="${B.Y + (B.Y - A.Y) / d * 4 - 8}" class="lbl small" fill="${col(color)}">${l.letter ? esc(l.letter) : 'след'}</text>`;
+        }
+      }
+      if (!l.ref) return;
       const k = key(l.ref);
       halo += haloSeg(l.a, l.b, k);
       const A = S(l.a), B = S(l.b);
       hits += `<line class="hit" data-ref="${k}" x1="${A.X}" y1="${A.Y}" x2="${B.X}" y2="${B.Y}" stroke="transparent" stroke-width="20"/>`;
-      if (l.trace || l.letter) {
-        const d = Math.hypot(B.X - A.X, B.Y - A.Y) || 1;
-        const tx = B.X + (B.X - A.X) / d * 4 + 6, ty = B.Y + (B.Y - A.Y) / d * 4 - 8;
-        labels += `<text x="${tx}" y="${ty}" class="lbl small" fill="${col(color)}">${l.letter ? esc(l.letter) : 'след'}</text>`;
-      }
     });
 
-    // --- стороны сечения (покрытые учеником или все — в «Разборе»)
-    if (ses) {
-      pr.sides.forEach((sd, s) => {
-        const iv = o.fill ? [[0, 1]] : ses.cover[s];
-        iv.forEach(([u0, u1]) => {
-          const a = G.lerp(sd.a, sd.b, u0), b = G.lerp(sd.a, sd.b, u1);
-          const hidden = !sd.faces.some(F => vis.includes(F));
-          body += seg(a, b, `stroke="${col(C.sec)}" stroke-width="${bw ? 3 : 4}" stroke-linecap="round" ${hidden ? 'stroke-dasharray="11 7"' : ''}`);
-          const rec = ses.lineRec(sd.faces[0]);
-          if (rec) {
-            const k = 'line:' + rec.id;
-            halo += haloSeg(a, b, k);
-            const A = S(a), B = S(b);
-            hits += `<line class="hit" data-ref="${k}" x1="${A.X}" y1="${A.Y}" x2="${B.X}" y2="${B.Y}" stroke="transparent" stroke-width="20"/>`;
-          }
-        });
-      });
-    }
+    // --- стороны сечения
+    sc.sides.forEach(sd => {
+      const hidden = !sd.faces.some(F => vis.includes(F));
+      body += seg(sd.a, sd.b, `stroke="${col(C.sec)}" stroke-width="${bw ? 3 : 4}" stroke-linecap="round" ${hidden ? 'stroke-dasharray="11 7"' : ''}`);
+      if (!sd.ref) return;
+      const k = key(sd.ref);
+      halo += haloSeg(sd.a, sd.b, k);
+      const A = S(sd.a), B = S(sd.b);
+      hits += `<line class="hit" data-ref="${k}" x1="${A.X}" y1="${A.Y}" x2="${B.X}" y2="${B.Y}" stroke="transparent" stroke-width="20"/>`;
+    });
 
     // --- точки
     const labelPts = [];
-    const sesAt = p => ses && ses.points.find(q => G.eq(q.p, p, 1e-7));
+    const scAt = p => sc.points.find(q => G.eq(q.p, p, 1e-7));
     m.verts.forEach((v, i) => {
-      const P = S(v.p), q = sesAt(v.p);
-      if (!q) {
+      const P = S(v.p), q = scAt(v.p);
+      if (!q || (!showAux && q.kind === 'proj')) {
         ptsSvg += `<circle cx="${P.X}" cy="${P.Y}" r="2.6" fill="${col(C.edge)}"/>`;
         labelPts.push({ X: P.X, Y: P.Y, text: v.label, cls: 'lbl', fill: col(C.edge) });
       }
@@ -1717,10 +2520,10 @@ const Render = (function (G) {
       hits += `<circle class="hit" data-ref="${k}" cx="${P.X}" cy="${P.Y}" r="15" fill="transparent"/>`;
     });
     const drawPt = (q, k, isCtor) => {
-      if (!showAux && (q.kind === 'aux' || q.kind === 'off') && !isCtor) return;
+      if (!showAux && (q.kind === 'aux' || q.kind === 'off' || q.kind === 'proj') && !isCtor) return;
       const P = S(q.p);
-      const c = q.kind === 'given' || isCtor ? C.given : q.kind === 'section' ? C.sec : q.kind === 'off' ? C.off : C.aux;
-      const r = q.kind === 'given' || isCtor ? 6 : 5;
+      const c = q.kind === 'given' || isCtor ? C.given : q.kind === 'section' ? C.sec : q.kind === 'off' ? C.off : q.kind === 'proj' ? C.proj : C.aux;
+      const r = q.kind === 'given' || isCtor ? 6 : q.kind === 'proj' ? 4 : 5;
       if (k && (selK.has(k) || hlK.has(k))) halo += `<circle cx="${P.X}" cy="${P.Y}" r="15" fill="${selK.has(k) ? C.sel : C.hl}" opacity=".5" ${hlK.has(k) && !selK.has(k) ? 'class="pulse"' : ''}/>`;
       ptsSvg += q.kind === 'off' ? `<circle cx="${P.X}" cy="${P.Y}" r="${r}" fill="#fff" stroke="${col(c)}" stroke-width="2"/>`
         : `<circle cx="${P.X}" cy="${P.Y}" r="${r}" fill="${col(c)}" stroke="#fff" stroke-width="1.5"/>`;
@@ -1729,7 +2532,7 @@ const Render = (function (G) {
       labelPts.push({ X: P.X, Y: P.Y, text, cls: q.kind === 'given' || isCtor ? 'lbl strong' : 'lbl', fill: col(c) });
       if (k) hits += `<circle class="hit" data-ref="${k}" cx="${P.X}" cy="${P.Y}" r="17" fill="transparent"/>`;
     };
-    if (ses) ses.points.forEach(q => drawPt(q, 'pt:' + q.id));
+    sc.points.forEach(q => drawPt(q, q.ref ? key(q.ref) : null));
     (o.ctorPts || []).forEach(q => drawPt(Object.assign({ kind: 'given' }, q), null, true));
 
     // --- подписи: в самый свободный угол
@@ -1766,7 +2569,7 @@ const Render = (function (G) {
     });
 
     svg.setAttribute('viewBox', `0 0 ${o.W} ${o.H}`);
-    svg.innerHTML = `<g>${body}</g><g>${halo}</g><g>${ptsSvg}</g><g class="labels">${labels}</g><g class="hits">${hits}</g>`;
+    svg.innerHTML = `<g>${planes}</g><g>${body}</g><g>${halo}</g><g>${ptsSvg}</g><g class="labels">${labels}</g><g class="hits">${hits}</g>`;
     return { view, S, unS, scale, vis };
   }
 
@@ -1780,7 +2583,7 @@ const Render = (function (G) {
     return G.V(det(col(0)) / D, det(col(1)) / D, det(col(2)) / D);
   }
 
-  return { makeView, orbitFromOblique, visibleFaces, hiddenAt, splitVis, draw, pickOnPlane, key };
+  return { makeView, orbitFromOblique, visibleFaces, hiddenAt, splitVis, draw, scene1, pickOnPlane, key };
 })(LabCore);
 </script>
 
@@ -1792,7 +2595,10 @@ const Render = (function (G) {
   const svg = $('#draw'), stage = $('#stage');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const ICON = { ok: '✔', err: '✖', warn: '⚠', info: 'ℹ' };
-  const ACT_NAMES = { join: 'Соединить', line: 'Провести прямую', trace: 'Провести след', meet: 'Пересечение', par: 'Параллельная', finish: 'Сечение готово' };
+  const ACT_NAMES = { join: 'Соединить', line: 'Провести прямую', trace: 'Провести след', meet: 'Пересечение', par: 'Параллельная', finish: 'Сечение готово',
+    project: 'Проекция', plane: 'Вспомогательная плоскость', planes: 'Линия пересечения' };
+  const MODULE_LEVELS = { 1: [1, 2, 3, 4, 5], 2: [1, 2, 3] };
+  const LEVEL_TITLES = { 2: { 1: 'Точки на боковых рёбрах', 2: 'Точка на боковой грани', 3: 'Точка внутри фигуры' } };
 
   /* ---------- хранилище прогресса ---------- */
   const Store = {
@@ -1809,7 +2615,8 @@ const Render = (function (G) {
 
   /* ---------- состояние ---------- */
   const S = {
-    mode: 'train', level: 1, task: null, inst: null, ses: null,
+    module: 1, mode: 'train', level: 1, task: null, inst: null, ses: null,
+    showPlanes: true, hoverPlane: null, whyOpen: false, tourWhy: false,
     vs: { kind: 'oblique' }, zoom: 1, showAux: true, style: 'solid',
     sel: [], hl: [], last: null, hintLevel: 0, hintTexts: [],
     tour: null, tourK: 0,
@@ -1818,11 +2625,20 @@ const Render = (function (G) {
     frame: null,
   };
 
+  /* ---------- модули ---------- */
+  const bankOf = mod => (mod === 2 ? Bank.TASKS2 : Bank.TASKS);
+  const newSession = () => (S.module === 2 ? new Aux.Session(S.inst.model, S.inst.given) : new Traces.Session(S.inst.model, S.inst.given, S.inst.base));
+  const walk = () => (S.module === 2 ? Aux.walkthrough(S.inst.model, S.inst.given) : Traces.walkthrough(S.inst.model, S.inst.given, S.inst.base));
+  const featuresOf = (task, mod) => (mod === 2 ? Bank.features2(task) : Bank.features(task));
+  function setModuleTabs() { document.querySelectorAll('#modules button').forEach(b => b.classList.toggle('on', +b.dataset.module === S.module)); document.body.dataset.module = S.module; }
+
   /* ---------- загрузка задачи ---------- */
   function loadTask(task, keepMode) {
     S.task = task;
+    S.module = task.module === 2 ? 2 : 1;
+    setModuleTabs();
     S.inst = Bank.instantiate(task);
-    S.ses = new Traces.Session(S.inst.model, S.inst.given, S.inst.base);
+    S.ses = newSession();
     S.sel = []; S.hl = []; S.last = null; S.hintLevel = 0; S.hintTexts = [];
     S.zoom = 1;
     if (task.level) S.level = task.level;
@@ -1833,14 +2649,9 @@ const Render = (function (G) {
     S.mode = mode;
     document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     clearInterval(S.timer); S.timer = null;
-    S.sel = []; S.hl = []; S.last = null; S.hintLevel = 0; S.hintTexts = [];
-    if (mode !== 'ctor' && S.task) {
-      S.ses = new Traces.Session(S.inst.model, S.inst.given, S.inst.base);
-    }
-    if (mode === 'tour') {
-      S.tour = Traces.walkthrough(S.inst.model, S.inst.given, S.inst.base);
-      S.tourK = 0;
-    }
+    S.sel = []; S.hl = []; S.last = null; S.hintLevel = 0; S.hintTexts = []; S.whyOpen = false; S.tourWhy = false;
+    if (mode !== 'ctor' && S.task) S.ses = newSession();
+    if (mode === 'tour') { S.tour = walk(); S.tourK = 0; }
     if (mode === 'check') {
       S.check = { start: Date.now(), end: null, finished: false };
       S.timer = setInterval(() => { const el = $('#chkTime'); if (el) el.textContent = fmtTime(); }, 1000);
@@ -1864,17 +2675,24 @@ const Render = (function (G) {
     const m = curModel();
     let ses = S.ses, fill = false, hl = S.hl;
     if (S.mode === 'tour' && S.tour && S.tour.ok) {
-      ses = new Traces.Session(S.inst.model, S.inst.given, S.inst.base);
+      ses = newSession();
       if (S.tourK > 0) ses.restore(S.tour.steps[S.tourK - 1].snap);
       fill = S.tourK === S.tour.steps.length;
       // подсветить то, что появилось на этом шаге
-      const prev = S.tourK > 1 ? JSON.parse(S.tour.steps[S.tourK - 2].snap) : { points: [], lines: [] };
+      const prev = S.tourK > 1 ? JSON.parse(S.tour.steps[S.tourK - 2].snap) : newSession();
       hl = fill ? [] : ses.points.filter(q => q.kind !== 'given' && !prev.points.some(x => x.id === q.id)).map(q => ({ t: 'pt', id: q.id }))
-        .concat(ses.lines.filter(l => !prev.lines.some(x => x.id === l.id && x.aux === l.aux)).map(l => ({ t: 'line', id: l.id })));
+        .concat(ses.lines.filter(l => !prev.lines.some(x => x.id === l.id && x.aux === l.aux)).map(l => ({ t: 'line', id: l.id })))
+        .concat((ses.planes || []).filter(p => !(prev.planes || []).some(x => x.id === p.id)).map(p => ({ t: 'plane', id: p.id })));
     } else if (S.mode !== 'ctor') fill = S.ses.done;
     const ctorPts = S.mode === 'ctor' ? S.ctor.pts.map(p => ({ name: p.n, p: Bank.resolve(m, p) })) : null;
+    const so = { fill, showAux: S.showAux, showPlanes: S.showPlanes, hoverPlane: S.hoverPlane };
+    const scene = S.mode === 'ctor' ? null : ses.scene ? ses.scene(so) : Render.scene1(ses, so);
+    if (scene && ses.planes) {   // новая плоскость «Разбора» — ярче
+      const hp = new Set(hl.filter(r => r.t === 'plane').map(r => r.id));
+      scene.planes.forEach(pl => { if (pl.ref && hp.has(pl.ref.id)) pl.hl = true; });
+    }
     S.frame = Render.draw(svg, {
-      model: m, vs: S.vs, W, H, ses: S.mode === 'ctor' ? null : ses, sel: S.sel, hl, showAux: S.showAux,
+      model: m, vs: S.vs, W, H, scene, sel: S.sel, hl, showAux: S.showAux,
       fill, zoom: S.zoom, ctorPts, faceHits: S.mode === 'ctor', padTop: 72, padBot: 48, pad: 60,
     });
   }
@@ -1883,9 +2701,11 @@ const Render = (function (G) {
   function renderLeft() {
     const L = $('#left');
     if (S.mode === 'ctor') { L.innerHTML = ctorLeft(); return; }
-    const tasks = Bank.TASKS.filter(t => t.level === S.level);
+    const tasks = bankOf(S.module).filter(t => t.level === S.level);
+    const lt = LEVEL_TITLES[S.module] || {};
     let h = `<section><h3>Задача</h3>
-      <div class="levels">${[1, 2, 3, 4, 5].map(l => `<button data-level="${l}" class="${l === S.level ? 'on' : ''}" title="Уровень ${l}">${l}</button>`).join('')}</div>
+      <div class="levels">${MODULE_LEVELS[S.module].map(l => `<button data-level="${l}" class="${l === S.level ? 'on' : ''}" title="${lt[l] || 'Уровень ' + l}">${l}</button>`).join('')}</div>
+      ${lt[S.level] ? `<p class="muted" style="margin:0 0 6px">${esc(lt[S.level])}</p>` : ''}
       <div class="tasklist">${tasks.map(t => `<button data-task="${t.id}" class="${S.task && S.task.id === t.id ? 'on' : ''} ${Store.solved(t.id) ? 'solved' : ''}">${t.id} · ${Bank.FIGS[t.fig].title.replace('Правильная ', '').replace('Прямоугольный ', '')}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><button id="genOpen">Случайная задача…</button></div></section>`;
     h += `<section><h3>Условие${S.task && S.task.generated ? ' · сгенерировано' : S.task && S.task.custom ? ' · от учителя' : ''}</h3><div class="cond">${condHtml(S.task)}</div></section>`;
@@ -1911,9 +2731,11 @@ const Render = (function (G) {
   function selKinds() {
     const P = S.sel.filter(r => r.t === 'pt' || r.t === 'v').length;
     const Lc = S.sel.filter(r => r.t === 'line' || r.t === 'edge').length;
-    return { P, Lc };
+    const Pl = S.sel.filter(r => r.t === 'plane').length;
+    return { P, Lc, Pl, n: S.sel.length };
   }
   function refName(r) {
+    if (S.ses.refName) return S.ses.refName(r);
     const m = S.inst.model;
     if (r.t === 'pt') return S.ses.points.find(q => q.id === r.id).name;
     if (r.t === 'v') return m.verts[r.i].label;
@@ -1930,10 +2752,31 @@ const Render = (function (G) {
         <span class="muted">Шаг ${S.tourK} из ${n}</span><span style="flex:1"></span><button id="tourTry">Решить самому</button></div>`;
       return;
     }
-    const { P, Lc } = selKinds();
+    const { P, Lc, Pl, n } = selKinds();
     const locked = S.ses.done || (S.mode === 'check' && S.check.finished);
     const dis = c => (c && !locked ? '' : 'disabled');
     const faces = S.inst.model.faces;
+    const selInfo = `<div class="selinfo">${S.sel.length ? 'Выбрано: <b>' + S.sel.map(r => esc(refName(r))).join('</b>, <b>') + '</b>' : 'Кликните по точкам, рёбрам или прямым на чертеже; плоскости — кнопками ниже.'}</div>`;
+    const styleSeg = `<span class="seg" title="Тип линии для «Соединить»"><button data-style="solid" class="${S.style === 'solid' ? 'on' : ''}">━ сплошная</button><button data-style="dashed" class="${S.style === 'dashed' ? 'on' : ''}">╍ штриховая</button></span>`;
+    if (S.module === 2) {
+      const selP = id => S.sel.some(r => r.t === 'plane' && r.id === id);
+      const chips = [{ id: 'cut', name: 'α — секущая' }, { id: 'base', name: '(' + faces[0].name + ') — основание' }].concat(S.ses.planes.map(p => ({ id: p.id, name: p.name + ' = (' + p.desc + ')' })));
+      const planeOk = (P === 3 && n === 3) || (P === 1 && Lc === 1 && n === 2) || (Lc === 2 && n === 2);
+      T.innerHTML = `${selInfo}
+        <div class="row chips"><span class="muted">Плоскости:</span>${chips.map(c => `<button data-plane="${c.id}" class="chip ${selP(c.id) ? 'on' : ''}">${esc(c.name)}</button>`).join('')}</div>
+        <div class="row">${styleSeg}</div>
+        <div class="row acts">
+          <button data-act="project" ${dis(P === 1 && n === 1)} title="Проекция точки на плоскость основания (или проектирующая прямая через точку основания)">Проекция</button>
+          <button data-act="plane" ${dis(planeOk)} title="Три точки, точка и прямая (ребро) или две прямые">Вспомогательная плоскость</button>
+          <button data-act="line" ${dis(P === 2 && n === 2)} title="Прямая через две точки">Провести прямую</button>
+          <button data-act="planes" ${dis(Pl === 2 && n === 2)} title="Прямая пересечения двух выбранных плоскостей">Линия пересечения</button>
+          <button data-act="meet" ${dis(Lc === 2 && n === 2)} title="Точка пересечения двух прямых">Пересечение</button>
+          <button data-act="join" ${dis(P === 2 && n === 2)} title="Две вершины сечения одной грани → сторона сечения">Соединить</button>
+          <button data-act="finish" ${dis(true)} class="primary">Сечение готово</button>
+          <button id="undo" ${S.ses.history.length && !locked ? '' : 'disabled'} title="Ctrl+Z">↶ Шаг назад</button>
+        </div>`;
+      return;
+    }
     T.innerHTML = `
       <div class="selinfo">${S.sel.length ? 'Выбрано: <b>' + S.sel.map(r => esc(refName(r))).join('</b>, <b>') + '</b>' : 'Кликните по точкам, рёбрам или прямым на чертеже.'}</div>
       <div class="row">
@@ -1954,7 +2797,17 @@ const Render = (function (G) {
   /* ---------- правая панель ---------- */
   function fbHtml(r) {
     if (!r) return '';
-    return `<div class="feedback ${r.status}"><span class="ic">${ICON[r.status]}</span>${esc(r.msg)}</div>`;
+    const why = r.why && Aux.WHY[r.why];
+    return `<div class="feedback ${r.status}"><span class="ic">${ICON[r.status]}</span>${esc(r.msg)}${why ? `<div class="whyrow"><button id="whyBtn" class="link">${S.whyOpen ? 'Скрыть' : 'Зачем этот шаг?'}</button></div>${S.whyOpen ? `<div class="why">${esc(why)}</div>` : ''}` : ''}</div>`;
+  }
+  function compareHtml() {
+    if (S.module !== 2 || !S.task) return '';
+    const a = Bank.features2(S.task), b = Bank.features(S.task);
+    return `<h3 style="margin-top:14px">Сравнение методов</h3><div class="stats">
+      <span>Вспомогательная плоскость</span><b>${a.ok ? a.steps + ' шагов' : '—'}</b>
+      <span>Метод следов</span><b>${b.ok ? b.steps + ' шагов' : 'не решается'}</b></div>
+      ${b.ok ? '<div class="row" style="margin-top:8px"><button id="toTraces">Решить ту же задачу методом следов</button></div>'
+        : '<p class="muted">Методом следов эту задачу не решить: никакие две данные точки не лежат в одной грани' + (S.task.pts.some(p => p.pb) ? ', а точка внутри фигуры не лежит ни в одной грани' : '') + '.</p>'}`;
   }
   function renderRight() {
     const R = $('#right');
@@ -1964,19 +2817,22 @@ const Render = (function (G) {
       const n = S.tour.steps.length;
       let h = '<h3>Разбор</h3>';
       if (S.tourK === 0) h += '<p>Тренажёр сам строит сечение шаг за шагом. Нажимайте «Дальше» и следите за чертежом.</p>';
-      else h += `<div class="feedback ${S.tourK === n ? 'ok' : 'info'}">${esc(S.tour.steps[S.tourK - 1].text)}</div>`;
+      else {
+        const st = S.tour.steps[S.tourK - 1];
+        h += `<div class="feedback ${S.tourK === n ? 'ok' : 'info'}">${esc(st.text)}${st.why ? `<div class="whyrow"><button id="tourWhy" class="link">${S.tourWhy ? 'Скрыть' : 'Зачем этот шаг?'}</button></div>${S.tourWhy ? `<div class="why">${esc(st.why)}</div>` : ''}` : ''}</div>`;
+      }
       if (S.tourK === n) {
         h += `<h3>План для тетради</h3><ol class="plan" id="planList">${S.tour.steps.map(s => `<li>${esc(s.plan)}</li>`).join('')}</ol>
           <div class="row" style="margin-top:10px"><button id="copyPlan">Скопировать план</button></div>`;
       }
-      R.innerHTML = h; return;
+      R.innerHTML = h + compareHtml(); return;
     }
     let h = fbHtml(S.last) || '<div class="feedback info">Здесь появится проверка каждого шага.</div>';
     if (S.mode === 'train') {
       h += `<h3>Подсказки</h3><div class="row"><button id="hintBtn" ${S.ses.done ? 'disabled' : ''}>${S.hintLevel === 0 ? 'Подсказка' : S.hintLevel < 3 ? 'Ещё подсказка' : 'Подсказка (последняя)'}</button><span class="muted">ошибки не штрафуются</span></div>`;
       const names = ['Наводящий вопрос', 'Что искать', 'Прямое указание'];
       h += S.hintTexts.map((t, i) => `<div class="hint"><div class="lv">${names[i]}</div>${esc(t)}</div>`).join('');
-      if (S.ses.done) h += `<div class="row" style="margin-top:12px"><button id="nextTask" class="primary">Следующая задача</button><button id="toTour">Посмотреть разбор</button></div>`;
+      if (S.ses.done) h += `<div class="row" style="margin-top:12px"><button id="nextTask" class="primary">Следующая задача</button><button id="toTour">Посмотреть разбор</button></div>` + compareHtml();
     }
     if (S.mode === 'check') {
       const errs = S.ses.log.filter(x => x.status === 'err'), warns = S.ses.log.filter(x => x.status === 'warn');
@@ -1993,7 +2849,7 @@ const Render = (function (G) {
   }
 
   /* ---------- конструктор для учителя ---------- */
-  function ctorTask() { return { fig: S.ctor.fig, pts: S.ctor.pts, id: 'ctor', custom: true }; }
+  function ctorTask() { return { fig: S.ctor.fig, pts: S.ctor.pts, id: 'ctor', custom: true, module: S.module }; }
   function ctorLeft() {
     return `<section><h3>Конструктор задачи</h3>
       <label class="muted">Фигура</label><select id="cFig" style="width:100%">${Object.entries(Bank.FIGS).map(([k, f]) => `<option value="${k}" ${k === S.ctor.fig ? 'selected' : ''}>${esc(f.title)}</option>`).join('')}</select>
@@ -2011,9 +2867,12 @@ const Render = (function (G) {
     const t = ctorTask(), I = Bank.instantiate(t);
     const v = G.validateSectionTask(I.model, I.given.map(g => g.p));
     if (!v.ok) return h + `<div class="feedback err">${esc(v.reason)}</div>` + openByCode();
-    const ft = Bank.features(t);
-    if (!ft.ok) h += `<div class="feedback warn">Сечение есть (${v.section.vertices.length}-угольник), но методом следов от этих точек оно не достраивается: никакие две точки не лежат в одной грани. Такие задачи — для модуля 2 (вспомогательная плоскость).</div>`;
-    else h += `<div class="feedback ok">Условие корректно: сечение — ${v.section.vertices.length}-угольник, уровень ${ft.level}, около ${ft.steps} шагов${ft.par ? ', нужна параллельность' : ''}${ft.ext ? ', нужно продолжать рёбра' : ''}.</div>`;
+    const f1 = Bank.features(t), f2 = Bank.features2(t);
+    const ft = S.module === 2 ? f2 : f1;
+    h += `<div class="feedback ${f1.ok || f2.ok ? 'ok' : 'warn'}">Сечение — ${v.section.vertices.length}-угольник.<br>
+      Метод следов: ${f1.ok ? `уровень ${f1.level}, около ${f1.steps} шагов${f1.par ? ', нужна параллельность' : ''}${f1.ext ? ', нужно продолжать рёбра' : ''}` : 'не решается (никакие две точки не лежат в одной грани)'}.<br>
+      Вспомогательная плоскость: ${f2.ok ? `около ${f2.steps} шагов, плоскостей: ${f2.planes}` : 'не подходит — ' + esc(f2.reason)}.</div>`;
+    if (!ft.ok) h += `<p class="muted">В текущем модуле (${S.module === 2 ? 'вспомогательная плоскость' : 'метод следов'}) эту задачу решать нельзя${(S.module === 2 ? f1 : f2).ok ? ' — переключите модуль вверху' : ''}.</p>`;
     const code = Bank.encode(t);
     const link = location.href.split('#')[0] + '#t=' + code;
     h += `<div class="cond" style="font-size:16px">${condHtml(t)}</div>
@@ -2059,8 +2918,9 @@ const Render = (function (G) {
     const box = $('#print-sheet');
     box.innerHTML = `<p><b>Задача.</b> ${condHtml(task)}</p><svg xmlns="http://www.w3.org/2000/svg"></svg><p style="margin-top:2cm">Решение:</p>`;
     const sv = box.querySelector('svg');
-    const ses = new Traces.Session(I.model, I.given, I.base);
-    Render.draw(sv, { model: I.model, vs: S.vs, W: 900, H: 620, ses, bw: true, showAux: false });
+    const ses = S.module === 2 ? new Aux.Session(I.model, I.given) : new Traces.Session(I.model, I.given, I.base);
+    const scene = ses.scene ? ses.scene({ showAux: true }) : Render.scene1(ses, { showAux: false });
+    Render.draw(sv, { model: I.model, vs: S.vs, W: 900, H: 620, scene, bw: true, showAux: true });
     window.print();
   }
 
@@ -2069,7 +2929,7 @@ const Render = (function (G) {
     if (S.mode === 'check' && S.check.finished) return;
     const opts = { visibleFaces: visibleFaces(), style: S.style };
     const r = S.ses.act(action, S.sel.slice(), opts);
-    S.last = r;
+    S.last = r; S.whyOpen = false;
     if (r.code !== 'style') S.sel = [];   // после «не тот тип линии» выделение оставляем: переключил — и снова «Соединить»
     if (r.status === 'ok') { S.hintLevel = 0; S.hintTexts = []; S.hl = []; }
     afterChange();
@@ -2158,19 +3018,32 @@ const Render = (function (G) {
     const k = Render.key(ref);
     const i = S.sel.findIndex(r => Render.key(r) === k);
     if (i >= 0) S.sel.splice(i, 1);
-    else { S.sel.push(ref); if (S.sel.length > 2) S.sel.shift(); }
+    else { S.sel.push(ref); if (S.sel.length > (S.module === 2 ? 3 : 2)) S.sel.shift(); }
+    renderToolbar(); draw();
+  }
+  function togglePlane(id) {
+    if (S.mode === 'tour' || S.mode === 'ctor') return;
+    const i = S.sel.findIndex(r => r.t === 'plane' && r.id === id);
+    if (i >= 0) S.sel.splice(i, 1);
+    else { S.sel.push({ t: 'plane', id }); if (S.sel.length > 3) S.sel.shift(); }
     renderToolbar(); draw();
   }
 
   /* ---------- кнопки ---------- */
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.module) {
+      const mod = +b.dataset.module;
+      if (mod !== S.module) { S.module = mod; S.level = 1; S.ctor.init = false; loadTask(bankOf(mod)[0], S.mode === 'ctor'); }
+      return;
+    }
+    if (b.dataset.plane) { togglePlane(isNaN(+b.dataset.plane) ? b.dataset.plane : +b.dataset.plane); return; }
     if (b.dataset.mode) {
       if (b.dataset.mode === 'ctor') S.ctor.init = false;
       enterMode(b.dataset.mode); return;
     }
-    if (b.dataset.level) { S.level = +b.dataset.level; const t = Bank.TASKS.find(x => x.level === S.level); if (t) loadTask(t); return; }
-    if (b.dataset.task) { loadTask(Bank.TASKS.find(t => t.id === b.dataset.task)); return; }
+    if (b.dataset.level) { S.level = +b.dataset.level; const t = bankOf(S.module).find(x => x.level === S.level); if (t) loadTask(t); return; }
+    if (b.dataset.task) { loadTask(bankOf(S.module).find(t => t.id === b.dataset.task)); return; }
     if (b.dataset.act) { doAct(b.dataset.act); return; }
     if (b.dataset.style) { S.style = b.dataset.style; renderToolbar(); return; }
     if (b.dataset.view) { setView(b.dataset.view); return; }
@@ -2180,14 +3053,18 @@ const Render = (function (G) {
     if (id === 'undo') { if (S.ses.undo()) { S.last = { status: 'info', msg: 'Последний шаг отменён.' }; S.sel = []; } renderAll(); }
     else if (id === 'auxToggle') { S.showAux = !S.showAux; b.classList.toggle('on', S.showAux); draw(); }
     else if (id === 'hintBtn') hint();
-    else if (id === 'tourNext') { S.tourK++; renderAll(); if (S.tourK === S.tour.steps.length) Store.mark(S.task.id, { tour: true }); }
-    else if (id === 'tourPrev') { S.tourK--; renderAll(); }
+    else if (id === 'whyBtn') { S.whyOpen = !S.whyOpen; renderRight(); }
+    else if (id === 'tourWhy') { S.tourWhy = !S.tourWhy; renderRight(); }
+    else if (id === 'planesToggle') { S.showPlanes = !S.showPlanes; b.classList.toggle('on', S.showPlanes); draw(); }
+    else if (id === 'toTraces') { const t = Object.assign({}, S.task, { module: 1 }); S.mode = 'tour'; loadTask(t); }
+    else if (id === 'tourNext') { S.tourK++; S.tourWhy = false; renderAll(); if (S.tourK === S.tour.steps.length) Store.mark(S.task.id, { tour: true }); }
+    else if (id === 'tourPrev') { S.tourK--; S.tourWhy = false; renderAll(); }
     else if (id === 'tourTry') enterMode('train');
     else if (id === 'toTour') enterMode('tour');
     else if (id === 'retry') enterMode('check');
     else if (id === 'giveUp') { finishCheck(); renderAll(); }
     else if (id === 'nextTask') {
-      const list = Bank.TASKS, i = list.findIndex(t => t.id === S.task.id);
+      const list = bankOf(S.module), i = list.findIndex(t => t.id === S.task.id);
       loadTask(list[(i + 1) % list.length] || list[0]);
     }
     else if (id === 'copyPlan') copyText(S.tour.steps.map((s, i) => `${i + 1}. ${s.plan}`).join('\n'), b);
@@ -2195,15 +3072,20 @@ const Render = (function (G) {
     else if (id === 'gCancel') $('#genDialog').close();
     else if (id === 'gGo') runGen();
     else if (id === 'cClear') { S.ctor.pts = []; renderAll(); }
-    else if (id === 'cSolve') { const t = Object.assign(ctorTask(), { id: 'code-' + Bank.hash(Bank.encode(ctorTask())), pts: S.ctor.pts.map(p => Object.assign({}, p)) }); S.mode = 'train'; loadTask(t, true); }
+    else if (id === 'cSolve') { const t = Object.assign(ctorTask(), { id: 'code-' + Bank.hash(Bank.encode(ctorTask())), pts: S.ctor.pts.map(p => Object.assign({}, p)) }); S.mode = 'train'; S.ctor.init = false; loadTask(t, true); }
     else if (id === 'cCopyLink') copyText(location.href.split('#')[0] + '#t=' + Bank.encode(ctorTask()), b);
     else if (id === 'cPrint') printSheet(ctorTask());
     else if (id === 'cOpen') {
       const raw = $('#cOpenCode').value.trim(), code = raw.includes('#t=') ? raw.split('#t=')[1] : raw;
       const t = Bank.decode(code);
       if (!t) { flash('Код не распознан или задача некорректна.'); return; }
-      S.ctor.fig = t.fig; S.ctor.pts = t.pts.map(p => Object.assign({}, p)); renderAll();
+      S.ctor.fig = t.fig; S.ctor.pts = t.pts.map(p => Object.assign({}, p)); S.module = t.module; setModuleTabs(); renderAll();
     }
+  });
+  document.addEventListener('mouseover', e => {
+    const b = e.target.closest && e.target.closest('[data-plane]');
+    const id = b ? (isNaN(+b.dataset.plane) ? b.dataset.plane : +b.dataset.plane) : null;
+    if (id !== S.hoverPlane) { S.hoverPlane = id; draw(); }
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'baseSel') { S.ses.base = +e.target.value; S.last = { status: 'info', msg: `Базовая плоскость — ${S.inst.model.faces[S.ses.base].name}.` }; renderAll(); }
@@ -2213,8 +3095,8 @@ const Render = (function (G) {
     if (e.target.matches('input,textarea,select')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && S.mode !== 'tour' && S.mode !== 'ctor') { e.preventDefault(); if (S.ses.undo()) { S.sel = []; renderAll(); } }
     if (e.key === 'Escape') { S.sel = []; renderToolbar(); draw(); }
-    if (S.mode === 'tour' && e.key === 'ArrowRight' && S.tour.ok && S.tourK < S.tour.steps.length) { S.tourK++; renderAll(); }
-    if (S.mode === 'tour' && e.key === 'ArrowLeft' && S.tourK > 0) { S.tourK--; renderAll(); }
+    if (S.mode === 'tour' && e.key === 'ArrowRight' && S.tour.ok && S.tourK < S.tour.steps.length) { S.tourK++; S.tourWhy = false; renderAll(); }
+    if (S.mode === 'tour' && e.key === 'ArrowLeft' && S.tourK > 0) { S.tourK--; S.tourWhy = false; renderAll(); }
   });
   function setView(v) {
     S.zoom = 1;
@@ -2235,11 +3117,14 @@ const Render = (function (G) {
   function openGen() {
     $('#gFig').innerHTML = '<option value="">любая</option>' + Object.entries(Bank.FIGS).map(([k, f]) => `<option value="${k}">${esc(f.title)}</option>`).join('');
     $('#gMsg').textContent = '';
+    const m2 = S.module === 2;
+    $('#gLevel').innerHTML = '<option value="">любой</option>' + MODULE_LEVELS[S.module].map(l => `<option value="${l}">${l}${m2 ? ' — ' + LEVEL_TITLES[2][l].toLowerCase() : ''}</option>`).join('');
+    ['gPar', 'gExt', 'gFace'].forEach(id => { $('#' + id).closest('label').style.display = m2 ? 'none' : ''; });
     $('#genDialog').showModal();
   }
   function runGen() {
     const f = { fig: $('#gFig').value, level: +$('#gLevel').value || 0, par: $('#gPar').value, ext: $('#gExt').value, face: $('#gFace').value };
-    const r = Bank.generate(f);
+    const r = S.module === 2 ? Bank.generate2({ fig: f.fig, level: f.level }) : Bank.generate(f);
     if (!r.ok) {
       const top = Object.entries(r.stats.rejected).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} — ${v}`).join('; ');
       $('#gMsg').textContent = `Не удалось подобрать условие с такими фильтрами за ${r.stats.tries} попыток (${top}). Ослабьте фильтры.`;
@@ -2248,7 +3133,7 @@ const Render = (function (G) {
     $('#genDialog').close();
     if (S.mode === 'ctor' || S.mode === 'tour') S.mode = 'train';
     loadTask(r.task);
-    S.last = { status: 'info', msg: `Новая задача: уровень ${r.features.level}, сечение — ${r.features.n}-угольник. Проверено: точки различны и не на одной прямой, сечение невырождено, решается за ${r.features.steps} шагов. Отброшено вариантов: ${r.stats.tries - 1}.` };
+    S.last = { status: 'info', msg: `Новая задача: уровень ${r.features.level}, сечение — ${r.features.n}-угольник. Проверено: точки различны и не на одной прямой, сечение невырождено${S.module === 2 ? ', все его вершины на боковых рёбрах' : ''}, решается за ${r.features.steps} шагов. Отброшено вариантов: ${r.stats.tries - 1}.` };
     renderRight();
   }
 
@@ -2273,9 +3158,10 @@ const Render = (function (G) {
   $('#selftestLink').addEventListener('click', e => { e.preventDefault(); if (location.hash === '#selftest') { if (!$('#selftest-box')) showSelftest(); } else location.hash = 'selftest'; });
   function openLinked(t) {
     loadTask(t);
-    const ft = Bank.features(t);
+    const ft = featuresOf(t, S.module);
     S.last = ft.ok ? { status: 'info', msg: 'Задача открыта по ссылке учителя.' }
-      : { status: 'warn', msg: 'Задача открыта по ссылке, но методом следов от этих точек сечение не строится: никакие две точки не лежат в одной грани. Она для модуля 2 (вспомогательная плоскость); подсказки и разбор здесь недоступны.' };
+      : { status: 'warn', msg: S.module === 2 ? 'Задача открыта по ссылке, но методом вспомогательной плоскости в этой версии её не решить: ' + ft.reason + '. Подсказки и разбор недоступны.'
+        : 'Задача открыта по ссылке, но методом следов от этих точек сечение не строится: никакие две точки не лежат в одной грани. Она для модуля 2 (вспомогательная плоскость); подсказки и разбор здесь недоступны.' };
     renderRight();
   }
   window.addEventListener('hashchange', () => {
