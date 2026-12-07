@@ -189,9 +189,12 @@ export interface Stroyka {
   linii: boolean;
   /**
    * Ловить нажатие на плоскости: «pervye» — раньше граней тела (выбор:
-   * плоскость обычно внутри тела), «blizhe» — что ближе к глазу.
+   * плоскость обычно внутри тела), «blizhe» — что ближе к глазу,
+   * «sechenie» — ближе к глазу или внутри своего сечения тела (сечение
+   * видно сквозь грани, им плоскость и берут); уже выделенная плоскость
+   * пропускается — второе нажатие на неё берёт грань за ней.
    */
-  ploskosti: 'net' | 'pervye' | 'blizhe';
+  ploskosti: 'net' | 'pervye' | 'blizhe' | 'sechenie';
   onTap: (h: Popadanie | null) => void;
   onSdvig: (id: string, gde: Gde) => void;
 }
@@ -1002,7 +1005,7 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
   return info;
 }
 
-const podvizhnaV = (g: Gde) => g.t !== 'seredina';
+const podvizhnaV = (g: Gde) => g.t !== 'seredina' && g.t !== 'peresech';
 const blizhe = (q: P2, x: number, y: number, r: number) => Math.hypot(q.x - x, q.y - y) < r;
 
 /** Расстояние в пикселях от точки до отрезка. */
@@ -1057,6 +1060,7 @@ function sdvinut(g: Gde, l: Luch, spec: SceneSpec): Gde | null {
       return { ...g, x: v(x.p[0]), y: v(x.p[1]) };
     }
     case 'seredina':
+    case 'peresech':
       return null;
   }
 }
@@ -1124,12 +1128,18 @@ function popadanie(
   const gran = poly ? luchGran(l, poly) : null;
   // Плоскость под пальцем: при выборе — раньше граней (она обычно внутри тела)
   if (ploskosti !== 'net') {
-    let pl: { id: string; t: number } | null = null;
+    let pl: { id: string; t: number; vSech: boolean } | null = null;
     for (const k of c.kuski) {
+      if (ploskosti === 'sechenie' && k.id === spec.vydelenaPl) continue;
       const x = luchPloskost(l, k.g.o, k.g.n);
-      if (x && (!pl || x.t < pl.t) && vKuske(k.pts, k.g.n, x.p)) pl = { id: k.id, t: x.t };
+      if (!x || !vKuske(k.pts, k.g.n, x.p)) continue;
+      const sech = spec.ploskosti.find((q) => q.id === k.id)?.sech;
+      const nov = { id: k.id, t: x.t, vSech: !!sech && vKuske(sech, k.g.n, x.p) };
+      // По сечению: плоскость, чьё сечение под пальцем, — раньше той, что задета вне тела
+      const luchshe = !pl || (ploskosti === 'sechenie' && nov.vSech !== pl.vSech ? nov.vSech : nov.t < pl.t);
+      if (luchshe) pl = nov;
     }
-    if (pl && (ploskosti === 'pervye' || !gran || pl.t < gran.t)) return { t: 'ploskost', id: pl.id };
+    if (pl && (ploskosti === 'pervye' || !gran || pl.t < gran.t || (ploskosti === 'sechenie' && pl.vSech))) return { t: 'ploskost', id: pl.id };
   }
   if (spec.osi) {
     const o = osiSceny(spec);

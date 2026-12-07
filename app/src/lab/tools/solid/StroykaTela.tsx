@@ -14,6 +14,7 @@ export type Instrument =
   | 'ploskost'
   | 'pl_parallel'
   | 'pl_perp'
+  | 'peresech'
   | null;
 
 /**
@@ -83,6 +84,16 @@ const INSTRUMENTY: { i: Exclude<Instrument, null>; title: string; znak: ReactNod
     i: 'pl_perp',
     title: 'Плоскость через точку перпендикулярно прямой, ребру или оси',
     znak: <path d="M6 10h15l-3 8H3zM12 2v20" />,
+  },
+  {
+    i: 'peresech',
+    title: 'Пересечение: прямой и плоскости, двух прямых или двух плоскостей',
+    znak: (
+      <>
+        <path d="M4 5l16 14M4 19L20 5" />
+        <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+      </>
+    ),
   },
 ];
 

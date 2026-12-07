@@ -1,8 +1,8 @@
 import { box, type Polyhedron } from './polyhedra.ts';
 import { sectionByPlane, type Section } from './section.ts';
 import { add3, cross3, dot3, len3, mul3, norm3, sub3, type V3 } from './vec.ts';
-import { karkas, refPolozhenie, type Ref, type Tochka } from './tochki.ts';
-import { imyaLinii, imyaRef, oporaGeom, udalitPostroenie, type Liniya, type Opora } from './pryamye.ts';
+import { karkas, refPolozhenie, type Obj, type Ref, type Tochka } from './tochki.ts';
+import { cherezDve, imyaLinii, imyaRef, oporaGeom, type Liniya, type Opora } from './pryamye.ts';
 
 /**
  * Плоскости 3D-фигуры доски. Как точки и прямые, плоскость хранит, из чего
@@ -43,7 +43,9 @@ function cherez(o: V3, n: V3): PlGeom | null {
 
 /** Положение плоскости; null — опоры нет, точки на одной прямой, прямые скрещиваются. */
 export function geometriyaPl(p: Ploskost, mir: Mir3, put: ReadonlySet<string> = new Set()): PlGeom | null {
-  const T = (r: Ref) => refPolozhenie(r, mir.poly, mir.tochki);
+  const dalshe = new Set(put).add(p.id);
+  const T = (r: Ref) => refPolozhenie(r, mir.poly, mir.tochki, dalshe, mir);
+  const O = (k: Opora) => oporaGeom(k, mir, dalshe);
   switch (p.vid) {
     case 'tri': {
       const A = T(p.a);
@@ -57,15 +59,15 @@ export function geometriyaPl(p: Ploskost, mir: Mir3, put: ReadonlySet<string> = 
       return cherez(A, cross3(AB, AC));
     }
     case 'pryamaya': {
-      const k = oporaGeom(p.k, mir);
+      const k = O(p.k);
       const A = T(p.a);
       if (!k || !A) return null;
       const n = cross3(k.d, sub3(A, k.o));
       return len3(n) < 1e-9 * Math.max(1, len3(k.d) * len3(sub3(A, k.o))) ? null : cherez(A, n);
     }
     case 'dve': {
-      const k1 = oporaGeom(p.k1, mir);
-      const k2 = oporaGeom(p.k2, mir);
+      const k1 = O(p.k1);
+      const k2 = O(p.k2);
       if (!k1 || !k2) return null;
       const m = cross3(k1.d, k2.d);
       const w = sub3(k2.o, k1.o);
@@ -88,11 +90,11 @@ export function geometriyaPl(p: Ploskost, mir: Mir3, put: ReadonlySet<string> = 
       if (put.has(p.k.pl)) return null;
       const id = p.k.pl;
       const q = mir.ploskosti.find((x) => x.id === id);
-      const g = q ? geometriyaPl(q, mir, new Set(put).add(p.id)) : null;
+      const g = q ? geometriyaPl(q, mir, dalshe) : null;
       return g ? { o: A, n: g.n } : null;
     }
     case 'perp': {
-      const k = oporaGeom(p.k, mir);
+      const k = O(p.k);
       const A = T(p.a);
       return k && A ? cherez(A, k.d) : null;
     }
@@ -202,27 +204,45 @@ export function zavisitPl(p: Ploskost, net: { tochki: ReadonlySet<string>; linii
   }
 }
 
+type Net = { tochki: Set<string>; linii: Set<string>; ploskosti: Set<string> };
+
+const naObj = (x: Obj, net: Net) => ('l' in x && net.linii.has(x.l)) || ('pl' in x && net.ploskosti.has(x.pl));
+
 /**
  * Убрать точку, прямую или плоскость со всем, что на них держится:
- * середины, прямые через точку, плоскости через убранное.
+ * середины и пересечения, прямые через точку, параллели к убранной
+ * прямой, плоскости через убранное — пока есть что убирать.
  */
 export function udalitVse(
   mir: Pick<Mir3, 'tochki' | 'linii' | 'ploskosti'>,
   chto: { tochka: string } | { liniya: string } | { ploskost: string },
 ): { tochki: Tochka[]; linii: Liniya[]; ploskosti: Ploskost[] } {
-  const ostalos = 'ploskost' in chto ? { tochki: [...mir.tochki], linii: [...mir.linii] } : udalitPostroenie(mir.tochki, mir.linii, chto);
-  const net = {
-    tochki: new Set(mir.tochki.filter((t) => !ostalos.tochki.includes(t)).map((t) => t.id)),
-    linii: new Set(mir.linii.filter((l) => !ostalos.linii.includes(l)).map((l) => l.id)),
-    ploskosti: new Set<string>('ploskost' in chto ? [chto.ploskost] : []),
+  const net: Net = {
+    tochki: new Set('tochka' in chto ? [chto.tochka] : []),
+    linii: new Set('liniya' in chto ? [chto.liniya] : []),
+    ploskosti: new Set('ploskost' in chto ? [chto.ploskost] : []),
   };
-  let pl = mir.ploskosti.filter((p) => !net.ploskosti.has(p.id));
-  for (;;) {
-    const lishnie = pl.filter((p) => zavisitPl(p, net));
-    if (!lishnie.length) return { ...ostalos, ploskosti: pl };
-    for (const p of lishnie) net.ploskosti.add(p.id);
-    pl = pl.filter((p) => !net.ploskosti.has(p.id));
+  const T = (r: Ref) => 'p' in r && net.tochki.has(r.p);
+  const L = (k: Opora) => 'l' in k && net.linii.has(k.l);
+  for (let bylo = -1; ; ) {
+    for (const t of mir.tochki) {
+      const g = t.gde;
+      if ((g.t === 'seredina' && (T(g.a) || T(g.b))) || (g.t === 'peresech' && (naObj(g.a, net) || naObj(g.b, net)))) net.tochki.add(t.id);
+    }
+    for (const l of mir.linii) {
+      const lishnyaya = cherezDve(l) ? T(l.a) || T(l.b) : l.vid === 'peresech' ? naObj(l.p1, net) || naObj(l.p2, net) : T(l.a) || L(l.k);
+      if (lishnyaya) net.linii.add(l.id);
+    }
+    for (const p of mir.ploskosti) if (zavisitPl(p, net)) net.ploskosti.add(p.id);
+    const stalo = net.tochki.size + net.linii.size + net.ploskosti.size;
+    if (stalo === bylo) break;
+    bylo = stalo;
   }
+  return {
+    tochki: mir.tochki.filter((t) => !net.tochki.has(t.id)),
+    linii: mir.linii.filter((l) => !net.linii.has(l.id)),
+    ploskosti: mir.ploskosti.filter((p) => !net.ploskosti.has(p.id)),
+  };
 }
 
 /** Такая плоскость уже построена теми же опорами (порядок точек и прямых — любой). */
