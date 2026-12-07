@@ -15,6 +15,7 @@ export type Instrument =
   | 'pl_parallel'
   | 'pl_perp'
   | 'peresech'
+  | 'izmerit'
   | null;
 
 /**
@@ -95,6 +96,11 @@ const INSTRUMENTY: { i: Exclude<Instrument, null>; title: string; znak: ReactNod
       </>
     ),
   },
+  {
+    i: 'izmerit',
+    title: 'Измерить: длину, расстояние или угол между двумя объектами',
+    znak: <path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2" />,
+  },
 ];
 
 const VIDY = [
@@ -151,6 +157,7 @@ export function StroykaTela({
   liniya,
   onVid,
   ploskost,
+  izmerenie,
 }: {
   instr: Instrument;
   onInstr: (i: Instrument) => void;
@@ -167,6 +174,8 @@ export function StroykaTela({
   onVid: (vid: 'otrezok' | 'pryamaya' | 'luch') => void;
   /** Выбранная плоскость: описание словами (сечение — под фигурой). */
   ploskost: { opisanie: string } | null;
+  /** Выбранное измерение: запись с числом. */
+  izmerenie: { opisanie: string } | null;
 }) {
   const vkl = (i: Instrument) => onInstr(instr === i ? null : i);
   return (
@@ -201,6 +210,14 @@ export function StroykaTela({
           <div className="lab-solid3d__opisanie">{ploskost.opisanie}</div>
           <div className="lab-solid3d__vidy">
             <Korzina title="Удалить плоскость" onClick={onUdalit} />
+          </div>
+        </div>
+      ) : null}
+      {izmerenie ? (
+        <div className="lab-solid3d__tochka" {...stop}>
+          <div className="lab-solid3d__opisanie">{izmerenie.opisanie}</div>
+          <div className="lab-solid3d__vidy">
+            <Korzina title="Удалить измерение" onClick={onUdalit} />
           </div>
         </div>
       ) : null}
