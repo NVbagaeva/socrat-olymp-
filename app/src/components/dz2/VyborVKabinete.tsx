@@ -7,7 +7,7 @@
  * в ту же корзину (localStorage): мастер видит её сразу.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { DZ2 } from '@/content/dz2';
 import { OPORNYE } from '@/content/opornye';
@@ -29,6 +29,23 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
   const [src, setSrc] = useState(
     rezhim === 'variant' || razdely[0] === undefined ? variantSrc : href(taskBase(razdely[0]), OPORNYE.tail),
   );
+  const spisok = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const vybran = useRef(false);
+
+  /* Телефон: разделы — строка с прокруткой вбок (dz2.css). Выбранный пункт
+     держим на виду, а после нажатия подводим экран к фрейму с разделом. */
+  useEffect(() => {
+    const aktiv = spisok.current?.querySelector<HTMLElement>('.is-active');
+    aktiv?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!vybran.current) return;
+    if (window.matchMedia('(max-width: 900px)').matches) frame.current?.scrollIntoView({ block: 'start' });
+  }, [src]);
+
+  const otkryt = (s: string) => {
+    vybran.current = true;
+    setSrc(s);
+  };
 
   return (
     <section className="dz2-vk" aria-label={t.zagolovok}>
@@ -39,11 +56,11 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
         </button>
       </div>
       <div className="dz2-vk__telo">
-        <nav className="dz2-vk__spisok" aria-label={t.razdely}>
+        <nav ref={spisok} className="dz2-vk__spisok" aria-label={t.razdely}>
           <button
             type="button"
             className={clsx('dz2-vk__punkt', 'dz2-vk__punkt--variant', src === variantSrc && 'is-active')}
-            onClick={() => setSrc(variantSrc)}
+            onClick={() => otkryt(variantSrc)}
           >
             {t.variant}
           </button>
@@ -55,7 +72,7 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
                 key={x.slug}
                 type="button"
                 className={clsx('dz2-vk__punkt', src.startsWith(href(taskBase(x))) && 'is-active')}
-                onClick={() => setSrc(s)}
+                onClick={() => otkryt(s)}
               >
                 <span className="dz2-vk__nomer">{x.no}</span>
                 {x.name}
@@ -63,7 +80,7 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
             );
           })}
         </nav>
-        <iframe key={src} className="dz2-vk__frame" src={src} title={t.frame} />
+        <iframe ref={frame} key={src} className="dz2-vk__frame" src={src} title={t.frame} />
       </div>
     </section>
   );

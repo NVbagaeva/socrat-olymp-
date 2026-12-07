@@ -1089,18 +1089,68 @@ button.dz2-vybor__plashka {
   border-radius: 16px;
   background: var(--color-bg);
 }
+/* Телефон: разделы — одна строка с прокруткой вбок, липнет под шапкой;
+   под ней фрейм почти на весь экран. Облако из 14 пунктов закрывало экран,
+   а сам раздел с «В домашку» уезжал далеко вниз. */
 @media (max-width: 900px) {
+  .dz2-vk {
+    width: calc(100vw - 16px);
+    gap: var(--space-2);
+  }
+  .dz2-vk__verh {
+    padding: var(--space-2) var(--space-3);
+  }
+  .dz2-vk__podskazka {
+    font-size: 13px;
+  }
   .dz2-vk__telo {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
   .dz2-vk__spisok {
-    position: static;
+    top: var(--h-site-head);
+    z-index: 5;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 6px;
     max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 6px;
+    background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .dz2-vk__spisok::-webkit-scrollbar {
+    display: none;
   }
   .dz2-vk__gruppa {
     display: none;
+  }
+  .dz2-vk__punkt {
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .dz2-vk__punkt.is-active {
+    border-color: var(--color-primary);
+  }
+  .dz2-vk__punkt--variant:not(.is-active) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+  .dz2-vk__frame {
+    /* Остаток экрана: без шапки, строки разделов и нижней панели. */
+    height: calc(100dvh - var(--h-site-head) - 64px - var(--h-bnav) - env(safe-area-inset-bottom));
+    min-height: 440px;
+    scroll-margin-top: calc(var(--h-site-head) + 56px);
   }
 }
 
