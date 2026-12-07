@@ -162,6 +162,7 @@ export function StroykaTela({
   shagi,
   onShag,
   onVyhod,
+  protokol,
 }: {
   instr: Instrument;
   onInstr: (i: Instrument) => void;
@@ -186,6 +187,8 @@ export function StroykaTela({
   shagi: { text: string; i: number; n: number } | null;
   onShag: (i: number) => void;
   onVyhod: () => void;
+  /** Протокол построения — открыт кнопкой у вида фигуры. */
+  protokol?: Protokol | null;
 }) {
   const vkl = (i: Instrument) => onInstr(instr === i ? null : i);
   return (
@@ -218,6 +221,7 @@ export function StroykaTela({
           </div>
         </div>
       ) : null}
+      {protokol ? <KartochkaProtokola {...protokol} /> : null}
       {tochka ? <Kartochka key={tochka.id} tochka={tochka} zanyato={zanyato} fokus={fokus} onImya={onImya} onUdalit={onUdalit} /> : null}
       {liniya ? (
         <div className="lab-solid3d__tochka" {...stop}>
@@ -327,4 +331,97 @@ function Kartochka({
       <div className="lab-solid3d__opisanie">{oshibka ?? tochka.opisanie}</div>
     </div>
   );
+}
+
+export interface Protokol {
+  zapisi: { id: string; text: string; skryt: boolean }[];
+  /** Показ построения до шага (с нуля); null — всё построение. */
+  shag: number | null;
+  onShag: (i: number | null) => void;
+  onSkryt: (id: string) => void;
+  onUbrat: () => void;
+  /** Чертёж в SVG и на печать (у тел вращения — нет). */
+  onSvg?: () => void;
+  onPechat?: () => void;
+}
+
+const Glaz = ({ zakryt }: { zakryt: boolean }) => (
+  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+    <circle cx="12" cy="12" r="2.8" />
+    {zakryt ? <path d="M4 20L20 4" /> : null}
+  </svg>
+);
+
+/**
+ * Протокол построения, как в GeoGebra: шаги по порядку словами; нажатие на
+ * шаг — показать построение до него, глаз — скрыть объект с чертежа.
+ */
+function KartochkaProtokola({ zapisi, shag, onShag, onSkryt, onUbrat, onSvg, onPechat }: Protokol) {
+  const n = zapisi.length;
+  const spisok = useRef<HTMLOListElement>(null);
+  // Открытый шаг — в поле зрения списка
+  useEffect(() => {
+    if (shag === null) return;
+    spisok.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
+  }, [shag]);
+  return (
+    <div className="lab-solid3d__tochka lab-solid3d__protokol" {...stop} onWheel={(e) => e.stopPropagation()}>
+      {n ? (
+        <ol className="lab-solid3d__zapisi" ref={spisok} aria-label="Протокол построения">
+          {zapisi.map((z, i) => (
+            <li key={z.id} className={`lab-solid3d__zapis${shag !== null && i > shag ? ' is-pozzhe' : ''}${z.skryt ? ' is-skryt' : ''}`} aria-current={shag === i ? 'step' : undefined}>
+              <button type="button" className="lab-solid3d__zapis-text" title="Показать построение до этого шага" {...stop} onClick={(e) => (e.stopPropagation(), onShag(i))}>
+                <span className="lab-solid3d__zapis-n">{i + 1}.</span> {z.text}
+              </button>
+              <Knopka title={z.skryt ? `Показать: ${z.text}` : `Скрыть: ${z.text}`} znak pressed={z.skryt} onClick={() => onSkryt(z.id)}>
+                <Glaz zakryt={z.skryt} />
+              </Knopka>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="lab-solid3d__opisanie">Пока ничего не построено: точки, прямые и плоскости появятся здесь по порядку.</div>
+      )}
+      <div className="lab-solid3d__vidy" role="group" aria-label="Шаги построения">
+        {n ? (
+          <>
+            <Knopka title="Предыдущий шаг построения" onClick={() => onShag(Math.max(0, (shag ?? n) - 1))}>
+              ‹
+            </Knopka>
+            <span className="lab-solid3d__shag">{shag === null ? `${n} ${slovo(n)}` : `${shag + 1} из ${n}`}</span>
+            <Knopka title="Следующий шаг построения" onClick={() => onShag(shag === null ? 0 : shag + 1 >= n ? null : shag + 1)}>
+              ›
+            </Knopka>
+            {shag !== null ? (
+              <Knopka title="Показать всё построение" onClick={() => onShag(null)}>
+                Всё
+              </Knopka>
+            ) : null}
+            <Knopka title="Убрать последний шаг построения" onClick={onUbrat}>
+              Убрать шаг
+            </Knopka>
+          </>
+        ) : null}
+        {onSvg ? (
+          <Knopka title="Скачать чертёж в SVG — для конспекта и печати" onClick={onSvg}>
+            SVG
+          </Knopka>
+        ) : null}
+        {onPechat ? (
+          <Knopka title="Напечатать чертёж с протоколом" onClick={onPechat}>
+            Печать
+          </Knopka>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function slovo(n: number): string {
+  const d = n % 10;
+  const s = n % 100;
+  if (d === 1 && s !== 11) return 'шаг';
+  if (d >= 2 && d <= 4 && (s < 12 || s > 14)) return 'шага';
+  return 'шагов';
 }

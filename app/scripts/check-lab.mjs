@@ -1915,6 +1915,114 @@ async function section(name, fn) {
     }
   });
 
+  await section('3D: протокол построения — шаги словами, показ до шага, скрыть, SVG и печать', async () => {
+    await fresh();
+    const razmerDo = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    try {
+      const id = await page.evaluate(() => {
+        window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+        const tochki = [
+          { id: 'k', imya: 'K', gde: { t: 'rebro', a: 0, b: 1, k: 1 / 3 } },
+          { id: 'l', imya: 'L', gde: { t: 'rebro', a: 1, b: 5, k: 0.5 } },
+          { id: 'm', imya: 'M', gde: { t: 'rebro', a: 3, b: 7, k: 0.75 } },
+        ];
+        const ploskosti = [{ id: 'al', vid: 'tri', a: { p: 'k' }, b: { p: 'l' }, c: { p: 'm' }, imya: 'α' }];
+        return window.__lab.addItem(
+          { type: 'solid', x: 500, y: 700, props: { kind: 'cube', w: 620, hgt: 520, tochki, ploskosti, poryadok: ['k', 'l', 'm', 'al'] } },
+          { select: true },
+        );
+      });
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="M"]');
+      const props = () => page.evaluate((id) => window.__lab.itemById(id).props, id);
+      const info = () => page.locator('.lab-solid__info').first().innerText();
+      const est = (imya) => page.locator(`.lab-solid3d__labels [data-imya="${imya}"]`).count();
+      const knopka = (t) => page.locator('.lab-solid3d__protokol button', { hasText: t });
+      const zapisi = page.locator('.lab-solid3d__zapis');
+
+      // «Протокол» — переключатель в панели фигуры
+      await page.locator('.lab-ctx button[aria-pressed]', { hasText: 'Протокол' }).click();
+      ok((await props()).protokol === true, 'протокол открыт');
+      ok((await zapisi.count()) === 4, `в протоколе четыре шага (${await zapisi.count()})`);
+      const teksty = await page.locator('.lab-solid3d__zapis-text').allInnerTexts();
+      ok(
+        teksty[0] === '1. K — на ребре AB, AK : KB = 1 : 2' && teksty[1] === '2. L — середина ребра BB₁' && teksty[3] === '4. α = (KLM)',
+        `шаги словами (${JSON.stringify(teksty)})`,
+      );
+
+      // Нажали на шаг 2 — на чертеже построение до него, у всех на доске
+      await page.locator('.lab-solid3d__zapis-text').nth(1).click();
+      ok((await props()).protokolShag === 1, 'шаг — в props');
+      ok((await info()).includes('Шаг 2 из 4: L — середина ребра BB₁'), `шаг под фигурой («${await info()}»)`);
+      ok(!(await info()).includes('Сечение α'), 'строки сечения ещё нет — α не построена');
+      ok((await est('L')) === 1 && (await est('M')) === 0 && (await page.locator('.lab-solid3d__labels .is-ploskost').count()) === 0, 'M и α ещё не построены');
+      await knopka('›').click();
+      await knopka('›').click();
+      ok((await props()).protokolShag === 3 && (await page.locator('.lab-solid3d__labels .is-ploskost').count()) === 1, '«›» — дальше, до α');
+      await knopka('Всё').click();
+      ok((await props()).protokolShag === null, '«Всё» — построение целиком');
+
+      // Глаз — скрыть точку с чертежа (плоскость через неё остаётся)
+      await page.locator('.lab-solid3d__zapis').first().locator('button[aria-pressed]').click();
+      ok((await props()).skryto.includes('k') && (await est('K')) === 0, 'K скрыта');
+      ok((await page.locator('.lab-solid3d__labels .is-ploskost').count()) === 1, 'α на месте');
+      await page.locator('.lab-solid3d__zapis').first().locator('button[aria-pressed]').click();
+      ok((await est('K')) === 1, 'K снова видна');
+
+      // Построили новое, пока показан шаг, — показ закрывается, новое — последним шагом
+      await page.locator('.lab-solid3d__zapis-text').nth(3).click();
+      ok((await props()).protokolShag === 3, 'показан шаг 4');
+      await page.locator('.lab-solid3d__instr button[title^="Середина"]').click();
+      const okno = await page.locator('.lab-solid3d').first().boundingBox();
+      const gde = (imya) =>
+        page.evaluate(
+          ([imya, b]) => {
+            const s = document.querySelector(`.lab-solid3d__labels [data-imya="${imya}"]`);
+            return s ? { x: b.x + Number(s.dataset.x), y: b.y + Number(s.dataset.y) } : null;
+          },
+          [imya, okno],
+        );
+      const K = await gde('K');
+      const L = await gde('L');
+      await page.mouse.click(K.x, K.y);
+      await page.mouse.click(L.x, L.y);
+      let p = await props();
+      ok(p.tochki.length === 4 && p.poryadok.at(-1) === p.tochki[3].id, `новая точка — в конце порядка (${JSON.stringify(p.poryadok)})`);
+      ok(p.protokolShag === null, 'показ по шагам закрылся');
+      ok(/^5\. \S+ — середина KL$/.test(await page.locator('.lab-solid3d__zapis-text').nth(4).innerText()), 'шаг 5 — середина KL');
+      await page.locator('.lab-solid3d__instr button[title^="Середина"]').click();
+
+      // SVG: файл с чертежом, невидимое — пунктиром
+      // Имя файла — из ссылки: безголовый Chromium кириллицу в имени заменяет на «download»
+      await page.evaluate(() => {
+        const click = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function () {
+          window.__imyaFayla = this.download;
+          return click.call(this);
+        };
+      });
+      const [zagruzka] = await Promise.all([page.waitForEvent('download'), knopka('SVG').click()]);
+      const imyaFayla = await page.evaluate(() => window.__imyaFayla);
+      ok(imyaFayla === 'Куб.svg', `имя файла (${imyaFayla})`);
+      const fs = await import('node:fs/promises');
+      const svg = await fs.readFile(await zagruzka.path(), 'utf8');
+      ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && svg.includes('stroke-dasharray') && svg.includes('>K</text>') && svg.includes('>α</text>'), 'SVG: рёбра, пунктир, точки и плоскость');
+
+      // Печать — страница с чертежом и протоколом
+      await knopka('Печать').click();
+      const doc = await page.locator('iframe[data-pechat-tela]').getAttribute('srcdoc');
+      ok(doc?.includes('<svg') && doc.includes('<li>α = (KLM)</li>') && doc.includes('<h1>Куб</h1>'), 'на печать — чертёж и шаги');
+
+      // «Убрать шаг» — последний шаг уходит
+      await knopka('Убрать шаг').click();
+      p = await props();
+      ok(p.tochki.length === 3 && p.poryadok.length === 4 && (await zapisi.count()) === 4, '«Убрать шаг» убрал середину KL');
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
   await section('панель действий не закрывает выделенную 3D-фигуру — на компьютере и телефоне', async () => {
     await fresh();
     const razmerDo = page.viewportSize();
