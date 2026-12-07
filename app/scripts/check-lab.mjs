@@ -2023,6 +2023,49 @@ async function section(name, fn) {
     }
   });
 
+  await section('панель действий не закрывает выделенную 3D-фигуру — на компьютере и телефоне', async () => {
+    await fresh();
+    const razmerDo = page.viewportSize();
+    const peresechenie = () =>
+      page.evaluate(() => {
+        const a = document.querySelector('.lab-ctx').getBoundingClientRect();
+        const b = document.querySelector('.lab-solid').getBoundingClientRect();
+        const w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+        const h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        return { ploshad: Math.round(w * h), ctx: [a.left, a.top, a.width, a.height].map(Math.round) };
+      });
+    try {
+      // Тело в середине: над и под ним панели места нет — она встаёт сбоку
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.evaluate(() => {
+        window.__lab.setViewport({ x: 400, y: 300, zoom: 1 });
+        window.__lab.addItem({ type: 'solid', x: 0, y: 0, props: { kind: 'cube' } }, { select: true });
+      });
+      await page.waitForSelector('.lab-ctx');
+      await page.waitForTimeout(300);
+      let r = await peresechenie();
+      ok(r.ploshad === 0, `компьютер: панель не на фигуре (${JSON.stringify(r)})`);
+      ok((await page.locator('.lab-ctx.is-sboku').count()) === 1, 'панель — сбоку');
+      ok(await page.locator('.lab-ctx button', { hasText: 'Сечение' }).isVisible(), 'настройки тела на виду');
+
+      // Телефон: действия одной строкой, настройки — по кнопке
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => window.__lab.setViewport({ x: 160, y: 260, zoom: 1 }));
+      await page.waitForTimeout(400);
+      r = await peresechenie();
+      ok(r.ctx[3] <= 80, `телефон: полоса низкая (${JSON.stringify(r)})`);
+      ok(r.ploshad === 0, `телефон: полоса не на фигуре (${JSON.stringify(r)})`);
+      const nastroyki = page.locator('.lab-ctx__nastroyki');
+      ok((await page.locator('.lab-ctx__row--tool').count()) === 0 && (await nastroyki.getAttribute('aria-expanded')) === 'false', 'настройки свёрнуты');
+      await nastroyki.click();
+      ok(await page.locator('.lab-ctx button', { hasText: 'Сечение' }).isVisible(), '«Настройки» открывают настройки тела');
+      await nastroyki.click();
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
   await section('20 тел на доске — один WebGL на все (Safari держит не больше 16)', async () => {
     await fresh();
     await page.evaluate(() => {

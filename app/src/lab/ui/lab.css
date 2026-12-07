@@ -684,6 +684,12 @@
   align-items: center;
   gap: 2px;
 }
+/* Сбоку от объекта (над и под ним не поместилась): уже, длинное — прокруткой */
+.lab-ctx.is-sboku {
+  max-width: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .lab-ctx__row--tool {
   gap: var(--space-2);
   padding: 4px 6px 2px;
@@ -1045,6 +1051,23 @@
     max-height: 40dvh;
     overflow-y: auto;
     touch-action: pan-y;
+  }
+  /* Действия — одной строкой с прокруткой вбок, настройки — по кнопке:
+     полоса не закрывает объект */
+  .lab-ctx > .lab-ctx__row:first-child {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    flex: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    /* Открытые настройки прокручиваются под строкой — «Настройки» на виду, чтобы свернуть */
+    background: var(--color-surface);
+  }
+  .lab-ctx__nastroyki {
+    flex: none;
   }
   .lab-aside {
     position: absolute;
