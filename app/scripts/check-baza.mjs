@@ -85,9 +85,32 @@ baza.forEach((task, i) => {
   eq(typeof PASPORTA[task.slug]?.lead, 'string', `паспорт задания базы ${n}`);
 });
 eq(tasksOf('profile'), tasks, 'список профиля — прежний');
+/* Адреса профиля — по коду раздела (lib/paths.ts); список зафиксирован,
+   чтобы работа над базой их не сдвинула. Прежние адреса по номеру —
+   content/pereezd/starye-adresa.json и 301 (pnpm test:pereezd). */
 eq(
   tasks.map((t) => taskHref(t)),
-  tasks.map((t) => `/zadaniya/${t.slug}/`),
+  [
+    '/zadaniya/planimetriya/',
+    '/zadaniya/vektory/',
+    '/zadaniya/stereometriya/',
+    '/zadaniya/veroyatnost/',
+    '/zadaniya/slozhnaya-veroyatnost/',
+    '/zadaniya/uravneniya/',
+    '/zadaniya/vychisleniya/',
+    '/zadaniya/proizvodnaya/',
+    '/zadaniya/prikladnye-zadachi/',
+    '/zadaniya/tekstovye-zadachi/',
+    '/zadaniya/grafiki-funkciy/',
+    '/zadaniya/naibolshee-naimenshee/',
+    '/zadaniya/uravnenie-s-otborom/',
+    '/zadaniya/stereometriya-dokazatelstvo/',
+    '/zadaniya/neravenstvo/',
+    '/zadaniya/ekonomika/',
+    '/zadaniya/planimetriya-dokazatelstvo/',
+    '/zadaniya/parametr/',
+    '/zadaniya/chisla/',
+  ],
   'адреса заданий профиля не изменились',
 );
 eq(VKLADKI_BAZY.map((t) => t.id).length, 6, 'у задания базы шесть вкладок');

@@ -25,6 +25,7 @@ const C = {
   setka: 'var(--graph-grid)',
   tekst: 'var(--graph-axis)',
   stolbec: 'var(--chertezh-vershina)',
+  vtoraya: 'var(--chertezh-vershina)',
   shapka: 'var(--color-surface-2)',
 } as const;
 
@@ -194,6 +195,11 @@ export interface GrafikTochki {
   /** Подписи осей: «t, мин» справа, «T, °C» сверху. */
   podpisOsiX?: string;
   podpisOsiY?: string;
+  /** Вторая линия на том же поле (№7: мальчики и девочки): пунктир и
+      полые точки — различима и в ч/б печати. */
+  vtoraya?: readonly number[];
+  /** Легенда над полем: подпись первой и второй линии. */
+  legenda?: readonly [string, string];
   opisanie: string;
 }
 
@@ -202,9 +208,11 @@ export function grafikTochki(g: GrafikTochki): string {
   const n = g.y.length;
   if (g.podpisiX.length !== n)
     throw new Error('рисунок №3: подписей по x не столько, сколько точек');
-  g.y.forEach((v) => {
+  [...g.y, ...(g.vtoraya ?? [])].forEach((v) => {
     if (!naSetke(v, g.os)) throw new Error(`рисунок №3: точка ${v} не на сетке`);
   });
+  if (g.vtoraya !== undefined && g.vtoraya.length !== n)
+    throw new Error('рисунок №3: во второй линии не столько точек, сколько в первой');
   const kletka = g.kletka ?? Math.min(30, Math.max(20, 320 / (n - 1)));
   const telo: string[] = [];
   const niz = 20 + (g.gruppyX === undefined ? 0 : 16) + (g.podpisOsiX === undefined ? 0 : 0);
@@ -233,6 +241,19 @@ export function grafikTochki(g: GrafikTochki): string {
   telo.push(
     `<polyline points="${tochki}" fill="none" stroke="${C.os}" stroke-width="${g.tochki === false ? 1.8 : 1.4}" stroke-linejoin="round" stroke-linecap="round"/>`,
   );
+  /* Вторая линия — под точками первой: полое кольцо крупнее точки, и
+     совпавшие значения видны как точка в кольце. */
+  if (g.vtoraya !== undefined) {
+    const t2 = g.vtoraya.map((v, i) => `${px(x(i))},${px(p.y(v))}`).join(' ');
+    telo.push(
+      `<polyline points="${t2}" fill="none" stroke="${C.vtoraya}" stroke-width="1.4" stroke-dasharray="5 3" stroke-linejoin="round"/>`,
+    );
+    g.vtoraya.forEach((v, i) =>
+      telo.push(
+        `<circle cx="${px(x(i))}" cy="${px(p.y(v))}" r="4.6" fill="${C.fon}" stroke="${C.vtoraya}" stroke-width="1.5"/>`,
+      ),
+    );
+  }
   if (g.tochki !== false) {
     g.y.forEach((v, i) =>
       telo.push(`<circle cx="${px(x(i))}" cy="${px(p.y(v))}" r="3.2" fill="${C.os}"/>`),
@@ -240,6 +261,25 @@ export function grafikTochki(g: GrafikTochki): string {
   }
   let shirina = p.shirina;
   let verh = 0;
+  if (g.legenda !== undefined) {
+    /* Образцы линий с подписями — над полем (подпись оси y с легендой не ставить). */
+    const ly = -8;
+    const l0 = p.left;
+    const w1 = shirinaTeksta(g.legenda[0], FS);
+    telo.push(liniya(l0, ly, l0 + 22, ly, C.os, 1.4));
+    telo.push(`<circle cx="${px(l0 + 11)}" cy="${ly}" r="3.2" fill="${C.os}"/>`);
+    telo.push(tekst(l0 + 28, ly + 4, g.legenda[0], { anchor: 'start', slovo: true }));
+    const l1 = l0 + 28 + w1 + 16;
+    telo.push(
+      `<line x1="${px(l1)}" y1="${ly}" x2="${px(l1 + 22)}" y2="${ly}" stroke="${C.vtoraya}" stroke-width="1.4" stroke-dasharray="5 3"/>`,
+    );
+    telo.push(
+      `<circle cx="${px(l1 + 11)}" cy="${ly}" r="4.6" fill="${C.fon}" stroke="${C.vtoraya}" stroke-width="1.5"/>`,
+    );
+    telo.push(tekst(l1 + 28, ly + 4, g.legenda[1], { anchor: 'start', slovo: true }));
+    shirina = Math.max(shirina, l1 + 28 + shirinaTeksta(g.legenda[1], FS) + 6);
+    verh = 20;
+  }
   if (g.podpisOsiX !== undefined) {
     telo.push(
       tekst(p.left + p.w + 6, p.top + p.h + 4, g.podpisOsiX, { anchor: 'start', slovo: true }),
@@ -247,7 +287,7 @@ export function grafikTochki(g: GrafikTochki): string {
     shirina += shirinaTeksta(g.podpisOsiX, FS) + 2;
   }
   if (g.podpisOsiY !== undefined) {
-    verh = 16;
+    verh = Math.max(verh, 16);
     telo.push(tekst(p.left, p.top - 4, g.podpisOsiY, { anchor: 'start', slovo: true }));
   }
   return obertka(
