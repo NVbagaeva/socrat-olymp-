@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Математическая лаборатория — стереометрия</title>
+<style>
+  body{font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2937;background:#f7f8fa;margin:0;padding:24px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:#6b7280;margin:0 0 20px}
+  table{border-collapse:collapse;background:#fff;width:100%;max-width:1100px}
+  td,th{border-bottom:1px solid #e5e7eb;padding:6px 10px;text-align:left;vertical-align:top;font-size:15px}
+  .ok{color:#15803d;font-weight:600}.bad{color:#b91c1c;font-weight:600}
+  footer{margin-top:28px;color:#6b7280;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Математическая лаборатория</h1>
+<p class="sub">Этап 1: проверка геометрического ядра. Интерфейс появится на следующем этапе.</p>
+<div id="selftest"></div>
+<footer>Математическая лаборатория. Учитель: Багаева Н.В.</footer>
+
+<!-- ===================== ГЕОМЕТРИЧЕСКОЕ ЯДРО ===================== -->
+<script id="lab-core">
+'use strict';
+/*
+ * Геометрическое ядро. Только математика, без DOM и без Three.js.
+ * Точки и векторы — {x,y,z}. Прямая — {p, d} (точка и единичный
+ * направляющий вектор). Плоскость — {n, c}: n·X = c, |n| = 1.
+ */
+const LabCore = (function () {
+  const EPS = 1e-9;   // алгебраический ноль
+  const GEPS = 1e-6;  // геометрическая точность: «точка лежит на…»
+
+  /* ---------- векторы ---------- */
+  const V = (x, y, z) => ({ x, y, z });
+  const add = (a, b) => V(a.x + b.x, a.y + b.y, a.z + b.z);
+  const sub = (a, b) => V(a.x - b.x, a.y - b.y, a.z - b.z);
+  const mul = (a, k) => V(a.x * k, a.y * k, a.z * k);
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const cross = (a, b) => V(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+  const len = a => Math.sqrt(dot(a, a));
+  const dist = (a, b) => len(sub(a, b));
+  const norm = a => { const l = len(a); return l < EPS ? null : mul(a, 1 / l); };
+  const lerp = (a, b, t) => add(a, mul(sub(b, a), t));
+  const mid = (a, b) => lerp(a, b, 0.5);
+  const eq = (a, b, eps = GEPS) => dist(a, b) <= eps;
+  const fmt = (a, k = 3) => `(${[a.x, a.y, a.z].map(v => (Math.abs(v) < 5e-10 ? 0 : +v.toFixed(k))).join('; ')})`;
+
+  /* ---------- прямые ---------- */
+  function lineThrough(a, b) {
+    const d = norm(sub(b, a));
+    return d && dist(a, b) > GEPS ? { p: a, d } : null;
+  }
+  const distPointLine = (P, L) => len(cross(sub(P, L.p), L.d));
+  const pointOnLine = (P, L, eps = GEPS) => distPointLine(P, L) <= eps;
+  const linesParallel = (L1, L2) => len(cross(L1.d, L2.d)) < 1e-9;
+
+  /* Положение точки относительно отрезка [a,b]:
+     'A' / 'B' — совпадает с концом; 'inside' — на отрезке;
+     'beyondA' / 'beyondB' — на продолжении за a / за b; 'off' — не на прямой. */
+  function classifyParam(u, segLen) {
+    const tol = GEPS / segLen;
+    if (Math.abs(u) <= tol) return 'A';
+    if (Math.abs(u - 1) <= tol) return 'B';
+    if (u > 0 && u < 1) return 'inside';
+    return u < 0 ? 'beyondA' : 'beyondB';
+  }
+  function locateOnSegment(P, a, b) {
+    const ab = sub(b, a), L2 = dot(ab, ab);
+    const u = dot(sub(P, a), ab) / L2;
+    const foot = lerp(a, b, u);
+    if (dist(P, foot) > GEPS) return { where: 'off', u, distance: dist(P, foot) };
+    return { where: classifyParam(u, Math.sqrt(L2)), u };
+  }
+  const onSegment = (P, a, b) => ['A', 'B', 'inside'].includes(locateOnSegment(P, a, b).where);
+
+  /* ---------- плоскости ---------- */
+  function planeFromPointNormal(P, n) {
+    const u = norm(n);
+    return u ? { n: u, c: dot(u, P) } : null;
+  }
+  /* Плоскость по трём точкам; null, если точки совпадают или лежат на одной прямой. */
+  function planeFrom3(a, b, c) {
+    const ab = sub(b, a), ac = sub(c, a);
+    const n = cross(ab, ac);
+    const la = len(ab), lc = len(ac);
+    if (la < GEPS || lc < GEPS || len(n) / (la * lc) < 1e-7) return null;
+    return planeFromPointNormal(a, n);
+  }
+  function planeFromPointLine(P, L) {
+    if (pointOnLine(P, L)) return null;
+    return planeFrom3(P, L.p, add(L.p, L.d));
+  }
+  /* Через две прямые: пересекающиеся или параллельные. Скрещивающиеся / совпадающие → null. */
+  function planeFromLines(L1, L2) {
+    if (linesParallel(L1, L2)) return pointOnLine(L2.p, L1) ? null : planeFromPointLine(L2.p, L1);
+    const n = cross(L1.d, L2.d);
+    if (Math.abs(dot(sub(L2.p, L1.p), norm(n))) > GEPS) return null;
+    return planeFromPointNormal(L1.p, n);
+  }
+  const signedDist = (pl, P) => dot(pl.n, P) - pl.c;
+  const pointOnPlane = (P, pl, eps = GEPS) => Math.abs(signedDist(pl, P)) <= eps;
+  const lineInPlane = (L, pl) => Math.abs(dot(L.d, pl.n)) < 1e-9 && pointOnPlane(L.p, pl);
+  function planesParallel(p1, p2) { return len(cross(p1.n, p2.n)) < 1e-9; }
+  function samePlane(p1, p2) { return planesParallel(p1, p2) && pointOnPlane(mul(p1.n, p1.c), p2); }
+
+  /* ---------- пересечения ---------- */
+  /* Прямая ∩ плоскость: {type:'point', point, t} | {type:'parallel'} | {type:'inPlane'} */
+  function intersectLinePlane(L, pl) {
+    const den = dot(pl.n, L.d), s = signedDist(pl, L.p);
+    if (Math.abs(den) < 1e-9) return { type: Math.abs(s) <= GEPS ? 'inPlane' : 'parallel' };
+    const t = -s / den;
+    return { type: 'point', point: add(L.p, mul(L.d, t)), t };
+  }
+  /* Отрезок/ребро [a,b] ∩ плоскость — с пометкой, на самом ребре точка или на продолжении. */
+  function intersectSegmentPlane(a, b, pl) {
+    const L = lineThrough(a, b);
+    const r = intersectLinePlane(L, pl);
+    if (r.type !== 'point') return r;
+    const u = dot(sub(r.point, a), sub(b, a)) / dot(sub(b, a), sub(b, a));
+    return { type: 'point', point: r.point, u, where: classifyParam(u, dist(a, b)) };
+  }
+  /* Плоскость ∩ плоскость: {type:'line', line} | {type:'parallel'} | {type:'coincident'} */
+  function intersectPlanes(p1, p2) {
+    const d = cross(p1.n, p2.n), d2 = dot(d, d);
+    if (d2 < 1e-18) return { type: samePlane(p1, p2) ? 'coincident' : 'parallel' };
+    const P = mul(add(mul(cross(p2.n, d), p1.c), mul(cross(d, p1.n), p2.c)), 1 / d2);
+    return { type: 'line', line: { p: P, d: norm(d) } };
+  }
+  /* Прямая ∩ прямая: point | parallel | coincident | skew */
+  function intersectLines(L1, L2) {
+    if (linesParallel(L1, L2)) return { type: pointOnLine(L2.p, L1) ? 'coincident' : 'parallel' };
+    const n = cross(L1.d, L2.d), n2 = dot(n, n);
+    const w = sub(L2.p, L1.p);
+    const gap = Math.abs(dot(w, n)) / Math.sqrt(n2);
+    if (gap > GEPS) return { type: 'skew', distance: gap };
+    const t1 = dot(cross(w, L2.d), n) / n2;
+    return { type: 'point', point: add(L1.p, mul(L1.d, t1)), t: t1 };
+  }
+
+  /* ---------- углы ---------- */
+  const clamp1 = x => Math.max(-1, Math.min(1, x));
+  /* Угол между прямыми: 0…π/2, поэтому модуль в числителе. */
+  function cosBetweenLines(a, b) { return Math.abs(dot(a, b)) / (len(a) * len(b)); }
+  function angleBetweenLines(a, b) { return Math.acos(clamp1(cosBetweenLines(a, b))); }
+  function angleLinePlane(d, pl) { return Math.asin(clamp1(Math.abs(dot(norm(d), pl.n)))); }
+  function angleBetweenPlanes(p1, p2) { return Math.acos(clamp1(Math.abs(dot(p1.n, p2.n)))); }
+  const deg = r => r * 180 / Math.PI;
+
+  /* ---------- многоугольники ---------- */
+  function dedupe(points, eps = GEPS) {
+    const out = [];
+    for (const p of points) if (!out.some(q => eq(p.p || p, q.p || q, eps))) out.push(p);
+    return out;
+  }
+  function centroid(pts) { return mul(pts.reduce((s, p) => add(s, p), V(0, 0, 0)), 1 / pts.length); }
+  /* Упорядочить точки выпуклого многоугольника обходом вокруг центра в плоскости с нормалью n. */
+  function convexOrder(items, n, get = x => x) {
+    const pts = items.map(get), c = centroid(pts);
+    let u = null;
+    for (const p of pts) { u = norm(sub(p, c)); if (u) break; }
+    const w = cross(n, u);
+    return items.map((it, i) => ({ it, a: Math.atan2(dot(sub(pts[i], c), w), dot(sub(pts[i], c), u)) }))
+      .sort((A, B) => A.a - B.a).map(o => o.it);
+  }
+  function polygonArea(pts) {
+    let s = V(0, 0, 0);
+    for (let i = 0; i < pts.length; i++) s = add(s, cross(pts[i], pts[(i + 1) % pts.length]));
+    return len(s) / 2;
+  }
+  function pointInConvexPolygon(P, pts, n, eps = GEPS) {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if (dot(cross(sub(b, a), sub(P, a)), n) < -eps * dist(a, b)) return false;
+    }
+    return true;
+  }
+  /* Совпадение множеств точек без учёта порядка (взаимно однозначно, с точностью eps). */
+  function samePointSet(A, B, eps = GEPS * 10) {
+    const a = dedupe(A, eps), b = dedupe(B, eps);
+    if (a.length !== b.length) return false;
+    const used = new Array(b.length).fill(false);
+    return a.every(p => {
+      const j = b.findIndex((q, k) => !used[k] && eq(p, q, eps));
+      if (j < 0) return false;
+      used[j] = true; return true;
+    });
+  }
+
+  /* ---------- модели многогранников ---------- */
+  const SUB1 = '₁';
+  const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  function makeModel(id, title, verts, faces, extra = {}) {
+    const P = verts.map(v => v.p);
+    const C = centroid(P);
+    const F = faces.map(idx => {
+      let ids = idx.slice();
+      let pl = planeFrom3(P[ids[0]], P[ids[1]], P[ids[2]]);
+      if (signedDist(pl, C) > 0) { ids.reverse(); pl = { n: mul(pl.n, -1), c: -pl.c }; }
+      return { v: ids, plane: pl, name: ids.map(i => verts[i].label).join('') };
+    });
+    const edges = [], seen = new Set();
+    F.forEach((f, fi) => f.v.forEach((a, k) => {
+      const b = f.v[(k + 1) % f.v.length], key = Math.min(a, b) + '-' + Math.max(a, b);
+      if (!seen.has(key)) { seen.add(key); edges.push({ a: Math.min(a, b), b: Math.max(a, b), faces: [fi] }); }
+      else edges.find(e => e.a === Math.min(a, b) && e.b === Math.max(a, b)).faces.push(fi);
+    }));
+    edges.forEach(e => { e.name = verts[e.a].label + verts[e.b].label; });
+    const byLabel = {};
+    verts.forEach((v, i) => { byLabel[v.label] = i; });
+    return Object.assign({ id, title, verts, faces: F, edges, byLabel, center: C,
+      P: lbl => verts[byLabel[lbl]].p }, extra);
+  }
+  function regularPolygon(n, R, z) {
+    return Array.from({ length: n }, (_, k) => {
+      const t = -Math.PI / 2 - Math.PI / n + 2 * Math.PI * k / n;
+      return V(R * Math.cos(t), R * Math.sin(t), z);
+    });
+  }
+  /* Прямоугольный параллелепипед: ось x — вправо, y — вглубь, z — вверх. A — передняя левая. */
+  function box(a = 1, b = 1, c = 1, id = 'box', title = 'Прямоугольный параллелепипед') {
+    const base = [V(0, 0, 0), V(a, 0, 0), V(a, b, 0), V(0, b, 0)];
+    const verts = [];
+    base.forEach((p, i) => verts.push({ label: LETTERS[i], p }));
+    base.forEach((p, i) => verts.push({ label: LETTERS[i] + SUB1, p: V(p.x, p.y, c) }));
+    const faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+    return makeModel(id, title, verts, faces, { kind: 'prism', n: 4, base: [0, 1, 2, 3], top: [4, 5, 6, 7] });
+  }
+  const cube = (a = 1) => box(a, a, a, 'cube', 'Куб');
+  /* Правильная n-угольная призма со стороной основания s и высотой h. */
+  function prism(n, s = 1, h = 1) {
+    const R = s / (2 * Math.sin(Math.PI / n));
+    const base = regularPolygon(n, R, 0);
+    const verts = [];
+    base.forEach((p, i) => verts.push({ label: LETTERS[i], p }));
+    base.forEach((p, i) => verts.push({ label: LETTERS[i] + SUB1, p: V(p.x, p.y, h) }));
+    const bot = [...Array(n).keys()], top = bot.map(i => i + n);
+    const faces = [bot, top, ...bot.map(i => [i, (i + 1) % n, (i + 1) % n + n, i + n])];
+    const names = { 3: 'Правильная треугольная призма', 4: 'Правильная четырёхугольная призма', 6: 'Правильная шестиугольная призма' };
+    return makeModel('prism' + n, names[n], verts, faces, { kind: 'prism', n, base: bot, top });
+  }
+  /* Правильная n-угольная пирамида: сторона основания s, высота h, вершина apex. */
+  function pyramid(n, s = 1, h = 1, apex = 'S', id, title) {
+    const R = s / (2 * Math.sin(Math.PI / n));
+    const base = regularPolygon(n, R, 0);
+    const verts = base.map((p, i) => ({ label: LETTERS[i], p }));
+    verts.push({ label: apex, p: V(0, 0, h) });
+    const bot = [...Array(n).keys()];
+    const faces = [bot, ...bot.map(i => [i, (i + 1) % n, n])];
+    const names = { 4: 'Правильная четырёхугольная пирамида', 6: 'Правильная шестиугольная пирамида' };
+    return makeModel(id || 'pyramid' + n, title || names[n], verts, faces, { kind: 'pyramid', n, base: bot, apex: n });
+  }
+  /* Правильный тетраэдр DABC с ребром a (D — вершина). */
+  const tetra = (a = 1) => pyramid(3, a, a * Math.sqrt(2 / 3), 'D', 'tetra', 'Тетраэдр');
+
+  /* ---------- где лежит точка ---------- */
+  /* {kind:'vertex'|'edge'|'face'|'interior'|'outside', ...} + facePlanes — грани,
+     в ПЛОСКОСТИ которых лежит точка (в т. ч. на продолжении). */
+  function locatePoint(m, P) {
+    const facePlanes = m.faces.map((f, i) => (pointOnPlane(P, f.plane) ? i : -1)).filter(i => i >= 0);
+    const vi = m.verts.findIndex(v => eq(v.p, P));
+    const facesIn = facePlanes.filter(i => pointInConvexPolygon(P, m.faces[i].v.map(k => m.verts[k].p), m.faces[i].plane.n));
+    const base = { facePlanes, faces: facesIn };
+    if (vi >= 0) return Object.assign(base, { kind: 'vertex', i: vi, name: m.verts[vi].label });
+    for (let k = 0; k < m.edges.length; k++) {
+      const e = m.edges[k], r = locateOnSegment(P, m.verts[e.a].p, m.verts[e.b].p);
+      if (r.where === 'inside') return Object.assign(base, { kind: 'edge', edge: k, u: r.u, name: e.name });
+      if (r.where === 'beyondA' || r.where === 'beyondB') base.extensionOf = (base.extensionOf || []).concat(k);
+    }
+    if (facesIn.length) return Object.assign(base, { kind: 'face', face: facesIn[0], name: m.faces[facesIn[0]].name });
+    if (m.faces.every(f => signedDist(f.plane, P) < -GEPS)) return Object.assign(base, { kind: 'interior' });
+    return Object.assign(base, { kind: 'outside' });
+  }
+  /* Две точки «в одной грани» (в смысле метода следов — в одной плоскости грани). */
+  function commonFacePlanes(m, P, Q) {
+    const a = locatePoint(m, P).facePlanes, b = locatePoint(m, Q).facePlanes;
+    return a.filter(i => b.includes(i));
+  }
+
+  /* ---------- сечение многогранника плоскостью ---------- */
+  /* Результат:
+     {type:'empty'} — не пересекает;
+     {type:'touch', what:'vertex'|'edge'|'face', ...} — только касается (не сечение);
+     {type:'polygon', vertices:[{p, on}], sides:[{i,j,face}], area}. */
+  function sectionByPlane(m, pl) {
+    const sd = m.verts.map(v => { const s = signedDist(pl, v.p); return Math.abs(s) <= GEPS ? 0 : s; });
+    const hasPos = sd.some(s => s > 0), hasNeg = sd.some(s => s < 0);
+    const zeros = sd.map((s, i) => (s === 0 ? i : -1)).filter(i => i >= 0);
+    if (!(hasPos && hasNeg)) {
+      if (!zeros.length) return { type: 'empty' };
+      const face = m.faces.findIndex(f => f.v.every(i => sd[i] === 0));
+      if (face >= 0) return { type: 'touch', what: 'face', face, name: m.faces[face].name };
+      if (zeros.length === 2) return { type: 'touch', what: 'edge', name: m.verts[zeros[0]].label + m.verts[zeros[1]].label };
+      return { type: 'touch', what: 'vertex', name: m.verts[zeros[0]].label };
+    }
+    const pts = zeros.map(i => ({ p: m.verts[i].p, on: { kind: 'vertex', i, name: m.verts[i].label } }));
+    m.edges.forEach((e, k) => {
+      const sa = sd[e.a], sb = sd[e.b];
+      if (sa * sb < 0) {
+        const u = sa / (sa - sb);
+        pts.push({ p: lerp(m.verts[e.a].p, m.verts[e.b].p, u), on: { kind: 'edge', edge: k, u, name: e.name } });
+      }
+    });
+    const verts = convexOrder(dedupe(pts), pl.n, x => x.p);
+    const sides = verts.map((v, i) => {
+      const w = verts[(i + 1) % verts.length];
+      const face = m.faces.findIndex(f => pointOnPlane(v.p, f.plane) && pointOnPlane(w.p, f.plane));
+      return { i, j: (i + 1) % verts.length, face, faceName: face >= 0 ? m.faces[face].name : null };
+    });
+    return { type: 'polygon', vertices: verts, sides, area: polygonArea(verts.map(v => v.p)), plane: pl };
+  }
+  function sectionBy3(m, A, B, C) {
+    const pl = planeFrom3(A, B, C);
+    return pl ? sectionByPlane(m, pl) : { type: 'degenerate', reason: 'collinear' };
+  }
+
+  /* ---------- проверка условия задачи (для генератора) ---------- */
+  function validateSectionTask(m, pts, opt = {}) {
+    const minGap = opt.minGap || 0.08, minArea = opt.minArea || 0.02, minSide = opt.minSide || 0.05;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++)
+      if (dist(pts[i], pts[j]) < minGap) return { ok: false, reason: 'Точки совпадают или слишком близко' };
+    const loc = pts.map(p => locatePoint(m, p));
+    if (loc.some(l => l.kind === 'outside')) return { ok: false, reason: 'Точка вне многогранника' };
+    const pl = planeFrom3(pts[0], pts[1], pts[2]);
+    if (!pl) return { ok: false, reason: 'Три точки лежат на одной прямой' };
+    const s = sectionByPlane(m, pl);
+    if (s.type !== 'polygon') return { ok: false, reason: 'Плоскость не даёт сечения (' + s.type + ')' };
+    if (s.area < minArea) return { ok: false, reason: 'Сечение вырождено (слишком маленькая площадь)' };
+    for (let i = 0; i < s.vertices.length; i++)
+      if (dist(s.vertices[i].p, s.vertices[(i + 1) % s.vertices.length].p) < minSide)
+        return { ok: false, reason: 'Слишком короткая сторона сечения' };
+    if (m.faces.some(f => samePlane(f.plane, pl))) return { ok: false, reason: 'Плоскость совпадает с гранью' };
+    return { ok: true, section: s, plane: pl, loc };
+  }
+
+  /* ---------- разбор ответа «угол» ---------- */
+  /* Безопасный разбор выражений: числа (с запятой), + - * / ^, скобки, √/sqrt, π/pi,
+     arccos, arcsin, arctg/arctan, cos, sin, tg. Неявное умножение: 2√3, 2π/3. */
+  function parseExpr(src) {
+    const s = src.toLowerCase().replace(/\s+/g, '').replace(/,/g, '.').replace(/−|–|—/g, '-').replace(/·|×/g, '*').replace(/÷|:/g, '/');
+    const toks = [];
+    const re = /(\d+\.?\d*|\.\d+)|(arccos|arcsin|arctan|arctg|sqrt|cos|sin|tg|tan|pi|π|√)|([-+*/^()])/y;
+    let m, i = 0;
+    while (i < s.length) {
+      re.lastIndex = i; m = re.exec(s);
+      if (!m) throw new Error('Не понимаю запись: «' + s.slice(i) + '»');
+      toks.push(m[1] ? { t: 'num', v: parseFloat(m[1]) } : m[2] ? { t: 'fn', v: m[2] } : { t: m[3] });
+      i = re.lastIndex;
+    }
+    let k = 0;
+    const peek = () => toks[k], take = () => toks[k++];
+    const FN = { arccos: Math.acos, arcsin: Math.asin, arctan: Math.atan, arctg: Math.atan, sqrt: Math.sqrt,
+      '√': Math.sqrt, cos: Math.cos, sin: Math.sin, tg: Math.tan, tan: Math.tan };
+    const used = new Set();
+    function expr() {
+      let v = term();
+      while (peek() && (peek().t === '+' || peek().t === '-')) v = take().t === '+' ? v + term() : v - term();
+      return v;
+    }
+    function term() {
+      let v = power();
+      for (;;) {
+        const t = peek();
+        if (!t) break;
+        if (t.t === '*' || t.t === '/') { take(); const r = power(); v = t.t === '*' ? v * r : v / r; }
+        else if (t.t === 'num' || t.t === 'fn' || t.t === '(') v *= power(); // неявное умножение
+        else break;
+      }
+      return v;
+    }
+    function power() { const b = unary(); if (peek() && peek().t === '^') { take(); return Math.pow(b, unary()); } return b; }
+    function unary() { if (peek() && peek().t === '-') { take(); return -unary(); } if (peek() && peek().t === '+') { take(); return unary(); } return primary(); }
+    function primary() {
+      const t = take();
+      if (!t) throw new Error('Выражение оборвалось');
+      if (t.t === 'num') return t.v;
+      if (t.t === '(') { const v = expr(); if (!take() || toks[k - 1].t !== ')') throw new Error('Не закрыта скобка'); return v; }
+      if (t.t === 'fn') {
+        if (t.v === 'pi' || t.v === 'π') { used.add('pi'); return Math.PI; }
+        used.add(t.v);
+        if (t.v === '√' || t.v === 'sqrt') return Math.sqrt(t.v === '√' && peek() && peek().t !== '(' ? primary() : primary());
+        // arccos 1/3 без скобок — аргумент до конца выражения
+        const arg = peek() && peek().t === '(' ? primary() : expr();
+        return FN[t.v](arg);
+      }
+      throw new Error('Неожиданный символ «' + t.t + '»');
+    }
+    const v = expr();
+    if (k < toks.length) throw new Error('Лишние символы в записи');
+    return { value: v, used };
+  }
+
+  /* Разобрать ответ-угол. Возвращает {rad, unit:'deg'|'rad', decimals} или {error}. */
+  function parseAngle(str) {
+    let s = String(str).trim().toLowerCase();
+    if (!s) return { error: 'Пустой ответ' };
+    if (/перпендик|прям(ой|ая)/.test(s)) return { rad: Math.PI / 2, unit: 'deg', decimals: 0 };
+    let unit = null;
+    if (/°|град|deg/.test(s)) { unit = 'deg'; s = s.replace(/°|градус[а-я]*|град\.?|deg/g, ''); }
+    else if (/рад|rad/.test(s)) { unit = 'rad'; s = s.replace(/радиан[а-я]*|рад\.?|rad/g, ''); }
+    s = s.replace(/^(φ|phi|угол|ответ)\s*[=:]?\s*/, '');
+    s = s.replace(/арккос/g, 'arccos').replace(/арксин/g, 'arcsin').replace(/арктг|арктан/g, 'arctg').replace(/пи/g, 'pi').replace(/корень/g, '√');
+    let r;
+    try { r = parseExpr(s); } catch (e) { return { error: e.message }; }
+    if (!isFinite(r.value)) return { error: 'Значение не определено (проверьте аргумент arccos/arcsin)' };
+    const arc = ['arccos', 'arcsin', 'arctan', 'arctg'].some(f => r.used.has(f));
+    if (!unit) unit = arc || r.used.has('pi') ? 'rad' : 'deg';
+    const dm = s.match(/\d+[.,](\d+)\s*$/);
+    const decimals = !arc && !r.used.has('pi') && !r.used.has('√') && !r.used.has('sqrt') && /^[\d.,]+$/.test(s) ? (dm ? dm[1].length : 0) : null;
+    return { rad: unit === 'deg' ? r.value * Math.PI / 180 : r.value, unit, decimals, arc, raw: r.value, negArg: /arccos\(?-/.test(s.replace(/\s+/g, '').replace(/[−–]/g, '-')) };
+  }
+
+  /* Сверить ответ с верным углом (в радианах). Точность 0,01 в единицах ответа;
+     десятичная запись в градусах принимается, если это верное округление. */
+  function checkAngle(str, trueRad) {
+    const a = parseAngle(str);
+    if (a.error) return { ok: false, code: 'parse', message: a.error };
+    const tDeg = deg(trueRad), aDeg = deg(a.rad);
+    if (a.negArg) return { ok: false, code: 'negative', message: 'Под арккосинусом отрицательное число — потерян модуль в числителе: cos φ = |a·b| / (|a|·|b|), угол между прямыми не больше 90°.' };
+    const close = (x, y, tol) => Math.abs(x - y) <= tol + 1e-12;
+    if (aDeg > 90 + 1e-6 && aDeg < 180) {
+      const sup = 180 - aDeg;
+      return { ok: false, code: 'obtuse', message: `Угол между прямыми не больше 90°. Вы нашли угол между векторами; возьмите 180° − φ${close(sup, tDeg, 0.02) ? ' — тогда получится верно' : ''}.` };
+    }
+    let ok;
+    if (a.unit === 'deg') {
+      const tol = a.decimals != null ? Math.max(0.01, 0.5 * Math.pow(10, -a.decimals)) : 0.01;
+      ok = close(aDeg, tDeg, tol);
+      if (ok && a.decimals === 0 && Math.abs(aDeg - tDeg) > 0.01)
+        return { ok: true, approx: true, message: `Верно приближённо. Точное значение: ${tDeg.toFixed(2)}°.` };
+    } else ok = close(a.rad, trueRad, 0.01);
+    if (ok) return { ok: true, message: 'Верно' };
+    if (a.unit === 'deg' && a.decimals != null && close(a.raw, trueRad, 0.01))
+      return { ok: false, code: 'units', message: 'Похоже, это радианы — допишите «рад».' };
+    return { ok: false, code: 'wrong', message: 'Значение не совпадает с верным.' };
+  }
+
+  return {
+    EPS, GEPS, V, add, sub, mul, dot, cross, len, dist, norm, lerp, mid, eq, fmt, deg,
+    lineThrough, distPointLine, pointOnLine, linesParallel, locateOnSegment, onSegment,
+    planeFrom3, planeFromPointLine, planeFromLines, planeFromPointNormal, signedDist, pointOnPlane,
+    lineInPlane, planesParallel, samePlane,
+    intersectLinePlane, intersectSegmentPlane, intersectPlanes, intersectLines,
+    cosBetweenLines, angleBetweenLines, angleLinePlane, angleBetweenPlanes,
+    dedupe, centroid, convexOrder, polygonArea, pointInConvexPolygon, samePointSet,
+    models: { box, cube, prism, pyramid, tetra }, makeModel,
+    locatePoint, commonFacePlanes, sectionByPlane, sectionBy3, validateSectionTask,
+    parseExpr, parseAngle, checkAngle,
+  };
+})();
+if (typeof globalThis !== 'undefined') globalThis.LabCore = LabCore;
+</script>
+
+<!-- ===================== КОНТРОЛЬНЫЕ ПРИМЕРЫ ЯДРА ===================== -->
+<script id="lab-core-tests">
+'use strict';
+function runCoreTests() {
+  const G = LabCore, { V, fmt } = G, out = [];
+  const T = (group, name, cond, got) => out.push({ group, name, ok: !!cond, got: got == null ? '' : String(got) });
+  const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
+  const cube = G.models.cube(1), P = l => cube.P(l);
+
+  /* 1. Прямая ∩ плоскость */
+  const diag = G.lineThrough(P('A'), P('C₁'));
+  const mid = G.planeFromPointNormal(V(.5, .5, .5), V(1, 1, 1));
+  let r = G.intersectLinePlane(diag, mid);
+  T('Прямая ∩ плоскость', 'AC₁ ∩ (x+y+z=1,5) = (0,5; 0,5; 0,5)', r.type === 'point' && G.eq(r.point, V(.5, .5, .5)), fmt(r.point));
+  r = G.intersectLinePlane(G.lineThrough(P('A'), P('B')), G.planeFrom3(P('A₁'), P('B₁'), P('C₁')));
+  T('Прямая ∩ плоскость', 'AB ∥ (A₁B₁C₁) → нет точек', r.type === 'parallel', r.type);
+  r = G.intersectLinePlane(G.lineThrough(P('A'), P('C')), G.planeFrom3(P('A'), P('B'), P('D')));
+  T('Прямая ∩ плоскость', 'AC ⊂ (ABD) → бесконечно много точек', r.type === 'inPlane', r.type);
+  r = G.intersectSegmentPlane(P('A'), P('B'), G.planeFromPointNormal(V(2, 0, 0), V(1, 0, 0)));
+  T('Прямая ∩ плоскость', 'ребро AB ∩ (x=2): точка (2;0;0) на продолжении за B', r.where === 'beyondB' && G.eq(r.point, V(2, 0, 0)), fmt(r.point) + ', ' + r.where);
+  r = G.intersectSegmentPlane(P('A'), P('B'), G.planeFromPointNormal(V(-0.5, 0, 0), V(1, 0, 0)));
+  T('Прямая ∩ плоскость', 'ребро AB ∩ (x=−0,5): продолжение за A', r.where === 'beyondA', r.where);
+  r = G.intersectSegmentPlane(P('A'), P('B'), G.planeFromPointNormal(V(1, 0, 0), V(1, 0, 0)));
+  T('Прямая ∩ плоскость', 'ребро AB ∩ (x=1): это вершина B', r.where === 'B', r.where);
+  r = G.locateOnSegment(V(1 + 5e-7, 0, 0), P('A'), P('B'));
+  T('Прямая ∩ плоскость', 'точка в пределах eps от B считается концом, а не продолжением', r.where === 'B', r.where);
+  r = G.locateOnSegment(V(1.001, 0, 0), P('A'), P('B'));
+  T('Прямая ∩ плоскость', 'точка на 0,001 за B — уже продолжение', r.where === 'beyondB', r.where);
+  // классика метода следов: прямая MN (M∈AA₁, N∈BB₁) ∩ плоскость основания
+  const M = V(0, 0, 0.5), N = V(1, 0, 0.25);
+  r = G.intersectLinePlane(G.lineThrough(M, N), G.planeFrom3(P('A'), P('B'), P('C')));
+  T('Прямая ∩ плоскость', 'M(AM=½AA₁), N(BN=¼BB₁): MN ∩ (ABC) = (2;0;0) на продолжении AB', G.eq(r.point, V(2, 0, 0)) && G.locateOnSegment(r.point, P('A'), P('B')).where === 'beyondB', fmt(r.point));
+
+  /* 2. Плоскость ∩ плоскость */
+  const base = G.planeFrom3(P('A'), P('B'), P('C'));
+  r = G.intersectPlanes(base, mid);
+  const ok2 = r.type === 'line' && G.pointOnPlane(r.line.p, base) && G.pointOnPlane(r.line.p, mid) && near(Math.abs(G.dot(r.line.d, G.norm(V(1, -1, 0)))), 1);
+  T('Плоскость ∩ плоскость', '(ABC) ∩ (x+y+z=1,5): прямая x+y=1,5, z=0, направление (1;−1;0)', ok2, r.type + ' через ' + fmt(r.line.p) + ', d=' + fmt(r.line.d));
+  r = G.intersectPlanes(base, G.planeFrom3(P('A₁'), P('B₁'), P('C₁')));
+  T('Плоскость ∩ плоскость', '(ABC) и (A₁B₁C₁) параллельны', r.type === 'parallel', r.type);
+  r = G.intersectPlanes(base, G.planeFrom3(P('B'), P('D'), P('C')));
+  T('Плоскость ∩ плоскость', '(ABC) и (BDC) совпадают', r.type === 'coincident', r.type);
+  r = G.intersectPlanes(G.planeFrom3(P('A'), P('B₁'), P('D₁')), G.planeFrom3(P('C₁'), P('B'), P('D')));
+  // (AB₁D₁) ∥ (C₁BD) — известный факт
+  T('Плоскость ∩ плоскость', '(AB₁D₁) ∥ (BDC₁)', r.type === 'parallel', r.type);
+  r = G.intersectPlanes(G.planeFrom3(P('A'), P('C'), P('C₁')), G.planeFrom3(P('B'), P('D'), P('D₁')));
+  const isAxis = r.type === 'line' && G.pointOnLine(V(.5, .5, 0), r.line) && G.pointOnLine(V(.5, .5, 1), r.line);
+  T('Плоскость ∩ плоскость', '(ACC₁) ∩ (BDD₁) = прямая через центры оснований', isAxis, r.type);
+
+  /* 3. Прямая ∩ прямая */
+  const L = (a, b) => G.lineThrough(P(a), P(b));
+  T('Прямые', 'AB и C₁D₁ параллельны', G.intersectLines(L('A', 'B'), L('C₁', 'D₁')).type === 'parallel');
+  r = G.intersectLines(L('A', 'B'), L('C', 'B'));
+  T('Прямые', 'AB ∩ BC = B', r.type === 'point' && G.eq(r.point, P('B')), fmt(r.point));
+  r = G.intersectLines(L('A', 'B'), L('C', 'C₁'));
+  T('Прямые', 'AB и CC₁ скрещиваются, расстояние 1', r.type === 'skew' && near(r.distance, 1), r.type + ', d=' + r.distance);
+  r = G.intersectLines(L('A', 'B'), L('D', 'C'));
+  T('Прямые', 'AB и DC параллельны (одна грань)', r.type === 'parallel', r.type);
+  r = G.intersectLines(L('A', 'C₁'), L('B', 'D₁'));
+  T('Прямые', 'диагонали AC₁ и BD₁ пересекаются в центре', r.type === 'point' && G.eq(r.point, V(.5, .5, .5)), fmt(r.point));
+  T('Прямые', 'плоскость через AB и C₁D₁ существует (параллельные)', !!G.planeFromLines(L('A', 'B'), L('C₁', 'D₁')));
+  T('Прямые', 'плоскости через скрещивающиеся AB и CC₁ нет', G.planeFromLines(L('A', 'B'), L('C', 'C₁')) === null);
+  T('Прямые', 'три точки A, C, C₁… и A, B, (2;0;0) — коллинеарны → плоскости нет', G.planeFrom3(P('A'), P('B'), V(2, 0, 0)) === null);
+
+  /* 4. Сечения */
+  const sec = (m, a, b, c) => G.sectionBy3(m, a, b, c);
+  let s = sec(cube, V(.5, 0, 0), V(0, .5, 0), V(0, 0, .5));
+  T('Сечения', 'куб, середины AB, AD, AA₁ → треугольник', s.type === 'polygon' && s.vertices.length === 3 && G.samePointSet(s.vertices.map(v => v.p), [V(0, .5, 0), V(0, 0, .5), V(.5, 0, 0)]), s.vertices.length + ' вершины, S=' + s.area.toFixed(4) + ' (ожид. √3/8=' + (Math.sqrt(3) / 8).toFixed(4) + ')');
+  s = G.sectionByPlane(cube, mid);
+  T('Сечения', 'куб, плоскость ⟂ AC₁ через центр → правильный шестиугольник, S=3√3/4', s.vertices.length === 6 && near(s.area, 3 * Math.sqrt(3) / 4, 1e-9) && s.vertices.every(v => v.on.kind === 'edge' && near(v.on.u, .5)), '6 вершин — середины рёбер ' + s.vertices.map(v => v.on.name).join(', ') + '; S=' + s.area.toFixed(4));
+  s = sec(cube, P('A'), P('C'), P('B₁'));
+  T('Сечения', 'куб, (ACB₁) → правильный треугольник, S=√3/2', s.vertices.length === 3 && near(s.area, Math.sqrt(3) / 2), 'S=' + s.area.toFixed(4) + ', вершины ' + s.vertices.map(v => v.on.name).join(''));
+  s = sec(cube, P('A'), P('C'), P('C₁'));
+  T('Сечения', 'куб, диагональное сечение AA₁C₁C → прямоугольник 1×√2', s.vertices.length === 4 && near(s.area, Math.SQRT2), 'S=' + s.area.toFixed(4));
+  s = sec(cube, M, N, V(1, 1, 0.25));
+  T('Сечения', 'куб, M∈AA₁(½), N∈BB₁(¼), K∈CC₁(¼) → четырёхугольник MNKL, L∈DD₁(½)', s.vertices.length === 4 && s.vertices.some(v => G.eq(v.p, V(0, 1, .5))), s.vertices.map(v => fmt(v.p, 2)).join(' '));
+  s = sec(cube, V(.5, 0, 1), V(1, .5, 1), V(0, 0, .5));
+  T('Сечения', 'куб, середины A₁B₁, B₁C₁ и AA₁ → шестиугольник, все вершины — середины рёбер', s.vertices.length === 6 && s.vertices.every(v => Math.abs(v.on.u - .5) < 1e-9), s.vertices.length + ' вершин: ' + s.vertices.map(v => v.on.name).join(', '));
+  s = sec(cube, P('C₁'), V(.5, 0, 0), V(0, .5, 0));
+  const q = 1 / 3; // след: прямая через середины AB и AD пересекает CB и CD на продолжениях; BB₁ и DD₁ — в точках на высоте 1/3
+  T('Сечения', 'куб, C₁ и середины AB, AD → пятиугольник, на BB₁ и DD₁ — точки на высоте ⅓', s.vertices.length === 5 && s.vertices.some(v => G.eq(v.p, V(1, 0, q))) && s.vertices.some(v => G.eq(v.p, V(0, 1, q))), s.vertices.length + ' вершин: ' + s.vertices.map(v => fmt(v.p, 3)).join(' '));
+  T('Сечения', 'каждая сторона сечения лежит в какой-то грани', s.sides.every(x => x.face >= 0), s.sides.map(x => x.faceName).join(', '));
+  s = G.sectionByPlane(cube, G.planeFromPointNormal(V(0, 0, 0), V(1, 1, 1)));
+  T('Сечения', 'плоскость касается куба в вершине A → не сечение', s.type === 'touch' && s.what === 'vertex' && s.name === 'A', s.type + ' ' + s.what + ' ' + s.name);
+  s = G.sectionByPlane(cube, G.planeFromPointNormal(V(0, 0, 0), V(1, 1, 0)));
+  T('Сечения', 'плоскость проходит только по ребру AA₁ → не сечение', s.type === 'touch' && s.what === 'edge', s.what + ' ' + s.name);
+  s = G.sectionByPlane(cube, base);
+  T('Сечения', 'плоскость основания совпадает с гранью ABCD', s.type === 'touch' && s.what === 'face', s.name);
+  s = G.sectionByPlane(cube, G.planeFromPointNormal(V(0, 0, 3), V(0, 0, 1)));
+  T('Сечения', 'плоскость z=3 не пересекает куб', s.type === 'empty', s.type);
+  T('Сечения', 'три коллинеарные точки → вырождено', sec(cube, P('A'), V(.5, .5, .5), P('C₁')).type === 'degenerate');
+  const pyr = G.models.pyramid(4, 2, 2);
+  const SP = l => pyr.P(l);
+  s = sec(pyr, G.mid(SP('S'), SP('A')), G.mid(SP('S'), SP('B')), G.mid(SP('S'), SP('C')));
+  T('Сечения', 'пирамида SABCD (a=2), через середины SA, SB, SC → квадрат 1×1 (средние линии)', s.vertices.length === 4 && near(s.area, 1), 'S=' + s.area.toFixed(4) + ', вершины на ' + s.vertices.map(v => v.on.name).join(', '));
+  s = sec(pyr, SP('A'), SP('C'), SP('S'));
+  T('Сечения', 'пирамида, сечение ASC → треугольник, S = ½·2√2·2 = 2√2', s.vertices.length === 3 && near(s.area, 2 * Math.SQRT2), 'S=' + s.area.toFixed(4));
+  const hp = G.models.prism(6, 1, 1);
+  s = sec(hp, hp.P('A'), hp.P('D'), hp.P('D₁'));
+  T('Сечения', '6-уг. призма, AA₁D₁D → прямоугольник 2×1', s.vertices.length === 4 && near(s.area, 2), 'S=' + s.area.toFixed(4));
+  const tp = G.models.prism(3, 1, 1);
+  s = sec(tp, tp.P('A'), tp.P('B'), tp.P('C₁'));
+  T('Сечения', '3-уг. призма, ABC₁ → равнобедренный треугольник, S = ½·1·√(3/4+1)', s.vertices.length === 3 && near(s.area, 0.5 * Math.sqrt(0.75 + 1)), 'S=' + s.area.toFixed(4));
+  const te = G.models.tetra(1);
+  s = sec(te, G.mid(te.P('D'), te.P('A')), G.mid(te.P('D'), te.P('B')), G.mid(te.P('C'), te.P('A')));
+  T('Сечения', 'тетраэдр, середины DA, DB, AC → квадрат со стороной ½', s.vertices.length === 4 && near(s.area, .25), 'S=' + s.area.toFixed(4) + ', вершины на ' + s.vertices.map(v => v.on.name).join(', '));
+  T('Сечения', 'порядок обхода не важен при сравнении', G.samePointSet([P('A'), P('B'), P('C')], [P('C'), P('A'), P('B')]) && !G.samePointSet([P('A'), P('B'), P('C')], [P('A'), P('B'), P('D')]));
+
+  /* 5. Где лежит точка */
+  const loc = p => G.locatePoint(cube, p);
+  T('Положение точки', 'A — вершина', loc(P('A')).kind === 'vertex');
+  T('Положение точки', '(0,5;0;0) — на ребре AB', loc(V(.5, 0, 0)).kind === 'edge' && loc(V(.5, 0, 0)).name === 'AB');
+  T('Положение точки', '(0,3;0,4;0) — внутри грани ABCD', loc(V(.3, .4, 0)).kind === 'face', loc(V(.3, .4, 0)).name);
+  T('Положение точки', 'центр — внутри куба', loc(V(.5, .5, .5)).kind === 'interior');
+  const ext = loc(V(2, 0, 0));
+  T('Положение точки', '(2;0;0) — вне куба, на продолжении AB, в плоскостях ABCD и ABB₁A₁', ext.kind === 'outside' && ext.facePlanes.length === 2 && ext.extensionOf.length >= 1, 'плоскости граней: ' + ext.facePlanes.map(i => cube.faces[i].name).join(', '));
+  T('Положение точки', 'M∈AA₁ и N∈BB₁ — в одной грани (ABB₁A₁)', G.commonFacePlanes(cube, M, N).length === 1);
+  T('Положение точки', 'M∈AA₁ и K∈CC₁ — общей грани нет', G.commonFacePlanes(cube, M, V(1, 1, .25)).length === 0);
+
+  /* 6. Углы между прямыми */
+  const ang = (m, a, b, c, d) => G.deg(G.angleBetweenLines(G.sub(m.P(b), m.P(a)), G.sub(m.P(d), m.P(c))));
+  const A6 = (name, got, exp) => T('Углы', name + ' = ' + exp.toFixed(4) + '°', near(got, exp, 1e-9), got.toFixed(6) + '°');
+  A6('куб: AB₁ и BC₁', ang(cube, 'A', 'B₁', 'B', 'C₁'), 60);
+  A6('куб: DA₁ и AC (диагональ основания)', ang(cube, 'D', 'A₁', 'A', 'C'), 60);
+  A6('куб: DA₁ и BD', ang(cube, 'D', 'A₁', 'B', 'D'), 60);
+  A6('куб: AB₁ и CD₁ (диагонали противоположных граней)', ang(cube, 'A', 'B₁', 'C', 'D₁'), 90);
+  A6('куб: AB и A₁C (ребро и диагональ куба), arccos(1/√3)', ang(cube, 'A', 'B', 'A₁', 'C'), G.deg(Math.acos(1 / Math.sqrt(3))));
+  A6('куб: BD и AC₁ — перпендикулярны', ang(cube, 'B', 'D', 'A', 'C₁'), 90);
+  A6('правильный тетраэдр: DA и BC', ang(te, 'D', 'A', 'B', 'C'), 90);
+  A6('6-уг. призма: AB и C₁D₁', ang(hp, 'A', 'B', 'C₁', 'D₁'), 60);
+  A6('6-уг. призма (все рёбра 1): AB₁ и CD₁, arccos(1/4)', ang(hp, 'A', 'B₁', 'C', 'D₁'), G.deg(Math.acos(0.25)));
+  T('Углы', 'вектор (1;1;0) и (−1;0;1): без модуля 120°, с модулем 60°', near(G.deg(G.angleBetweenLines(V(1, 1, 0), V(-1, 0, 1))), 60), G.deg(G.angleBetweenLines(V(1, 1, 0), V(-1, 0, 1))).toFixed(4));
+
+  /* 7. Разбор ответа-угла */
+  const t60 = Math.PI / 3, tA = Math.acos(1 / Math.sqrt(3));
+  const CA = (str, t, expOk, expCode) => { const c = G.checkAngle(str, t); T('Ответ', `«${str}»`, c.ok === expOk && (!expCode || c.code === expCode), (c.ok ? '✔ ' : '✖ ') + c.message); };
+  CA('60', t60, true); CA('60°', t60, true); CA('60 градусов', t60, true); CA('π/3', t60, true);
+  CA('pi/3', t60, true); CA('1,047 рад', t60, true); CA('arccos(1/2)', t60, true); CA('arccos 0,5', t60, true);
+  CA('arccos(1/√3)', tA, true); CA('arccos(√3/3)', tA, true); CA('arctg(√2)', tA, true); CA('54,74°', tA, true); CA('54.7356', tA, true);
+  CA('55', tA, true); CA('54,8°', tA, false, 'wrong'); CA('arccos(0,57)', tA, true); CA('arccos(0,6)', tA, false, 'wrong');
+  CA('90°', Math.PI / 2, true); CA('перпендикулярны', Math.PI / 2, true); CA('π/2', Math.PI / 2, true);
+  CA('120°', t60, false, 'obtuse'); CA('arccos(−1/2)', t60, false, 'negative'); CA('2π/3', t60, false, 'obtuse'); CA('45', t60, false, 'wrong');
+  CA('1.047', t60, false, 'units'); CA('арккос(1/2)', t60, true); CA('пи/3', t60, true); CA('arccos(', t60, false, 'parse'); CA('шестьдесят', t60, false, 'parse');
+
+  /* 8. Проверка условий генератора */
+  const vt = (pts, expOk) => { const r = G.validateSectionTask(cube, pts); T('Генератор', pts.map(p => fmt(p, 2)).join(' ') + (expOk ? ' — годится' : ' — отбросить'), r.ok === expOk, r.ok ? r.section.vertices.length + '-угольник' : r.reason); };
+  vt([V(.5, 0, 0), V(0, .5, 0), V(0, 0, .5)], true);
+  vt([P('A'), P('A'), P('C')], false);
+  vt([P('A'), V(.5, .5, .5), P('C₁')], false);
+  vt([P('A'), P('B'), P('C')], false);
+  vt([P('A'), V(.02, 0, 0), V(0, .02, 0)], false);
+  vt([V(2, 0, 0), P('B'), P('C')], false);
+
+  return out;
+}
+if (typeof document !== 'undefined' && document.getElementById('selftest')) {
+  const res = runCoreTests();
+  const bad = res.filter(r => !r.ok).length;
+  document.getElementById('selftest').innerHTML =
+    `<p class="${bad ? 'bad' : 'ok'}">Пройдено ${res.length - bad} из ${res.length}</p><table><tr><th></th><th>Раздел</th><th>Пример</th><th>Получено</th></tr>` +
+    res.map(r => `<tr><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✔' : '✖'}</td><td>${r.group}</td><td>${r.name}</td><td>${r.got}</td></tr>`).join('') + '</table>';
+}
+if (typeof globalThis !== 'undefined') globalThis.runCoreTests = runCoreTests;
+</script>
+</body>
+</html>
