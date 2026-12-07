@@ -67,6 +67,13 @@
   .feedback.warn{background:var(--warnbg);border-color:#fcd34d;color:#78350f}
   .feedback.info{background:#f1f5f9;border-color:var(--line);color:#334155}
   .feedback .ic{font-weight:800;margin-right:6px}
+  .tri2d .tl{font:italic 600 17px 'Times New Roman',serif;fill:#1f2937}
+  .tri2d .ts{font:14px system-ui,sans-serif;fill:#9a3412}
+  details.vec{margin-top:12px;border:1px solid var(--line, #e5e7eb);border-radius:12px;padding:8px 10px}
+  details.vec summary{cursor:pointer;font-weight:600}
+  details.vec .row{margin-top:6px} details.vec input{flex:1;min-width:90px}
+  ul.coords{list-style:none;padding:0;margin:4px 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums}
+  .dims{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:6px}
   .hint{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;margin-top:8px}
   .hint .lv{font-size:13px;color:var(--gray);text-transform:uppercase}
   .stats{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:17px}
@@ -125,7 +132,7 @@
     <button data-module="2">2. Вспомогательная плоскость</button>
     <button data-module="3">3. Две плоскости</button>
     <button data-module="4">4. Прямая и плоскость</button>
-    <button disabled title="Следующий этап">5. Угол между прямыми</button>
+    <button data-module="5">5. Угол между прямыми</button>
   </nav>
   <nav class="tabs" id="modes">
     <button data-mode="tour">Разбор</button>
@@ -162,6 +169,7 @@
   <label>Уровень <select id="gLevel"><option value="">любой</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <label>Параллельность <select id="gPar"><option value="">не важно</option><option value="yes">есть</option><option value="no">нет</option></select></label>
   <label>Продолжать рёбра <select id="gExt"><option value="">не важно</option><option value="yes">нужно</option><option value="no">не нужно</option></select></label>
+  <label>Ответ <select id="gNice"><option value="">не важно</option><option value="yes">табличный угол</option><option value="no">через arccos</option></select></label>
   <label>Точка внутри грани <select id="gFace"><option value="">не важно</option><option value="yes">да</option><option value="no">нет</option></select></label>
   <p id="gMsg" class="muted"></p>
   <div class="row" style="justify-content:flex-end"><button id="gCancel">Отмена</button><button id="gGo" class="primary">Сгенерировать</button></div>
@@ -2678,6 +2686,433 @@ const LP = (function (G, Inter) {
 })(LabCore, Inter);
 if (typeof globalThis !== 'undefined') globalThis.LP = LP;
 </script>
+<!-- ===================== МОДУЛЬ 5: УГОЛ МЕЖДУ СКРЕЩИВАЮЩИМИСЯ ПРЯМЫМИ ===================== -->
+<script id="lab-angle">
+'use strict';
+/*
+ * Модуль 5. Угол между скрещивающимися прямыми.
+ * Прямая a — given[0..1], прямая b — given[2..3]. Путь А: параллельный перенос одной
+ * прямой в точку другой, угол в получившемся треугольнике. Путь Б: координаты и
+ * cos φ = |a·b| / (|a|·|b|). Длины, косинусы и координаты — в точном виде (√2, √5/2).
+ */
+const Angle = (function (G) {
+  const E7 = 1e-7, eq = (p, q, e = E7) => G.dist(p, q) < e, sub = G.sub;
+  const lineHas = (L, p) => G.pointOnLine(p, L, 1e-6);
+  const PT_NAMES = ['X', 'Y', 'Z', 'T', 'U', 'W', 'R', 'L'];
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+  /* ---------- точная запись ---------- */
+  /* x² рационально (малый знаменатель) → {k, r, q}: x = k√r / q. */
+  function rootParts(x2) {
+    if (Math.abs(x2) < 1e-10) return { k: 0, r: 1, q: 1 };
+    for (let q = 1; q <= 144; q++) {
+      const n = x2 * q;
+      if (Math.abs(n - Math.round(n)) > 1e-7 * Math.max(1, n)) continue;
+      let N = Math.round(n) * q, k = 1, r = N;
+      for (let f = 2; f * f <= r; f++) while (r % (f * f) === 0) { r /= f * f; k *= f; }
+      const g = gcd(k, q);
+      return { k: k / g, r, q: q / g };
+    }
+    return null;
+  }
+  /* Текст для числа x ≥ 0 по x²: «√2», «3√2/2», «1/2», «0»; без точной формы — десятичная. */
+  function root(x2) {
+    const t = rootParts(x2);
+    if (!t) return Math.sqrt(x2).toFixed(3).replace('.', ',');
+    if (!t.k) return '0';
+    const top = (t.k === 1 && t.r > 1 ? '' : String(t.k)) + (t.r > 1 ? '√' + t.r : '');
+    return t.q > 1 ? (t.r > 1 && t.k === 1 ? top + '/' + t.q : top + '/' + t.q) : top;
+  }
+  function rootTex(x2) {
+    const t = rootParts(x2);
+    if (!t) return Math.sqrt(x2).toFixed(3);
+    if (!t.k) return '0';
+    const top = (t.k === 1 && t.r > 1 ? '' : String(t.k)) + (t.r > 1 ? '\\sqrt{' + t.r + '}' : '');
+    return t.q > 1 ? `\\frac{${top}}{${t.q}}` : top;
+  }
+  const signed = (x, f = root) => (x < -1e-12 ? '−' : '') + f(x * x);
+  const signedTex = x => (x < -1e-12 ? '-' : '') + rootTex(x * x);
+  const NICE = [[0, 90], [0.5, 60], [Math.SQRT1_2, 45], [Math.sqrt(3) / 2, 30], [1, 0]];
+  /* угол по |cos|: «60°» или «arccos(√3/3)» */
+  function angleText(c) {
+    const n = NICE.find(([v]) => Math.abs(v - c) < 1e-9);
+    return n ? n[1] + '°' : `arccos(${root(c * c)})`;
+  }
+  function angleTex(c) {
+    const n = NICE.find(([v]) => Math.abs(v - c) < 1e-9);
+    return n ? n[1] + '^\\circ' : `\\arccos ${rootTex(c * c)}`;
+  }
+  const len2 = v => G.dot(v, v);
+
+  /* ---------- условие ---------- */
+  /* система координат для векторного способа: начало в первой вершине, x — к второй, z — вверх */
+  function frame(m) {
+    const O = m.verts[0].p, ex = G.norm(sub(m.verts[1].p, O)), ez = G.V(0, 0, 1), ey = G.cross(ez, ex);
+    const co = p => { const d = sub(p, O); return [G.dot(d, ex), G.dot(d, ey), G.dot(d, ez)]; };
+    return { O, ex, ey, ez, origin: m.verts[0].label, axisX: m.verts[1].label, co };
+  }
+  const coText = c => '(' + c.map(x => signed(x)).join('; ') + ')';
+
+  function setup(model, given) {
+    const pr = { ok: true, model, given, size: Math.max(...model.verts.map(v => G.dist(v.p, model.center))) };
+    if (given.length < 4) return Object.assign(pr, { ok: false, reason: 'нужно четыре точки' });
+    if (eq(given[0].p, given[1].p) || eq(given[2].p, given[3].p)) return Object.assign(pr, { ok: false, reason: 'точки одной прямой совпадают' });
+    const seg = (i, j) => ({ p0: given[i].p, p1: given[j].p, name: given[i].name + given[j].name, ends: [given[i], given[j]] });
+    pr.a = seg(0, 1); pr.b = seg(2, 3);
+    pr.La = G.lineThrough(pr.a.p0, pr.a.p1); pr.Lb = G.lineThrough(pr.b.p0, pr.b.p1);
+    const r = G.intersectLines(pr.La, pr.Lb);
+    if (r.type === 'coincident') return Object.assign(pr, { ok: false, reason: 'прямые совпадают' });
+    if (r.type === 'parallel') return Object.assign(pr, { ok: false, reason: 'прямые параллельны — угол между ними 0°' });
+    if (r.type === 'point') return Object.assign(pr, { ok: false, reason: 'прямые пересекаются — они не скрещивающиеся' });
+    const da = sub(pr.a.p1, pr.a.p0), db = sub(pr.b.p1, pr.b.p0);
+    pr.cos = Math.abs(G.dot(da, db)) / Math.sqrt(len2(da) * len2(db));
+    if (pr.cos > 1) pr.cos = 1;
+    pr.phi = Math.acos(pr.cos);
+    pr.answer = angleText(pr.cos); pr.answerTex = angleTex(pr.cos);
+    pr.frame = frame(model);
+    return pr;
+  }
+
+  /* ---------- план: какой отрезок и в какую точку переносить ---------- */
+  function namedPointsOn(m, L, extra) {
+    const out = [];
+    extra.forEach(q => { if (lineHas(L, q.p) && !out.some(o => eq(o.p, q.p))) out.push({ name: q.name, p: q.p }); });
+    m.verts.forEach(v => { if (lineHas(L, v.p) && !out.some(o => eq(o.p, v.p))) out.push({ name: v.label, p: v.p, vertex: true }); });
+    return out;
+  }
+  /* насколько «хороша» точка-конец перенесённого отрезка */
+  function pointScore(m, p, extra) {
+    if (m.verts.some(v => eq(v.p, p))) return 3;
+    if (extra.some(q => eq(q.p, p))) return 3;
+    const k = G.locatePoint(m, p).kind;
+    return k === 'edge' ? 2 : k === 'face' ? 1.5 : k === 'interior' ? 1 : 0;
+  }
+  /* выбор конца отрезка Q = P ± d */
+  function chooseQ(m, P, d, extra) {
+    const Q1 = G.add(P, d), Q2 = sub(P, d);
+    return pointScore(m, Q1, extra) >= pointScore(m, Q2, extra) ? Q1 : Q2;
+  }
+  function plan(pr) {
+    if (!pr.ok) return { ok: false, reason: pr.reason };
+    const m = pr.model, extra = pr.given.filter(g => !m.verts.some(v => eq(v.p, g.p))).map(g => ({ name: g.name, p: g.p }));
+    const cands = extra.concat(m.verts.map(v => ({ name: v.label, p: v.p })));
+    const named = p => cands.some(c => eq(c.p, p));
+    let best = null;
+    [['a', 'b'], ['b', 'a']].forEach(([mv, tg]) => {
+      const S = pr[mv], T = pr[tg], d = sub(S.p1, S.p0), LS = mv === 'a' ? pr.La : pr.Lb, LT = tg === 'a' ? pr.La : pr.Lb;
+      cands.forEach(P => {
+        if (lineHas(LS, P.p)) return;
+        const r = G.intersectLines({ p: P.p, d: G.norm(d) }, LT);
+        if (r.type !== 'point') return;
+        const V = r.point, Q = chooseQ(m, P.p, d, extra);
+        const X = [P.p, Q].filter(p => !eq(p, V)).sort((u, w) => pointScore(m, w, extra) - pointScore(m, u, extra))[0];
+        const vKind = named(V) ? 3 : G.locatePoint(m, V).kind === 'outside' ? -2 : 1;
+        namedPointsOn(m, LT, extra).forEach(Y => {
+          if (eq(Y.p, V)) return;
+          const score = pointScore(m, X, extra) * 2 + pointScore(m, Y.p, extra) + vKind + (T.ends.some(e => eq(e.p, Y.p)) ? 0.5 : 0) + (mv === 'b' ? 0.1 : 0);
+          if (!best || score > best.score) best = { score, moved: mv, target: tg, P, Q, V, X, Y };
+        });
+      });
+    });
+    if (!best) return { ok: false, reason: 'не нашлось точки для параллельного переноса' };
+    const steps = [
+      { type: 'move', moved: best.moved, target: best.target, P: best.P, Q: best.Q, role: 'move' },
+      { type: 'angle', V: { p: best.V }, X: { p: best.X }, Y: best.Y, role: 'angle' },
+      { type: 'answer', role: 'answer' },
+    ];
+    return { ok: true, steps, best, outside: [best.Q, best.V].some(p => G.locatePoint(m, p).kind === 'outside'), newV: !named(best.V) };
+  }
+
+  const WHY = {
+    move: 'Угол между скрещивающимися прямыми — это угол между пересекающимися прямыми, им параллельными. Параллельный перенос не меняет направления прямой, поэтому угол между прямыми сохраняется.',
+    angle: 'Стороны угла параллельны данным прямым — значит, этот угол (или смежный с ним, если он тупой) и есть угол между прямыми.',
+    answer: 'Угол находим из треугольника по теореме косинусов: cos φ = (b² + c² − a²) / (2bc). Угол между прямыми — от 0° до 90°, поэтому берём модуль косинуса.',
+    vector: 'Угол между прямыми равен углу между их направляющими векторами или дополняет его до 180°. Модуль в числителе сразу даёт угол от 0° до 90°.',
+  };
+
+  function R(status, code, msg, why) { return { status, code, msg, why }; }
+
+  class Session {
+    constructor(model, given) {
+      this.module = 5;
+      this.model = model; this.given = given;
+      this.pr = setup(model, given);
+      this.points = []; this.lines = []; this.tri = null; this.vec = { a: null, b: null, cos: null };
+      this.done = false; this.nextId = 0; this.history = []; this.log = []; this.anim = null;
+      this.used = new Set(model.verts.map(v => v.label).concat(given.map(g => g.name)));
+      given.forEach(g => { if (!model.verts.some(v => eq(v.p, g.p)) && !this.findPoint(g.p)) this.addPoint(g.p, 'given', g.name); });
+      if (this.pr.ok) {
+        this.aId = this.addLine(this.pr.La, 'given', { subject: 'a', seg: [this.pr.a.p0, this.pr.a.p1] }).id;
+        this.bId = this.addLine(this.pr.Lb, 'given', { subject: 'b', seg: [this.pr.b.p0, this.pr.b.p1] }).id;
+      }
+    }
+    snapshot() { return JSON.stringify({ points: this.points, lines: this.lines, tri: this.tri, vec: this.vec, done: this.done, nextId: this.nextId, used: [...this.used] }); }
+    restore(s) { const o = JSON.parse(s); Object.assign(this, o); this.used = new Set(o.used); this.anim = null; }
+    undo() { if (!this.history.length) return false; this.restore(this.history.pop()); this.log.push({ status: 'info', code: 'undo', msg: 'Шаг назад' }); return true; }
+    commit() { this.history.push(this.snapshot()); }
+    take() {
+      for (let k = 0; k < 9; k++) for (const n of PT_NAMES) { const nm = k ? n + (k + 1) : n; if (!this.used.has(nm)) { this.used.add(nm); return nm; } }
+      return '?';
+    }
+    addPoint(p, kind, name) {
+      const vi = this.model.verts.findIndex(v => eq(v.p, p));
+      if (vi >= 0) name = this.model.verts[vi].label;
+      if (name) this.used.add(name);
+      const q = { id: this.nextId++, name: name || this.take(), p, kind, vertex: vi >= 0 ? vi : undefined };
+      this.points.push(q);
+      return q;
+    }
+    /* точка по координатам: построенная, данная или вершина (вершину в список не добавляем) */
+    named(p) {
+      const q = this.findPoint(p); if (q) return { name: q.name, p: q.p, ref: { t: 'pt', id: q.id } };
+      const vi = this.model.verts.findIndex(v => eq(v.p, p));
+      return vi >= 0 ? { name: this.model.verts[vi].label, p: this.model.verts[vi].p, ref: { t: 'v', i: vi } } : null;
+    }
+    ensure(p, kind) { return this.named(p) || (() => { const q = this.addPoint(p, kind); return { name: q.name, p: q.p, ref: { t: 'pt', id: q.id } }; })(); }
+    addLine(L, kind, extra = {}) { const rec = Object.assign({ id: this.nextId++, p: L.p, d: G.norm(L.d), kind }, extra); this.lines.push(rec); return rec; }
+    findPoint(p) { return this.points.find(q => eq(q.p, p)); }
+    lineName(rec) {
+      if (rec.subject) return this.pr[rec.subject].name;
+      if (rec.ends) return rec.ends.map(e => e.name).join('');
+      return 'прямая';
+    }
+    refName(r) {
+      if (r.t === 'pt') return this.points.find(q => q.id === r.id).name;
+      if (r.t === 'v') return this.model.verts[r.i].label;
+      if (r.t === 'edge') return 'ребро ' + this.model.edges[r.k].name;
+      if (r.t === 'line') return 'прямая ' + this.lineName(this.lines.find(l => l.id === r.id));
+      return '';
+    }
+    pointOf(ref) {
+      if (ref.t === 'pt') { const q = this.points.find(x => x.id === ref.id); return { p: q.p, name: q.name }; }
+      if (ref.t === 'v') { const v = this.model.verts[ref.i]; return { p: v.p, name: v.label }; }
+      return null;
+    }
+    lineOf(ref) {
+      if (ref.t === 'line') { const rec = this.lines.find(l => l.id === ref.id); return { g: rec, name: this.lineName(rec), rec }; }
+      if (ref.t === 'edge') { const e = this.model.edges[ref.k], A = this.model.verts[e.a].p, B = this.model.verts[e.b].p; return { g: G.lineThrough(A, B), name: e.name, seg: [A, B], edge: ref.k }; }
+      return null;
+    }
+    record(res, action) { this.log.push(Object.assign({ action }, res)); return res; }
+    act(action, refs, opts = {}) {
+      if (this.done && action !== 'finish') return R('info', 'done', 'Угол уже найден.');
+      const fn = { move: this.move, angle: this.angle, answer: this.answer, vecA: this.vecInput, vecB: this.vecInput, vecCos: this.cosInput, finish: this.finish }[action];
+      if (!fn) return R('err', 'noAction', 'Это действие в этом модуле не используется.');
+      return this.record(fn.call(this, refs, opts, action), action);
+    }
+    /* какая данная прямая (a/b) параллельна L */
+    whichPar(d) { return G.linesParallel({ p: G.V(0, 0, 0), d }, this.pr.La) ? 'a' : G.linesParallel({ p: G.V(0, 0, 0), d }, this.pr.Lb) ? 'b' : null; }
+
+    /* --- параллельный перенос: прямая + точка --- */
+    move(refs) {
+      const P = refs.map(r => this.pointOf(r)).find(Boolean), l = refs.map(r => this.lineOf(r)).find(Boolean);
+      if (!P || !l) return R('err', 'moveArgs', `Выделите одну из данных прямых (${this.pr.a.name} или ${this.pr.b.name}) и точку, в которую её перенести.`);
+      const src = l.rec && l.rec.subject ? l.rec.subject : l.rec && l.rec.from ? l.rec.from : this.whichPar(l.g.d);
+      if (!src) return R('err', 'notGiven', `Переносить нужно одну из данных прямых — ${this.pr.a.name} или ${this.pr.b.name}. Прямая ${l.name} им не параллельна.`);
+      const S = this.pr[src], tg = src === 'a' ? 'b' : 'a', T = this.pr[tg], LT = tg === 'a' ? this.pr.La : this.pr.Lb;
+      if (lineHas(src === 'a' ? this.pr.La : this.pr.Lb, P.p)) return R('err', 'onLine', `Точка ${P.name} лежит на прямой ${S.name} — перенос в неё ничего не меняет: прямые по-прежнему скрещиваются.`);
+      const d = sub(S.p1, S.p0), L = { p: P.p, d: G.norm(d) };
+      if (this.lines.some(r => r.from === src && G.pointOnLine(P.p, r, 1e-6))) return R('info', 'already', `Прямая через ${P.name}, параллельная ${S.name}, уже проведена.`);
+      const r = G.intersectLines(L, LT);
+      if (r.type !== 'point') return R('err', 'skewAgain', `Прямая через ${P.name}, параллельная ${S.name}, и прямая ${T.name} снова скрещиваются — угла между ними на чертеже не увидеть. Переносите ${S.name} в точку прямой ${T.name}: тогда прямые пересекутся.`);
+      this.commit();
+      const extra = this.given.map(g => ({ name: g.name, p: g.p }));
+      const Qp = chooseQ(this.model, P.p, d, extra);
+      const Pn = this.ensure(P.p, 'aux'), Q = this.ensure(Qp, 'aux');
+      // точка пересечения в центре грани — по традиции O
+      const F = this.model.faces.find(f => eq(G.centroid(f.v.map(i => this.model.verts[i].p)), r.point));
+      const V = this.named(r.point) || (() => { const nm = F ? ['O', 'O₁', 'O₂'].find(n => !this.used.has(n)) : null; const q = this.addPoint(r.point, 'aux', nm); return { name: q.name, p: q.p, ref: { t: 'pt', id: q.id } }; })();
+      const rec = this.addLine(L, 'moved', { from: src, ends: [Pn, Q], seg: [P.p, Qp] });
+      this.anim = { from: [S.p0, S.p1], to: d && G.dot(sub(Qp, P.p), d) > 0 ? [P.p, Qp] : [Qp, P.p], id: rec.id };
+      const where = G.locatePoint(this.model, Qp).kind === 'outside' ? ` Точка ${Q.name} лежит вне фигуры.` : '';
+      const meet = eq(V.p, P.p) ? `пересекаются в точке ${P.name}` : `пересекаются в точке ${V.name}`;
+      return R('ok', 'moved', `Перенесли отрезок ${S.name} параллельно: ${Pn.name}${Q.name} ∥ ${S.name} и ${Pn.name}${Q.name} = ${S.name}.${where} Прямые ${Pn.name}${Q.name} и ${T.name} ${meet}, поэтому угол между ${this.pr.a.name} и ${this.pr.b.name} равен углу между ${Pn.name}${Q.name} и ${T.name}.`, 'move');
+    }
+    /* --- угол по трём точкам --- */
+    angle(refs) {
+      const pts = refs.map(r => this.pointOf(r)).filter(Boolean);
+      if (pts.length !== 3) return R('err', 'angleArgs', 'Выделите три точки угла: вершину и по точке на каждой стороне.');
+      if (pts.some((p, i) => pts.some((q, j) => i < j && eq(p.p, q.p)))) return R('err', 'same', 'Точки должны быть разными.');
+      const par = (u, L) => u.d ? G.linesParallel(u, L) : false;
+      const lineAB = (A, B) => G.lineThrough(A.p, B.p);
+      for (let k = 0; k < 3; k++) {
+        const V = pts[k], [X, Y] = pts.filter((_, i) => i !== k);
+        const lx = lineAB(V, X), ly = lineAB(V, Y);
+        const ok = (par(lx, this.pr.La) && par(ly, this.pr.Lb)) || (par(lx, this.pr.Lb) && par(ly, this.pr.La));
+        if (!ok) continue;
+        const [XX, YY] = par(lx, this.pr.La) ? [X, Y] : [Y, X];   // X — на стороне ∥ a
+        const a2 = len2(sub(XX.p, YY.p)), b2 = len2(sub(V.p, XX.p)), c2 = len2(sub(V.p, YY.p));
+        const cosV = (b2 + c2 - a2) / (2 * Math.sqrt(b2 * c2));
+        this.commit();
+        this.tri = { V: { name: V.name, p: V.p }, X: { name: XX.name, p: XX.p }, Y: { name: YY.name, p: YY.p }, a2, b2, c2, cosV };
+        const ang = `∠${XX.name}${V.name}${YY.name}`;
+        const obt = cosV < -1e-9 ? ` Угол ${ang} тупой — угол между прямыми равен смежному с ним: 180° − ${ang}.` : '';
+        const rel = (P, L, nm) => (lineHas(L, P.p) && lineHas(L, V.p) ? `лежит на прямой ${nm}` : `∥ ${nm}`);
+        return R('ok', 'angle', `${ang}: сторона ${V.name}${XX.name} ${rel(XX, this.pr.La, this.pr.a.name)}, сторона ${V.name}${YY.name} ${rel(YY, this.pr.Lb, this.pr.b.name)}. Это и есть угол между прямыми.${obt} Треугольник ${XX.name}${V.name}${YY.name} показан справа отдельно — найдите угол из него и введите ответ.`, 'angle');
+      }
+      // объяснить, что не так
+      const anyPar = pts.some((V, k) => pts.some((X, j) => j !== k && (par(lineAB(V, X), this.pr.La) || par(lineAB(V, X), this.pr.Lb))));
+      return R('err', 'notAngle', anyPar
+        ? `Одна сторона угла параллельна данной прямой, а другая — нет. Нужны пересекающиеся прямые, параллельные ${this.pr.a.name} и ${this.pr.b.name}: сначала сделайте параллельный перенос.`
+        : `Стороны этого угла не параллельны ни ${this.pr.a.name}, ни ${this.pr.b.name}. Угол между прямыми — угол между пересекающимися прямыми, им параллельными.`);
+    }
+    /* --- ответ --- */
+    answer(str) {
+      const r = G.checkAngle(String(str || ''), this.pr.phi);
+      if (r.ok) {
+        this.commit(); this.done = true;
+        return R('ok', 'done', `${r.approx ? r.message : 'Верно!'} Угол между прямыми ${this.pr.a.name} и ${this.pr.b.name} равен ${this.pr.answer}.`, 'answer');
+      }
+      if (r.code === 'parse') return R('err', 'parse', 'Не удалось прочитать ответ: ' + r.message + '. Примеры записи: 60°, arccos(1/3), π/4.');
+      return R('err', r.code, r.message + (r.code === 'wrong' ? ' Проверьте длины сторон треугольника и знак косинуса.' : ''));
+    }
+    /* --- векторный способ --- */
+    parseVec(str) {
+      const s = String(str || '').trim().replace(/^[a-zA-Zа-яё→⃗]*\s*=?\s*/, '').replace(/^[({[]|[)}\]]$/g, '').trim();
+      let parts = s.split(/\s*;\s*/);
+      if (parts.length !== 3) parts = s.split(/\s*,\s*/);
+      if (parts.length !== 3) parts = s.split(/\s+/);
+      if (parts.length !== 3) return { error: 'Нужно три координаты через точку с запятой, например (1; 0; 1)' };
+      try { return { v: parts.map(x => G.parseExpr(x.replace(/[−–]/g, '-').replace(/,/g, '.').replace(/корень/g, '√')).value) }; }
+      catch (e) { return { error: e.message }; }
+    }
+    vecInput(str, opts, action) {
+      const which = action === 'vecA' ? 'a' : 'b', S = this.pr[which], r = this.parseVec(str);
+      if (r.error) return R('err', 'parse', r.error + '.');
+      const v = r.v, fr = this.pr.frame;
+      if (v.every(x => Math.abs(x) < 1e-12)) return R('err', 'zero', 'Нулевой вектор направления не задаёт.');
+      const d = fr.co(S.p1).map((x, i) => x - fr.co(S.p0)[i]);
+      const cr = [v[1] * d[2] - v[2] * d[1], v[2] * d[0] - v[0] * d[2], v[0] * d[1] - v[1] * d[0]];
+      if (Math.hypot(...cr) > 1e-6 * Math.hypot(...v) * Math.hypot(...d)) return R('err', 'notPar', `Вектор (${v.map(x => fmtNum(x)).join('; ')}) не параллелен прямой ${S.name}. Направляющий вектор — разность координат конца и начала: ${S.ends[1].name} − ${S.ends[0].name} = ${coText(d)}.`);
+      this.commit(); this.vec[which] = v;
+      return R('ok', 'vec', `Верно: (${v.map(x => fmtNum(x)).join('; ')}) — направляющий вектор прямой ${S.name}.`, 'vector');
+    }
+    cosInput(str) {
+      if (!this.vec.a || !this.vec.b) return R('err', 'noVec', 'Сначала введите оба направляющих вектора.');
+      let x;
+      try { x = G.parseExpr(String(str || '').replace(/[−–]/g, '-').replace(/,/g, '.').replace(/корень/g, '√').replace(/^\s*cos\s*φ?\s*=?/i, '')).value; }
+      catch (e) { return R('err', 'parse', 'Не удалось прочитать: ' + e.message + '.'); }
+      const a = this.vec.a, b = this.vec.b, dot = a.reduce((s, x, i) => s + x * b[i], 0), c = dot / Math.hypot(...a) / Math.hypot(...b);
+      if (Math.abs(x - Math.abs(c)) < 0.005) { this.commit(); this.vec.cos = Math.abs(c); return R('ok', 'cos', `Верно: cos φ = ${root(c * c)}. Осталось записать угол.`, 'vector'); }
+      if (Math.abs(x + Math.abs(c)) < 0.005 || (c < 0 && Math.abs(x - c) < 0.005)) return R('err', 'negative', 'Косинус угла между прямыми не может быть отрицательным: в числителе нужен модуль, cos φ = |a·b| / (|a|·|b|).');
+      return R('err', 'wrongCos', `Не совпадает. a·b = ${fmtNum(dot)}, |a| = ${root(a.reduce((s, x) => s + x * x, 0))}, |b| = ${root(b.reduce((s, x) => s + x * x, 0))} — пересчитайте.`);
+    }
+    finish() { return this.done ? R('ok', 'done', 'Угол найден.') : R('err', 'notDone', 'Ответ ещё не введён.'); }
+
+    /* --- подсказки --- */
+    nextStep() {
+      if (this.done) return null;
+      const pl = plan(this.pr); if (!pl.ok) return null;
+      const mv = pl.steps[0];
+      if (this.tri) return pl.steps[2];
+      const moved = this.lines.find(l => l.from);
+      if (!moved) return mv;
+      // перенос сделан (возможно, своим способом) — угол по нему
+      const tg = moved.from === 'a' ? 'b' : 'a', LT = tg === 'a' ? this.pr.La : this.pr.Lb;
+      const V = G.intersectLines(moved, LT).point, X = moved.seg.filter(p => !eq(p, V)).sort((u, w) => pointScore(this.model, w, this.given) - pointScore(this.model, u, this.given))[0];
+      const T = this.pr[tg], Y = T.ends.find(e => !eq(e.p, V)) || T.ends[1];
+      return moved.from === 'a' ? { type: 'angle', V: { p: V }, X: { p: X }, Y: { p: Y.p }, role: 'angle' } : { type: 'angle', V: { p: V }, X: { p: Y.p }, Y: { p: X }, role: 'angle' };
+    }
+    stepDone() { return false; }
+    stepRefs(st) {
+      if (st.type === 'move') { const P = this.named(st.P.p); return [{ t: 'line', id: st.moved === 'a' ? this.aId : this.bId }, P.ref]; }
+      if (st.type === 'angle') return [st.X, st.V, st.Y].map(q => (this.named(q.p) || {}).ref);
+      return [];
+    }
+    hint(level) {
+      const st = this.nextStep(); if (!st) return { text: 'Угол уже найден.', all: [], refs: [] };
+      const a = this.pr.a.name, b = this.pr.b.name;
+      let T;
+      if (st.type === 'move') {
+        const S = this.pr[st.moved], Tg = this.pr[st.target], P = this.named(st.P.p).name;
+        T = ['Прямые скрещиваются — угол между ними на чертеже не виден. Как получить пересекающиеся прямые с тем же углом?',
+          `Перенесите одну из прямых параллельно так, чтобы она прошла через точку другой. Удобно перенести ${S.name} в точку ${P} прямой ${Tg.name}.`,
+          `Выделите прямую ${S.name} и точку ${P} → «Параллельный перенос».`];
+      } else if (st.type === 'angle') {
+        const n = q => (this.named(q.p) || { name: '?' }).name;
+        T = ['Теперь прямые пересекаются. Какой угол между ними нужно найти?',
+          `Угол с вершиной ${n(st.V)}: одна сторона параллельна ${a}, другая — ${b}.`,
+          `Выделите точки ${n(st.X)}, ${n(st.V)}, ${n(st.Y)} → «Отметить угол».`];
+      } else {
+        const t = this.tri;
+        T = t ? [`Известны все три стороны треугольника ${t.X.name}${t.V.name}${t.Y.name}. Какая теорема даёт угол по трём сторонам?`,
+          `Теорема косинусов: cos ∠${t.V.name} = (${t.V.name}${t.X.name}² + ${t.V.name}${t.Y.name}² − ${t.X.name}${t.Y.name}²) / (2 · ${t.V.name}${t.X.name} · ${t.V.name}${t.Y.name}).`,
+          `${t.V.name}${t.X.name} = ${root(t.b2)}, ${t.V.name}${t.Y.name} = ${root(t.c2)}, ${t.X.name}${t.Y.name} = ${root(t.a2)}; cos φ = ${root(t.cosV * t.cosV)}. Запишите угол.`]
+          : ['Найдите косинус угла между векторами и возьмите его модуль.', 'cos φ = |a·b| / (|a|·|b|).', `cos φ = ${root(this.pr.cos ** 2)}.`];
+      }
+      const refs = this.stepRefs(st).filter(Boolean);
+      return { text: T[Math.min(level, 3) - 1], all: T.slice(0, level), refs: level >= 3 ? refs : [], why: WHY[st.role] };
+    }
+    /* --- сцена --- */
+    scene(o) {
+      const m = this.model, size = this.pr.size, sc = { points: [], lines: [], sides: [], planes: [], fill: null };
+      this.points.forEach(q => sc.points.push({ p: q.p, name: q.name, kind: q.kind, ref: { t: 'pt', id: q.id } }));
+      const COL = { a: '#2563eb', b: '#7c3aed' };
+      this.lines.forEach(rec => {
+        if (!rec.seg) return;
+        const d = G.norm(sub(rec.seg[1], rec.seg[0])), mg = 0.25 * size;
+        const A = sub(rec.seg[0], G.mul(d, mg)), B = G.add(rec.seg[1], G.mul(d, mg));
+        const col = COL[rec.subject || rec.from];
+        sc.lines.push({ a: A, b: B, kind: 'aux', color: col, width: rec.subject ? 2.6 : 2, ref: { t: 'line', id: rec.id } });
+        if (rec.subject) sc.lines.push({ a: rec.seg[0], b: rec.seg[1], kind: 'aux', color: col, width: 3.4 });
+      });
+      if (o.showAux) this.points.forEach(q => m.edges.forEach(e => {
+        const A = m.verts[e.a].p, B = m.verts[e.b].p, wh = G.locateOnSegment(q.p, A, B).where;
+        if (wh !== 'beyondA' && wh !== 'beyondB') return;
+        const from = wh === 'beyondA' ? A : B;
+        sc.lines.push({ a: from, b: G.add(q.p, G.mul(G.norm(sub(q.p, from)), 0.08 * size)), kind: 'ext' });
+      }));
+      if (this.tri) {
+        const t = this.tri;
+        sc.fill = [t.X.p, t.V.p, t.Y.p];
+        sc.lines.push({ a: t.X.p, b: t.Y.p, kind: 'aux', color: '#ea580c', width: 2 });
+        sc.angle = { V: t.V.p, X: t.X.p, Y: t.Y.p, done: this.done };
+      }
+      return sc;
+    }
+  }
+  function fmtNum(x) { const r = rootParts(x * x); return r ? signed(x) : String(Math.round(x * 1000) / 1000).replace('.', ','); }
+
+  /* ---------- «Разбор» ---------- */
+  function walkthrough(model, given) {
+    const s = new Session(model, given);
+    if (!s.pr.ok) return { ok: false, reason: 'Задача некорректна: ' + s.pr.reason + '.' };
+    const pl = plan(s.pr);
+    if (!pl.ok) return { ok: false, reason: pl.reason };
+    const out = [];
+    for (let g = 0; g < 4 && !s.done; g++) {
+      const st = s.nextStep(); if (!st) break;
+      let res, plan_;
+      if (st.type === 'answer') {
+        const t = s.tri;
+        res = s.act('answer', s.pr.answer);
+        const X = t.X.name, V = t.V.name, Y = t.Y.name;
+        res.msg = `Из треугольника ${X}${V}${Y}: ${V}${X} = ${root(t.b2)}, ${V}${Y} = ${root(t.c2)}, ${X}${Y} = ${root(t.a2)}. По теореме косинусов cos ∠${V} = ${signed(t.cosV)}${t.cosV < -1e-9 ? ' — угол тупой, берём модуль' : ''}. Значит, угол между ${s.pr.a.name} и ${s.pr.b.name} равен ${s.pr.answer}.`;
+        plan_ = `cos φ = ${root(t.cosV * t.cosV)}, φ = ${s.pr.answer}.`;
+      } else {
+        const refs = s.stepRefs(st);
+        res = s.act(st.type, refs);
+        if (res.status !== 'ok') return { ok: false, reason: 'Внутренняя ошибка разбора: ' + res.msg };
+        if (st.type === 'move') { const mv = s.lines[s.lines.length - 1]; plan_ = `Переносим ${s.pr[mv.from].name} параллельно: ${mv.ends[0].name}${mv.ends[1].name} ∥ ${s.pr[mv.from].name}.`; }
+        else plan_ = `Угол между ${s.pr.a.name} и ${s.pr.b.name} — ∠${s.tri.X.name}${s.tri.V.name}${s.tri.Y.name}.`;
+      }
+      out.push({ step: st, text: res.msg, plan: plan_, why: WHY[st.role], snap: s.snapshot(), final: s.done });
+    }
+    if (!s.done) return { ok: false, reason: 'Внутренняя ошибка разбора: ответ не получен.' };
+    // векторный способ — последним пунктом плана
+    const fr = s.pr.frame, A = s.pr.a, B = s.pr.b, co = p => fr.co(p), dv = S => co(S.p1).map((x, i) => x - co(S.p0)[i]);
+    const va = dv(A), vb = dv(B), dot = va.reduce((x, y, i) => x + y * vb[i], 0);
+    out.vector = `Векторный способ. Начало координат — ${fr.origin}, ось x — по ${fr.origin}${fr.axisX}, ось z — вверх. ` +
+      `${A.ends.map(e => e.name + coText(co(e.p))).join(', ')}; ${B.ends.map(e => e.name + coText(co(e.p))).join(', ')}. ` +
+      `a = ${coText(va)}, b = ${coText(vb)}, a·b = ${signed(dot)}, |a| = ${root(len2(G.V(...va)))}, |b| = ${root(len2(G.V(...vb)))}; cos φ = |a·b| / (|a|·|b|) = ${root(s.pr.cos ** 2)}, φ = ${s.pr.answer}.`;
+    out[out.length - 1].plan += ' ' + out.vector;
+    return { ok: true, steps: out, session: s };
+  }
+
+  return { setup, plan, Session, walkthrough, WHY, root, rootTex, rootParts, angleText, angleTex, coText, frame, signed };
+})(LabCore);
+if (typeof globalThis !== 'undefined') globalThis.Angle = Angle;
+</script>
 
 <!-- ===================== БАНК ЗАДАЧ И ГЕНЕРАТОР ===================== -->
 <script id="lab-bank">
@@ -2753,7 +3188,7 @@ const Bank = (function (G, Traces) {
   }
   function baseIndex(m, task) { return task.base ? faceByName(m, task.base) : 0; }
   function instantiate(task) {
-    const m = model(task.fig);
+    const m = task.module === 5 ? model5(task.fig, task.dims) : model(task.fig);
     const given = task.pts.map(s => ({ name: s.n || s.v, p: resolve(m, s), spec: s }));
     return { model: m, given, base: baseIndex(m, task) };
   }
@@ -2767,6 +3202,7 @@ const Bank = (function (G, Traces) {
   function describe(task) {
     if (task.module === 3) return describe3(task);
     if (task.module === 4) return describe4(task);
+    if (task.module === 5) return describe5(task);
     const { model: m, given } = instantiate(task);
     return { head: `Постройте сечение ${FIGS[task.fig].cond} плоскостью, проходящей через точки ${given.map(g => g.name).join(', ')}.`, parts: given.map(g => pointPart(m, g)) };
   }
@@ -3147,9 +3583,101 @@ const Bank = (function (G, Traces) {
     return { ok: false, stats };
   }
 
+
+  /* ---------- модуль 5: угол между скрещивающимися прямыми ---------- */
+  /* Здесь важна настоящая форма фигуры: размеры задаются в условии и по ним строится модель. */
+  const DIMS5 = {
+    cube:     { def: { a: 1 }, make: d => G.models.cube(d.a), nom: 'Дан куб ABCDA₁B₁C₁D₁', text: () => '' },
+    box:      { def: { a: 2, b: 1, c: 1 }, make: d => G.models.box(d.a, d.b, d.c), nom: 'Дан прямоугольный параллелепипед ABCDA₁B₁C₁D₁', text: d => `AB = ${num(d.a)}, AD = ${num(d.b)}, AA₁ = ${num(d.c)}` },
+    prism3:   { def: { s: 1, h: 1 }, make: d => G.models.prism(3, d.s, d.h), nom: 'Дана правильная треугольная призма ABCA₁B₁C₁', text: d => sameEdges(d.s, d.h) },
+    prism4:   { def: { s: 1, h: 2 }, make: d => G.models.prism(4, d.s, d.h), nom: 'Дана правильная четырёхугольная призма ABCDA₁B₁C₁D₁', text: d => sameEdges(d.s, d.h) },
+    prism6:   { def: { s: 1, h: 1 }, make: d => G.models.prism(6, d.s, d.h), nom: 'Дана правильная шестиугольная призма ABCDEFA₁B₁C₁D₁E₁F₁', text: d => sameEdges(d.s, d.h) },
+    tetra:    { def: { a: 1 }, make: d => G.models.tetra(d.a), nom: 'Дан правильный тетраэдр DABC', text: () => '' },
+    pyramid4: { def: { s: 1, l: 1 }, make: d => G.models.pyramid(4, d.s, Math.sqrt(d.l * d.l - d.s * d.s / 2)), nom: 'Дана правильная четырёхугольная пирамида SABCD', text: d => sameEdges(d.s, d.l, true) },
+    pyramid6: { def: { s: 1, l: 2 }, make: d => G.models.pyramid(6, d.s, Math.sqrt(d.l * d.l - d.s * d.s)), nom: 'Дана правильная шестиугольная пирамида SABCDEF', text: d => sameEdges(d.s, d.l, true) },
+  };
+  const num = x => String(x).replace('.', ',');
+  const sameEdges = (s, h, pyr) => (Math.abs(s - h) < 1e-9 ? `все рёбра равны ${num(s)}` : `сторона основания ${num(s)}, боковое ребро ${num(h)}`);
+  const cache5 = {};
+  function dims5(fig, d) { const D = DIMS5[fig]; return Object.assign({}, D.def, d || {}); }
+  function model5(fig, d) { const dd = dims5(fig, d), k = fig + JSON.stringify(dd); return cache5[k] || (cache5[k] = DIMS5[fig].make(dd)); }
+  const TASKS5 = [
+    { id: 'R1-1', level: 1, fig: 'cube', pts: [Vx('A'), Vx('B₁'), Vx('B'), Vx('C₁')] },
+    { id: 'R1-2', level: 1, fig: 'cube', pts: [Vx('D'), Vx('A₁'), Vx('A'), Vx('C')] },
+    { id: 'R1-3', level: 1, fig: 'cube', pts: [Vx('A'), Vx('B₁'), Vx('C'), Vx('D₁')] },
+    { id: 'R1-4', level: 1, fig: 'cube', pts: [Vx('A'), Vx('B'), Vx('A₁'), Vx('C')] },
+    { id: 'R1-5', level: 1, fig: 'cube', pts: [Vx('A'), Vx('C'), Vx('B'), Vx('D₁')] },
+    { id: 'R2-1', level: 2, fig: 'prism6', pts: [Vx('A'), Vx('B₁'), Vx('C'), Vx('D₁')] },
+    { id: 'R2-2', level: 2, fig: 'prism6', pts: [Vx('A'), Vx('C₁'), Vx('B'), Vx('E')] },
+    { id: 'R2-3', level: 2, fig: 'prism3', pts: [Vx('A'), Vx('B₁'), Vx('B'), Vx('C₁')] },
+    { id: 'R2-4', level: 2, fig: 'box', pts: [Vx('A'), Vx('B₁'), Vx('B'), Vx('C₁')] },
+    { id: 'R2-5', level: 2, fig: 'pyramid4', pts: [Vx('S'), Vx('A'), Vx('B'), Vx('C')] },
+    { id: 'R3-1', level: 3, fig: 'tetra', pts: [Vx('D'), Vx('A'), Vx('B'), Vx('C')] },
+    { id: 'R3-2', level: 3, fig: 'tetra', pts: [Vx('D'), E('M', 'A', 'B', 1 / 2), Vx('A'), Vx('C')] },
+    { id: 'R3-3', level: 3, fig: 'cube', pts: [Vx('A'), E('M', 'B₁', 'C₁', 1 / 2), Vx('B'), Vx('D₁')] },
+    { id: 'R3-4', level: 3, fig: 'pyramid4', pts: [Vx('S'), E('M', 'C', 'D', 1 / 2), Vx('A'), Vx('B')] },
+  ].map(t => Object.assign(t, { module: 5 }));
+  function setup5(task) { const I = instantiate(task); return { m: I.model, given: I.given, pr: Angle.setup(I.model, I.given) }; }
+  function describe5(task) {
+    const { m, given } = setup5(task), D = DIMS5[task.fig], dd = dims5(task.fig, task.dims), dt = D.text(dd);
+    const seen = new Set(), parts = [];
+    given.forEach(g => { if (g.spec.v || seen.has(g.name)) return; seen.add(g.name); parts.push(pointPart(m, g)); });
+    return { head: `${D.nom}${dt ? ', ' + dt : ''}. Найдите угол между прямыми ${given[0].name}${given[1].name} и ${given[2].name}${given[3].name}.`, parts };
+  }
+  function check5(task) {
+    if (!DIMS5[task.fig] || task.pts.length !== 4) return { ok: false, reason: 'нужно четыре точки' };
+    const { m, given, pr } = setup5(task);
+    for (const g of given) if (G.locatePoint(m, g.p).kind === 'outside') return { ok: false, reason: `точка ${g.name} вне фигуры` };
+    if (!pr.ok) return { ok: false, reason: pr.reason };
+    return { ok: true, pr };
+  }
+  function features5(task) {
+    const c = check5(task);
+    if (!c.ok) return c;
+    const pl = Angle.plan(c.pr);
+    if (!pl.ok) return { ok: false, reason: pl.reason };
+    const nice = !/arccos/.test(c.pr.answer), verts = task.pts.every(p => p.v);
+    const level = !verts || ['tetra', 'pyramid6'].includes(task.fig) ? 3 : task.fig === 'cube' ? 1 : 2;
+    return { ok: true, level, steps: 3, nice, answer: c.pr.answer, outside: pl.outside, newV: pl.newV, perp: Math.abs(c.pr.cos) < 1e-9 };
+  }
+  /* filters: {fig, level 1–3, nice: 'yes'|'no'} */
+  function generate5(filters = {}, maxTries = 4000) {
+    const figs = filters.fig ? [filters.fig] : Object.keys(DIMS5);
+    const stats = { tries: 0, rejected: {} };
+    const rej = r => { stats.rejected[r] = (stats.rejected[r] || 0) + 1; };
+    for (let t = 0; t < maxTries; t++) {
+      stats.tries++;
+      const level = filters.level || 1 + Math.floor(Math.random() * 3);
+      const fig = level === 1 ? 'cube' : rnd(figs.length ? figs : ['cube']);
+      if (filters.fig && fig !== filters.fig) { rej('другая фигура'); continue; }
+      const m = model5(fig);
+      const pool = m.verts.map(v => Vx(v.label));
+      if (level === 3) m.edges.forEach(e => { const [a, b] = e.ends.map(j => m.verts[j].label); pool.push(E('M', a, b, 1 / 2)); });
+      const pick = () => rnd(pool);
+      let pts = [pick(), pick(), pick(), pick()];
+      // середина — не больше одной, и называется M
+      const mids = pts.filter(p => p.e);
+      if (mids.length > 1) { rej('две середины'); continue; }
+      const task = { fig, module: 5, pts };
+      const ft = features5(task);
+      if (!ft.ok) { rej(ft.reason); continue; }
+      if (ft.level !== level) { rej('не тот уровень'); continue; }
+      if (filters.nice === 'yes' && !ft.nice) { rej('ответ через arccos'); continue; }
+      if (filters.nice === 'no' && ft.nice) { rej('табличный угол'); continue; }
+      // обе прямые — рёбра под прямым углом: слишком просто
+      const isEdge = (p, q) => p.v && q.v && m.edges.some(e => { const L = e.ends.map(j => m.verts[j].label); return L.includes(p.v) && L.includes(q.v); });
+      if (isEdge(pts[0], pts[1]) && isEdge(pts[2], pts[3])) { rej('два ребра — слишком просто'); continue; }
+      task.level = ft.level;
+      task.id = 'gen5-' + hash(JSON.stringify(task.pts) + task.fig);
+      task.generated = true;
+      return { ok: true, task, features: ft, stats };
+    }
+    return { ok: false, stats };
+  }
+
   /* ---------- код задачи для ссылки ---------- */
   function encode(task) {
-    const o = { v: 1, fig: task.fig, pts: task.pts, base: task.base, m: task.module >= 2 && task.module <= 4 ? task.module : undefined };
+    const o = { v: 1, fig: task.fig, pts: task.pts, base: task.base, m: task.module >= 2 && task.module <= 5 ? task.module : undefined, d: task.dims };
     const b = btoa(unescape(encodeURIComponent(JSON.stringify(o))));
     return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -3157,9 +3685,10 @@ const Bank = (function (G, Traces) {
     try {
       const b = code.trim().replace(/-/g, '+').replace(/_/g, '/');
       const o = JSON.parse(decodeURIComponent(escape(atob(b))));
-      const mod = o.m >= 2 && o.m <= 4 ? o.m : 1;
-      if (!FIGS[o.fig] || !Array.isArray(o.pts) || o.pts.length !== ({ 3: 6, 4: 5 }[mod] || 3)) return null;
+      const mod = o.m >= 2 && o.m <= 5 ? o.m : 1;
+      if (!FIGS[o.fig] || !Array.isArray(o.pts) || o.pts.length !== ({ 3: 6, 4: 5, 5: 4 }[mod] || 3)) return null;
       const task = { fig: o.fig, pts: o.pts, base: o.base, id: 'code-' + hash(code), custom: true, module: mod };
+      if (mod === 5) { if (o.d && typeof o.d === 'object') task.dims = o.d; return o.pts.every(p => (p.v ? model5(o.fig, task.dims).byLabel.hasOwnProperty(p.v) : p.e)) && check5(task).ok ? task : null; }
       if (o.pts.some(p => p.v && !model(o.fig).byLabel.hasOwnProperty(p.v))) return null;
       if (mod === 3) return check3(task).ok ? task : null;
       if (mod === 4) return check4(task).ok ? task : null;
@@ -3170,7 +3699,7 @@ const Bank = (function (G, Traces) {
     } catch (e) { return null; }
   }
 
-  return { FIGS, TASKS, TASKS2, features2, generate2, TASKS3, features3, generate3, check3, TASKS4, features4, generate4, check4, model, instantiate, describe, features, generate, encode, decode, resolve, faceByName, edgeByLabels, frac, hash };
+  return { FIGS, TASKS, TASKS2, features2, generate2, TASKS3, features3, generate3, check3, TASKS4, features4, generate4, check4, TASKS5, features5, generate5, check5, DIMS5, model5, dims5, model, instantiate, describe, features, generate, encode, decode, resolve, faceByName, edgeByLabels, frac, hash };
 })(LabCore, Traces);
 if (typeof globalThis !== 'undefined') globalThis.Bank = Bank;
 </script>
@@ -3611,6 +4140,69 @@ function runCoreTests() {
     TL('генератор: 12 задач трёх уровней решаются, код задачи читается обратно', gen === 12, gbad.join('; '));
     TL('код модуля 4 с тремя точками не принимается', Bank.decode(Bank.encode({ fig: 'cube', module: 4, pts: [{ v: 'A' }, { v: 'B' }, { v: 'C' }] })) === null);
   }
+  /* 13. Угол между скрещивающимися прямыми */
+  const TU = (name, cond, got) => T('Угол между прямыми', name, cond, got);
+  {
+    const A = Angle;
+    TU('точная запись: √2, √2/2, √5/2, 1/2, 2√3/3', A.root(2) === '√2' && A.root(0.5) === '√2/2' && A.root(1.25) === '√5/2' && A.root(0.25) === '1/2' && A.root(4 / 3) === '2√3/3',
+      [2, 0.5, 1.25, 0.25, 4 / 3].map(A.root).join(', '));
+    TU('угол: 60°, arccos(√3/3)', A.angleText(0.5) === '60°' && A.angleText(1 / Math.sqrt(3)) === 'arccos(√3/3)');
+    const c = (fig, pts) => Bank.check5({ fig, module: 5, pts: pts.map(v => ({ v })) });
+    let r = c('cube', ['A', 'B', 'D', 'C']);
+    TU('AB и DC параллельны — отклоняется', !r.ok && /параллельны/.test(r.reason), r.reason);
+    r = c('cube', ['A', 'B', 'B', 'C']);
+    TU('AB и BC пересекаются — отклоняется', !r.ok && /пересекаются/.test(r.reason), r.reason);
+    const t = Bank.TASKS5.find(x => x.id === 'R1-1'), I = Bank.instantiate(t), s = new Angle.Session(I.model, I.given), m = I.model;
+    const vv = l => ({ t: 'v', i: m.byLabel[l] }), lb = { t: 'line', id: s.bId };
+    let q = s.act('move', [lb, vv('C')]);
+    TU('BC₁ в точку C → ✖ снова скрещиваются с AB₁', q.status === 'err' && q.code === 'skewAgain', q.msg);
+    q = s.act('move', [lb, vv('A')]);
+    TU('BC₁ в точку A → AD₁ ∥ BC₁, пересекается с AB₁', q.status === 'ok' && /AD₁ ∥ BC₁/.test(q.msg) && s.anim, q.msg);
+    q = s.act('angle', [vv('A'), vv('B'), vv('C')]);
+    TU('∠ABC → ✖ стороны не параллельны данным', q.status === 'err' && q.code === 'notAngle', q.msg);
+    q = s.act('angle', [vv('B₁'), vv('A'), vv('D₁')]);
+    TU('∠B₁AD₁ — угол между прямыми, треугольник равносторонний', q.status === 'ok' && s.tri && Math.abs(s.tri.cosV - 0.5) < 1e-9, q.msg);
+    q = s.act('answer', '120°');
+    TU('ответ 120° → подсказка «не больше 90°»', q.status === 'err' && q.code === 'obtuse', q.msg);
+    q = s.act('answer', 'arccos(-1/2)');
+    TU('ответ arccos(−1/2) → «потерян модуль»', q.status === 'err' && q.code === 'negative', q.msg);
+    q = s.act('vecA', '(1; 0; 1)');
+    TU('вектор AB₁ = (1; 0; 1) принят', q.status === 'ok', q.msg);
+    q = s.act('vecB', '(1; 1; 1)');
+    TU('(1; 1; 1) не параллелен BC₁ → ✖', q.status === 'err' && q.code === 'notPar', q.msg);
+    q = s.act('vecB', '0; 2; 2');
+    TU('(0; 2; 2) ∥ BC₁ — принят (любой ненулевой кратный)', q.status === 'ok', q.msg);
+    q = s.act('vecCos', '-1/2');
+    TU('cos φ = −1/2 → ✖ нужен модуль', q.status === 'err' && q.code === 'negative', q.msg);
+    q = s.act('vecCos', '1/2');
+    TU('cos φ = 1/2 — верно', q.status === 'ok', q.msg);
+    q = s.act('answer', 'π/3');
+    TU('ответ π/3 — верно, угол найден', q.status === 'ok' && s.done, q.msg);
+  }
+  {
+    let bad = [];
+    Bank.TASKS5.forEach(t => {
+      const I = Bank.instantiate(t), w = Angle.walkthrough(I.model, I.given), f = Bank.features5(t);
+      if (!w.ok || !f.ok || f.level !== t.level) bad.push(t.id + ': ' + (w.reason || f.reason || 'уровень ' + f.level));
+    });
+    TU(`все ${Bank.TASKS5.length} задач банка: уровень верен, разбор доходит до ответа`, !bad.length, bad.join('; '));
+    const ans = id => Bank.features5(Bank.TASKS5.find(t => t.id === id)).answer;
+    TU('известные ответы: куб AB и A₁C, 6-призма AB₁ и CD₁, тетраэдр DA и BC, DM и AC',
+      ans('R1-4') === 'arccos(√3/3)' && ans('R2-1') === 'arccos(1/4)' && ans('R3-1') === '90°' && ans('R3-2') === 'arccos(√3/6)',
+      ['R1-4', 'R2-1', 'R3-1', 'R3-2'].map(ans).join(', '));
+    const R3 = Bank.TASKS5.find(t => t.id === 'R1-3'), w3 = Angle.walkthrough(Bank.instantiate(R3).model, Bank.instantiate(R3).given);
+    TU('AB₁ и CD₁: переносим в BA₁, угол при центре грани O', w3.ok && /BA₁ ∥ CD₁/.test(w3.steps[0].plan) && /O/.test(w3.steps[1].plan), w3.ok && w3.steps.slice(0, 2).map(x => x.plan).join(' '));
+    let gen = 0, gbad = [];
+    for (let i = 0; i < 12; i++) {
+      const g = Bank.generate5({ level: 1 + i % 3 });
+      if (!g.ok) { gbad.push('нет задачи'); continue; }
+      const I = Bank.instantiate(g.task), d = Bank.decode(Bank.encode(g.task));
+      if (Angle.walkthrough(I.model, I.given).ok && d && d.module === 5) gen++; else gbad.push(JSON.stringify(g.task.pts));
+    }
+    TU('генератор: 12 задач трёх уровней решаются, код задачи читается обратно', gen === 12, gbad.join('; '));
+    const bx = Object.assign({}, Bank.TASKS5.find(t => t.id === 'R2-4'), { dims: { a: 3, b: 1, c: 1 } }), dbx = Bank.decode(Bank.encode(bx));
+    TU('размеры фигуры сохраняются в коде задачи', dbx && dbx.dims && dbx.dims.a === 3 && Bank.features5(dbx).answer === Bank.features5(bx).answer, dbx && Bank.features5(dbx).answer);
+  }
   return out;
 }
 if (typeof globalThis !== 'undefined') globalThis.runCoreTests = runCoreTests;
@@ -3812,6 +4404,17 @@ const Render = (function (G) {
         labels += `<text x="${P.X}" y="${P.Y}" class="lbl plane" fill="${bw ? '#000' : ink}">${esc(pl.name)}</text>`;
       }
     });
+    // --- угол между прямыми: дуга у вершины
+    if (sc.angle) {
+      const Vs = S(sc.angle.V), u = S(sc.angle.X), w2 = S(sc.angle.Y);
+      const ang = q => Math.atan2(q.Y - Vs.Y, q.X - Vs.X), a1 = ang(u), a2 = ang(w2), r = 26;
+      let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const P1 = { X: Vs.X + r * Math.cos(a1), Y: Vs.Y + r * Math.sin(a1) }, P2 = { X: Vs.X + r * Math.cos(a1 + da), Y: Vs.Y + r * Math.sin(a1 + da) };
+      const arc = `M ${Vs.X.toFixed(1)} ${Vs.Y.toFixed(1)} L ${P1.X.toFixed(1)} ${P1.Y.toFixed(1)} A ${r} ${r} 0 0 ${da > 0 ? 1 : 0} ${P2.X.toFixed(1)} ${P2.Y.toFixed(1)} Z`;
+      body += `<path d="${arc}" fill="${bw ? 'rgba(0,0,0,0.12)' : 'rgba(234,88,12,0.28)'}" stroke="${col(C.sec)}" stroke-width="1.6"/>`;
+      const mA = a1 + da / 2;
+      labels += `<text x="${Vs.X + (r + 12) * Math.cos(mA)}" y="${Vs.Y + (r + 12) * Math.sin(mA) + 5}" class="lbl small" text-anchor="middle" fill="${col(C.sec)}">φ</text>`;
+    }
     // --- заливка сечения
     if (sc.fill) body += `<polygon points="${poly(sc.fill)}" fill="${bw ? 'rgba(0,0,0,0.08)' : C.secFill}" stroke="none"/>`;
     // --- кликабельные грани (конструктор)
@@ -3957,13 +4560,16 @@ const Render = (function (G) {
   const nSteps = n => { const m10 = n % 10, m100 = n % 100; return n + ' ' + (m10 === 1 && m100 !== 11 ? 'шаг' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'шага' : 'шагов'); };
   const ICON = { ok: '✔', err: '✖', warn: '⚠', info: 'ℹ' };
   const ACT_NAMES = { join: 'Соединить', line: 'Провести прямую', trace: 'Провести след', meet: 'Пересечение', par: 'Параллельная', finish: 'Сечение готово',
-    project: 'Проекция', plane: 'Вспомогательная плоскость', planes: 'Линия пересечения', inter: 'Линия пересечения' };
-  const MODULE_LEVELS = { 1: [1, 2, 3, 4, 5], 2: [1, 2, 3], 3: [1, 2, 3], 4: [1, 2, 3] };
+    project: 'Проекция', plane: 'Вспомогательная плоскость', planes: 'Линия пересечения', inter: 'Линия пересечения',
+    move: 'Параллельный перенос', angle: 'Отметить угол', answer: 'Ответ', vecA: 'Вектор a', vecB: 'Вектор b', vecCos: 'cos φ' };
+  const MODULE_LEVELS = { 1: [1, 2, 3, 4, 5], 2: [1, 2, 3], 3: [1, 2, 3], 4: [1, 2, 3], 5: [1, 2, 3] };
   const LEVEL_TITLES = { 2: { 1: 'Точки на боковых рёбрах', 2: 'Точка на боковой грани', 3: 'Точка внутри фигуры' },
     3: { 1: 'Одна из плоскостей — грань', 2: 'Плоскости через вершины', 3: 'Плоскость через точки на рёбрах' },
-    4: { 1: 'Прямая в грани', 2: 'Плоскость — грань', 3: 'Общий случай' } };
+    4: { 1: 'Прямая в грани', 2: 'Плоскость — грань', 3: 'Общий случай' },
+    5: { 1: 'Куб', 2: 'Призмы и пирамида', 3: 'Середины рёбер, тетраэдр' } };
   /* что строим в модуле — для текстов */
-  const GOAL = () => (S.module === 4 ? { done: 'Точка пересечения найдена.', notDone: 'Точка пересечения не найдена.', tourIntro: 'Тренажёр сам находит точку пересечения прямой с плоскостью шаг за шагом. Нажимайте «Дальше» и следите за чертежом.' }
+  const GOAL = () => (S.module === 5 ? { done: 'Угол найден.', notDone: 'Угол не найден.', tourIntro: 'Тренажёр сам находит угол: переносит одну прямую параллельно, чтобы прямые пересеклись, и решает получившийся треугольник. Нажимайте «Дальше» и следите за чертежом.' }
+    : S.module === 4 ? { done: 'Точка пересечения найдена.', notDone: 'Точка пересечения не найдена.', tourIntro: 'Тренажёр сам находит точку пересечения прямой с плоскостью шаг за шагом. Нажимайте «Дальше» и следите за чертежом.' }
     : S.module === 3 ? { done: 'Линия пересечения построена.', notDone: 'Линия пересечения не построена.', tourIntro: 'Тренажёр сам строит линию пересечения шаг за шагом. Нажимайте «Дальше» и следите за чертежом.' }
     : { done: 'Сечение построено.', notDone: 'Сечение не достроено.', tourIntro: 'Тренажёр сам строит сечение шаг за шагом. Нажимайте «Дальше» и следите за чертежом.' });
 
@@ -3993,11 +4599,11 @@ const Render = (function (G) {
   };
 
   /* ---------- модули ---------- */
-  const bankOf = mod => (mod === 4 ? Bank.TASKS4 : mod === 3 ? Bank.TASKS3 : mod === 2 ? Bank.TASKS2 : Bank.TASKS);
-  const sessionFor = (mod, I) => (mod === 4 ? new LP.Session(I.model, I.given) : mod === 3 ? new Inter.Session(I.model, I.given) : mod === 2 ? new Aux.Session(I.model, I.given) : new Traces.Session(I.model, I.given, I.base));
+  const bankOf = mod => (mod === 5 ? Bank.TASKS5 : mod === 4 ? Bank.TASKS4 : mod === 3 ? Bank.TASKS3 : mod === 2 ? Bank.TASKS2 : Bank.TASKS);
+  const sessionFor = (mod, I) => (mod === 5 ? new Angle.Session(I.model, I.given) : mod === 4 ? new LP.Session(I.model, I.given) : mod === 3 ? new Inter.Session(I.model, I.given) : mod === 2 ? new Aux.Session(I.model, I.given) : new Traces.Session(I.model, I.given, I.base));
   const newSession = () => sessionFor(S.module, S.inst);
-  const walk = () => (S.module === 4 ? LP.walkthrough(S.inst.model, S.inst.given) : S.module === 3 ? Inter.walkthrough(S.inst.model, S.inst.given) : S.module === 2 ? Aux.walkthrough(S.inst.model, S.inst.given) : Traces.walkthrough(S.inst.model, S.inst.given, S.inst.base));
-  const featuresOf = (task, mod) => (mod === 4 ? Bank.features4(task) : mod === 3 ? Bank.features3(task) : mod === 2 ? Bank.features2(task) : Bank.features(task));
+  const walk = () => (S.module === 5 ? Angle.walkthrough(S.inst.model, S.inst.given) : S.module === 4 ? LP.walkthrough(S.inst.model, S.inst.given) : S.module === 3 ? Inter.walkthrough(S.inst.model, S.inst.given) : S.module === 2 ? Aux.walkthrough(S.inst.model, S.inst.given) : Traces.walkthrough(S.inst.model, S.inst.given, S.inst.base));
+  const featuresOf = (task, mod) => (mod === 5 ? Bank.features5(task) : mod === 4 ? Bank.features4(task) : mod === 3 ? Bank.features3(task) : mod === 2 ? Bank.features2(task) : Bank.features(task));
   function setModuleTabs() {
     document.querySelectorAll('#modules button').forEach(b => b.classList.toggle('on', +b.dataset.module === S.module));
     document.body.dataset.module = S.module;
@@ -4008,7 +4614,7 @@ const Render = (function (G) {
   /* ---------- загрузка задачи ---------- */
   function loadTask(task, keepMode) {
     S.task = task;
-    S.module = task.module >= 2 && task.module <= 4 ? task.module : 1;
+    S.module = task.module >= 2 && task.module <= 5 ? task.module : 1;
     setModuleTabs();
     S.inst = Bank.instantiate(task);
     S.ses = newSession();
@@ -4031,14 +4637,15 @@ const Render = (function (G) {
     }
     if (mode === 'ctor' && !S.ctor.init) {
       S.ctor.init = true;
-      if (S.task) { S.ctor.fig = S.task.fig; S.ctor.pts = S.task.pts.map(p => Object.assign({}, p)); }
+      if (S.task) { S.ctor.fig = S.task.fig; S.ctor.pts = S.task.pts.map(p => Object.assign({}, p)); S.ctor.dims = S.task.dims ? Object.assign({}, S.task.dims) : null; }
     }
     renderAll();
   }
   const fmtTime = () => { const t = Math.round(((S.check.end || Date.now()) - S.check.start) / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
   /* ---------- видимые грани при текущем виде ---------- */
-  const curModel = () => (S.mode === 'ctor' ? Bank.model(S.ctor.fig) : S.inst.model);
+  const ctorModel = () => (S.module === 5 ? Bank.model5(S.ctor.fig, S.ctor.dims) : Bank.model(S.ctor.fig));
+  const curModel = () => (S.mode === 'ctor' ? ctorModel() : S.inst.model);
   const visibleFaces = () => Render.visibleFaces(curModel(), Render.makeView(S.vs).w);
 
   /* ---------- чертёж ---------- */
@@ -4060,6 +4667,7 @@ const Render = (function (G) {
     const ctorPts = S.mode === 'ctor' ? S.ctor.pts.map(p => ({ name: p.n || p.v, p: Bank.resolve(m, p) })) : null;
     const so = { fill, showAux: S.showAux, showPlanes: S.showPlanes, hoverPlane: S.hoverPlane };
     const scene = S.mode === 'ctor' ? null : ses.scene ? ses.scene(so) : Render.scene1(ses, so);
+    if (scene && S.module === 5 && S.anim) animScene(ses, scene);
     if (scene && ses.planes) {   // новая плоскость «Разбора» — ярче
       const hp = new Set(hl.filter(r => r.t === 'plane').map(r => r.id));
       scene.planes.forEach(pl => { if (pl.ref && hp.has(pl.ref.id)) pl.hl = true; });
@@ -4068,6 +4676,64 @@ const Render = (function (G) {
       model: m, vs: S.vs, W, H, scene, sel: S.sel, hl, showAux: S.showAux,
       fill, zoom: S.zoom, ctorPts, faceHits: S.mode === 'ctor', padTop: 72, padBot: 48, pad: 60,
     });
+  }
+
+  /* ---------- модуль 5: анимация параллельного переноса ---------- */
+  /* отрезок «едет» от данной прямой к новому месту; пока едет, новая прямая не показана */
+  function animScene(ses, scene) {
+    const rec = ses.lines.find(l => l.id === S.anim.id); if (!rec || !rec.from) return;
+    const t = Math.min(1, (performance.now() - S.anim.t0) / 1400), e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+    const src = ses.pr[rec.from], d = G.sub(src.p1, src.p0), sameDir = G.dot(G.sub(rec.seg[1], rec.seg[0]), d) > 0;
+    const to = sameDir ? rec.seg : [rec.seg[1], rec.seg[0]];
+    const a = G.lerp(src.p0, to[0], e), b = G.lerp(src.p1, to[1], e);
+    if (t < 1) scene.lines = scene.lines.filter(l => !(l.ref && l.ref.id === rec.id));
+    scene.lines.push({ a, b, kind: 'aux', color: '#f59e0b', width: 4 });
+    scene.lines.push({ a: src.p0, b: a, kind: 'ext' }, { a: src.p1, b, kind: 'ext' });
+    if (t < 1) requestAnimationFrame(draw); else if (performance.now() - S.anim.t0 > 2600) S.anim = null; else requestAnimationFrame(draw);
+  }
+  function startAnim(ses) {
+    const rec = [...ses.lines].reverse().find(l => l.from);
+    if (rec) { S.anim = { id: rec.id, t0: performance.now() }; requestAnimationFrame(draw); }
+  }
+  /* плоский чертёж треугольника рядом с пространственным */
+  function triangleSvg(t, done) {
+    const b = Math.sqrt(t.b2), c = Math.sqrt(t.c2), cosV = Math.max(-1, Math.min(1, t.cosV)), th = Math.acos(cosV);
+    const P = { V: [0, 0], X: [b, 0], Y: [c * Math.cos(th), c * Math.sin(th)] };
+    const xs = Object.values(P).map(p => p[0]), ys = Object.values(P).map(p => p[1]);
+    const W = 280, H = 190, pad = 34, sc = Math.min((W - 2 * pad) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * pad) / (Math.max(...ys) - Math.min(...ys) || 1));
+    const T = q => [pad + (q[0] - Math.min(...xs)) * sc, H - pad - (q[1] - Math.min(...ys)) * sc];
+    const [V, X, Y] = [T(P.V), T(P.X), T(P.Y)];
+    const mid = (u, w, k) => { const m = [(u[0] + w[0]) / 2, (u[1] + w[1]) / 2], cx = (V[0] + X[0] + Y[0]) / 3, cy = (V[1] + X[1] + Y[1]) / 3, d = Math.hypot(m[0] - cx, m[1] - cy) || 1; return [m[0] + (m[0] - cx) / d * k, m[1] + (m[1] - cy) / d * k]; };
+    const lab = (q, txt) => { const cx = (V[0] + X[0] + Y[0]) / 3, cy = (V[1] + X[1] + Y[1]) / 3, d = Math.hypot(q[0] - cx, q[1] - cy) || 1; return `<text x="${q[0] + (q[0] - cx) / d * 14}" y="${q[1] + (q[1] - cy) / d * 14 + 5}" text-anchor="middle" class="tl">${esc(txt)}</text>`; };
+    const side = (u, w, txt) => { const m = mid(u, w, 14); return `<text x="${m[0]}" y="${m[1] + 4}" text-anchor="middle" class="ts">${esc(txt)}</text>`; };
+    const a1 = Math.atan2(X[1] - V[1], X[0] - V[0]), a2 = Math.atan2(Y[1] - V[1], Y[0] - V[0]), r = 24;
+    const arc = `M ${V[0]} ${V[1]} L ${V[0] + r * Math.cos(a1)} ${V[1] + r * Math.sin(a1)} A ${r} ${r} 0 0 0 ${V[0] + r * Math.cos(a2)} ${V[1] + r * Math.sin(a2)} Z`;
+    const ang = done ? Angle.angleText(Math.abs(cosV)) : '?';
+    return `<svg class="tri2d" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">
+      <polygon points="${[V, X, Y].map(q => q.join(',')).join(' ')}" fill="rgba(249,115,22,0.12)" stroke="#ea580c" stroke-width="2"/>
+      <path d="${arc}" fill="rgba(234,88,12,0.3)" stroke="#ea580c"/>
+      ${lab(V, t.V.name)}${lab(X, t.X.name)}${lab(Y, t.Y.name)}
+      ${side(V, X, Angle.root(t.b2))}${side(V, Y, Angle.root(t.c2))}${side(X, Y, Angle.root(t.a2))}
+      <text x="${V[0] + (r + 14) * Math.cos((a1 + a2) / 2)}" y="${V[1] + (r + 14) * Math.sin((a1 + a2) / 2) + 5}" text-anchor="middle" class="ts" fill="#c2410c">${esc(cosV < -1e-9 ? '180° − φ' : 'φ')}</text></svg>
+      <p class="muted" style="margin:4px 0 0">Треугольник ${esc(t.X.name + t.V.name + t.Y.name)} в натуральную величину. ${done ? 'φ = ' + esc(ang) + '.' : 'Найдите угол по теореме косинусов.'}</p>`;
+  }
+  /* правая панель модуля 5: треугольник, ответ, векторный способ */
+  function angleHtml(ses, tour) {
+    let h = '';
+    if (ses.tri) h += `<h3 style="margin-top:12px">Треугольник</h3>${triangleSvg(ses.tri, ses.done)}`;
+    if (tour) return h;
+    const locked = ses.done || (S.mode === 'check' && S.check.finished);
+    h += `<h3 style="margin-top:12px">Ответ</h3><div class="row"><span>φ =</span><input id="ans5" style="flex:1;min-width:120px" placeholder="например 60°, arccos(1/3), π/4" ${locked ? 'disabled' : ''}><button id="ans5Go" class="primary" ${locked ? 'disabled' : ''}>Проверить</button></div>`;
+    const fr = ses.pr.frame, A = ses.pr.a, B = ses.pr.b, pts = A.ends.concat(B.ends).filter((e, i, arr) => arr.findIndex(x => x.name === e.name) === i);
+    const vok = k => (ses.vec[k] ? ' ✔' : '');
+    h += `<details class="vec" ${S.vecOpen ? 'open' : ''} id="vecBox"><summary>Векторный способ</summary>
+      <p class="muted" style="margin:6px 0">Начало координат — ${esc(fr.origin)}, ось x — по ${esc(fr.origin + fr.axisX)}, ось z — вверх.</p>
+      <ul class="coords">${pts.map(e => `<li>${esc(e.name)}${esc(Angle.coText(fr.co(e.p)))}</li>`).join('')}</ul>
+      <div class="row"><span style="min-width:110px">a ∥ ${esc(A.name)}${vok('a')}</span><input id="vecA" placeholder="(x; y; z)" ${locked ? 'disabled' : ''}><button data-vec="vecA" ${locked ? 'disabled' : ''}>OK</button></div>
+      <div class="row"><span style="min-width:110px">b ∥ ${esc(B.name)}${vok('b')}</span><input id="vecB" placeholder="(x; y; z)" ${locked ? 'disabled' : ''}><button data-vec="vecB" ${locked ? 'disabled' : ''}>OK</button></div>
+      <div class="row"><span style="min-width:110px">cos φ =${ses.vec.cos != null ? ' ✔' : ''}</span><input id="vecCos" placeholder="|a·b| / (|a|·|b|)" ${locked ? 'disabled' : ''}><button data-vec="vecCos" ${locked ? 'disabled' : ''}>OK</button></div>
+      <p class="muted" style="margin:4px 0 0">${tex('\\cos\\varphi = \\dfrac{|\\vec a\\cdot\\vec b|}{|\\vec a|\\cdot|\\vec b|}', 'cos φ = |a·b| / (|a|·|b|)')}</p></details>`;
+    return h;
   }
 
   /* ---------- левая панель ---------- */
@@ -4131,6 +4797,16 @@ const Render = (function (G) {
     const faces = S.inst.model.faces;
     const selInfo = `<div class="selinfo">${S.sel.length ? 'Выбрано: <b>' + S.sel.map(r => esc(refName(r))).join('</b>, <b>') + '</b>' : 'Кликните по точкам, рёбрам или прямым на чертеже; плоскости — кнопками ниже.'}</div>`;
     const styleSeg = `<span class="seg" title="Тип линии для «Соединить»"><button data-style="solid" class="${S.style === 'solid' ? 'on' : ''}">━ сплошная</button><button data-style="dashed" class="${S.style === 'dashed' ? 'on' : ''}">╍ штриховая</button></span>`;
+    if (S.module === 5) {
+      T.innerHTML = `${selInfo.replace('; плоскости — кнопками ниже', '')}
+        <div class="row acts">
+          <button data-act="move" ${dis(P === 1 && Lc === 1 && n === 2)} class="primary" title="Выделите данную прямую и точку: через точку пройдёт прямая, параллельная данной">Параллельный перенос</button>
+          <button data-act="angle" ${dis(P === 3 && n === 3)} title="Выделите вершину угла и по точке на каждой стороне">Отметить угол</button>
+          ${S.ses.lines.some(l => l.from) ? '<button id="replayAnim" title="Показать перенос ещё раз">↻ Перенос ещё раз</button>' : ''}
+          <button id="undo" ${S.ses.history.length && !locked ? '' : 'disabled'} title="Ctrl+Z">↶ Шаг назад</button>
+        </div>`;
+      return;
+    }
     if (S.module === 4) {
       const pr = S.ses.pr;
       const chips = [`<button data-plane="a" class="chip tone-a">α = ${esc(pr.names.a)}</button>`].concat(S.ses.planes.map(p => `<button data-plane="${p.id}" class="chip tone-b">${esc(p.name)} = (${esc(p.desc)})</button>`));
@@ -4197,7 +4873,7 @@ const Render = (function (G) {
   /* ---------- правая панель ---------- */
   function fbHtml(r) {
     if (!r) return '';
-    const why = r.why && (S.module === 4 ? LP.WHY : S.module === 3 ? Inter.WHY : Aux.WHY)[r.why];
+    const why = r.why && (S.module === 5 ? Angle.WHY : S.module === 4 ? LP.WHY : S.module === 3 ? Inter.WHY : Aux.WHY)[r.why];
     return `<div class="feedback ${r.status}"><span class="ic">${ICON[r.status]}</span>${esc(r.msg)}${why ? `<div class="whyrow"><button id="whyBtn" class="link">${S.whyOpen ? 'Скрыть' : 'Зачем этот шаг?'}</button></div>${S.whyOpen ? `<div class="why">${esc(why)}</div>` : ''}` : ''}</div>`;
   }
   function compareHtml() {
@@ -4225,9 +4901,11 @@ const Render = (function (G) {
         h += `<h3>План для тетради</h3><ol class="plan" id="planList">${S.tour.steps.map(s => `<li>${esc(s.plan)}</li>`).join('')}</ol>
           <div class="row" style="margin-top:10px"><button id="copyPlan">Скопировать план</button></div>`;
       }
+      if (S.module === 5) { const ts = newSession(); if (S.tourK > 0) ts.restore(S.tour.steps[S.tourK - 1].snap); h += angleHtml(ts, true); }
       R.innerHTML = h + compareHtml(); return;
     }
     let h = fbHtml(S.last) || '<div class="feedback info">Здесь появится проверка каждого шага.</div>';
+    if (S.module === 5) h += angleHtml(S.ses);
     if (S.mode === 'train') {
       h += `<h3>Подсказки</h3><div class="row"><button id="hintBtn" ${S.ses.done ? 'disabled' : ''}>${S.hintLevel === 0 ? 'Подсказка' : S.hintLevel < 3 ? 'Ещё подсказка' : 'Подсказка (последняя)'}</button><span class="muted">ошибки не штрафуются</span></div>`;
       const names = ['Наводящий вопрос', 'Что искать', 'Прямое указание'];
@@ -4238,7 +4916,7 @@ const Render = (function (G) {
       const errs = S.ses.log.filter(x => x.status === 'err'), warns = S.ses.log.filter(x => x.status === 'warn');
       const acts = S.ses.log.filter(x => x.code !== 'undo').length;
       h += `<h3>Проверка</h3><div class="stats"><span>Время</span><b id="chkTime">${fmtTime()}</b><span>Действий</span><b>${acts}</b><span>Ошибок</span><b>${errs.length}</b><span>Тупиковых шагов</span><b>${warns.length}</b></div>`;
-      if (!S.check.finished) h += `<p class="muted">Подсказок нет. ${S.module === 4 ? 'Ответ — «Пересечение» данной прямой с прямой плоскости α.' : S.module === 3 ? 'Ответ — кнопка «Линия пересечения» по двум общим точкам.' : 'Когда закончите, нажмите «Сечение готово».'}</p><div class="row"><button id="giveUp">Сдать как есть</button></div>`;
+      if (!S.check.finished) h += `<p class="muted">Подсказок нет. ${S.module === 5 ? 'Ответ — угол в поле «Ответ».' : S.module === 4 ? 'Ответ — «Пересечение» данной прямой с прямой плоскости α.' : S.module === 3 ? 'Ответ — кнопка «Линия пересечения» по двум общим точкам.' : 'Когда закончите, нажмите «Сечение готово».'}</p><div class="row"><button id="giveUp">Сдать как есть</button></div>`;
       else {
         h += `<h3 style="margin-top:14px">Итог</h3><div class="feedback ${S.ses.done ? 'ok' : 'err'}">${S.ses.done ? GOAL().done : GOAL().notDone} Ошибок: ${errs.length}.</div>`;
         if (errs.length || warns.length) h += `<h3>Разбор ошибок</h3><ol class="plan">${S.ses.log.filter(x => x.status === 'err' || x.status === 'warn').map(x => `<li><b>${esc(ACT_NAMES[x.action] || '')}.</b> ${esc(x.msg)}</li>`).join('')}</ol>`;
@@ -4249,12 +4927,20 @@ const Render = (function (G) {
   }
 
   /* ---------- конструктор для учителя ---------- */
-  function ctorTask() { return { fig: S.ctor.fig, pts: S.ctor.pts, id: 'ctor', custom: true, module: S.module }; }
+  function ctorTask() { const t = { fig: S.ctor.fig, pts: S.ctor.pts, id: 'ctor', custom: true, module: S.module }; if (S.module === 5) t.dims = Bank.dims5(S.ctor.fig, S.ctor.dims); return t; }
+  const DIM_NAMES = { a: 'ребро', b: 'AD', c: 'AA₁', s: 'сторона основания', h: 'боковое ребро', l: 'боковое ребро' };
+  function dimsHtml() {
+    const d = Bank.dims5(S.ctor.fig, S.ctor.dims), fig = S.ctor.fig;
+    if (fig === 'cube' || fig === 'tetra') return '<p class="muted">Размеры для угла не нужны: фигура правильная.</p>';
+    const nm = k => (fig === 'box' && k === 'a' ? 'AB' : DIM_NAMES[k]);
+    return `<div class="dims">${Object.keys(d).map(k => `<label class="muted">${nm(k)} <input data-dim="${k}" type="number" min="0.2" max="10" step="0.5" value="${d[k]}" style="width:70px"></label>`).join(' ')}</div>`;
+  }
   function ctorLeft() {
     return `<section><h3>Конструктор задачи</h3>
       <label class="muted">Фигура</label><select id="cFig" style="width:100%">${Object.entries(Bank.FIGS).map(([k, f]) => `<option value="${k}" ${k === S.ctor.fig ? 'selected' : ''}>${esc(f.title)}</option>`).join('')}</select>
-      <p class="muted">${S.module === 4 ? 'Кликами поставьте три точки плоскости α, затем две точки прямой: на рёбрах, внутри видимых граней или в вершинах.' : S.module === 3 ? 'Кликами поставьте три точки плоскости α, затем три точки плоскости β: на рёбрах, внутри видимых граней или в вершинах.' : 'Кликами поставьте три точки: на рёбрах или внутри видимых граней.'} Чтобы поставить точку на невидимую грань, поверните фигуру.</p>
-      <ul class="steps">${S.ctor.pts.map((p, i) => `<li><span class="ic" style="color:var(--blue);width:auto">${S.module === 3 ? (i < 3 ? 'α ' : 'β ') : S.module === 4 ? (i < 3 ? 'α ' : 'прямая ') : ''}${esc(p.n || p.v)}</span><span style="flex:1">${esc(ptText(p))}</span><button data-delpt="${i}" style="min-height:32px;padding:2px 8px">✕</button></li>`).join('')}</ul>
+      ${S.module === 5 ? '<h3 style="margin-top:10px">Размеры</h3>' + dimsHtml() : ''}
+      <p class="muted">${S.module === 5 ? 'Кликами поставьте две точки первой прямой, затем две точки второй: вершины или точки на рёбрах.' : S.module === 4 ? 'Кликами поставьте три точки плоскости α, затем две точки прямой: на рёбрах, внутри видимых граней или в вершинах.' : S.module === 3 ? 'Кликами поставьте три точки плоскости α, затем три точки плоскости β: на рёбрах, внутри видимых граней или в вершинах.' : 'Кликами поставьте три точки: на рёбрах или внутри видимых граней.'} Чтобы поставить точку на невидимую грань, поверните фигуру.</p>
+      <ul class="steps">${S.ctor.pts.map((p, i) => `<li><span class="ic" style="color:var(--blue);width:auto">${S.module === 3 ? (i < 3 ? 'α ' : 'β ') : S.module === 4 ? (i < 3 ? 'α ' : 'прямая ') : S.module === 5 ? (i < 2 ? 'a ' : 'b ') : ''}${esc(p.n || p.v)}</span><span style="flex:1">${esc(ptText(p))}</span><button data-delpt="${i}" style="min-height:32px;padding:2px 8px">✕</button></li>`).join('')}</ul>
       <div class="row"><button id="cClear">Сбросить точки</button></div></section>`;
   }
   function ptText(p) {
@@ -4266,6 +4952,7 @@ const Render = (function (G) {
     let h = '<h3>Проверка условия</h3>';
     if (S.module === 3) return ctorRight3();
     if (S.module === 4) return ctorRight4();
+    if (S.module === 5) return ctorRight5();
     if (S.ctor.pts.length < 3) return h + '<p class="muted">Нужно три точки.</p>' + openByCode();
     const t = ctorTask(), I = Bank.instantiate(t);
     const v = G.validateSectionTask(I.model, I.given.map(g => g.p));
@@ -4318,7 +5005,23 @@ const Render = (function (G) {
       <p class="muted">Ссылка: <span style="word-break:break-all">${esc(link)}</span></p>`;
     return h + openByCode();
   }
-  const CTOR_MAX = () => ({ 3: 6, 4: 5 }[S.module] || 3);
+  function ctorRight5() {
+    let h = '<h3>Проверка условия</h3>';
+    if (S.ctor.pts.length < 4) return h + `<p class="muted">Нужно четыре точки: по две на каждую прямую. Поставлено: ${S.ctor.pts.length}.</p>` + openByCode();
+    const t = ctorTask(), c = Bank.check5(t);
+    if (!c.ok) return h + `<div class="feedback err">Так задачу не задать: ${esc(c.reason)}.</div>` + openByCode();
+    const f = Bank.features5(t);
+    h += `<div class="feedback ${f.ok ? 'ok' : 'warn'}">${f.ok ? `Уровень ${f.level}. Ответ: φ = ${esc(f.answer)}.${f.outside ? ' При переносе вспомогательная точка выйдет за фигуру.' : ''}` : 'Разбор не решает: ' + esc(f.reason) + '.'}</div>`;
+    const code = Bank.encode(t), link = location.href.split('#')[0] + '#t=' + code;
+    h += `<div class="cond" style="font-size:16px">${condHtml(t)}</div>
+      <h3 style="margin-top:14px">Выдать классу</h3>
+      <div class="row"><button id="cSolve" class="primary" ${f.ok ? '' : 'disabled'}>Решать (тренировка)</button><button id="cCopyLink">Скопировать ссылку</button></div>
+      <p class="muted" style="margin:8px 0 4px">Код задачи:</p><textarea id="cCode" readonly>${esc(code)}</textarea>
+      <div class="row"><button id="cPrint">Распечатать условие и чертёж</button></div>
+      <p class="muted">Ссылка: <span style="word-break:break-all">${esc(link)}</span></p>`;
+    return h + openByCode();
+  }
+  const CTOR_MAX = () => ({ 3: 6, 4: 5, 5: 4 }[S.module] || 3);
   const openByCode = () => `<h3 style="margin-top:14px">Открыть по коду</h3><textarea id="cOpenCode" placeholder="Вставьте код задачи или ссылку"></textarea><div class="row"><button id="cOpen">Открыть</button></div>`;
   const SNAPS = [0, 1, 1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4, 1 / 5, 2 / 5, 3 / 5, 4 / 5, 1 / 6, 5 / 6];
   function snapT(u) {
@@ -4328,12 +5031,12 @@ const Render = (function (G) {
   }
   function ctorClick(ref, X, Y) {
     const max = CTOR_MAX();
-    if (S.ctor.pts.length >= max) { flash(`Уже ${{ 6: 'шесть точек', 5: 'пять точек', 3: 'три точки' }[max]}. Удалите лишнюю (✕) или «Сбросить точки».`); return; }
-    const m = Bank.model(S.ctor.fig), names = ({ 3: ['M', 'N', 'K', 'P', 'Q', 'R'], 4: ['M', 'N', 'K', 'P', 'Q'] }[S.module] || ['M', 'N', 'K']).filter(n => !S.ctor.pts.some(p => p.n === n));
+    if (S.ctor.pts.length >= max) { flash(`Уже ${{ 6: 'шесть точек', 5: 'пять точек', 4: 'четыре точки', 3: 'три точки' }[max]}. Удалите лишнюю (✕) или «Сбросить точки».`); return; }
+    const m = ctorModel(), names = ({ 3: ['M', 'N', 'K', 'P', 'Q', 'R'], 4: ['M', 'N', 'K', 'P', 'Q'], 5: ['M', 'N', 'K', 'L'] }[S.module] || ['M', 'N', 'K']).filter(n => !S.ctor.pts.some(p => p.n === n));
     const n = names[0];
     if (S.module >= 3 && ref.t === 'v') {
-      const lb = m.verts[ref.i].label, own = S.ctor.pts.length < 3 ? S.ctor.pts : S.ctor.pts.slice(3);
-      if (own.some(p => p.v === lb)) { flash(`Вершина ${lb} уже ${S.module === 4 && S.ctor.pts.length >= 3 ? 'задаёт эту прямую' : 'задаёт эту плоскость'}.`); return; }
+      const g = S.module === 5 ? 2 : 3, lb = m.verts[ref.i].label, own = S.ctor.pts.length < g ? S.ctor.pts : S.ctor.pts.slice(g);
+      if (own.some(p => p.v === lb)) { flash(`Вершина ${lb} уже ${(S.module === 4 && S.ctor.pts.length >= 3) || S.module === 5 ? 'задаёт эту прямую' : 'задаёт эту плоскость'}.`); return; }
       S.ctor.pts.push({ v: lb }); renderAll(); return;
     }
     if (ref.t === 'edge') {
@@ -4342,6 +5045,7 @@ const Render = (function (G) {
       const u = ((X - A.X) * (B.X - A.X) + (Y - A.Y) * (B.Y - A.Y)) / ((B.X - A.X) ** 2 + (B.Y - A.Y) ** 2);
       S.ctor.pts.push({ n, e: [m.verts[i0].label, m.verts[i1].label], t: snapT(Math.max(0, Math.min(1, u))) });
     } else if (ref.t === 'face' || ref.t === 'v') {
+      if (S.module === 5) { flash('В задачах на угол точки ставятся в вершинах и на рёбрах.'); return; }
       if (ref.t === 'v') { flash(S.module >= 3 ? 'Кликните по вершине точнее.' : 'Кликните по ребру рядом с вершиной или внутри грани.'); return; }
       const f = m.faces[ref.F], P = Render.pickOnPlane(S.frame.view, S.frame.unS, X, Y, f.plane);
       if (!P) return;
@@ -4372,9 +5076,20 @@ const Render = (function (G) {
     const opts = { visibleFaces: visibleFaces(), style: S.style };
     const r = S.ses.act(action, S.sel.slice(), opts);
     S.last = r; S.whyOpen = false;
+    if (action === 'move' && r.status === 'ok') startAnim(S.ses);
     if (r.code !== 'style') S.sel = [];   // после «не тот тип линии» выделение оставляем: переключил — и снова «Соединить»
     if (r.status === 'ok') { S.hintLevel = 0; S.hintTexts = []; S.hl = []; }
     afterChange();
+  }
+  /* ввод ответа и векторов (модуль 5) */
+  function doInput(action, value) {
+    if (S.mode === 'check' && S.check.finished) return;
+    const r = S.ses.act(action, value);
+    S.last = r; S.whyOpen = false;
+    if (action !== 'answer') S.vecOpen = true;
+    if (r.status === 'ok') { S.hintLevel = 0; S.hintTexts = []; S.hl = []; }
+    afterChange();
+    if (r.status !== 'ok') { const el = $('#' + (action === 'answer' ? 'ans5' : action)); if (el) { el.value = value; el.focus(); } }
   }
   function afterChange() {
     if (S.ses.done) {
@@ -4470,7 +5185,7 @@ const Render = (function (G) {
     const k = Render.key(ref);
     const i = S.sel.findIndex(r => Render.key(r) === k);
     if (i >= 0) S.sel.splice(i, 1);
-    else { S.sel.push(ref); if (S.sel.length > (S.module === 2 || S.module === 4 ? 3 : 2)) S.sel.shift(); }
+    else { S.sel.push(ref); if (S.sel.length > (S.module === 2 || S.module >= 4 ? 3 : 2)) S.sel.shift(); }
     renderToolbar(); draw();
   }
   function togglePlane(id) {
@@ -4497,6 +5212,9 @@ const Render = (function (G) {
     if (b.dataset.level) { S.level = +b.dataset.level; const t = bankOf(S.module).find(x => x.level === S.level); if (t) loadTask(t); return; }
     if (b.dataset.task) { loadTask(bankOf(S.module).find(t => t.id === b.dataset.task)); return; }
     if (b.dataset.act) { doAct(b.dataset.act); return; }
+    if (b.dataset.vec) { doInput(b.dataset.vec, $('#' + b.dataset.vec).value); return; }
+    if (b.id === 'ans5Go') { doInput('answer', $('#ans5').value); return; }
+    if (b.id === 'replayAnim') { startAnim(S.ses); return; }
     if (b.dataset.style) { S.style = b.dataset.style; renderToolbar(); return; }
     if (b.dataset.view) { setView(b.dataset.view); return; }
     if (b.dataset.zoom) { S.zoom = Math.max(0.4, Math.min(4, S.zoom * (b.dataset.zoom > 0 ? 1.2 : 1 / 1.2))); draw(); return; }
@@ -4509,7 +5227,7 @@ const Render = (function (G) {
     else if (id === 'tourWhy') { S.tourWhy = !S.tourWhy; renderRight(); }
     else if (id === 'planesToggle') { S.showPlanes = !S.showPlanes; b.classList.toggle('on', S.showPlanes); draw(); }
     else if (id === 'toTraces') { const t = Object.assign({}, S.task, { module: 1 }); S.mode = 'tour'; loadTask(t); }
-    else if (id === 'tourNext') { S.tourK++; S.tourWhy = false; renderAll(); if (S.tourK === S.tour.steps.length) Store.mark(S.task.id, { tour: true }); }
+    else if (id === 'tourNext') { S.tourK++; S.tourWhy = false; renderAll(); tourAnim(); if (S.tourK === S.tour.steps.length) Store.mark(S.task.id, { tour: true }); }
     else if (id === 'tourPrev') { S.tourK--; S.tourWhy = false; renderAll(); }
     else if (id === 'tourTry') enterMode('train');
     else if (id === 'toTour') enterMode('tour');
@@ -4531,9 +5249,10 @@ const Render = (function (G) {
       const raw = $('#cOpenCode').value.trim(), code = raw.includes('#t=') ? raw.split('#t=')[1] : raw;
       const t = Bank.decode(code);
       if (!t) { flash('Код не распознан или задача некорректна.'); return; }
-      S.ctor.fig = t.fig; S.ctor.pts = t.pts.map(p => Object.assign({}, p)); S.module = t.module; setModuleTabs(); renderAll();
+      S.ctor.fig = t.fig; S.ctor.pts = t.pts.map(p => Object.assign({}, p)); S.ctor.dims = t.dims || null; S.module = t.module; setModuleTabs(); renderAll();
     }
   });
+  document.addEventListener('toggle', e => { if (e.target.id === 'vecBox') S.vecOpen = e.target.open; }, true);
   document.addEventListener('mouseover', e => {
     const b = e.target.closest && e.target.closest('[data-plane]');
     const id = b ? (isNaN(+b.dataset.plane) ? b.dataset.plane : +b.dataset.plane) : null;
@@ -4541,13 +5260,22 @@ const Render = (function (G) {
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'baseSel') { S.ses.base = +e.target.value; S.last = { status: 'info', msg: `Базовая плоскость — ${S.inst.model.faces[S.ses.base].pname}.` }; renderAll(); }
-    if (e.target.id === 'cFig') { S.ctor.fig = e.target.value; S.ctor.pts = []; renderAll(); }
+    if (e.target.id === 'cFig') { S.ctor.fig = e.target.value; S.ctor.pts = []; S.ctor.dims = null; renderAll(); }
+    if (e.target.dataset && e.target.dataset.dim) { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0) { S.ctor.dims = Object.assign(Bank.dims5(S.ctor.fig, S.ctor.dims), { [e.target.dataset.dim]: v }); setTimeout(renderAll, 0); } }
   });
+  /* в «Разборе» шаг переноса показывается анимацией */
+  function tourAnim() {
+    if (S.module !== 5 || !S.tour || !S.tour.ok || !S.tourK) return;
+    const st = S.tour.steps[S.tourK - 1]; if (st.step.type !== 'move') return;
+    const ts = newSession(); ts.restore(st.snap); startAnim(ts);
+  }
   document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.id === 'ans5') { doInput('answer', e.target.value); return; }
+    if (e.key === 'Enter' && ['vecA', 'vecB', 'vecCos'].includes(e.target.id)) { doInput(e.target.id, e.target.value); return; }
     if (e.target.matches('input,textarea,select')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && S.mode !== 'tour' && S.mode !== 'ctor') { e.preventDefault(); if (S.ses.undo()) { S.sel = []; renderAll(); } }
     if (e.key === 'Escape') { S.sel = []; renderToolbar(); draw(); }
-    if (S.mode === 'tour' && e.key === 'ArrowRight' && S.tour.ok && S.tourK < S.tour.steps.length) { S.tourK++; S.tourWhy = false; renderAll(); }
+    if (S.mode === 'tour' && e.key === 'ArrowRight' && S.tour.ok && S.tourK < S.tour.steps.length) { S.tourK++; S.tourWhy = false; renderAll(); tourAnim(); }
     if (S.mode === 'tour' && e.key === 'ArrowLeft' && S.tourK > 0) { S.tourK--; S.tourWhy = false; renderAll(); }
   });
   function setView(v) {
@@ -4571,12 +5299,13 @@ const Render = (function (G) {
     $('#gMsg').textContent = '';
     const lt = LEVEL_TITLES[S.module];
     $('#gLevel').innerHTML = '<option value="">любой</option>' + MODULE_LEVELS[S.module].map(l => `<option value="${l}">${l}${lt ? ' — ' + lt[l].toLowerCase() : ''}</option>`).join('');
-    ['gPar', 'gExt', 'gFace'].forEach(id => { $('#' + id).closest('label').style.display = S.module === 1 || (S.module >= 3 && id === 'gPar') ? '' : 'none'; });
+    ['gPar', 'gExt', 'gFace'].forEach(id => { $('#' + id).closest('label').style.display = S.module === 1 || (S.module >= 3 && S.module <= 4 && id === 'gPar') ? '' : 'none'; });
+    $('#gNice').closest('label').style.display = S.module === 5 ? '' : 'none';
     $('#genDialog').showModal();
   }
   function runGen() {
     const f = { fig: $('#gFig').value, level: +$('#gLevel').value || 0, par: $('#gPar').value, ext: $('#gExt').value, face: $('#gFace').value };
-    const r = S.module === 4 ? Bank.generate4({ fig: f.fig, level: f.level, par: f.par }) : S.module === 3 ? Bank.generate3({ fig: f.fig, level: f.level, par: f.par }) : S.module === 2 ? Bank.generate2({ fig: f.fig, level: f.level }) : Bank.generate(f);
+    const r = S.module === 5 ? Bank.generate5({ fig: f.fig, level: f.level, nice: $('#gNice').value }) : S.module === 4 ? Bank.generate4({ fig: f.fig, level: f.level, par: f.par }) : S.module === 3 ? Bank.generate3({ fig: f.fig, level: f.level, par: f.par }) : S.module === 2 ? Bank.generate2({ fig: f.fig, level: f.level }) : Bank.generate(f);
     if (!r.ok) {
       const top = Object.entries(r.stats.rejected).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} — ${v}`).join('; ');
       $('#gMsg').textContent = `Не удалось подобрать условие с такими фильтрами за ${r.stats.tries} попыток (${top}). Ослабьте фильтры.`;
@@ -4585,7 +5314,8 @@ const Render = (function (G) {
     $('#genDialog').close();
     if (S.mode === 'ctor' || S.mode === 'tour') S.mode = 'train';
     loadTask(r.task);
-    S.last = S.module === 4 ? { status: 'info', msg: `Новая задача: уровень ${r.features.level}. Проверено: точки α не на одной прямой, прямая не лежит в α и не параллельна ей, точка пересечения строится в гранях за ${nSteps(r.features.steps)}${r.features.par ? ' (нужна параллельность)' : ''}${r.features.inside ? '' : ' и лежит на продолжении отрезка'}. Отброшено вариантов: ${r.stats.tries - 1}.` }
+    S.last = S.module === 5 ? { status: 'info', msg: `Новая задача: уровень ${r.features.level}. Проверено: прямые скрещиваются, точки — вершины или середины рёбер, угол находится переносом одной прямой${r.features.outside ? ' (вспомогательная точка выйдет за фигуру)' : ''}. Отброшено вариантов: ${r.stats.tries - 1}.` }
+      : S.module === 4 ? { status: 'info', msg: `Новая задача: уровень ${r.features.level}. Проверено: точки α не на одной прямой, прямая не лежит в α и не параллельна ей, точка пересечения строится в гранях за ${nSteps(r.features.steps)}${r.features.par ? ' (нужна параллельность)' : ''}${r.features.inside ? '' : ' и лежит на продолжении отрезка'}. Отброшено вариантов: ${r.stats.tries - 1}.` }
       : S.module === 3 ? { status: 'info', msg: `Новая задача: уровень ${r.features.level}. Проверено: плоскости заданы корректно, не параллельны и не пересекаются по ребру, линия пересечения строится в гранях за ${nSteps(r.features.steps)}${r.features.par ? ' (нужна параллельность)' : ''}. Отброшено вариантов: ${r.stats.tries - 1}.` }
       : { status: 'info', msg: `Новая задача: уровень ${r.features.level}, сечение — ${r.features.n}-угольник. Проверено: точки различны и не на одной прямой, сечение невырождено${S.module === 2 ? ', все его вершины на боковых рёбрах' : ''}, решается за ${nSteps(r.features.steps)}. Отброшено вариантов: ${r.stats.tries - 1}.` };
     renderRight();
@@ -4614,7 +5344,7 @@ const Render = (function (G) {
     loadTask(t);
     const ft = featuresOf(t, S.module);
     S.last = ft.ok ? { status: 'info', msg: 'Задача открыта по ссылке учителя.' }
-      : { status: 'warn', msg: S.module === 4 ? 'Задача открыта по ссылке, но построением в гранях эту точку пересечения не найти: ' + ft.reason + '. Подсказки и разбор недоступны.' : S.module === 3 ? 'Задача открыта по ссылке, но построением в гранях эту линию пересечения не найти: ' + ft.reason + '. Подсказки и разбор недоступны.' : S.module === 2 ? 'Задача открыта по ссылке, но методом вспомогательной плоскости в этой версии её не решить: ' + ft.reason + '. Подсказки и разбор недоступны.'
+      : { status: 'warn', msg: S.module === 5 ? 'Задача открыта по ссылке, но разбор её не решает: ' + ft.reason + '. Подсказки и разбор недоступны.' : S.module === 4 ? 'Задача открыта по ссылке, но построением в гранях эту точку пересечения не найти: ' + ft.reason + '. Подсказки и разбор недоступны.' : S.module === 3 ? 'Задача открыта по ссылке, но построением в гранях эту линию пересечения не найти: ' + ft.reason + '. Подсказки и разбор недоступны.' : S.module === 2 ? 'Задача открыта по ссылке, но методом вспомогательной плоскости в этой версии её не решить: ' + ft.reason + '. Подсказки и разбор недоступны.'
         : 'Задача открыта по ссылке, но методом следов от этих точек сечение не строится: никакие две точки не лежат в одной грани. Она для модуля 2 (вспомогательная плоскость); подсказки и разбор здесь недоступны.' };
     renderRight();
   }
