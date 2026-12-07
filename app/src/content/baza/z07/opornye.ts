@@ -99,20 +99,25 @@ const TOCHKI: [number, number, number, number][] = [
 const blokKoef: BlokOpornyh = {
   slug: 'koefficient',
   nazvanie: 'Угловой коэффициент по двум точкам',
-  opisanie: 'Изменение $y$ делю на изменение $x$',
-  zapomni: '$k = \\dfrac{y_2 - y_1}{x_2 - x_1}$.',
-  znak: 'k = \\dfrac{\\Delta y}{\\Delta x}',
+  opisanie: 'Треугольник под прямой: вертикальный катет к горизонтальному',
+  zapomni:
+    'Две точки → треугольник под прямой → вертикальный катет делю на горизонтальный. Прямая убывает — ставлю минус.',
+  znak: 'k = \\operatorname{tg}\\alpha',
   zadachi: zadachi(
     'koefficient',
     TOCHKI.map(([x1, y1, x2, y2]) => {
       const otvet = drob(y2 - y1, x2 - x1);
+      const gor = Math.abs(x2 - x1);
+      const vert = Math.abs(y2 - y1);
+      const rastet = (y2 - y1) * (x2 - x1) > 0;
       return {
         uslovie: `Прямая проходит через точки $(${x1}; ${y1})$ и $(${x2}; ${y2})$. Найдите её угловой коэффициент.`,
         otvet,
-        podskazka: 'Разделите изменение $y$ на изменение $x$.',
+        podskazka:
+          'Постройте под прямой прямоугольный треугольник и разделите вертикальный катет на горизонтальный.',
         razbor: [
-          `$\\Delta y = ${y2} - ${sk(y1)} = ${y2 - y1}$, $\\Delta x = ${x2} - ${sk(x1)} = ${x2 - x1}$.`,
-          `$k = \\dfrac{${y2 - y1}}{${x2 - x1}} = ${tex(otvet)}$.`,
+          `Треугольник под прямой: горизонтальный катет от $x = ${x1}$ до $x = ${x2}$ — длина $${gor}$, вертикальный от $y = ${y1}$ до $y = ${y2}$ — длина $${vert}$.`,
+          `Прямая ${rastet ? 'возрастает' : 'убывает — ставлю минус'}: $k = ${rastet ? '' : '-'}\\dfrac{${vert}}{${gor}} = ${tex(otvet)}$.`,
         ],
         proverka: () => bl((y2 - y1) / (x2 - x1)),
       };

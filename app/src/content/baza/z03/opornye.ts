@@ -16,9 +16,9 @@ const zadachi = (slug: string, spisok: Omit<MikroZadacha, 'id'>[]): MikroZadacha
 const ch = (sotye: number): string => zapis(sotye, 100);
 /** Тот же текст в TeX. */
 const t = (sotye: number): string => tex(ch(sotye));
-/** Значения списком для условия: «3, −1, 0». */
+/** Значения списком для условия: «$3;\ -1;\ 0$» — минусы в KaTeX. */
 const spisokChisel = (v: readonly number[]): string =>
-  v.map((x) => ch(Math.round(x * 100))).join('; ');
+  `$${v.map((x) => t(Math.round(x * 100))).join(';\\ ')}$`;
 
 /* ── Блок 1. Цена деления ──
    [подпись a, подпись b, клеток между ними] — в сотых. */
@@ -118,7 +118,7 @@ const blokPorog: BlokOpornyh = {
       const otvet = String(dni.length);
       const naPoroge = v.filter((x) => x === p).length;
       return {
-        uslovie: `Значения по дням: ${spisokChisel(v)}. Сколько дней значение было ${z === 1 ? 'выше' : 'ниже'} ${ch(p * 100)}?`,
+        uslovie: `Значения по дням: ${spisokChisel(v)}. Сколько дней значение было ${z === 1 ? 'выше' : 'ниже'} $${t(p * 100)}$?`,
         otvet,
         podskazka: 'Проверь каждое число отдельно. Равное порогу не подходит.',
         razbor: [

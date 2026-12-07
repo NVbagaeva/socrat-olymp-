@@ -236,6 +236,7 @@ const { bankRazdela, lite, KLYUCH_BAZY } = requireSrc('lib/baza/bank.ts');
 const { prochitat, tipOtpechatka } = requireSrc('lib/baza/secret.ts');
 const { normalizeAnswer } = requireSrc('lib/otvet/index.ts');
 const { tex: texZapisi } = requireSrc('lib/baza/chisla.ts');
+const { shirinaGrafikaMm, MIN_PT_NA_LISTE } = requireSrc('lib/baza/sheetBazy.ts');
 let zadachVsego = 0;
 for (const razdel of napolnennyeRazdely()) {
   const N = `база №${razdel.slug}`;
@@ -311,6 +312,21 @@ for (const razdel of napolnennyeRazdely()) {
         true,
         `${gde}: в условии сказано, как записать ответ (${z.tip})`,
       );
+    }
+    /* Печать: график блока «график + таблица» (№7) на листе такой ширины,
+       что самая мелкая подпись не мельче 9 pt (lib/baza/sheetBazy.ts). */
+    if (z.risunok?.startsWith('<div class="baza-sootv-blok"')) {
+      for (const svg of z.risunok.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? []) {
+        const w = Number(/viewBox="[-0-9.]+ [-0-9.]+ ([0-9.]+)/.exec(svg)?.[1] ?? 0);
+        const kegli = [...svg.matchAll(/font-size="([0-9.]+)"/g)].map((m) => Number(m[1]));
+        if (w === 0 || kegli.length === 0) continue;
+        const pt = (Math.min(...kegli) * shirinaGrafikaMm(svg)) / w / (25.4 / 72);
+        eq(
+          pt >= MIN_PT_NA_LISTE - 1e-9,
+          true,
+          `${gde}: подписи графика на листе ${pt.toFixed(1)} pt, нужно не меньше ${MIN_PT_NA_LISTE}`,
+        );
+      }
     }
     if (z.tip === 'nomera') {
       const naoborot = [...r.otvet].reverse().join('');

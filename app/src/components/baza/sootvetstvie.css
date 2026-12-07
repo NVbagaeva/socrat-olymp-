@@ -48,14 +48,16 @@
 
 /* Печатный лист: таблица во всю ширину рисунка, кегль листа, рамки
    чёрные, без заливки. */
+/* Минимум на печатном листе — 9 pt, и в заголовке таблицы тоже. */
 .sheet-figure .baza-sootv {
-  font-size: var(--sheet-fs-small, 0.9em);
+  font-size: 9pt;
 }
 .sheet-figure .baza-sootv th,
 .sheet-figure .baza-sootv td {
   border-color: currentColor;
 }
 .sheet-figure .baza-sootv th {
+  font-size: 1em;
   background: none;
 }
 
@@ -135,9 +137,23 @@
 }
 .sheet-figure .baza-sootv-blok > svg {
   max-width: 75%;
-  /* Задача с графиком и таблицей не рвётся между страницами: с графиком
-     выше 52 мм она не входила под шапку первой страницы, и та оставалась
-     пустой. !important — против общего .sheet-figure--large svg. */
-  max-height: 52mm !important;
+}
+/* График №7 на листе: ширину в мм ставит lib/baza/sheetBazy.ts так,
+   чтобы самая мелкая подпись вышла не меньше 9 pt. Общие правила
+   крупных рисунков (.sheet-figure--large svg) её не трогают. */
+.sheet-figure .baza-sootv-blok > svg[data-list-mm] {
+  max-width: 100% !important;
+  max-height: none !important;
+  flex: none;
+}
+/* Узкий график — таблица справа от него (sheetBazy.ts решает по ширине). */
+.sheet-figure .baza-sootv-blok--ryadom {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 4mm;
+}
+.sheet-figure .baza-sootv-blok--ryadom > table {
+  flex: 1 1 0;
+  min-width: 0;
   width: auto;
 }
