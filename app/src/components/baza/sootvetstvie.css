@@ -135,35 +135,9 @@
 }
 .sheet-figure .baza-sootv-blok > svg {
   max-width: 75%;
-}
-
-/* Таблица с формулами («Числа и неравенства», lib/baza/z18): формула
-   ячейки не рвётся на строки; узкий экран прокручивает таблицу. */
-.baza-sootv--tex td {
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-.baza-sootv--tex td:first-child {
+  /* Задача с графиком и таблицей не рвётся между страницами: с графиком
+     выше 52 мм она не входила под шапку первой страницы, и та оставалась
+     пустой. !important — против общего .sheet-figure--large svg. */
+  max-height: 52mm !important;
   width: auto;
-}
-
-@media (max-width: 480px) {
-  .baza-sootv--tex td:last-child {
-    white-space: nowrap;
-  }
-}
-
-.trn-risunok:has(> .baza-sootv--tex),
-.baza-list__risunok:has(> .baza-sootv--tex) {
-  overflow-x: auto;
-}
-
-/* Координатная прямая под таблицей. */
-.trn-risunok svg.g18,
-.baza-list__risunok svg.g18 {
-  display: block;
-  margin: var(--space-2) auto 0;
-  max-height: none;
-  height: auto;
 }

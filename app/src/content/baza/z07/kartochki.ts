@@ -279,7 +279,7 @@ export const KOLODA_07: Koloda = {
   task: 7,
   level: 'base',
   slug: '7',
-  title: 'Анализ графиков: функции и производная',
+  title: 'Анализ графиков: процессы и функции',
   teoriya: 'teoriya/',
   podtemy: [
     { id: 'processy', title: 'Процессы и таблица соответствия' },

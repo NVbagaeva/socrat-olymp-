@@ -40,8 +40,14 @@ export function edinstvennoe(vse: readonly string[]): string {
   return at(vse, 0);
 }
 
-/** Формула ячейки: крупные дроби (в строке \dfrac набирается мелко). */
-const yacheyka = (tex: string): string => `$\\displaystyle ${tex.replace(/\\dfrac/g, '\\frac')}$`;
+/** Формула ячейки: крупные дроби (в строке \dfrac набирается мелко).
+    «… или …» — две формулы со словом между ними: на узком экране ячейка
+    переносится по «или», а не обрезается. */
+const yacheyka = (tex: string): string =>
+  tex
+    .split(' \\text{ или } ')
+    .map((t) => `$\\displaystyle ${t.replace(/\\dfrac/g, '\\frac')}$`)
+    .join(' или ');
 
 /**
  * Таблица условия — HTML (как у таблицы соответствия №2,

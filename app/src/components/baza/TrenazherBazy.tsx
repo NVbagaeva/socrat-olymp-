@@ -6,7 +6,7 @@ import type { GruppaVybora } from '@/components/tasks/trening';
 import { TrenazherBanka } from '@/components/tasks/trening/bank/TrenazherBanka';
 import { shagiIzEtapov, voprosyIzRazbora } from '@/components/tasks/trening/bank/shagi';
 import type { RazdelBanka } from '@/components/tasks/trening/bank/types';
-import { OTVET_POLE } from '@/content/baza/razdely';
+import { OTVET_PODPIS, OTVET_POLE } from '@/content/baza/razdely';
 import { tekstyTrenazheraBanka } from '@/content/treningBanka';
 import { KLYUCH_BAZY } from '@/lib/baza/bank';
 import { brauzerRazdela } from '@/lib/baza/dannye';
@@ -75,6 +75,7 @@ export function TrenazherBazy({
       proverit: prochitat,
       /* Подсказка в поле — по типу ответа задачи (№6: число, номера, любой). */
       placeholder: (z) => OTVET_POLE[tipOtpechatka(z.seal)],
+      podpisOtveta: (z) => OTVET_PODPIS[tipOtpechatka(z.seal)],
       /* Чертёж условия (№12), таблица соответствия: строит прототип на сборке. */
       pod: (z) =>
         z.risunok === undefined ? null : (

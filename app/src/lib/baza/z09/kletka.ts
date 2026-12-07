@@ -12,7 +12,10 @@
  *   - цвета — только токены дизайн-системы (var(--chertezh-…)), тёмная
  *     тема и ч/б печать подменяют сами переменные;
  *   - штриховка — узор <pattern> с ключом из данных рисунка: два рисунка
- *     на одной странице не делят один id.
+ *     на одной странице не делят один id;
+ *   - на листе рисунок клетчатый (data-grid-cell): лист масштабирует его
+ *     по клетке, 6 мм на печати, а не по ширине строки — высокий узкий
+ *     участок не растягивается на страницу.
  */
 
 /* ── Стиль ─────────────────────────────────────────────────────── */
@@ -142,7 +145,7 @@ export function kletka(r: RisunokKletki): string {
         const cx = f.tochki.reduce((s, t) => s + t[0], 0) / f.tochki.length;
         const cy = f.tochki.reduce((s, t) => s + t[1], 0) / f.tochki.length;
         telo.push(
-          `<text x="${px(X(cx))}" y="${px(Y(cy) + 4)}" text-anchor="middle" style="font-family:${SANS}" font-size="11.5" font-weight="600" fill="${C.tekst}">${esc(f.podpis)}</text>`,
+          `<text x="${px(X(cx))}" y="${px(Y(cy) + 4)}" text-anchor="middle" style="font-family:${SANS}" font-size="13" font-weight="600" fill="${C.tekst}">${esc(f.podpis)}</text>`,
         );
       }
     } else if (f.vid === 'krug') {
@@ -187,7 +190,7 @@ export function kletka(r: RisunokKletki): string {
   }
 
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" class="g9" data-engine="baza-kletka" viewBox="0 0 ${px(W)} ${px(H)}" width="${px(W)}" height="${px(H)}" role="img" aria-label="${esc(r.opisanie)}" style="max-width:100%;height:auto">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="g9" data-engine="baza-kletka" data-grid-cell="${KLETKA}" data-cell-mm="6" viewBox="0 0 ${px(W)} ${px(H)}" width="${px(W)}" height="${px(H)}" role="img" aria-label="${esc(r.opisanie)}" style="max-width:100%;height:auto">` +
     `<title>${esc(r.opisanie)}</title>` +
     telo.join('') +
     `</svg>`;

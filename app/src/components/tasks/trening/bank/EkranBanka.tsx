@@ -492,6 +492,7 @@ export function EkranBanka<Z extends ZadachaBanka, S>({
       labels={{
         ...T.ekran,
         ...(razdel.placeholder === undefined ? {} : { placeholder: razdel.placeholder(dannye) }),
+        ...(razdel.podpisOtveta === undefined ? {} : { otvet: razdel.podpisOtveta(dannye) }),
         vernoLead: T.ekran.vernoLead(checked === 'right' ? taskSeconds() : null),
         ...(edinicy && T.ekran.edinicy !== undefined
           ? { neverno: T.ekran.edinicy.zag, nevernoLead: T.ekran.edinicy.lead }

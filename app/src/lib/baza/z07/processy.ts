@@ -12,7 +12,7 @@
 import { chTekst, etap, num, otvetStroka, podobrat, spisok, vopros } from '../kirpichi';
 import { BUKVY_RU, blokSootv, peremeshat, sopostavleniya, tablicaSootv } from '../sootvetstvie';
 import type { HintStep, Params, Prototip, Resheno } from '../types';
-import { grafikTochki, tablica, type OsY } from '../z03/grafik';
+import { grafikTochki, tablica, type GruppaX, type OsY } from '../z03/grafik';
 import type { Rng } from '@/lib/veroyatnost/generator';
 
 /* ── Коды характеристик ───────────────────────────────────────── */
@@ -213,6 +213,9 @@ interface Syuzhet {
   kletka?: number;
   podpisOsiX?: string;
   podpisOsiY?: string;
+  /** Даты под подписями времени и границы суток (давление). */
+  gruppyX?: readonly GruppaX[];
+  granicy?: readonly number[];
   /** Периоды-кандидаты: [от, до, название]. */
   periody: readonly (readonly [number, number, string])[];
   /** Сколько периодов подряд берём (−1 — любые четыре). */
@@ -303,7 +306,10 @@ const SYUZHETY_TOCHKI: Syuzhet[] = [
     x: Array.from({ length: 13 }, (_, i) => i),
     os: { min: 748, max: 766, shag: 2 },
     tochki: true,
-    kletka: 26,
+    /* Подпись «12:00» шире 26 px: при узкой клетке подписи слипались. */
+    kletka: 36,
+    gruppyX: [4, 5, 6].map((den, j) => ({ ot: 4 * j, do: 4 * j + 4, podpis: `${den} апреля` })),
+    granicy: [0, 4, 8, 12],
     periody: Array.from({ length: 12 }, (_, j) => {
       const den = 4 + Math.floor(j / 4);
       return [j, j + 1, `${VREMYA_SUTOK[j % 4]} ${den} апреля (${CHASY[j % 4]})`] as const;
@@ -835,6 +841,8 @@ function risunokProcessa(z: Process): string {
     ...(z.sy.kletka === undefined ? {} : { kletka: z.sy.kletka }),
     ...(z.sy.podpisOsiX === undefined ? {} : { podpisOsiX: z.sy.podpisOsiX }),
     ...(z.sy.podpisOsiY === undefined ? {} : { podpisOsiY: z.sy.podpisOsiY }),
+    ...(z.sy.gruppyX === undefined ? {} : { gruppyX: z.sy.gruppyX }),
+    ...(z.sy.granicy === undefined ? {} : { granicy: z.sy.granicy }),
     opisanie: z.sy.chto.split('.')[0] ?? '',
   });
   const pravye = z.s.map((per, j) => {
