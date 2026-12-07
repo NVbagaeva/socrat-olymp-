@@ -20,7 +20,9 @@
 
    Ненулевой код возврата — расхождение, оно печатается. */
 
-import { requireSrc } from './lib/load-ts.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { APP, requireSrc } from './lib/load-ts.mjs';
 
 const { levelOfPath, levelTwin, levelKey, levelInfo } = requireSrc('lib/level.ts');
 const { tasks, tasksOf, taskHref, shortTasksOf } = requireSrc('content/tasks.ts');
@@ -85,9 +87,32 @@ baza.forEach((task, i) => {
   eq(typeof PASPORTA[task.slug]?.lead, 'string', `паспорт задания базы ${n}`);
 });
 eq(tasksOf('profile'), tasks, 'список профиля — прежний');
+/* Адреса профиля — по коду раздела (lib/paths.ts); список зафиксирован,
+   чтобы работа над базой их не сдвинула. Прежние адреса по номеру —
+   content/pereezd/starye-adresa.json и 301 (pnpm test:pereezd). */
 eq(
   tasks.map((t) => taskHref(t)),
-  tasks.map((t) => `/zadaniya/${t.slug}/`),
+  [
+    '/zadaniya/planimetriya/',
+    '/zadaniya/vektory/',
+    '/zadaniya/stereometriya/',
+    '/zadaniya/veroyatnost/',
+    '/zadaniya/slozhnaya-veroyatnost/',
+    '/zadaniya/uravneniya/',
+    '/zadaniya/vychisleniya/',
+    '/zadaniya/proizvodnaya/',
+    '/zadaniya/prikladnye-zadachi/',
+    '/zadaniya/tekstovye-zadachi/',
+    '/zadaniya/grafiki-funkciy/',
+    '/zadaniya/naibolshee-naimenshee/',
+    '/zadaniya/uravnenie-s-otborom/',
+    '/zadaniya/stereometriya-dokazatelstvo/',
+    '/zadaniya/neravenstvo/',
+    '/zadaniya/ekonomika/',
+    '/zadaniya/planimetriya-dokazatelstvo/',
+    '/zadaniya/parametr/',
+    '/zadaniya/chisla/',
+  ],
   'адреса заданий профиля не изменились',
 );
 eq(VKLADKI_BAZY.map((t) => t.id).length, 6, 'у задания базы шесть вкладок');
@@ -213,6 +238,11 @@ const { bankRazdela, lite, KLYUCH_BAZY } = requireSrc('lib/baza/bank.ts');
 const { prochitat, tipOtpechatka } = requireSrc('lib/baza/secret.ts');
 const { normalizeAnswer } = requireSrc('lib/otvet/index.ts');
 const { tex: texZapisi } = requireSrc('lib/baza/chisla.ts');
+const { shirinaGrafikaMm, MIN_PT_NA_LISTE } = requireSrc('lib/baza/sheetBazy.ts');
+const chitatJson = (f) => JSON.parse(fs.readFileSync(path.join(APP, f), 'utf8'));
+const KARTA_KARTINOK = chitatJson('src/lib/baza/kartinkiBazy.json');
+const ALT_BAZY = chitatJson('src/data/kartinkiBazy.json');
+const ALT_ZADACH = chitatJson('src/data/kartinkiZadach.json');
 let zadachVsego = 0;
 for (const razdel of napolnennyeRazdely()) {
   const N = `база №${razdel.slug}`;
@@ -221,7 +251,13 @@ for (const razdel of napolnennyeRazdely()) {
   const bank = bankRazdela(razdel.slug, prototipy);
   zadachVsego += bank.length;
   eq(new Set(bank.map((z) => z.id)).size, bank.length, `${N}: ключи задач не повторяются`);
-  eq(new Set(bank.map((z) => z.text)).size, bank.length, `${N}: условия не повторяются`);
+  /* Условие — текст вместе с рисунком (у №2 текст общий, задачи
+     различает таблица соответствия). */
+  eq(
+    new Set(bank.map((z) => `${z.text}\n${z.risunok ?? ''}`)).size,
+    bank.length,
+    `${N}: условия не повторяются`,
+  );
   for (const proto of prototipy) {
     eq(/^P\d\d$/.test(proto.id), true, `${N}: имя прототипа ${proto.id}`);
     eq(gruppy.has(proto.gruppa), true, `${N}, ${proto.id}: группа ${proto.gruppa} есть`);
@@ -258,7 +294,75 @@ for (const razdel of napolnennyeRazdely()) {
       `${gde}: ответа в отпечатке нет`,
     );
     eq(prochitat(r.otvet, seal).right, true, `${gde}: верный ответ засчитан`);
-    eq(prochitat(`${r.otvet}1`, seal).right, false, `${gde}: неверный ответ не засчитан`);
+    /* Неверный ответ — верный с лишней цифрой. У номеров (порядок не
+       важен, повтор — ошибка записи) дописывается номер, которого в
+       ответе нет: «13» → «132», а не «131». */
+    const lishnyaya =
+      z.tip === 'nomera' ? ([...'123456789'].find((c) => !r.otvet.includes(c)) ?? '0') : '1';
+    eq(
+      prochitat(`${r.otvet}${lishnyaya}`, seal).right,
+      false,
+      `${gde}: неверный ответ не засчитан`,
+    );
+    /* Тип ответа честный: условие говорит, в каком виде записать ответ,
+       и засчитывается любой допустимый вид (№6: число, номера вариантов,
+       любой из подходящих ответов). */
+    const FORMA = {
+      nomera: /номер[а-я]* [^.?]*без пробелов/,
+      cifry: /под каждой буквой|последовательност|без пробелов|укажите номер/,
+      lyuboe: /как(?:ой|ую|ое|ие)-нибудь|любой|любое|одн[уоа] из/,
+    };
+    if (FORMA[z.tip] !== undefined) {
+      eq(
+        FORMA[z.tip].test(z.text),
+        true,
+        `${gde}: в условии сказано, как записать ответ (${z.tip})`,
+      );
+    }
+    /* Печать: график блока «график + таблица» (№7) на листе такой ширины,
+       что самая мелкая подпись не мельче 9 pt (lib/baza/sheetBazy.ts). */
+    if (z.risunok?.startsWith('<div class="baza-sootv-blok"')) {
+      for (const svg of z.risunok.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? []) {
+        const w = Number(/viewBox="[-0-9.]+ [-0-9.]+ ([0-9.]+)/.exec(svg)?.[1] ?? 0);
+        const kegli = [...svg.matchAll(/font-size="([0-9.]+)"/g)].map((m) => Number(m[1]));
+        if (w === 0 || kegli.length === 0) continue;
+        const pt = (Math.min(...kegli) * shirinaGrafikaMm(svg)) / w / (25.4 / 72);
+        eq(
+          pt >= MIN_PT_NA_LISTE - 1e-9,
+          true,
+          `${gde}: подписи графика на листе ${pt.toFixed(1)} pt, нужно не меньше ${MIN_PT_NA_LISTE}`,
+        );
+      }
+    }
+    /* Картинка сюжета: у размеченного прототипа (lib/baza/kartinkiBazy.json)
+       ключ есть у каждой задачи, и у ключа есть подпись. */
+    if (KARTA_KARTINOK[razdel.slug]?.[z.prototypeId] !== undefined) {
+      eq(
+        typeof z.kartinka === 'string' &&
+          (ALT_BAZY[`b${razdel.slug}`]?.[z.kartinka] ??
+            ALT_ZADACH[`b${razdel.slug}`]?.[z.kartinka]) !== undefined,
+        true,
+        `${gde}: ключ картинки сюжета «${z.kartinka}» с подписью`,
+      );
+    }
+    if (z.tip === 'nomera') {
+      const naoborot = [...r.otvet].reverse().join('');
+      eq(prochitat(naoborot, seal).right, true, `${gde}: номера в другом порядке засчитаны`);
+    }
+    if (z.tip === 'lyuboe') {
+      const vse = r.dopustimye ?? [r.otvet];
+      eq(vse.includes(r.otvet), true, `${gde}: ответ разбора среди допустимых`);
+      for (const v of vse) {
+        eq(prochitat(v, seal).right, true, `${gde}: допустимый ответ «${v}» засчитан`);
+      }
+    }
+    if ((z.tip === 'chislo' || z.tip === 'lyuboe') && r.otvet.includes(',')) {
+      eq(
+        prochitat(r.otvet.replace(',', '.'), seal).right,
+        true,
+        `${gde}: дробь с точкой вместо запятой засчитана`,
+      );
+    }
     /* Подсказки: варианты разные, верный на месте. */
     eq(r.hints.length >= 2, true, `${gde}: подсказок не меньше двух`);
     for (const h of r.hints) {

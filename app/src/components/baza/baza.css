@@ -138,6 +138,15 @@
 .baza-chertezh__ris .pl-wrap {
   width: min(260px, 100%);
 }
+/* Графики, диаграммы и таблицы №3 читают по клеткам — им нужна ширина. */
+.baza-chertezh__ris .pl-wrap:has(svg.g3) {
+  width: min(420px, 100%);
+}
+.baza-chertezh__ris svg.g3 {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .baza-chertezh figcaption {
   font-size: 0.875rem;
   color: var(--muted, var(--color-text-secondary));

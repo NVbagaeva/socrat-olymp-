@@ -19,13 +19,27 @@ import type { Prototip, Resheno, ZadachaLite } from './types';
 /* Прототипы раздела — отдельным куском сборки: строками, чтобы сборщик
    знал адреса кусков. Новый раздел базы добавляет сюда строку. */
 const PROTOTIPY: Readonly<Record<string, () => Promise<{ prototipy: readonly Prototip[] }>>> = {
+  '1': () => import('./z01/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_01 })),
+  '2': () => import('./z02/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_02 })),
+  '3': () => import('./z03/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_03 })),
+  '4': () => import('./z04/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_04 })),
   '5': () => import('./z05/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_05 })),
+  '6': () => import('./z06/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_06 })),
+  '7': () => import('./z07/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_07 })),
+  '8': () => import('./z08/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_08 })),
+  '9': () => import('./z09/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_09 })),
+  '10': () => import('./z10/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_10 })),
+  '11': () => import('./z11/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_11 })),
   '12': () => import('./z12/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_12 })),
   '13': () => import('./z13/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_13 })),
   '14': () => import('./z14/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_14 })),
   '15': () => import('./z15/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_15 })),
   '16': () => import('./z16/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_16 })),
   '17': () => import('./z17/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_17 })),
+  '18': () => import('./z18/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_18 })),
+  '19': () => import('./z19/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_19 })),
+  '20': () => import('./z20/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_20 })),
+  '21': () => import('./z21/prototipy').then((m) => ({ prototipy: m.PROTOTIPY_21 })),
 };
 
 export interface BrauzerRazdela {

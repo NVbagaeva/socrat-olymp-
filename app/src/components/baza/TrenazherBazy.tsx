@@ -1,15 +1,18 @@
 'use client';
 
 import { useMemo } from 'react';
+import './sootvetstvie.css';
 import type { GruppaVybora } from '@/components/tasks/trening';
 import { TrenazherBanka } from '@/components/tasks/trening/bank/TrenazherBanka';
 import { shagiIzEtapov, voprosyIzRazbora } from '@/components/tasks/trening/bank/shagi';
 import type { RazdelBanka } from '@/components/tasks/trening/bank/types';
+import { OTVET_PODPIS, OTVET_POLE } from '@/content/baza/razdely';
 import { tekstyTrenazheraBanka } from '@/content/treningBanka';
 import { KLYUCH_BAZY } from '@/lib/baza/bank';
 import { brauzerRazdela } from '@/lib/baza/dannye';
-import { prochitat } from '@/lib/baza/secret';
+import { prochitat, tipOtpechatka } from '@/lib/baza/secret';
 import type { Resheno, ZadachaLite } from '@/lib/baza/types';
+import { kartinkaBazy } from '@/lib/kartinkiZadach';
 import { levelInfo } from '@/lib/level';
 import type { KatalogBanka } from '@/lib/trening/bank';
 
@@ -70,11 +73,25 @@ export function TrenazherBazy({
         istochniki: { vse: 'Все', fipi: 'Исходные', new: 'Сгенерированные' },
       }),
       proverit: prochitat,
-      /* Чертёж условия (№12): SVG строит прототип на сборке. */
+      /* Подсказка в поле — по типу ответа задачи (№6: число, номера, любой). */
+      placeholder: (z) => OTVET_POLE[tipOtpechatka(z.seal)],
+      podpisOtveta: (z) => OTVET_PODPIS[tipOtpechatka(z.seal)],
+      /* Чертёж условия (№12), таблица соответствия: строит прототип на сборке. */
       pod: (z) =>
         z.risunok === undefined ? null : (
-          <div className="trn-risunok" dangerouslySetInnerHTML={{ __html: z.risunok }} />
+          <div
+            className="trn-risunok"
+            dangerouslySetInnerHTML={{
+              /* Таблица соответствия с формулами $…$ (data-tex) — набрать KaTeX. */
+              __html: z.risunok.includes(' data-tex>') ? b.zagruzka.nabrat(z.risunok) : z.risunok,
+            }}
+          />
         ),
+      /* Картинка сюжета: справа от условия, общая у задач с тем же сюжетом. */
+      kartinka: (z) => {
+        const k = kartinkaBazy(`b${slug}`, z.kartinka);
+        return k === undefined ? undefined : { src: k.src, src280: k.src280, alt: k.alt };
+      },
       shagi: (s) => shagiIzEtapov(s.etapy),
       voprosy: (s) => voprosyIzRazbora(s.hints),
       zadachaHref: (id) =>

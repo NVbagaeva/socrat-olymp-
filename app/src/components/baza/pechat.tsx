@@ -12,6 +12,7 @@ import '@/lib/sheet/theme.css';
 import '@/lib/sheet/sheet.css';
 import '@/app/zadaniya/grafiki-funkciy/[type]/pechat/pechat.css';
 import './generatorBazy.css';
+import './sootvetstvie.css';
 import './pechatBazy.css';
 
 /**

@@ -1,0 +1,159 @@
+/* Таблица соответствия базы (№2: величины ↔ значения). Строит её
+   прототип (lib/baza/z02/prototipy.ts) как «рисунок» условия; одна и та
+   же разметка стоит в тренажёре, в генераторе и на печатном листе. */
+
+.baza-sootv {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.baza-sootv th,
+.baza-sootv td {
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--color-border-strong, currentColor);
+  vertical-align: top;
+}
+
+.baza-sootv th {
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--color-surface-2);
+}
+
+.baza-sootv td:first-child {
+  width: 60%;
+}
+
+.baza-sootv td:last-child {
+  white-space: nowrap;
+}
+
+.baza-sootv sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+/* Таблица шире чертежа: свои рамки тренажёра и генератора шире. */
+.trn-risunok:has(> .baza-sootv) {
+  max-width: 36rem;
+}
+.baza-list__risunok:has(> .baza-sootv) {
+  max-width: 32rem;
+}
+
+/* Печатный лист: таблица во всю ширину рисунка, кегль листа, рамки
+   чёрные, без заливки. */
+/* Минимум на печатном листе — 9 pt, и в заголовке таблицы тоже. */
+.sheet-figure .baza-sootv {
+  font-size: 9pt;
+}
+.sheet-figure .baza-sootv th,
+.sheet-figure .baza-sootv td {
+  border-color: currentColor;
+}
+.sheet-figure .baza-sootv th {
+  font-size: 1em;
+  background: none;
+}
+
+/* Список утверждений (№8: «выберите верные утверждения»). Нумерация
+   «1)», как в КИМ; рамки те же, что у таблицы. */
+.baza-utv {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: utv;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.baza-utv li {
+  position: relative;
+  padding-left: 1.8em;
+  counter-increment: utv;
+}
+.baza-utv li + li {
+  margin-top: 0.35em;
+}
+.baza-utv li::before {
+  content: counter(utv) ')';
+  position: absolute;
+  left: 0;
+  font-weight: 600;
+}
+.trn-risunok:has(> .baza-utv) {
+  max-width: 36rem;
+}
+.baza-list__risunok:has(> .baza-utv) {
+  max-width: 32rem;
+}
+.sheet-figure .baza-utv {
+  font-size: var(--sheet-fs-small, 0.9em);
+}
+
+/* №7: слева — короткие метки (интервал, точка, формула), справа —
+   длинные характеристики: правый столбец переносится. */
+.baza-sootv--dlinno td:first-child {
+  width: auto;
+  white-space: nowrap;
+}
+.baza-sootv--dlinno td:last-child {
+  white-space: normal;
+}
+
+/* Один столбец значений под рисунками-панелями. */
+.baza-sootv--spisok {
+  width: auto;
+  min-width: 12rem;
+}
+
+/* Рисунок и таблица одним блоком: рисунок сверху, таблица под ним. */
+.baza-sootv-blok {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.baza-sootv-blok > svg {
+  max-width: 100%;
+  height: auto;
+}
+.trn-risunok:has(> .baza-sootv-blok) {
+  max-width: 40rem;
+}
+.baza-list__risunok:has(> .baza-sootv-blok) {
+  max-width: 36rem;
+}
+
+@media (max-width: 480px) {
+  .baza-sootv td:last-child {
+    white-space: normal;
+  }
+}
+.sheet-figure .baza-sootv-blok > svg {
+  max-width: 75%;
+}
+/* График №7 на листе: ширину в мм ставит lib/baza/sheetBazy.ts так,
+   чтобы самая мелкая подпись вышла не меньше 9 pt. Общие правила
+   крупных рисунков (.sheet-figure--large svg) её не трогают. */
+.sheet-figure .baza-sootv-blok > svg[data-list-mm] {
+  max-width: 100% !important;
+  max-height: none !important;
+  flex: none;
+}
+/* Узкий график — таблица справа от него (sheetBazy.ts решает по ширине). */
+.sheet-figure .baza-sootv-blok--ryadom {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 4mm;
+}
+.sheet-figure .baza-sootv-blok--ryadom > table {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}

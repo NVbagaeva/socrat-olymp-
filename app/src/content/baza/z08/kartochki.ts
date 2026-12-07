@@ -1,0 +1,235 @@
+/**
+ * База, №8: карточки «Знаю / Не знаю» — что значит «верно при указанных
+ * условиях», порядок и разности, оценки, два множества, правило «если —
+ * то». `source` — якорь раздела вкладки «Теория» (teoriya-<id> из
+ * content/baza/z08/teoriya.ts). Ответы карточек-вычислений сверяет
+ * pnpm test:baza по полю proverka.
+ */
+
+import type { Kartochka, Koloda } from '@/lib/kartochki/tipy';
+
+const B = 'база' as const;
+const E = 'важно для ЕГЭ' as const;
+const T = (id: string) => `teoriya-${id}`;
+
+const kartochki: Kartochka[] = [
+  /* ── Как решать ── */
+  {
+    id: 'b8-verno-znachit',
+    task: 8,
+    topic: 'obshchee',
+    type: 'svoystvo',
+    front: 'Когда утверждение «верно при указанных условиях»?',
+    back: 'Когда оно выполняется в любой ситуации, подходящей под условие',
+    level: E,
+    source: T('kak-reshat'),
+  },
+  {
+    id: 'b8-kontrprimer',
+    task: 8,
+    topic: 'obshchee',
+    type: 'svoystvo',
+    front: 'Как показать, что утверждение неверно?',
+    back: 'Привести один контрпример: условие выполнено, а утверждение — нет',
+    level: E,
+    source: T('kak-reshat'),
+  },
+  {
+    id: 'b8-otvet',
+    task: 8,
+    topic: 'obshchee',
+    type: 'verno',
+    front: 'Верны утверждения 3 и 1. В бланк можно записать $31$',
+    verno: true,
+    back: 'Верно',
+    pochemu: 'Порядок номеров не важен: $13$ и $31$ — один и тот же ответ.',
+    level: B,
+    source: T('kak-reshat'),
+  },
+  /* ── Порядок ── */
+  {
+    id: 'b8-raznosti',
+    task: 8,
+    topic: 'poryadok',
+    type: 'vychislenie',
+    front: 'Дуб выше липы на $3$ м, липа выше клёна на $2$ м. На сколько метров дуб выше клёна?',
+    otvet: '5',
+    proverka: () => 3 + 2,
+    back: '$3 + 2 = 5$',
+    level: E,
+    source: T('poryadok'),
+  },
+  {
+    id: 'b8-dva-vyshe',
+    task: 8,
+    topic: 'poryadok',
+    type: 'verno',
+    front: 'Аня старше Вики, Боря старше Вики. Значит, Аня старше Бори',
+    verno: false,
+    back: 'Неверно',
+    pochemu: 'Про Аню и Борю известно только, что оба старше Вики.',
+    level: E,
+    source: T('poryadok'),
+  },
+  {
+    id: 'b8-tranzitivnost',
+    task: 8,
+    topic: 'poryadok',
+    type: 'verno',
+    front: 'Петя выше Коли, Коля выше Димы. Значит, Дима ниже Пети',
+    verno: true,
+    back: 'Верно',
+    pochemu: 'Порядок по росту: Петя, Коля, Дима.',
+    level: B,
+    source: T('poryadok'),
+  },
+  /* ── Оценки ── */
+  {
+    id: 'b8-ot-do',
+    task: 8,
+    topic: 'ocenki',
+    type: 'verno',
+    front: 'Рост каждого игрока от $172$ до $195$ см. Значит, в команде есть игрок ростом $180$ см',
+    verno: false,
+    back: 'Неверно',
+    pochemu: 'Значения внутри промежутка не гарантированы.',
+    level: E,
+    source: T('ocenki'),
+  },
+  {
+    id: 'b8-minimum',
+    task: 8,
+    topic: 'ocenki',
+    type: 'svoystvo',
+    front: 'Наименьший балл в классе — $52$. Что из этого следует?',
+    back: 'Все получили не меньше $52$, и хотя бы один — ровно $52$',
+    level: E,
+    source: T('ocenki'),
+  },
+  {
+    id: 'b8-vse-menshe',
+    task: 8,
+    topic: 'ocenki',
+    type: 'verno',
+    front: 'Наибольший балл — $88$. Значит, все получили меньше $90$',
+    verno: true,
+    back: 'Верно',
+    pochemu: 'Каждый балл не больше $88$, а $88 < 90$.',
+    level: B,
+    source: T('ocenki'),
+  },
+  /* ── Множества ── */
+  {
+    id: 'b8-obshchie-formula',
+    task: 8,
+    topic: 'mnozhestva',
+    type: 'formula',
+    front:
+      'Из $N$ человек $a$ обладают свойством $A$, $b$ — свойством $B$. Сколько наверняка обладают обоими?',
+    back: 'Не меньше $a + b - N$',
+    pochemu: 'При сложении $a + b$ общие посчитаны дважды.',
+    level: E,
+    source: T('mnozhestva'),
+  },
+  {
+    id: 'b8-obshchie-schet',
+    task: 8,
+    topic: 'mnozhestva',
+    type: 'vychislenie',
+    front:
+      'В классе $30$ учеников, $18$ ходят в хор, $20$ — в секцию. Наименьшее число тех, кто ходит и туда, и туда?',
+    otvet: '8',
+    proverka: () => 18 + 20 - 30,
+    back: '$18 + 20 - 30 = 8$',
+    level: E,
+    source: T('mnozhestva'),
+  },
+  {
+    id: 'b8-obshchie-max',
+    task: 8,
+    topic: 'mnozhestva',
+    type: 'verno',
+    front:
+      '$18$ учеников ходят в хор, $20$ — в секцию. Обоими занятиями могут заниматься $19$ учеников',
+    verno: false,
+    back: 'Неверно',
+    pochemu: 'Общих не больше меньшей группы: не больше $18$.',
+    level: B,
+    source: T('mnozhestva'),
+  },
+  {
+    id: 'b8-ne-peresekayutsya',
+    task: 8,
+    topic: 'mnozhestva',
+    type: 'verno',
+    front:
+      'Среди поехавших весной не будет ездивших осенью. Значит, кто не ездил осенью, поедет весной',
+    verno: false,
+    back: 'Неверно',
+    pochemu: 'Условие говорит только о тех, кто ездил осенью.',
+    level: E,
+    source: T('mnozhestva'),
+  },
+  /* ── Если — то ── */
+  {
+    id: 'b8-kontrapoziciya',
+    task: 8,
+    topic: 'esli-to',
+    type: 'formula',
+    front: 'Что следует из правила «если $A$, то $B$»?',
+    back: '«Если не $B$, то не $A$»',
+    pochemu: 'Обратное «если $B$, то $A$» не следует.',
+    level: E,
+    source: T('esli-to'),
+  },
+  {
+    id: 'b8-obratnoe',
+    task: 8,
+    topic: 'esli-to',
+    type: 'verno',
+    front: 'Если идёт дождь, асфальт мокрый. Значит, если асфальт мокрый, идёт дождь',
+    verno: false,
+    back: 'Неверно',
+    pochemu: 'Асфальт могли полить — обратное утверждение не следует.',
+    level: E,
+    source: T('esli-to'),
+  },
+  {
+    id: 'b8-protivopolozhnoe',
+    task: 8,
+    topic: 'esli-to',
+    type: 'verno',
+    front: 'В домах выше $9$ этажей есть лифт. Значит, в доме без лифта не больше $9$ этажей',
+    verno: true,
+    back: 'Верно',
+    pochemu: 'Это «если не $B$, то не $A$».',
+    level: E,
+    source: T('esli-to'),
+  },
+  {
+    id: 'b8-kazhdyy-raz',
+    task: 8,
+    topic: 'esli-to',
+    type: 'svoystvo',
+    front: 'Как переписать «каждый раз, когда $A$, происходит $B$»?',
+    back: '«Если $A$, то $B$»',
+    level: B,
+    source: T('esli-to'),
+  },
+];
+
+export const KOLODA_08: Koloda = {
+  task: 8,
+  level: 'base',
+  slug: '8',
+  title: 'Верные утверждения',
+  teoriya: 'teoriya/',
+  podtemy: [
+    { id: 'obshchee', title: 'Как проверять утверждения' },
+    { id: 'poryadok', title: 'Порядок и разности' },
+    { id: 'ocenki', title: 'Оценки, минимум и максимум' },
+    { id: 'mnozhestva', title: 'Два множества' },
+    { id: 'esli-to', title: 'Правило «если — то»' },
+  ],
+  kartochki,
+};

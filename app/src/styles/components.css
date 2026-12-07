@@ -1945,6 +1945,42 @@ a.task-card--bank:focus-visible {
   pointer-events: none;
 }
 
+/* Живая миниатюра: при наведении и фокусе картинка приподнимается,
+   чуть поворачивается и получает мягкое свечение, при нажатии —
+   «проседает». Только transform и filter: макет не пересчитывается,
+   скриптов нет (TaskCard — в первой загрузке каждой страницы). У
+   неоткрытого раздела отклик слабее. Без движения
+   (prefers-reduced-motion) остаётся только свечение. */
+.task-card--bank .task-card__ill > * {
+  transform-origin: 50% 70%;
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    filter var(--motion-base) var(--ease-out);
+}
+a.task-card--bank:hover .task-card__ill > *,
+a.task-card--bank:focus-visible .task-card__ill > * {
+  transform: translateY(-4px) rotate(-4deg) scale(1.07);
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--color-primary) 22%, transparent));
+}
+a.task-card--bank.task-card--soon:hover .task-card__ill > *,
+a.task-card--bank.task-card--soon:focus-visible .task-card__ill > * {
+  transform: translateY(-2px) rotate(-2deg) scale(1.03);
+  filter: none;
+}
+a.task-card--bank:active .task-card__ill > * {
+  transform: scale(0.95);
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-card--bank .task-card__ill > *,
+  a.task-card--bank:hover .task-card__ill > *,
+  a.task-card--bank:focus-visible .task-card__ill > *,
+  a.task-card--bank:active .task-card__ill > * {
+    transform: none;
+    transition: filter var(--motion-base) var(--ease-out);
+  }
+}
+
 /* Норма inline (components/ui/Illustration.tsx): до 140 px, картинка
    вписывается целиком. Задана классом, а не рамкой illustrationRamka:
    TaskCard — в первой загрузке каждой страницы, лишние байты скриптов

@@ -6,6 +6,7 @@ import { Znak, type Ton } from '@/components/tasks/steklo';
 import { engineBazy } from '@/lib/baza/engineBazy';
 import type { GenConfig } from '@/lib/generator/obshchiy/types';
 import './generatorBazy.css';
+import './sootvetstvie.css';
 
 /**
  * Генератор листов задания базы на общем компоненте

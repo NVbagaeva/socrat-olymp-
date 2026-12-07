@@ -2225,5 +2225,255 @@
   "ok": true,
   "problemy": [],
   "popytok": 2
+ },
+ "b1-plitka-klej": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-lodki": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-shurupy": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-obshchezhitie": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-oboi-klej": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-palatki": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-lager-avtobusy": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-teplohod-shlyupki": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-ekskursiya-mikroavtobus": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-vatman": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-bumaga-ofis": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-marinad": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-syrki": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-chay-konferenciya": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-kraska-potolok": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-sahar-lager": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-yogurty": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-karandashi": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-tetradi": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-tarif-telefon": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-bulochki": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-buket-tyulpany": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-buket-romashki": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-buket-rozy": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-buket-hrizantemy": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-akciya-shokolad": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-akciya-pechene": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-schetchiki-vody": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-akciya-sok": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-podpiska-zhurnal": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-proezdnoy": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-zapravka": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-benzokolonka-voda": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-buket-uchitelyam": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-schetchik-goryachey": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-taksi-benzin": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-chereshnya": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-abonement-basseyn": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 2
+ },
+ "b1-klubnika": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-vinograd": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-polnyy-bak": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 2
+ },
+ "b1-razgovor-telefon": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-poezd-noch": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-motocikl": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-velosiped": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-printer": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-skachivanie-fayla": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-samolet-vysota": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-begun": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
+ },
+ "b1-spidometr-mili": {
+  "ok": true,
+  "problemy": [],
+  "popytok": 1
  }
 }

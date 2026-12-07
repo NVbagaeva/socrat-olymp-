@@ -239,7 +239,7 @@ export async function VkladkaBazyPage({ params, tab }: { params: BazaParams; tab
           {razdel?.oZadanii === undefined ? null : (
             <OZadaniiBaza task={task} oZadanii={razdel.oZadanii} />
           )}
-          <FormatZadaniya task={task} />
+          <FormatZadaniya task={task} {...(razdel === undefined ? {} : { razdel })} />
           {razminkaBazy(task.slug) === null ? null : (
             <Razminka id={razminkaBazy(task.slug) ?? 'baza-4'} />
           )}
@@ -276,10 +276,6 @@ export async function VkladkaBazyPage({ params, tab }: { params: BazaParams; tab
     case 'trenazher':
       return razdel?.prototipy === undefined ? pusto : <Trenazher task={task} razdel={razdel} />;
     case 'generator':
-      return razdel?.prototipy === undefined ? (
-        pusto
-      ) : (
-        <GeneratorRazdela task={task} />
-      );
+      return razdel?.prototipy === undefined ? pusto : <GeneratorRazdela task={task} />;
   }
 }
