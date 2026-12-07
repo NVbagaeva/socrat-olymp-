@@ -7,7 +7,7 @@
 
 import { OPORNYE } from '../opornye';
 import type { RazdelTab } from '../vkladki';
-import type { PasportZadaniya, TipOtveta, VkladkaBazy } from '@/lib/baza/types';
+import type { PasportZadaniya, RazdelBazy, TipOtveta, VkladkaBazy } from '@/lib/baza/types';
 
 /** Вкладки задания базы — тот же набор, что у заданий профиля. */
 export const VKLADKI_BAZY: readonly (RazdelTab & { id: VkladkaBazy })[] = [
@@ -33,11 +33,37 @@ export const OTVET_TEXT: Readonly<Record<TipOtveta, string>> = {
   lyuboe: 'Число. Если подходящих чисел несколько, в ответе — любое одно из них.',
 };
 
+/** Тип ответа в списке, когда в задании их несколько (№6). */
+export const OTVET_TEXT_KRATKO: Readonly<Record<TipOtveta, string>> = {
+  chislo: 'число — целое или конечная десятичная дробь;',
+  cifry: 'последовательность цифр — порядок важен;',
+  nomera: 'номера выбранных вариантов без пробелов и запятых, в любом порядке;',
+  lyuboe: 'любой один из подходящих ответов, если их несколько.',
+};
+
+/** Подсказка в поле ответа тренажёра по типу ответа задачи. */
+export const OTVET_POLE: Readonly<Record<TipOtveta, string>> = {
+  chislo: 'Число',
+  cifry: 'Цифры подряд, например 2143',
+  nomera: 'Номера подряд, например 134',
+  lyuboe: 'Любой подходящий ответ',
+};
+
+/**
+ * Типы ответа задания по его прототипам — в порядке первого появления;
+ * у раздела без прототипов — тип из паспорта.
+ */
+export function tipyOtveta(razdel: RazdelBazy | undefined, izPasporta: TipOtveta): TipOtveta[] {
+  const tipy = [...new Set((razdel?.prototipy ?? []).map((p) => p.tip))];
+  return tipy.length === 0 ? [izPasporta] : tipy;
+}
+
 export const BAZA_TEXT = {
   badgeSoon: 'Скоро',
   format: {
     title: 'Формат задания',
     otvet: 'Ответ',
+    otvetRaznye: 'Зависит от задачи — в условии сказано, что записать:',
     ball: 'Балл',
     ballText: '1 балл за верный ответ',
     ekzamen: 'Экзамен',

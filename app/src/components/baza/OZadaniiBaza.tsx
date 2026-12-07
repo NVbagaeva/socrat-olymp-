@@ -1,4 +1,10 @@
-import { BAZA_TEXT, OTVET_TEXT, pasport } from '@/content/baza/razdely';
+import {
+  BAZA_TEXT,
+  OTVET_TEXT,
+  OTVET_TEXT_KRATKO,
+  pasport,
+  tipyOtveta,
+} from '@/content/baza/razdely';
 import Link from 'next/link';
 import { Tex } from '@/components/ui/Tex';
 import { taskBase, type ExamTask } from '@/content/tasks';
@@ -9,10 +15,18 @@ import { vkladkaBazy } from '@/content/baza/razdely';
  * «О задании» базы: формат задания — как записывается ответ, сколько
  * баллов, место в экзамене. Данные — паспорт задания (content/baza).
  */
-export function FormatZadaniya({ task }: { task: ExamTask }) {
+export function FormatZadaniya({ task, razdel }: { task: ExamTask; razdel?: RazdelBazy }) {
   const T = BAZA_TEXT.format;
+  /* Тип ответа — по прототипам раздела: у №6 задачи бывают с числом, с
+     номерами вариантов и с любым из подходящих ответов. */
+  const tipy = tipyOtveta(razdel, pasport(task.slug).otvet);
   const rows = [
-    [T.otvet, OTVET_TEXT[pasport(task.slug).otvet]],
+    [
+      T.otvet,
+      tipy.length === 1
+        ? OTVET_TEXT[tipy[0] ?? 'chislo']
+        : `${T.otvetRaznye} ${tipy.map((t) => OTVET_TEXT_KRATKO[t]).join(' ')}`,
+    ],
     [T.ball, T.ballText],
     [T.ekzamen, T.ekzamenText],
   ] as const;

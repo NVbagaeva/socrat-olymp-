@@ -297,6 +297,39 @@ for (const razdel of napolnennyeRazdely()) {
       false,
       `${gde}: неверный ответ не засчитан`,
     );
+    /* Тип ответа честный: условие говорит, в каком виде записать ответ,
+       и засчитывается любой допустимый вид (№6: число, номера вариантов,
+       любой из подходящих ответов). */
+    const FORMA = {
+      nomera: /номер[а-я]* [^.?]*без пробелов/,
+      cifry: /под каждой буквой|последовательност|без пробелов|укажите номер/,
+      lyuboe: /как(?:ой|ую|ое|ие)-нибудь|любой|любое|одн[уоа] из/,
+    };
+    if (FORMA[z.tip] !== undefined) {
+      eq(
+        FORMA[z.tip].test(z.text),
+        true,
+        `${gde}: в условии сказано, как записать ответ (${z.tip})`,
+      );
+    }
+    if (z.tip === 'nomera') {
+      const naoborot = [...r.otvet].reverse().join('');
+      eq(prochitat(naoborot, seal).right, true, `${gde}: номера в другом порядке засчитаны`);
+    }
+    if (z.tip === 'lyuboe') {
+      const vse = r.dopustimye ?? [r.otvet];
+      eq(vse.includes(r.otvet), true, `${gde}: ответ разбора среди допустимых`);
+      for (const v of vse) {
+        eq(prochitat(v, seal).right, true, `${gde}: допустимый ответ «${v}» засчитан`);
+      }
+    }
+    if ((z.tip === 'chislo' || z.tip === 'lyuboe') && r.otvet.includes(',')) {
+      eq(
+        prochitat(r.otvet.replace(',', '.'), seal).right,
+        true,
+        `${gde}: дробь с точкой вместо запятой засчитана`,
+      );
+    }
     /* Подсказки: варианты разные, верный на месте. */
     eq(r.hints.length >= 2, true, `${gde}: подсказок не меньше двух`);
     for (const h of r.hints) {
