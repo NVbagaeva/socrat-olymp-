@@ -107,6 +107,11 @@ const SBORKA: Record<string, (d: D) => Promise<{ config: GenConfig; engine: GenE
     const config = m.config18(d.temy, d.tipy, `${d.base}/generator/`);
     return { config, engine: m.engine18(config, d.bank, d.base) };
   },
+  async p20(d) {
+    const m = await import('@/lib/zadanie20/generator20');
+    const config = m.config20(d.base);
+    return { config, engine: m.engine20(config, d.base) };
+  },
   async p21(d) {
     const m = await import('@/lib/zadanie21/generator21');
     const config = m.config21(d.base);
