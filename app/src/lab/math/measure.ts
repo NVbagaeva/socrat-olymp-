@@ -32,7 +32,7 @@ export function measure(input: string, labels: readonly string[], vertices: read
     const row: V3[] = [];
     for (const l of g) {
       const i = labels.indexOf(l);
-      if (i < 0) return { error: `Нет вершины ${l}` };
+      if (i < 0) return { error: `Нет вершины или точки ${l}` };
       row.push(vertices[i]!);
     }
     pts.push(row);

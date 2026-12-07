@@ -29,6 +29,8 @@ const C = requireSrc('lib/zadanie16/chertezh.ts');
 const P = requireSrc('lib/zadanie16/primery.ts');
 const T = requireSrc('content/teoriya16.ts');
 const M = requireSrc('lib/zadanie16/metod.ts');
+const R = requireSrc('content/razbory16/index.ts');
+const V = requireSrc('content/varianty16/index.ts');
 
 const problems = [];
 let checks = 0;
@@ -496,15 +498,24 @@ function odno(tex) {
     if (l === null || r === null) return null;
     const f = new Function(
       'x',
-      `const Q=Math.sqrt, A=Math.abs, L=(a,b)=>(a>0&&a!==1&&b>0?Math.log(b)/Math.log(a):NaN); const l=${l}; const r=${r}; return [l, r];`,
+      `const Q=Math.sqrt, A=Math.abs, L=(a,b)=>{ if (!(a>0&&a!==1&&b>0)) return NaN; const v=Math.log(b)/Math.log(a); const n=Math.round(v); return Math.abs(v-n)<1e-12*Math.max(1,Math.abs(n))?n:v; }; const l=${l}; const r=${r}; return [l, r];`,
     );
-    return (x) => {
+    /* L округляет почти целое: log₃9 в двоичной арифметике — 2,0000000000000004,
+       и в произведении с большим множителем ноль превращается в 1e-11. */
+    return (x, tochno = false) => {
       const [a, b] = f(x);
       if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
       const d = a - b;
       /* Справа ноль — допуск абсолютный (погрешность в нулях); иначе
-         относительный: степени вроде 7^(-45) и 7^(-21) различимы. */
-      const eps = b === 0 ? 1e-12 : 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+         относительный: степени вроде 7^(-45) и 7^(-21) различимы.
+         Вдали от нулей (tochno) допуска у нуля нет: малое значение вроде
+         5^(-40) — не ноль, его знак и решает. */
+      const eps =
+        b === 0
+          ? tochno
+            ? 0
+            : 1e-12
+          : (tochno ? 1e-12 : 1e-9) * Math.max(Math.abs(a), Math.abs(b));
       return js === '>=' ? d >= -eps : js === '<=' ? d <= eps : js === '>' ? d > eps : d < -eps;
     };
   }
@@ -522,7 +533,7 @@ function uslovie(text) {
       .split('\\\\')
       .map((c) => odno(c.replace(/&/g, '').replace(/[.,;]\s*$/, '')));
     if (chasti.some((c) => c === null)) return null;
-    return sistema ? (x) => chasti.every((c) => c(x)) : (x) => chasti.some((c) => c(x));
+    return sistema ? (x, t) => chasti.every((c) => c(x, t)) : (x, t) => chasti.some((c) => c(x, t));
   }
   return odno(f);
 }
@@ -539,18 +550,28 @@ function sveritOtvet(text, otvetTex, gde) {
     return;
   }
   const mnozh = mn(otvetTex);
-  const tochki = [];
-  for (let k = -2000; k <= 2000; k += 1) tochki.push(k / 100 + 0.003, k / 100);
+  /* Сетка со сдвигами 0,003 и 0,0071 и точки в 0,001 от концов — не нули
+     выражений (нули задач — целые и простые дроби): там сравнение без
+     допуска, малое значение вроде 5^(-40) — не ноль. Сами концы — с
+     допуском: в нуле выражение считается с погрешностью. */
+  const tochnye = [];
+  for (let k = -2000; k <= 2000; k += 1) tochnye.push(k / 100 + 0.003, k / 100 + 0.0071);
+  const koncy = [];
   for (const p of mnozh) {
     for (const v of [p.ot, p.do]) {
-      if (Number.isFinite(v)) tochki.push(v, v - 1e-3, v + 1e-3);
+      if (Number.isFinite(v)) {
+        koncy.push(v);
+        tochnye.push(v - 1e-3, v + 1e-3);
+      }
     }
   }
   checks += 1;
-  const plohaya = tochki.find((x) => f(x) !== vMnozhestve(mnozh, x));
+  const plohaya =
+    tochnye.find((x) => f(x, true) !== vMnozhestve(mnozh, x)) ??
+    koncy.find((x) => f(x) !== vMnozhestve(mnozh, x));
   if (plohaya !== undefined) {
     problems.push(
-      `${gde}: ответ ${otvetTex} неверен — при x=${plohaya} условие ${f(plohaya) ? 'выполнено' : 'не выполнено'}`,
+      `${gde}: ответ ${otvetTex} неверен — при x=${plohaya} условие ${f(plohaya, !koncy.includes(plohaya)) ? 'выполнено' : 'не выполнено'}`,
     );
   }
 }
@@ -644,6 +665,31 @@ for (const g of T.GLAVY_16) {
     if (o.mi) reshenie(o.mi, o.id, o.otvet, o.uslovie);
   }
 }
+
+/* ── Разборы тренировочных работ (content/razbory16) ─────── */
+{
+  const vseZadaniya = new Set();
+  for (const g of T.GLAVY_16) {
+    for (const r of g.raboty) {
+      for (const zd of r.zadaniya) {
+        vseZadaniya.add(zd.id);
+        const rz = R.razbor16(zd.id);
+        ok(rz !== undefined, `${zd.id}: нет разбора`);
+        if (rz === undefined) continue;
+        const gde = `${zd.id} разбор`;
+        ok(rz.shagi.length > 0 || rz.mi !== undefined, `${gde}: пустой`);
+        rz.shagi.forEach((s) => strogo(s, gde));
+        if (rz.chertezh) chertezh(rz.chertezh, gde);
+        if (rz.mi) reshenie(rz.mi, gde, zd.otvet, zd.uslovie);
+        /* Разбор без схемы заканчивается ответом задания — его пишет
+           страница; в шагах ответ другим множеством — ошибка. */
+      }
+    }
+  }
+  for (const id of Object.keys(R.RAZBORY_16)) {
+    ok(vseZadaniya.has(id), `разбор ${id}: нет такого задания в работах`);
+  }
+}
 {
   /* Схема на известном примере: (3-x)(2x+1)/(x+4)^2. */
   const r = {
@@ -674,19 +720,86 @@ for (const g of T.GLAVY_16) {
   ok(O.ravny16(M.otvetMetoda16(r), mn('[-\\frac{1}{2};\\,3]')), 'ответ схемы: [−1/2; 3]');
 }
 
+/* ── Варианты заданий работ (content/varianty16) ───────────
+   К каждому заданию — 10 вариантов: условие того же вида (текст вне
+   формулы, знаки сравнения по порядку, логарифмы, корни, модули,
+   дроби, показательные степени, системы), ответ сверяется с условием
+   численно, условия не повторяются. */
+const VARIANTOV = 10;
+const vid16 = (text) => {
+  const f = [...text.matchAll(/\$([^$]+)\$/g)].map((m) => m[1]).join(' ');
+  const priznaki = [
+    ['лог', /\\log|\\lg/],
+    ['корень', /\\sqrt/],
+    ['модуль', /\|/],
+    ['дробь', /\\[dt]?frac/],
+    ['система', /\\begin\{cases\}/],
+    ['совокупность', /\\begin\{aligned\}/],
+    ['x в показателе', /\^\{[^{}]*x|\^x/],
+    ['степень x', /x\^|\)\^/],
+  ]
+    .filter(([, re]) => re.test(f))
+    .map(([n]) => n);
+  const znaki = [...f.matchAll(/\\ge(?![a-zA-Z])|\\le(?![a-zA-Z])|(?<!\\)[<>]/g)].map((m) => m[0]);
+  return `${text.replace(/\$[^$]*\$/g, '$').trim()} | ${znaki.join(' ')} | ${priznaki.join(', ')}`;
+};
+{
+  const vseZadaniya = new Map();
+  const vstrecheno = new Map();
+  const klyuch = (u) => u.replace(/\s+/g, '').replace(/\\[,;!]/g, '');
+  for (const g of T.GLAVY_16) {
+    for (const r of g.raboty)
+      for (const zd of r.zadaniya) {
+        vseZadaniya.set(zd.id, zd);
+        vstrecheno.set(klyuch(zd.uslovie), zd.id);
+      }
+  }
+  for (const [id, zd] of vseZadaniya) {
+    const vs = V.varianty16(id);
+    ok(vs.length === VARIANTOV, `${id}: вариантов ${vs.length}, нужно ${VARIANTOV}`);
+    const vid = vid16(zd.uslovie);
+    vs.forEach((v, i) => {
+      const gde = `${id}-v${i + 1}`;
+      strogo(v.uslovie, gde);
+      try {
+        otvet(v.otvet, gde);
+      } catch (e) {
+        problems.push(`${gde}: ответ ${v.otvet} — ${e.message}`);
+        return;
+      }
+      ok(vid16(v.uslovie) === vid, `${gde}: вид условия «${vid16(v.uslovie)}», у задания «${vid}»`);
+      const k = klyuch(v.uslovie);
+      ok(!vstrecheno.has(k), `${gde}: условие уже есть у ${vstrecheno.get(k)}`);
+      vstrecheno.set(k, gde);
+      sveritOtvet(v.uslovie, v.otvet, gde);
+    });
+  }
+  for (const id of Object.keys(V.VARIANTY_16)) {
+    ok(vseZadaniya.has(id), `варианты ${id}: нет такого задания в работах`);
+  }
+}
+
 /* Потерянная косая в строке TS: '\;' — это просто ';', и KaTeX
    печатает точку с запятой вместо пробела. В строках данных команды
    TeX пишутся с двойной косой: '\;', '\\,'. */
 {
   const fs = await import('node:fs');
-  const src = fs.readFileSync(new URL('../src/content/teoriya16.ts', import.meta.url), 'utf8');
-  src.split('\n').forEach((line, i) => {
-    if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
-    ok(
-      !/(?<!\\)\\[;,!:]/.test(line),
-      `teoriya16.ts:${i + 1}: одиночная косая перед знаком — нужна двойная`,
-    );
-  });
+  const faily = [new URL('../src/content/teoriya16.ts', import.meta.url)];
+  for (const papka of ['razbory16', 'varianty16']) {
+    const dir = new URL(`../src/content/${papka}/`, import.meta.url);
+    faily.push(...fs.readdirSync(dir).map((f) => new URL(f, dir)));
+  }
+  for (const fail of faily) {
+    const imya = fail.pathname.split('/src/content/')[1];
+    const src = fs.readFileSync(fail, 'utf8');
+    src.split('\n').forEach((line, i) => {
+      if (/^\s*(\*|\/\/|\/\*)/.test(line)) return;
+      ok(
+        !/(?<!\\)\\[;,!:]/.test(line),
+        `${imya}:${i + 1}: одиночная косая перед знаком — нужна двойная`,
+      );
+    });
+  }
 }
 
 if (problems.length > 0) {

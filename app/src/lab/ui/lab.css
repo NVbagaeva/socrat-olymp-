@@ -1151,6 +1151,121 @@
 .lab-solid3d__labels span.is-sec {
   color: var(--color-accent);
 }
+/* Буква прямой построений (a, b, c…) — строчная, цветом прямых */
+.lab-solid3d__labels span.is-liniya {
+  color: var(--lab-c-0e8fb0);
+}
+/* Оси координат: буквы — цветом оси, числа делений — мелко и прямо */
+.lab-solid3d__labels span.is-os-x { color: var(--lab-c-c0392b); }
+.lab-solid3d__labels span.is-os-y { color: var(--lab-c-0a9a6e); }
+.lab-solid3d__labels span.is-os-z { color: var(--lab-c-1f5fd0); }
+.lab-solid3d__labels span.is-del {
+  font-family: KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+/* Кнопки вида выделенной фигуры — внизу слева, поверх canvas */
+.lab-solid3d__vid {
+  justify-self: start;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 6px;
+  max-width: calc(100% - 12px);
+}
+/* Одна строка и мелкие кнопки: не закрывают низ чертежа */
+.lab-solid3d__vid .lab-chip {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+  justify-content: center;
+  box-shadow: var(--shadow-sm, none);
+}
+/* Построения выделенной фигуры — вверху слева: «Точка», «Середина» и
+   карточка выбранной точки. Без position и transform: внутри
+   <foreignObject> WebKit рисует такие слои мимо окна (см. выше). */
+.lab-solid3d__stroyka {
+  justify-self: start;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 6px;
+  max-width: calc(100% - 150px);
+}
+.lab-solid3d__instr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lab-solid3d__stroyka .lab-chip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--shadow-sm, none);
+}
+/* Прямые — значками: строка не шире окна */
+.lab-solid3d__stroyka .lab-chip.is-znak {
+  min-width: 32px;
+  padding: 0 7px;
+  justify-content: center;
+}
+.lab-solid3d__vidy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lab-solid3d__stroyka .lab-solid3d__vidy .lab-chip {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.lab-solid3d__stroyka .lab-solid3d__vidy .lab-chip.is-znak {
+  min-width: 28px;
+  padding: 0 6px;
+}
+.lab-solid3d:has(.lab-solid3d__instr [aria-pressed='true']) {
+  cursor: crosshair;
+}
+.lab-solid3d__tochka {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 230px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm, none);
+  cursor: default;
+}
+.lab-solid3d__tochka-ryad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lab-solid3d__imya {
+  width: 4.5em;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: KaTeX_Math, 'Latin Modern Roman', 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 16px;
+}
+.lab-solid3d__opisanie {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+}
 .lab-solid3d__msg {
   place-self: center;
   color: var(--color-text-secondary);

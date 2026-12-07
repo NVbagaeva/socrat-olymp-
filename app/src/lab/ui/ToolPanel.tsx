@@ -1,11 +1,16 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, searchTools, toolsIn } from '../core/registry';
 import { screenToWorld } from '../core/transform';
 import type { ToolDef } from '../core/types';
 import { useStore } from '../core/useLab';
 import { Icon } from './icons';
+
+/** Начать загрузку three.js заранее: тело вставится без ожидания (tools/solid/three.ts). */
+function podgotovit3d() {
+  void import('../tools/solid/three').then((m) => m.loadThree()).catch(() => {});
+}
 
 function ToolIcon({ tool }: { tool: ToolDef }) {
   return (
@@ -23,6 +28,7 @@ function Tile({ tool, color, onAdded }: { tool: ToolDef; color: string; onAdded?
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
+    if (tool.category === 'solid') podgotovit3d();
     drag.current = { x: e.clientX, y: e.clientY, ghost: null, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -91,6 +97,11 @@ function Tile({ tool, color, onAdded }: { tool: ToolDef; color: string; onAdded?
 export function ToolPanel({ onAdded }: { onAdded?: () => void }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({ shapes: true, instruments: true, plane: true });
+  // Раздел тел открыт — 3D грузится, пока выбирают фигуру
+  const telaOtkryty = !!open.solid;
+  useEffect(() => {
+    if (telaOtkryty) podgotovit3d();
+  }, [telaOtkryty]);
   const found = searchTools(q);
   return (
     <div className="lab-tools">

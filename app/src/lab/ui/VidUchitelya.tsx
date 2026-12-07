@@ -1,11 +1,12 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 /**
- * Кнопка поверх 3D-фигуры, которую ученик повернул у себя: вернуть ракурс,
- * общий для всех (его задаёт учитель). Нажатие не должно уходить в доску
- * и в вращение — останавливаем его здесь.
+ * Кнопка поверх 3D-фигуры. Нажатие не должно уходить в доску (перо,
+ * выделение) и во вращение — останавливаем его здесь.
  */
-export function VidUchitelya({ onClick }: { onClick: () => void }) {
+function KnopkaFigury({ onClick, title, children }: { onClick: () => void; title: string; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -15,9 +16,30 @@ export function VidUchitelya({ onClick }: { onClick: () => void }) {
         e.stopPropagation();
         onClick();
       }}
-      title="Фигура повёрнута только у вас. Вернуть ракурс, как у учителя"
+      title={title}
     >
-      Вид учителя
+      {children}
     </button>
+  );
+}
+
+/** Ученик повернул фигуру у себя: вернуть ракурс, общий для всех (его задаёт учитель). */
+export function VidUchitelya({ onClick }: { onClick: () => void }) {
+  return (
+    <KnopkaFigury onClick={onClick} title="Фигура повёрнута только у вас. Вернуть ракурс, как у учителя">
+      Вид учителя
+    </KnopkaFigury>
+  );
+}
+
+/** Картинка 3D-чертежа задачи: оживить её, чтобы крутить. Живой бывает одна. */
+export function Vrashchat({ onClick }: { onClick: () => void }) {
+  return (
+    <KnopkaFigury
+      onClick={onClick}
+      title="Оживить чертёж: выделите задачу и крутите фигуру. Живой бывает одна фигура — остальные станут картинками"
+    >
+      Вращать
+    </KnopkaFigury>
   );
 }

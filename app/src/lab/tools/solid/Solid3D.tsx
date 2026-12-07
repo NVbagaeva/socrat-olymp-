@@ -4,9 +4,7 @@ import { LC } from '../../core/colors';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as THREE from 'three';
-import type { LineSegments2 as LS2 } from 'three/examples/jsm/lines/LineSegments2.js';
-import type { LineSegmentsGeometry as LSG } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import type { LineMaterial as LM } from 'three/examples/jsm/lines/LineMaterial.js';
+import { loadThree, type Lines, type Three } from './three';
 
 import { INK_OVER, type ToolApi } from '../../core/types';
 import { tochkaVElemente } from '../../ui/webkitFo';
@@ -16,26 +14,22 @@ import { planNet, unfold } from '../../math/net';
 import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
 import { measure } from '../../math/measure';
 import { coneUnfold, cylinderUnfold, revolve, type RoundMesh } from '../../math/round';
-import type { V3 } from '../../math/vec';
-
-type Three = typeof THREE;
-type Lines = {
-  LineSegments2: typeof LS2;
-  LineSegmentsGeometry: typeof LSG;
-  LineMaterial: typeof LM;
-};
-
-let threePromise: Promise<{ T: Three; L: Lines }> | null = null;
-/** three.js — только когда на доске появилось тело. */
-export function loadThree() {
-  threePromise ??= Promise.all([
-    import('three'),
-    import('three/examples/jsm/lines/LineSegments2.js'),
-    import('three/examples/jsm/lines/LineSegmentsGeometry.js'),
-    import('three/examples/jsm/lines/LineMaterial.js'),
-  ]).then(([T, a, b, c]) => ({ T, L: { LineSegments2: a.LineSegments2, LineSegmentsGeometry: b.LineSegmentsGeometry, LineMaterial: c.LineMaterial } }));
-  return threePromise;
-}
+import { add3, cross3, dot3, len3, mul3, norm3, sub3, type V3 } from '../../math/vec';
+import { obrezat, type Geom } from '../../math/pryamye';
+import { napravlenie, povernut, shagOsi, zum } from '../../math/kamera';
+import {
+  blizhayshayaDolya,
+  karkas,
+  kSetke,
+  luchGran,
+  luchPloskost,
+  naOsi,
+  prityanutDolyu,
+  uvGrani,
+  vGrani,
+  type Gde,
+  type Luch,
+} from '../../math/tochki';
 
 /*
  * Один WebGL на все тела доски. Safari на iPhone и iPad держит не больше
@@ -66,13 +60,20 @@ export function solidRendererCount(): number {
   return shared ? 1 : 0;
 }
 
-function pixelRatio() {
-  return Math.min(3, (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1) * 1.5);
+/**
+ * Чёткость кадра. Пока палец ведёт фигуру — экранная (не выше 2): кадр
+ * копируется из WebGL в обычный canvas через память, и на iPhone (экран
+ * ×3) кадр в 9 раз больше экрана не успевает за пальцем. Отпустили —
+ * перерисовка с запасом чёткости.
+ */
+function pixelRatio(bystro: boolean) {
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  return bystro ? Math.min(2, dpr) : Math.min(3, dpr * 1.5);
 }
 
 /** Нарисовать сцену общим рендерером и перенести картинку в canvas тела. */
 function paint(c: Ctx, w: number, h: number): boolean {
-  const pr = pixelRatio();
+  const pr = pixelRatio(c.bystro);
   const W = Math.max(1, Math.round(w * pr));
   const H = Math.max(1, Math.round(h * pr));
   if (c.canvas.width !== W) c.canvas.width = W;
@@ -125,7 +126,50 @@ export interface SceneSpec {
   measure: string;
   yaw: number;
   pitch: number;
+  /** Масштаб вида: 1 — фигура во всё окно. */
+  zoom: number;
+  /** Оси x, y, z с делениями. */
+  osi: boolean;
+  /** Сетка плоскости xOy. */
+  setka: boolean;
   color: string;
+  /** Точки построений с уже найденными координатами (math/tochki.ts). */
+  tochki: TochkaSceny[];
+  /** Подсвеченное место: выбранная точка или первая опора середины. */
+  vydeleno: V3 | null;
+  /** Прямые, отрезки, лучи построений с найденным положением (math/pryamye.ts). */
+  linii: LiniyaSceny[];
+  /** Выбранная линия — с подсветкой. */
+  vydelenaLiniya: string | null;
+  /** Подсвеченное ребро или ось — опора будущей параллели или перпендикуляра. */
+  podsvetka: [V3, V3] | null;
+}
+
+export interface LiniyaSceny {
+  id: string;
+  /** Строчная буква у параллели и перпендикуляра; у AB подписи нет — её дают точки. */
+  imya: string | null;
+  g: Geom;
+}
+
+export interface TochkaSceny {
+  id: string;
+  imya: string;
+  gde: Gde;
+  p: V3;
+}
+
+/** Куда пришлось нажатие: в точку, в вершину или в место для новой точки. */
+export type Popadanie = { t: 'tochka'; id: string } | { t: 'vershina'; v: number } | { t: 'liniya'; id: string } | { t: 'mesto'; gde: Gde };
+
+/** Построения: что делать по нажатию и при перетаскивании точки. */
+export interface Stroyka {
+  /** Середина, прямые: нажатие на точку выбирает её, а не тащит. */
+  vybor: boolean;
+  /** Ловить нажатие на прямые (выбор, опора параллели и перпендикуляра). */
+  linii: boolean;
+  onTap: (h: Popadanie | null) => void;
+  onSdvig: (id: string, gde: Gde) => void;
 }
 
 export interface SolidInfo {
@@ -143,6 +187,8 @@ export function Solid3D({
   api,
   onInfo,
   poverh,
+  vybrano = false,
+  stroyka,
 }: {
   spec: SceneSpec;
   w: number;
@@ -150,8 +196,11 @@ export function Solid3D({
   update: (patch: Record<string, unknown>, commit?: boolean) => void;
   api: ToolApi;
   onInfo?: (i: SolidInfo) => void;
-  /** Поверх фигуры, в правом верхнем углу (кнопка «Вид учителя»). */
+  /** Поверх фигуры: кнопки вида, «Вид учителя». */
   poverh?: ReactNode;
+  /** Объект выделен: колесо мыши приближает фигуру, а не доску. */
+  vybrano?: boolean;
+  stroyka?: Stroyka;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -193,7 +242,7 @@ export function Solid3D({
         scene.add(dl);
         const group = new T.Group();
         scene.add(group);
-        ctx.current = { T, L, canvas, g2, scene, camera, group };
+        ctx.current = { T, L, canvas, g2, scene, camera, group, sobrano: null, bystro: false, razmery: new Map(), otrezki: [] };
         setReady(true);
       })
       .catch(() => setFailed(true));
@@ -213,58 +262,176 @@ export function Solid3D({
   useEffect(() => {
     const c = ctx.current;
     if (!c || !ready) return;
+    /* Повернули или приблизили — сцена та же: только камера и кадр.
+       Пересобирать сетки и материалы на каждое движение пальца дорого. */
+    if (c.sobrano && tolkoVid(c.sobrano.spec, spec) && c.sobrano.w === w && c.sobrano.h === h) {
+      placeCamera(c, spec, w, h);
+      paint(c, w, h);
+      c.sobrano = { spec, w, h };
+      drawLabels(c, spec, labelsRef.current, w, h);
+      return undefined;
+    }
     const info = build(c, spec, w, h);
+    c.sobrano = { spec, w, h };
     drawLabels(c, spec, labelsRef.current, w, h);
     onInfo?.(info);
     /* Шрифт подписей мог ещё грузиться: размеры подписей — заново. */
     let alive = true;
     void document.fonts?.ready.then(() => {
-      if (alive && ctx.current === c) drawLabels(c, spec, labelsRef.current, w, h);
+      if (!alive || ctx.current !== c) return;
+      c.razmery.clear();
+      drawLabels(c, spec, labelsRef.current, w, h);
     });
     return () => {
       alive = false;
     };
   }, [ready, spec, w, h, onInfo]);
 
-  /* Указатель: вращение или перетаскивание точки сечения по рёбрам */
-  const drag = useRef<{ kind: 'rotate' | 'sec'; i: number; x: number; y: number; yaw: number; pitch: number } | null>(null);
+  /* Колесо мыши и щипок на трекпаде (колесо с Ctrl) приближают фигуру —
+     только у выделенной, иначе колесо над фигурой листает доску, как везде. */
+  const updateRef = useRef(update);
+  const stroykaRef = useRef(stroyka);
+  useEffect(() => {
+    updateRef.current = update;
+    stroykaRef.current = stroyka;
+  }, [update, stroyka]);
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !vybrano) return undefined;
+    const onWheel = (e: WheelEvent) => {
+      if (INK_OVER.has(api.mode())) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      updateRef.current({ zoom: zum(specRef.current.zoom * k) }, false);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [vybrano, api]);
+
+  /* Указатель: вращение, перетаскивание точки сечения по рёбрам и точки
+     построения по её месту; два пальца — масштаб (щипок), палец остался
+     один — снова вращение. Нажатие без сдвига — выбор (Stroyka.onTap). */
+  const palcy = useRef(new Map<number, { x: number; y: number }>());
+  const drag = useRef<
+    | { kind: 'rotate'; x: number; y: number; yaw: number; pitch: number; sdvig: boolean }
+    | { kind: 'sec'; i: number }
+    | { kind: 'pinch'; d0: number; zoom0: number }
+    | { kind: 'tochka'; id: string; x: number; y: number; sdvig: boolean }
+    | null
+  >(null);
+  /* Поворот и масштаб — не чаще кадра: на iPhone событий касания больше,
+     чем кадров, и каждое лишнее обновление доски — работа впустую. */
+  const ozhidaet = useRef<Record<string, unknown> | null>(null);
+  const raf = useRef(0);
+  const vKadr = (patch: Record<string, unknown>) => {
+    ozhidaet.current = { ...ozhidaet.current, ...patch };
+    raf.current ||= requestAnimationFrame(() => {
+      raf.current = 0;
+      const p = ozhidaet.current;
+      ozhidaet.current = null;
+      if (p) updateRef.current(p, false);
+    });
+  };
+  const doslat = () => {
+    if (raf.current) cancelAnimationFrame(raf.current);
+    raf.current = 0;
+    const p = ozhidaet.current;
+    ozhidaet.current = null;
+    if (p) updateRef.current(p, false);
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  /** Палец ведёт фигуру — кадры попроще; отпустил — чёткий кадр. */
+  const bystro = (da: boolean) => {
+    const c = ctx.current;
+    if (!c || c.bystro === da) return;
+    c.bystro = da;
+    if (!da && c.sobrano) paint(c, c.sobrano.w, c.sobrano.h);
+  };
+  const rasstoyanie = () => {
+    const [a, b] = [...palcy.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const c = ctx.current;
     if (!c) return;
-    // Перо, маркер, ластик: пишут поверх тела — касание уходит доске, тело не крутится
-    if (INK_OVER.has(api.mode())) return;
+    // Перо, маркер, ластик: стилус и мышь пишут поверх тела — касание уходит
+    // доске. Палец крутит тело и при пере: на телефоне палец — единственный
+    // способ повернуть фигуру (ui/Canvas.tsx пропускает его телу).
+    if (INK_OVER.has(api.mode()) && e.pointerType !== 'touch') return;
+    // «Заливка» красит тело выбранным цветом
+    if (api.mode() === 'fill') {
+      e.stopPropagation();
+      if (palcy.current.size === 0) update({ color: api.color() });
+      return;
+    }
     e.stopPropagation();
-    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
+    palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture(e.pointerId);
     const s = specRef.current;
+    if (palcy.current.size === 2) {
+      if (!drag.current) api.beginGesture();
+      drag.current = { kind: 'pinch', d0: rasstoyanie() || 1, zoom0: s.zoom };
+      return;
+    }
+    if (palcy.current.size > 2) return;
+    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
     if (s.section && s.poly && s.unfold === 0) {
       const i = s.section.findIndex((ep) => {
         const q = project(c, edgePointPos(s.poly!, ep), w, h);
         return Math.hypot(q.x - px, q.y - py) < 18;
       });
       if (i >= 0) {
-        drag.current = { kind: 'sec', i, x: px, y: py, yaw: s.yaw, pitch: s.pitch };
-        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { kind: 'sec', i };
         api.beginGesture();
         return;
       }
     }
-    drag.current = { kind: 'rotate', i: -1, x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Точку тащат по её месту; в режиме «Середина» нажатие на точку — выбор
+    const st = stroykaRef.current;
+    if (st && !st.vybor && s.unfold === 0) {
+      const t = s.tochki.find((q) => podvizhnaV(q.gde) && blizhe(project(c, q.p, w, h), px, py, 14));
+      if (t) {
+        drag.current = { kind: 'tochka', id: t.id, x: e.clientX, y: e.clientY, sdvig: false };
+        api.beginGesture();
+        return;
+      }
+    }
+    drag.current = { kind: 'rotate', x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch, sdvig: false };
     api.beginGesture();
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (palcy.current.has(e.pointerId)) palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const d = drag.current;
     const c = ctx.current;
     if (!d || !c) return;
     e.stopPropagation();
     const s = specRef.current;
+    if (d.kind === 'pinch') {
+      const r = rasstoyanie();
+      if (r > 0) {
+        bystro(true);
+        vKadr({ zoom: zum((d.zoom0 * r) / d.d0) });
+      }
+      return;
+    }
+    // Мелкое дрожание пальца — ещё нажатие, а не поворот
+    if ((d.kind === 'rotate' || d.kind === 'tochka') && !d.sdvig) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
+      d.sdvig = true;
+    }
+    bystro(true);
     if (d.kind === 'rotate') {
-      const yaw = d.yaw - (e.clientX - d.x) * 0.01;
-      const pitch = Math.max(-1.45, Math.min(1.45, d.pitch + (e.clientY - d.y) * 0.01));
-      update({ yaw, pitch }, false);
+      vKadr(povernut(d, e.clientX - d.x, e.clientY - d.y));
       return;
     }
     const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
+    if (d.kind === 'tochka') {
+      const t = s.tochki.find((q) => q.id === d.id);
+      const gde = t ? sdvinut(t.gde, luchIz(c, px, py, w, h), s) : null;
+      if (gde) stroykaRef.current?.onSdvig(d.id, gde);
+      return;
+    }
     const poly = s.poly!;
     let best: EdgePoint | null = null;
     let bd = Infinity;
@@ -291,10 +458,29 @@ export function Solid3D({
     }
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
+    palcy.current.delete(e.pointerId);
+    const d = drag.current;
+    if (!d) return;
     e.stopPropagation();
+    if (palcy.current.size > 0) {
+      // Щипок кончился, палец остался — дальше он вращает с этого места
+      const [p] = [...palcy.current.values()];
+      doslat();
+      const s = specRef.current;
+      if (d.kind === 'pinch' && p) drag.current = { kind: 'rotate', x: p.x, y: p.y, yaw: s.yaw, pitch: s.pitch, sdvig: true };
+      return;
+    }
     drag.current = null;
+    doslat();
     api.endGesture();
+    bystro(false);
+    const c = ctx.current;
+    const st = stroykaRef.current;
+    if (e.type !== 'pointerup' || !c || !st) return;
+    if ((d.kind === 'rotate' || d.kind === 'tochka') && !d.sdvig) {
+      const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
+      st.onTap(popadanie(c, specRef.current, px, py, w, h, st.linii));
+    }
   };
 
   return (
@@ -325,6 +511,26 @@ interface Ctx {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   group: THREE.Group;
+  /** Что собрано в сцене сейчас: повороту и масштабу хватит камеры. */
+  sobrano: { spec: SceneSpec; w: number; h: number } | null;
+  /** Палец ведёт фигуру: кадр экранной чёткости. */
+  bystro: boolean;
+  /** Размеры подписей по тексту: не мерить их заново на каждом кадре. */
+  razmery: Map<string, { w: number; h: number }>;
+  /** Прямые построений, обрезанные рамкой сцены: для нажатий и подписей. */
+  otrezki: { id: string; imya: string | null; a: V3; b: V3 }[];
+}
+
+const VID = new Set(['yaw', 'pitch', 'zoom']);
+
+/**
+ * Отличаются только ракурсом и масштабом — сцену можно не пересобирать.
+ * Кроме тел вращения целиком: их боковые образующие рисуются по ракурсу.
+ */
+function tolkoVid(a: SceneSpec, b: SceneSpec): boolean {
+  if (b.round && b.unfold === 0 && b.revolve >= 1) return false;
+  for (const k of Object.keys(b) as (keyof SceneSpec)[]) if (!VID.has(k) && a[k] !== b[k]) return false;
+  return true;
 }
 
 function center(spec: SceneSpec): { c: V3; r: number } {
@@ -336,22 +542,105 @@ function center(spec: SceneSpec): { c: V3; r: number } {
     const r = Math.max(...vs.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])));
     return { c, r };
   }
-  const rd = spec.round!;
+  const rd = spec.round;
+  // Пустое пространство: начало координат в центре
+  if (!rd) return { c: [0, 0, 0], r: 1.6 };
   const hh = rd.kind === 'sphere' ? rd.r : rd.h / 2;
   return { c: [0, 0, hh], r: Math.hypot(rd.r, hh) };
 }
 
+/** Габарит тела (без тела — null). */
+function gabarit(spec: SceneSpec): { min: V3; max: V3 } | null {
+  if (spec.poly) {
+    const vs = spec.poly.vertices;
+    const min = [0, 1, 2].map((k) => Math.min(...vs.map((v) => v[k]!))) as V3;
+    const max = [0, 1, 2].map((k) => Math.max(...vs.map((v) => v[k]!))) as V3;
+    return { min, max };
+  }
+  const rd = spec.round;
+  if (!rd) return null;
+  return { min: [-rd.r, -rd.r, 0], max: [rd.r, rd.r, rd.kind === 'sphere' ? 2 * rd.r : rd.h] };
+}
+
+/**
+ * Оси как на школьном чертеже: положительные полуоси выходят за тело,
+ * отрицательные — короткие. В пустом пространстве — симметрично.
+ * plus и minus — концы осей (minus < 0), shag — шаг делений.
+ */
+function osiSceny(spec: SceneSpec): { plus: number; minus: number; shag: number } {
+  const g = gabarit(spec);
+  if (!g) return { plus: 1.5, minus: -1.5, shag: shagOsi(1.5) };
+  const S = Math.max(g.max[0] - g.min[0], g.max[1] - g.min[1], g.max[2] - g.min[2]);
+  const plus = Math.max(0, ...g.max) + 0.35 * S;
+  const minus = Math.min(0, ...g.min) - 0.25 * S;
+  return { plus, minus, shag: shagOsi(plus) };
+}
+
+const CVET_OSI = [LC.crimson, LC.green, LC.blue] as const;
+
+/** Деления на осях: точки без нуля, не у самых концов. */
+function deleniya(o: { plus: number; minus: number; shag: number }): number[] {
+  const out: number[] = [];
+  for (let k = 1; k * o.shag <= o.plus * 0.92; k++) out.push(k * o.shag);
+  for (let k = 1; -k * o.shag >= o.minus * 0.92; k++) out.push(-k * o.shag);
+  return out;
+}
+
+/** Что держит в кадре камера: тело, а с осями — и концы осей. */
+function kadr(spec: SceneSpec): { c: V3; r: number } {
+  const t = center(spec);
+  if (!spec.osi) return t;
+  const o = osiSceny(spec);
+  const tochki: V3[] = [];
+  for (let a = 0; a < 3; a++)
+    for (const v of [o.plus, o.minus]) tochki.push([a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0]);
+  const g = gabarit(spec);
+  if (g) tochki.push(g.min, g.max);
+  const min = [0, 1, 2].map((k) => Math.min(...tochki.map((v) => v[k]!)));
+  const max = [0, 1, 2].map((k) => Math.max(...tochki.map((v) => v[k]!)));
+  const c: V3 = [(min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2];
+  const r = Math.max(
+    ...tochki.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])),
+    t.r + Math.hypot(t.c[0] - c[0], t.c[1] - c[1], t.c[2] - c[2]),
+  );
+  // Оси — тонкие линии к краям, тело — в середине: чуть плотнее кадр
+  return { c, r: r * 0.9 };
+}
+
+/**
+ * Рамка сцены, которой обрезаны прямые и лучи: тело (или оси пустого
+ * пространства) с полями, с осями и всеми точками построений.
+ */
+function ramka(spec: SceneSpec): { min: V3; max: V3 } {
+  const tochki: V3[] = spec.tochki.map((t) => t.p);
+  for (const l of spec.linii) {
+    tochki.push(l.g.o);
+    if (Number.isFinite(l.g.t1)) tochki.push(add3(l.g.o, mul3(l.g.d, l.g.t1)));
+    if (l.g.osnovanie) tochki.push(l.g.osnovanie.h);
+  }
+  const g = gabarit(spec);
+  if (g) tochki.push(g.min, g.max);
+  if (spec.osi || !g) {
+    const o = osiSceny(spec);
+    tochki.push([o.minus, o.minus, o.minus], [o.plus, o.plus, o.plus]);
+  }
+  const min = [0, 1, 2].map((k) => Math.min(...tochki.map((v) => v[k]!))) as V3;
+  const max = [0, 1, 2].map((k) => Math.max(...tochki.map((v) => v[k]!))) as V3;
+  const S = g ? Math.max(g.max[0] - g.min[0], g.max[1] - g.min[1], g.max[2] - g.min[2]) : 1;
+  const pole = 0.3 * S;
+  return { min: [min[0] - pole, min[1] - pole, min[2] - pole], max: [max[0] + pole, max[1] + pole, max[2] + pole] };
+}
+
 function placeCamera(c: Ctx, spec: SceneSpec, w: number, h: number) {
-  const { c: cc, r } = center(spec);
+  const { c: cc, r } = kadr(spec);
   // При развёртке объект растёт — отодвигаем камеру
   const k = 1 + spec.unfold * 1.4;
-  const dist = (r * k) / Math.sin((c.camera.fov * Math.PI) / 360) * 1.08;
+  const dist = ((r * k) / Math.sin((c.camera.fov * Math.PI) / 360)) * 1.08 / zum(spec.zoom || 1);
   c.camera.aspect = w / h;
-  c.camera.position.set(
-    cc[0] + dist * Math.cos(spec.pitch) * Math.cos(spec.yaw),
-    cc[1] + dist * Math.cos(spec.pitch) * Math.sin(spec.yaw),
-    cc[2] + dist * Math.sin(spec.pitch),
-  );
+  // «Верх» — из ракурса: камера проходит через полюс без рывка (math/kamera.ts)
+  const { dir, up } = napravlenie(spec.yaw, spec.pitch);
+  c.camera.position.set(cc[0] + dist * dir[0], cc[1] + dist * dir[1], cc[2] + dist * dir[2]);
+  c.camera.up.set(up[0], up[1], up[2]);
   c.camera.lookAt(cc[0], cc[1], cc[2]);
   c.camera.near = dist / 50;
   c.camera.far = dist * 10;
@@ -412,6 +701,10 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
     g.setPositions(pairs.flatMap(([a, b]) => [...a, ...b]));
     const ls = new L.LineSegments2(g, mat);
     ls.computeLineDistances();
+    /* Линии — после граней: иначе прозрачные объекты сортируются по
+       расстоянию до центра, и линия внутри тела рисуется раньше граней —
+       сплошной, а не пунктиром. */
+    ls.renderOrder = 1;
     return ls;
   };
   /** Видимые рёбра сплошные, невидимые — пунктиром (в каркасе — все сплошные). */
@@ -419,6 +712,50 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
     group.add(segs(pairs, lineMat({ color, width })));
     if (spec.mode !== 'wire') group.add(segs(pairs, lineMat({ color, width: width * 0.8, dashed: true, hidden: true })));
   };
+
+  /* Сетка плоскости xOy и оси координат. Внутри тела оси — пунктиром,
+     как невидимые рёбра. */
+  if (spec.osi || spec.setka) {
+    const o = osiSceny(spec);
+    const { plus, minus, shag } = o;
+    if (spec.setka) {
+      const lines: [V3, V3][] = [];
+      const a0 = Math.ceil(minus / shag) * shag;
+      const a1 = Math.floor(plus / shag) * shag;
+      for (let v = a0; v <= a1 + 1e-9; v += shag) {
+        lines.push([[v, a0, 0], [v, a1, 0]], [[a0, v, 0], [a1, v, 0]]);
+      }
+      const m = lineMat({ color: css('--color-border', LC.silver), width: 1 });
+      m.opacity = 0.9;
+      group.add(segs(lines, m));
+    }
+    if (spec.osi) {
+      const r = center(spec).r;
+      const t = r * 0.025;
+      const del = deleniya(o);
+      for (let a = 0; a < 3; a++) {
+        const e = (v: number): V3 => [a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0];
+        // Делимые штрихи — поперёк оси: у x и y вдоль z, у z вдоль x
+        const poperek: V3 = a === 2 ? [t, 0, 0] : [0, 0, t];
+        const pary: [V3, V3][] = [[e(minus), e(plus)]];
+        for (const v of del) {
+          const q = e(v);
+          pary.push([
+            [q[0] - poperek[0], q[1] - poperek[1], q[2] - poperek[2]],
+            [q[0] + poperek[0], q[1] + poperek[1], q[2] + poperek[2]],
+          ]);
+        }
+        addEdges(pary, CVET_OSI[a]!, 1.6);
+        const strelka = new T.Mesh(new T.ConeGeometry(r * 0.03, r * 0.1, 16), new T.MeshBasicMaterial({ color: new T.Color(CVET_OSI[a]!) }));
+        // Конус three.js смотрит вдоль +y — разворачиваем вдоль оси
+        if (a === 0) strelka.rotation.z = -Math.PI / 2;
+        if (a === 2) strelka.rotation.x = Math.PI / 2;
+        const kon = e(plus);
+        strelka.position.set(kon[0], kon[1], kon[2]);
+        group.add(strelka);
+      }
+    }
+  }
 
   if (spec.poly) {
     const p = spec.poly;
@@ -470,14 +807,6 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
           ball.position.set(q[0], q[1], q[2]);
           ball.renderOrder = 5;
           group.add(ball);
-        }
-      }
-      if (spec.measure.trim()) {
-        const m = measure(spec.measure, p.labels, p.vertices);
-        if ('error' in m) info.measure = m.error;
-        else {
-          info.measure = m.text;
-          if (m.segments.length) addEdges(m.segments, LC.red, 2.6);
         }
       }
     }
@@ -540,8 +869,207 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
       addEdges(pairs, ink, 2);
     }
   }
+  /* Прямые построений: обрезаны рамкой сцены, невидимое — пунктиром */
+  c.otrezki = [];
+  if (spec.unfold === 0 && spec.linii.length) {
+    const r = center(spec).r;
+    const { min, max } = ramka(spec);
+    for (const l of spec.linii) {
+      const t = obrezat(l.g, min, max);
+      if (!t) continue;
+      const a = add3(l.g.o, mul3(l.g.d, t[0]));
+      const b = add3(l.g.o, mul3(l.g.d, t[1]));
+      c.otrezki.push({ id: l.id, imya: l.imya, a, b });
+      if (l.id === spec.vydelenaLiniya) {
+        const m = lineMat({ color: accent, width: 6 });
+        m.opacity = 0.45;
+        m.depthTest = false;
+        group.add(segs([[a, b]], m));
+      }
+      addEdges([[a, b]], LC.teal, 1.8);
+      // Перпендикуляр: значок прямого угла у основания
+      const os = l.g.osnovanie;
+      if (os) {
+        const s = r * 0.07;
+        const u = norm3(os.k);
+        // Сторона значка — к той части опоры, что ближе к центру рамки
+        const k = dot3(sub3(mul3(add3(min, max), 0.5), os.h), u) < 0 ? -1 : 1;
+        const v = norm3(sub3(l.g.o, os.h));
+        if (len3(cross3(u, v)) > 1e-6) {
+          const p1 = add3(os.h, mul3(u, s * k));
+          const p2 = add3(p1, mul3(v, s));
+          const p3 = add3(os.h, mul3(v, s));
+          addEdges([[p1, p2], [p2, p3]], LC.teal, 1.4);
+        }
+      }
+    }
+  }
+  if (spec.unfold === 0 && spec.podsvetka) {
+    const m = lineMat({ color: accent, width: 6 });
+    m.opacity = 0.45;
+    m.depthTest = false;
+    group.add(segs([spec.podsvetka], m));
+  }
+  /* Точки построений — поверх всего, как на чертеже; при развёртке их нет */
+  if (spec.unfold === 0) {
+    const r = center(spec).r;
+    if (spec.vydeleno) {
+      const q = spec.vydeleno;
+      const halo = new T.Mesh(new T.SphereGeometry(r * 0.06, 20, 14), new T.MeshBasicMaterial({ color: new T.Color(accent), transparent: true, opacity: 0.5, depthTest: false, depthWrite: false }));
+      halo.position.set(q[0], q[1], q[2]);
+      halo.renderOrder = 5;
+      group.add(halo);
+    }
+    for (const t of spec.tochki) {
+      const ball = new T.Mesh(new T.SphereGeometry(r * 0.03, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(ink), depthTest: false }));
+      ball.position.set(t.p[0], t.p[1], t.p[2]);
+      ball.renderOrder = 6;
+      group.add(ball);
+    }
+    // Измерения — по вершинам и точкам
+    if (spec.measure.trim() && (spec.poly || spec.tochki.length)) {
+      const m = measure(spec.measure, [...(spec.poly?.labels ?? []), ...spec.tochki.map((t) => t.imya)], [...(spec.poly?.vertices ?? []), ...spec.tochki.map((t) => t.p)]);
+      if ('error' in m) info.measure = m.error;
+      else {
+        info.measure = m.text;
+        if (m.segments.length) addEdges(m.segments, LC.red, 2.6);
+      }
+    }
+  }
   paint(c, w, h);
   return info;
+}
+
+const podvizhnaV = (g: Gde) => g.t !== 'seredina';
+const blizhe = (q: P2, x: number, y: number, r: number) => Math.hypot(q.x - x, q.y - y) < r;
+
+/** Расстояние в пикселях от точки до отрезка. */
+function doOtrezka(x: number, y: number, A: P2, B: P2): number {
+  const dx = B.x - A.x;
+  const dy = B.y - A.y;
+  const l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / l2));
+  return Math.hypot(A.x + dx * t - x, A.y + dy * t - y);
+}
+
+/** Луч из глаза через пиксель (px, py) окна. */
+function luchIz(c: Ctx, px: number, py: number, w: number, h: number): Luch {
+  const v = new c.T.Vector3((px / w) * 2 - 1, 1 - (py / h) * 2, 0.5).unproject(c.camera);
+  const o = c.camera.position;
+  return { o: [o.x, o.y, o.z], d: norm3([v.x - o.x, v.y - o.y, v.z - o.z]) };
+}
+
+/** Пределы сетки xOy (как у осей). */
+function predelSetki(spec: SceneSpec) {
+  const o = osiSceny(spec);
+  return { min: Math.ceil(o.minus / o.shag) * o.shag, max: Math.floor(o.plus / o.shag) * o.shag, shag: o.shag };
+}
+
+/** Новое место точки под лучом — по её же месту (ребро, грань, ось, сетка). */
+function sdvinut(g: Gde, l: Luch, spec: SceneSpec): Gde | null {
+  const poly = spec.poly;
+  switch (g.t) {
+    case 'rebro': {
+      const A = poly?.vertices[g.a];
+      const B = poly?.vertices[g.b];
+      const k = A && B ? blizhayshayaDolya(l, A, B) : null;
+      return k === null ? null : { ...g, k: prityanutDolyu(k) };
+    }
+    case 'gran': {
+      const k = poly ? karkas(poly, g.f) : null;
+      const x = k ? luchPloskost(l, k.o, k.n) : null;
+      if (!poly || !x || !vGrani(poly, g.f, x.p)) return null;
+      const uv = uvGrani(poly, g.f, x.p);
+      return uv ? { ...g, ...uv } : null;
+    }
+    case 'os': {
+      const o = osiSceny(spec);
+      const k = blizhayshayaDolya(l, [0, 0, 0], naOsi(g.a, 1));
+      return k === null ? null : { ...g, k: kSetke(Math.max(o.minus, Math.min(o.plus, k)), o.shag) };
+    }
+    case 'svob': {
+      const x = luchPloskost(l, [0, 0, 0], [0, 0, 1]);
+      if (!x) return null;
+      const s = predelSetki(spec);
+      const v = (z: number) => kSetke(Math.max(s.min, Math.min(s.max, z)), s.shag);
+      return { ...g, x: v(x.p[0]), y: v(x.p[1]) };
+    }
+    case 'seredina':
+      return null;
+  }
+}
+
+/**
+ * Что под пальцем: точка, вершина, ребро, ось, ближняя грань, плоскость
+ * сетки — в этом порядке. Доли на рёбрах и координаты на осях и сетке —
+ * с притяжением к ровным.
+ */
+function popadanie(c: Ctx, spec: SceneSpec, px: number, py: number, w: number, h: number, linii = false): Popadanie | null {
+  if (spec.unfold > 0) return null;
+  let tochka: string | null = null;
+  let bd = 14;
+  for (const t of spec.tochki) {
+    const q = project(c, t.p, w, h);
+    const d = Math.hypot(q.x - px, q.y - py);
+    if (d < bd) [bd, tochka] = [d, t.id];
+  }
+  if (tochka) return { t: 'tochka', id: tochka };
+  const poly = spec.poly;
+  const l = luchIz(c, px, py, w, h);
+  if (poly) {
+    let v = -1;
+    bd = 14;
+    poly.vertices.forEach((p, i) => {
+      const q = project(c, p, w, h);
+      const d = Math.hypot(q.x - px, q.y - py);
+      if (d < bd) [bd, v] = [d, i];
+    });
+    if (v >= 0) return { t: 'vershina', v };
+  }
+  // Прямая построений — раньше ребра: прямая AB поверх ребра AB выбирается
+  if (linii) {
+    let id: string | null = null;
+    bd = 8;
+    for (const o of c.otrezki) {
+      const d = doOtrezka(px, py, project(c, o.a, w, h), project(c, o.b, w, h));
+      if (d < bd) [bd, id] = [d, o.id];
+    }
+    if (id) return { t: 'liniya', id };
+  }
+  if (poly) {
+    let rebro: [number, number] | null = null;
+    bd = 10;
+    for (const [a, b] of edges(poly)) {
+      const d = doOtrezka(px, py, project(c, poly.vertices[a]!, w, h), project(c, poly.vertices[b]!, w, h));
+      if (d < bd) [bd, rebro] = [d, [a, b]];
+    }
+    if (rebro) {
+      const [a, b] = rebro;
+      const k = blizhayshayaDolya(l, poly.vertices[a]!, poly.vertices[b]!);
+      if (k !== null) return { t: 'mesto', gde: { t: 'rebro', a, b, k: prityanutDolyu(k) } };
+    }
+  }
+  // Ось и грань под пальцем — берём ближнюю к глазу: ось внутри тела за гранью не ловится
+  const gran = poly ? luchGran(l, poly) : null;
+  if (spec.osi) {
+    const o = osiSceny(spec);
+    for (const a of [0, 1, 2] as const) {
+      if (doOtrezka(px, py, project(c, naOsi(a, o.minus), w, h), project(c, naOsi(a, o.plus), w, h)) >= 9) continue;
+      const g = sdvinut({ t: 'os', a, k: 0 }, l, spec);
+      if (!g || g.t !== 'os') continue;
+      const X = naOsi(a, g.k);
+      const t = (X[0] - l.o[0]) * l.d[0] + (X[1] - l.o[1]) * l.d[1] + (X[2] - l.o[2]) * l.d[2];
+      if (!gran || t < gran.t + 1e-6) return { t: 'mesto', gde: g };
+    }
+  }
+  if (gran) return { t: 'mesto', gde: { t: 'gran', f: gran.f, u: gran.u, v: gran.v } };
+  if (spec.setka || (!poly && !spec.round)) {
+    const x = luchPloskost(l, [0, 0, 0], [0, 0, 1]);
+    const s = predelSetki(spec);
+    const vnutri = (z: number) => z >= s.min - s.shag * 0.25 && z <= s.max + s.shag * 0.25;
+    if (x && vnutri(x.p[0]) && vnutri(x.p[1])) return { t: 'mesto', gde: sdvinut({ t: 'svob', x: 0, y: 0 }, l, spec)! };
+  }
+  return null;
 }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -575,20 +1103,30 @@ function zazor(a: Box, b: Box): number {
 function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: number, h: number) {
   if (!el) return;
   el.replaceChildren();
-  if (!spec.poly || spec.unfold > 0) return;
-  const poly = spec.poly;
-  const pts = poly.vertices.map((v) => project(c, v, w, h));
-  const otrezki = edges(poly).map(([a, b]) => [pts[a]!, pts[b]!] as const);
-  const centr = {
-    x: pts.reduce((s, q) => s + q.x, 0) / pts.length,
-    y: pts.reduce((s, q) => s + q.y, 0) / pts.length,
-  };
+  const poly = spec.poly && spec.unfold === 0 ? spec.poly : null;
+  const pts = poly ? poly.vertices.map((v) => project(c, v, w, h)) : [];
+  const otrezki: (readonly [P2, P2])[] = poly ? edges(poly).map(([a, b]) => [pts[a]!, pts[b]!] as const) : [];
+  const osi = spec.osi ? osiSceny(spec) : null;
+  const os = (a: number, v: number): V3 => [a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0];
+  // Подписи вершин обходят и оси
+  if (osi) for (let a = 0; a < 3; a++) otrezki.push([project(c, os(a, osi.minus), w, h), project(c, os(a, osi.plus), w, h)]);
+  const cc = project(c, center(spec).c, w, h);
+  const centr = pts.length
+    ? { x: pts.reduce((s, q) => s + q.x, 0) / pts.length, y: pts.reduce((s, q) => s + q.y, 0) / pts.length }
+    : cc;
   const zanyato: Box[] = [];
   const add = (text: string, v: V3, cls = '') => {
     const q = project(c, v, w, h);
+    // Подпись оси, ушедшей за край (крупный масштаб), не вылезает на заголовок окна
+    if (cls.startsWith('is-os') || cls === 'is-del') if (q.x < 0 || q.y < 0 || q.x > w || q.y > h) return;
     const s = document.createElement('span');
     s.className = cls;
-    const { bukva, indeks } = razobrat(text) as { bukva: string; indeks: string };
+    // Где сама точка на экране окна — для проверок (scripts/check-lab.mjs)
+    s.dataset.imya = text;
+    s.dataset.x = q.x.toFixed(1);
+    s.dataset.y = q.y.toFixed(1);
+    // Числа делений — как есть; буквы — буква и индекс (A₁)
+    const { bukva, indeks } = cls === 'is-del' ? { bukva: text, indeks: '' } : (razobrat(text) as { bukva: string; indeks: string });
     s.textContent = bukva;
     if (indeks !== '') {
       const sub = document.createElement('sub');
@@ -596,8 +1134,14 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
       s.append(sub);
     }
     el.append(s);
-    const bw = s.offsetWidth;
-    const bh = s.offsetHeight;
+    const kl = `${cls}|${text}`;
+    let r0 = c.razmery.get(kl);
+    if (!r0) {
+      r0 = { w: s.offsetWidth, h: s.offsetHeight };
+      // Окно ещё не показано (нулевой размер) — не запоминать
+      if (r0.w > 0) c.razmery.set(kl, r0);
+    }
+    const { w: bw, h: bh } = r0;
     const nx = q.x - centr.x;
     const ny = q.y - centr.y;
     const nl = Math.hypot(nx, ny) || 1;
@@ -629,6 +1173,17 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
     s.style.marginLeft = `${b.x}px`;
     s.style.marginTop = `${b.y}px`;
   };
-  if (spec.labels) poly.vertices.forEach((v, i) => add(poly.labels[i]!, v));
-  if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(poly, ep), 'is-sec'));
+  if (poly) {
+    if (spec.labels) poly.vertices.forEach((v, i) => add(poly.labels[i]!, v));
+    if (spec.section) spec.section.forEach((ep, i) => add(SEC_NAMES[i]!, edgePointPos(poly, ep), 'is-sec'));
+  }
+  if (spec.unfold === 0) for (const t of spec.tochki) add(t.imya, t.p, 'is-tochka');
+  // Буква прямой — у её конца, ближе к краю рамки
+  if (spec.unfold === 0) for (const o of c.otrezki) if (o.imya) add(o.imya, add3(o.a, mul3(sub3(o.b, o.a), 0.9)), 'is-liniya');
+  if (osi) {
+    ['x', 'y', 'z'].forEach((b, a) => add(b, os(a, osi.plus), `is-os is-os-${b}`));
+    // Числа — только на положительных полуосях: иначе чертёж в цифрах
+    for (const v of deleniya(osi).filter((x) => x > 0))
+      for (let a = 0; a < 3; a++) add(String(Math.round(v * 1000) / 1000).replace('.', ',').replace('-', '−'), os(a, v), 'is-del');
+  }
 }

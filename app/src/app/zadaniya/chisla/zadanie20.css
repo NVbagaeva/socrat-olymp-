@@ -1,0 +1,451 @@
+/* Задание 19 «Задачи на числа» (номер хранения 20) — добавки к слоям №16
+   и №18 «Параметр»: задача а-б-в, слои решения, тренажёр, «О задании».
+   «Голубое стекло»: карточки — стекло (--glass-*), соседние карточки
+   чередуются — белая и с голубым оттенком. Только токены. */
+
+/* ── Задача а-б-в ─────────────────────────────────────────────── */
+
+.z20-zadacha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.z20-spisok {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.z20-spisok > li:nth-child(even) .z20-zadacha,
+.z20-razbor {
+  background: var(--glass-tint-blue);
+}
+.z20-zadacha__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.z20-zadacha__no {
+  font-weight: 700;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--color-text-brand);
+}
+.z20-zadacha__metody {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-secondary);
+}
+.z20-zadacha__uslovie {
+  min-width: 0;
+}
+
+/* Формула, которую не разбить, прокручивается в своей строке: страница
+   на телефоне вбок не едет. */
+.z20-zadacha .z16-card__text,
+.z20-zadacha .z19-spisok li,
+.z20-punkt__vopros {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+}
+
+/* ── Пункты ───────────────────────────────────────────────────── */
+
+.z20-punkty {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.z20-punkt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.z20-punkt:nth-child(even) {
+  background: var(--color-surface-info);
+}
+.z20-punkt[data-resheno] {
+  border-color: var(--color-uspeh-border);
+}
+.z20-punkt__vopros {
+  margin: 0;
+}
+.z20-punkt__bukva {
+  color: var(--color-text-brand);
+}
+.z20-punkt__forma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.z20-punkt__pole {
+  flex: 1 1 10rem;
+  max-width: 16rem;
+  min-width: 0;
+}
+.z20-punkt__note {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-secondary);
+}
+.z20-punkt__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.z20-danet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.z20-danet__variant {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.z20-danet__variant:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-accent-soft-surface);
+}
+
+.z20-itog {
+  margin: 0;
+  font-weight: 600;
+}
+.z20-itog--verno {
+  color: var(--color-uspeh-text);
+}
+.z20-itog--neverno {
+  color: var(--color-error);
+}
+.z20-itog--format {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+/* Подсказки-вопросы: по одному, с меткой «Вопрос себе». */
+.z20-podskazki {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.z20-podskazka {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-callout-layfhak);
+  background: var(--color-callout-surface);
+  overflow-x: auto;
+}
+.z20-podskazka__metka {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-callout-layfhak-text);
+  font-weight: 600;
+}
+
+/* ── Слои решения: «Как догадаться» и «Как записать» ─────────── */
+
+.z20-sloi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+.z20-sloy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+}
+.z20-sloy--dogadatsya {
+  background: var(--glass-tint-blue);
+  border: 1px solid var(--color-callout-zapomni-border);
+}
+.z20-sloy--zapis {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-info);
+}
+.z20-zagotovka {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--glass-tint-blue);
+  box-shadow: var(--glass-ring);
+}
+
+/* ── Типичные ошибки ──────────────────────────────────────────── */
+
+.z20-oshibka__dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  margin: 0;
+}
+.z20-oshibka__dl dt {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.z20-oshibka__dl dd {
+  margin: 0 0 var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* ── Тренажёр ─────────────────────────────────────────────────── */
+
+.z20-tr {
+  display: grid;
+  gap: var(--flow-block);
+}
+.z20-tr__vybor {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  justify-items: start;
+}
+.z20-tr__gruppa {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+}
+.z20-tr__legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.z20-tr__itog {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+.z20-tr__ekran {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.z20-tr__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.z20-tr__schet {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+}
+
+.z20-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.z20-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.z20-chip.is-on {
+  border-color: var(--color-primary);
+  background: var(--color-accent-soft-surface);
+  color: var(--color-text-brand);
+  font-weight: 600;
+}
+
+/* ── «О задании» ──────────────────────────────────────────────── */
+
+.z20-about__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.z20-about__punkty {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+}
+.z20-about__punkt {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+}
+.z20-about__punkt:nth-child(even) {
+  background: var(--glass-tint-blue);
+}
+.z20-about__punkt p {
+  margin: 0;
+}
+.z20-about__bukva {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-text-on-accent);
+  font-weight: 700;
+}
+.z20-about__punkt-title {
+  margin: 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+}
+.z20-kriterii {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 var(--space-2);
+}
+.z20-kriterii th {
+  width: 3rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-text-on-accent);
+  font-size: var(--fs-h4);
+  vertical-align: top;
+}
+.z20-kriterii td {
+  padding: var(--space-3);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-surface);
+}
+.z20-kriterii tr:nth-child(even) td {
+  background: var(--color-surface-info);
+}
+.z20-kriterii td p {
+  margin: 0;
+}
+.z20-kriterii td p + p {
+  margin-top: var(--space-1);
+}
+.z20-about__knopki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ── Опорные, онлайн, значок содержания ───────────────────────── */
+
+.z20-opornye__nazad {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+}
+.z20-op__gde {
+  margin-top: var(--flow-section);
+}
+.z20-op__gde-spisok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.z20-nabor {
+  display: grid;
+  gap: var(--flow-block);
+}
+.z20-nabor__zadacha {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+}
+.z20-nabor__zadacha:nth-of-type(even) {
+  background: var(--glass-tint-blue);
+}
+.z20-nabor__foto {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-callout-surface);
+  border: 1px solid var(--color-callout-vazhno-border);
+  color: var(--color-callout-vazhno-text);
+}
+.z20-dekor {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.z20-dekor__chet {
+  fill: var(--color-primary);
+}
+.z20-dekor__nechet {
+  fill: var(--color-accent);
+}
+
+@media (max-width: 480px) {
+  .z20-zadacha,
+  .z20-tr__vybor,
+  .z20-nabor__zadacha {
+    padding: var(--space-4);
+  }
+  .z20-punkt,
+  .z20-sloy {
+    padding: var(--space-3);
+  }
+}

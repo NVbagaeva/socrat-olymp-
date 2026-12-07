@@ -1,0 +1,218 @@
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { normImya } from '../../math/tochki';
+
+export type Instrument = 'tochka' | 'seredina' | 'otrezok' | 'pryamaya' | 'luch' | 'parallel' | 'perp' | null;
+
+/** Прямые — значками: подпись во всплывающей подсказке и для экранного диктора. */
+const LINII: { i: Exclude<Instrument, 'tochka' | 'seredina' | null>; title: string; znak: ReactNode }[] = [
+  {
+    i: 'otrezok',
+    title: 'Отрезок через две точки',
+    znak: (
+      <>
+        <path d="M5 18L19 6" />
+        <circle cx="5" cy="18" r="2.2" fill="currentColor" />
+        <circle cx="19" cy="6" r="2.2" fill="currentColor" />
+      </>
+    ),
+  },
+  {
+    i: 'pryamaya',
+    title: 'Прямая через две точки',
+    znak: (
+      <>
+        <path d="M2 21L22 3" />
+        <circle cx="8" cy="15.6" r="2.2" fill="currentColor" />
+        <circle cx="16" cy="8.4" r="2.2" fill="currentColor" />
+      </>
+    ),
+  },
+  {
+    i: 'luch',
+    title: 'Луч: из первой точки через вторую',
+    znak: (
+      <>
+        <path d="M5 18L22 3" />
+        <circle cx="5" cy="18" r="2.2" fill="currentColor" />
+        <circle cx="13" cy="11" r="2.2" fill="currentColor" />
+      </>
+    ),
+  },
+  { i: 'parallel', title: 'Параллельная прямая: точка и прямая, ребро или ось', znak: <path d="M9 3L4 21M20 3l-5 18" /> },
+  { i: 'perp', title: 'Перпендикуляр из точки к прямой, ребру или оси', znak: <path d="M4 20h16M12 20V4M12 15h5v5" /> },
+];
+
+const VIDY = [
+  { v: 'otrezok', t: 'Отрезок' },
+  { v: 'pryamaya', t: 'Прямая' },
+  { v: 'luch', t: 'Луч' },
+] as const;
+
+
+/** Нажатие внутри панели не уходит ни в доску, ни во вращение фигуры. */
+const stop = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation() };
+
+function Knopka({ title, pressed, znak, onClick, children }: { title: string; pressed?: boolean; znak?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={znak ? 'lab-chip is-znak' : 'lab-chip'}
+      title={title}
+      aria-label={znak ? title : undefined}
+      aria-pressed={pressed}
+      {...stop}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Построения у выделенной 3D-фигуры — вверху слева: «Точка», «Середина»,
+ * прямые значками и карточка выбранной точки или прямой.
+ */
+export function StroykaTela({
+  instr,
+  onInstr,
+  tochka,
+  zanyato,
+  fokus,
+  onImya,
+  onUdalit,
+  liniya,
+  onVid,
+}: {
+  instr: Instrument;
+  onInstr: (i: Instrument) => void;
+  /** Выбранная точка: имя и описание словами. */
+  tochka: { id: string; imya: string; opisanie: string } | null;
+  /** Имена, которые уже заняты вершинами и другими точками. */
+  zanyato: readonly string[];
+  /** Растёт при двойном нажатии на точку — поле имени получает фокус. */
+  fokus: number;
+  onImya: (imya: string) => void;
+  onUdalit: () => void;
+  /** Выбранная прямая: описание и вид (у построенной по двум точкам). */
+  liniya: { id: string; opisanie: string; vid: string } | null;
+  onVid: (vid: 'otrezok' | 'pryamaya' | 'luch') => void;
+}) {
+  const vkl = (i: Instrument) => onInstr(instr === i ? null : i);
+  return (
+    <div className="lab-solid3d__stroyka">
+      <div className="lab-solid3d__instr" role="group" aria-label="Построения">
+        <Knopka title="Точка: на ребре, грани, оси или сетке" pressed={instr === 'tochka'} onClick={() => onInstr(instr === 'tochka' ? null : 'tochka')}>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" fill="currentColor" />
+          </svg>
+          Точка
+        </Knopka>
+        <Knopka title="Середина отрезка: нажмите на две точки или вершины" pressed={instr === 'seredina'} onClick={() => vkl('seredina')}>
+          Середина
+        </Knopka>
+        {LINII.map((l) => (
+          <Knopka key={l.i} title={l.title} znak pressed={instr === l.i} onClick={() => vkl(l.i)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              {l.znak}
+            </svg>
+          </Knopka>
+        ))}
+      </div>
+      {tochka ? <Kartochka key={tochka.id} tochka={tochka} zanyato={zanyato} fokus={fokus} onImya={onImya} onUdalit={onUdalit} /> : null}
+      {liniya ? (
+        <div className="lab-solid3d__tochka" {...stop}>
+          <div className="lab-solid3d__opisanie">{liniya.opisanie}</div>
+          <div className="lab-solid3d__vidy" role="group" aria-label="Вид линии">
+            {liniya.vid === 'otrezok' || liniya.vid === 'pryamaya' || liniya.vid === 'luch'
+              ? VIDY.map((v) => (
+                  <Knopka key={v.v} title={v.t} pressed={liniya.vid === v.v} onClick={() => onVid(v.v)}>
+                    {v.t}
+                  </Knopka>
+                ))
+              : null}
+            <Knopka title="Удалить линию" znak onClick={onUdalit}>
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+              </svg>
+            </Knopka>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Kartochka({
+  tochka,
+  zanyato,
+  fokus,
+  onImya,
+  onUdalit,
+}: {
+  tochka: { imya: string; opisanie: string };
+  zanyato: readonly string[];
+  fokus: number;
+  onImya: (imya: string) => void;
+  onUdalit: () => void;
+}) {
+  const [chernovik, setChernovik] = useState(tochka.imya);
+  const [oshibka, setOshibka] = useState<string | null>(null);
+  const pole = useRef<HTMLInputElement>(null);
+  // Фокус — только по новому двойному нажатию, а не при выборе другой точки
+  const bylo = useRef(fokus);
+  useEffect(() => {
+    if (fokus !== bylo.current) {
+      bylo.current = fokus;
+      pole.current?.focus();
+      pole.current?.select();
+    }
+  }, [fokus]);
+  const prinyat = () => {
+    const n = normImya(chernovik);
+    if (n === tochka.imya) {
+      setChernovik(n);
+      setOshibka(null);
+      return;
+    }
+    if (!n) setOshibka('Имя — латинская буква, можно с индексом: K, K₁');
+    else if (zanyato.includes(n)) setOshibka(`Имя ${n} уже занято`);
+    else {
+      setOshibka(null);
+      onImya(n);
+      return;
+    }
+    setChernovik(tochka.imya);
+  };
+  return (
+    <div className="lab-solid3d__tochka" {...stop}>
+      <div className="lab-solid3d__tochka-ryad">
+        <input
+          ref={pole}
+          className="lab-solid3d__imya"
+          aria-label="Имя точки"
+          value={chernovik}
+          maxLength={4}
+          onChange={(e) => setChernovik(e.target.value)}
+          onBlur={prinyat}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Escape') {
+              setChernovik(tochka.imya);
+              setOshibka(null);
+            }
+          }}
+        />
+        <Knopka title="Удалить точку" onClick={onUdalit}>
+          Удалить
+        </Knopka>
+      </div>
+      <div className="lab-solid3d__opisanie">{oshibka ?? tochka.opisanie}</div>
+    </div>
+  );
+}

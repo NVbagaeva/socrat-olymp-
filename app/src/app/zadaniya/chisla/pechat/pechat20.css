@@ -1,0 +1,108 @@
+/* Страницы печати раздела: только лист, без оболочки сайта (как у №2).
+   Сверху — кнопка «Скачать PDF / Печать», видимая только на экране. */
+:root {
+  --sheet-font-sans: var(--font-sans);
+  --sheet-font-hand: var(--font-hand);
+  --font-math: 'KaTeX_Math', 'KaTeX_Main', var(--font-sans), serif;
+}
+
+@media screen {
+  .sheet-page {
+    margin: 0 auto;
+  }
+  .sheet-page + .sheet-page {
+    margin-top: var(--space-4);
+  }
+  #sheet-pages {
+    padding: var(--space-4) 0;
+  }
+  .z20-print-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    font-family: var(--font-sans);
+  }
+  .z20-print-bar__lead {
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--color-text-secondary);
+  }
+}
+
+@media print {
+  .z20-print-bar {
+    display: none;
+  }
+}
+
+/* Задача а-б-в на листе: условие абзацами, пункты списком, решение учителя
+   по пунктам. */
+.z20-sheet-uslovie p {
+  margin: 0 0 1.5mm;
+}
+.z20-sheet-punkty {
+  margin: 1mm 0 0;
+  padding-left: 0;
+  list-style: none;
+}
+.z20-sheet-punkty li {
+  margin: 0 0 1mm;
+}
+.z20-sheet-reshenie {
+  margin-top: 2mm;
+}
+.z20-sheet-punkt {
+  margin: 0 0 2.5mm;
+  break-inside: auto;
+}
+.z20-sheet-punkt p {
+  margin: 0 0 1mm;
+}
+.z20-sheet-bukva {
+  margin-top: 1.5mm;
+}
+.z20-sheet-formula {
+  text-align: center;
+}
+.z20-sheet-otvet {
+  margin-top: 1mm;
+}
+.z20-sheet-punkt ul {
+  margin: 0 0 1mm;
+  padding-left: 5mm;
+}
+
+/* Плашка «4 балла» у номера задачи — как в листах вариантов
+   (lib/variant/variant-sheet.css): цвета печатаются как есть. */
+.sheet-task-badge {
+  margin: 0 0 1mm;
+}
+.sheet-task-badge .ball-plashka {
+  display: inline-block;
+  padding: 0.05em 0.5em;
+  border: 0.75pt solid var(--ball-plashka-kromka);
+  border-radius: 0.6em;
+  background: var(--ball-plashka-fon);
+  color: var(--ball-plashka-tekst);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Решение для учителя кусками: каждый кусок переносится отдельно. */
+.z20-sheet-sol p {
+  margin: 0 0 1.2mm;
+}
+.z20-sheet-sol--head {
+  margin-top: 3mm;
+}
+.z20-sheet-sol ul {
+  margin: 0 0 1.2mm;
+  padding-left: 5mm;
+}

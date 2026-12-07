@@ -3,11 +3,12 @@
  * (components/generator/), устроен как у №14.
  *
  * Темы — группы глав, подтипы — главы теории. Задачи — из самих глав
- * (content/teoriya16.ts): задания тренировочных работ (источник «bank»,
- * у учителя — ответ) и опорные задачи (источник «new», у учителя —
- * полное решение по единой схеме с прямыми). Задача позиции «глава +
- * номер» — функция ключа, варианта и seed: замена одной задачи не
- * трогает остальные. Лист ученика и лист учителя — из одного набора.
+ * (content/teoriya16.ts): задания тренировочных работ и их варианты с
+ * другими числами (источник «bank», у учителя — разбор или ответ)
+ * и опорные задачи (источник «new», у учителя — полное решение по
+ * единой схеме с прямыми). Задача позиции «глава + номер» — функция
+ * ключа, варианта и seed: замена одной задачи не трогает остальные.
+ * Лист ученика и лист учителя — из одного набора.
  *
  * Адрес набора — тот же у экрана генератора и листов печати:
  * s (состав), src, v, seed, z (замены), k (вид работы), sv (свой
@@ -22,7 +23,9 @@ import {
   SHEET_16,
 } from '@/content/generator16';
 import { GEN_UI } from '@/content/generatorUi';
-import { GLAVY_16, type Opornaya16 } from '@/content/teoriya16';
+import { razbor16 } from '@/content/razbory16';
+import { GLAVY_16, type Opornaya16, type Razbor16 } from '@/content/teoriya16';
+import { varianty16 } from '@/content/varianty16';
 import { ZADANIE16 } from '@/content/zadanie16';
 import { katex } from '@/lib/graph/katex';
 import {
@@ -59,13 +62,33 @@ export interface Zadacha16 {
   uslovie: string;
   otvet: string;
   opornaya?: Opornaya16;
+  /** Разбор задания работы (content/razbory16). */
+  razbor?: Razbor16;
 }
 
 const GLAVY = GLAVY_16.filter((g) => !g.skoro);
 
 const RABOTY: Zadacha16[] = GLAVY.flatMap((g) =>
   g.raboty.flatMap((r) =>
-    r.zadaniya.map((z) => ({ id: z.id, glava: g.id, uslovie: z.uslovie, otvet: z.otvet })),
+    r.zadaniya.flatMap((z) => {
+      const razbor = razbor16(z.id);
+      return [
+        {
+          id: z.id,
+          glava: g.id,
+          uslovie: z.uslovie,
+          otvet: z.otvet,
+          ...(razbor === undefined ? {} : { razbor }),
+        },
+        /* Варианты с другими числами (content/varianty16): у учителя — ответ. */
+        ...varianty16(z.id).map((v, k) => ({
+          id: `${z.id}-v${k + 1}`,
+          glava: g.id,
+          uslovie: v.uslovie,
+          otvet: v.otvet,
+        })),
+      ];
+    }),
   ),
 );
 
@@ -158,9 +181,9 @@ export function otvetHtml16(z: Zadacha16): string {
 
 /** Решение для листа учителя — частями, чтобы длинное переносилось по пунктам. */
 export function resheniyeHtml16(z: Zadacha16): string[] {
-  return z.opornaya === undefined
-    ? [`<p class="z16-list-pometka">${SHEET_16.otvetRaboty}</p>${otvetStrokaHtml16(z.otvet)}`]
-    : reshenieOpornoyChasti16(z.opornaya);
+  if (z.opornaya !== undefined) return reshenieOpornoyChasti16(z.opornaya);
+  if (z.razbor !== undefined) return reshenieOpornoyChasti16({ ...z.razbor, otvet: z.otvet });
+  return [`<p class="z16-list-pometka">${SHEET_16.otvetRaboty}</p>${otvetStrokaHtml16(z.otvet)}`];
 }
 
 /** «Запомни» главы — рамка с её вступлением. */

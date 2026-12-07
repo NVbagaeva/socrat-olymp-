@@ -110,6 +110,7 @@ export const dannyeGeneratorov = {
     bank: bank18(typeset),
     base: `${razdelBase(ZADANIE18.slug)}`,
   }),
+  p20: () => ({ base: `${razdelBase(20)}` }),
   p21: () => ({ base: `${razdelBase(21)}` }),
 };
 
