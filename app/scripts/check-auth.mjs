@@ -11,7 +11,8 @@
      NEXT_PUBLIC_ZHURNAL=1 node scripts/check-auth.mjs --zhurnal [папка]
                                                            только журнал решения задач
      NEXT_PUBLIC_PAYMENTS_ENABLED=1 node scripts/check-auth.mjs --oplata [папка]
-                                                           только тарифы и оплата
+                                                           только тарифы, оплата, лимиты и
+                                                           плашка «Подарок от учителя»
 
    Служба входа (Supabase: GoTrue и PostgREST) здесь не настоящая, а
    мок внутри Playwright: все запросы к адресу проекта перехватываются
@@ -221,8 +222,15 @@ const SITE = `http://127.0.0.1:${PORT}`;
 /* Школы: администратор сайта в моке и список функций (…_shkoly.sql). */
 const SHKOLY_VLADELEC = 'vladelec@yandex.ru';
 const SHKOLY_RPC = [
-  'shkola_zayavka', 'shkola_priglashenie', 'shkola_prinyat', 'moya_shkola', 'shkola_priglasit',
-  'shkola_priglashenie_otozvat', 'shkola_ubrat', 'admin_shkoly_zayavki', 'admin_shkola_zayavka',
+  'shkola_zayavka',
+  'shkola_priglashenie',
+  'shkola_prinyat',
+  'moya_shkola',
+  'shkola_priglasit',
+  'shkola_priglashenie_otozvat',
+  'shkola_ubrat',
+  'admin_shkoly_zayavki',
+  'admin_shkola_zayavka',
   'admin_shkola_pilot',
 ];
 
@@ -244,6 +252,7 @@ const ALLOWED = new Set([
   'promo390@yandex.ru',
   'promo430@yandex.ru',
   'oplata@yandex.ru',
+  'ot-uchitelya@yandex.ru',
   'svoy@yandex.ru',
   'vtoroy@yandex.ru',
   'uchenik@yandex.ru',
@@ -674,7 +683,10 @@ function makeMock() {
     if (p.startsWith('/rest/v1/rpc/') && SHKOLY_RPC.includes(p.slice(13)) && method === 'POST') {
       const imya = p.slice(13);
       const ok = (b) => ({ status: 200, body: b });
-      const pg = (message) => ({ status: 400, body: { code: '23514', message, details: null, hint: null } });
+      const pg = (message) => ({
+        status: 400,
+        body: { code: '23514', message, details: null, hint: null },
+      });
       const POCHTA = /^[^\s<>@,;:"'()]+@[^\s<>@,;:"'()]+\.[^\s<>@,;:"'()]+$/;
       const kodNovyy = () => crypto.randomBytes(32).toString('hex');
       const dney = (n) => new Date(Date.now() + n * 86400000).toISOString();
@@ -682,10 +694,26 @@ function makeMock() {
       const pochtaU = (id) => [...users.values()].find((x) => x.id === id)?.email ?? null;
       const priglashenie = (shkola, rol, email, kto) => {
         for (const x of shkoly.priglasheniya)
-          if (x.shkola === shkola.id && x.email === email && !x.used && !x.otozvano) x.otozvano = true;
-        const pr = { id: `p${++shkoly.seq}`, shkola: shkola.id, rol, email, kod: kodNovyy(), kto, created_at: new Date().toISOString(), expires_at: dney(14), used: null, otozvano: false };
+          if (x.shkola === shkola.id && x.email === email && !x.used && !x.otozvano)
+            x.otozvano = true;
+        const pr = {
+          id: `p${++shkoly.seq}`,
+          shkola: shkola.id,
+          rol,
+          email,
+          kod: kodNovyy(),
+          kto,
+          created_at: new Date().toISOString(),
+          expires_at: dney(14),
+          used: null,
+          otozvano: false,
+        };
         shkoly.priglasheniya.push(pr);
-        mailbox.push({ to: email, type: 'shkola', link: `${SITE}/kabinet/shkola/vstupit/?k=${pr.kod}` });
+        mailbox.push({
+          to: email,
+          type: 'shkola',
+          link: `${SITE}/kabinet/shkola/vstupit/?k=${pr.kod}`,
+        });
         return pr;
       };
       if (imya === 'shkola_zayavka') {
@@ -695,9 +723,22 @@ function makeMock() {
         if (t(body.p_dolzhnost).length < 2) return pg('bad_dolzhnost');
         if (t(body.p_imya).length < 2) return pg('bad_imya');
         if (!POCHTA.test(t(body.p_email))) return pg('bad_email: проверьте адрес почты');
-        if (body.p_telefon !== null && !/^\+?[0-9][0-9 ()-]{5,22}$/.test(t(body.p_telefon))) return pg('bad_telefon');
+        if (body.p_telefon !== null && !/^\+?[0-9][0-9 ()-]{5,22}$/.test(t(body.p_telefon)))
+          return pg('bad_telefon');
         if (body.p_soglasie !== true) return pg('consent_required');
-        shkoly.zayavki.push({ id: ++shkoly.seq, shkola: t(body.p_shkola), dolzhnost: t(body.p_dolzhnost), imya: t(body.p_imya), email: t(body.p_email).toLowerCase(), telefon: body.p_telefon ?? undefined, kommentariy: body.p_kommentariy ?? undefined, status: 'novaya', created_at: new Date().toISOString(), versiya: body.p_versiya, anon: body.p_anon });
+        shkoly.zayavki.push({
+          id: ++shkoly.seq,
+          shkola: t(body.p_shkola),
+          dolzhnost: t(body.p_dolzhnost),
+          imya: t(body.p_imya),
+          email: t(body.p_email).toLowerCase(),
+          telefon: body.p_telefon ?? undefined,
+          kommentariy: body.p_kommentariy ?? undefined,
+          status: 'novaya',
+          created_at: new Date().toISOString(),
+          versiya: body.p_versiya,
+          anon: body.p_anon,
+        });
         return ok({ ok: true });
       }
       if (imya === 'shkola_priglashenie') {
@@ -710,10 +751,27 @@ function makeMock() {
       if (!me) return { status: 401, body: { message: 'JWT expired' } };
       if (imya.startsWith('admin_') && me.email !== SHKOLY_VLADELEC) return pg('tolko_admin');
       if (imya === 'admin_shkoly_zayavki') {
-        return ok(shkoly.zayavki.map((z) => {
-          const sh = shkoly.shkoly.find((x) => x.zayavka === z.id);
-          return { ...z, pismo_at: z.created_at, pilot: sh ? { id: sh.id, nazvanie: sh.nazvanie, pilot_do: sh.pilot_do, uchastnikov: [...shkoly.chleny.values()].filter((c) => c.shkola === sh.id).length, priglasheno: shkoly.priglasheniya.filter((x) => x.shkola === sh.id && !x.used && !x.otozvano).length } : undefined };
-        }));
+        return ok(
+          shkoly.zayavki.map((z) => {
+            const sh = shkoly.shkoly.find((x) => x.zayavka === z.id);
+            return {
+              ...z,
+              pismo_at: z.created_at,
+              pilot: sh
+                ? {
+                    id: sh.id,
+                    nazvanie: sh.nazvanie,
+                    pilot_do: sh.pilot_do,
+                    uchastnikov: [...shkoly.chleny.values()].filter((c) => c.shkola === sh.id)
+                      .length,
+                    priglasheno: shkoly.priglasheniya.filter(
+                      (x) => x.shkola === sh.id && !x.used && !x.otozvano,
+                    ).length,
+                  }
+                : undefined,
+            };
+          }),
+        );
       }
       if (imya === 'admin_shkola_zayavka') {
         const z = shkoly.zayavki.find((x) => x.id === body.p_id);
@@ -725,22 +783,38 @@ function makeMock() {
         const z = shkoly.zayavki.find((x) => x.id === body.p_zayavka);
         let sh = shkoly.shkoly.find((x) => x.zayavka === z.id);
         if (!sh) {
-          sh = { id: `s${++shkoly.seq}`, nazvanie: z.shkola, pilot_do: dney(body.p_dney ?? 14), zayavka: z.id };
+          sh = {
+            id: `s${++shkoly.seq}`,
+            nazvanie: z.shkola,
+            pilot_do: dney(body.p_dney ?? 14),
+            zayavka: z.id,
+          };
           shkoly.shkoly.push(sh);
           priglashenie(sh, 'admin', z.email, null);
-        } else sh.pilot_do = new Date(Math.max(Date.parse(sh.pilot_do), Date.now()) + (body.p_dney ?? 14) * 86400000).toISOString();
+        } else
+          sh.pilot_do = new Date(
+            Math.max(Date.parse(sh.pilot_do), Date.now()) + (body.p_dney ?? 14) * 86400000,
+          ).toISOString();
         z.status = 'pilot';
         return ok({ shkola_id: sh.id, nazvanie: sh.nazvanie, pilot_do: sh.pilot_do });
       }
       if (imya === 'shkola_prinyat') {
-        if (profiles.get(me.id)?.role !== 'tutor') return pg('nuzhen_uchitel: приглашение — для аккаунта учителя');
+        if (profiles.get(me.id)?.role !== 'tutor')
+          return pg('nuzhen_uchitel: приглашение — для аккаунта учителя');
         const pr = shkoly.priglasheniya.find((x) => x.kod === body.p_kod && !x.otozvano);
         if (!pr) return pg('net_priglasheniya');
         const sh = shkoly.shkoly.find((x) => x.id === pr.shkola);
-        if (pr.used) return pr.used === me.id ? ok({ shkola_id: sh.id, shkola: sh.nazvanie, rol: pr.rol }) : pg('ispolzovano');
+        if (pr.used)
+          return pr.used === me.id
+            ? ok({ shkola_id: sh.id, shkola: sh.nazvanie, rol: pr.rol })
+            : pg('ispolzovano');
         const c = shkoly.chleny.get(me.id);
         if (c && c.shkola !== sh.id) return pg('drugaya_shkola');
-        shkoly.chleny.set(me.id, { shkola: sh.id, rol: c?.rol === 'admin' ? 'admin' : pr.rol, joined_at: new Date().toISOString() });
+        shkoly.chleny.set(me.id, {
+          shkola: sh.id,
+          rol: c?.rol === 'admin' ? 'admin' : pr.rol,
+          joined_at: new Date().toISOString(),
+        });
         pr.used = me.id;
         tarif.dostup.set(me.id, { tarif: 'repetitor', do: sh.pilot_do });
         return ok({ shkola_id: sh.id, shkola: sh.nazvanie, rol: pr.rol });
@@ -750,21 +824,55 @@ function makeMock() {
       if (imya === 'moya_shkola') {
         if (!sh) return ok(null);
         const chleny = [...shkoly.chleny.entries()].filter(([, c]) => c.shkola === sh.id);
-        const v = { id: sh.id, nazvanie: sh.nazvanie, pilot_do: sh.pilot_do, rol: ya.rol, admin: chleny.filter(([, c]) => c.rol === 'admin').map(([id]) => imyaU(id)) };
+        const v = {
+          id: sh.id,
+          nazvanie: sh.nazvanie,
+          pilot_do: sh.pilot_do,
+          rol: ya.rol,
+          admin: chleny.filter(([, c]) => c.rol === 'admin').map(([id]) => imyaU(id)),
+        };
         if (ya.rol !== 'admin') return ok(v);
         return ok({
           ...v,
-          uchitelya: chleny.map(([id, c]) => ({ user_id: id, imya: imyaU(id), email: pochtaU(id), rol: c.rol, joined_at: c.joined_at, ya: id === me.id, klassov: 0, uchenikov: 0, rabot: 0, ...(shkoly.svodka.uchitelya?.[pochtaU(id)] ?? {}) })),
-          priglasheniya: shkoly.priglasheniya.filter((x) => x.shkola === sh.id && !x.used && !x.otozvano).map((x) => ({ id: x.id, email: x.email, rol: x.rol, created_at: x.created_at, expires_at: x.expires_at, otpravleno: true })),
+          uchitelya: chleny.map(([id, c]) => ({
+            user_id: id,
+            imya: imyaU(id),
+            email: pochtaU(id),
+            rol: c.rol,
+            joined_at: c.joined_at,
+            ya: id === me.id,
+            klassov: 0,
+            uchenikov: 0,
+            rabot: 0,
+            ...(shkoly.svodka.uchitelya?.[pochtaU(id)] ?? {}),
+          })),
+          priglasheniya: shkoly.priglasheniya
+            .filter((x) => x.shkola === sh.id && !x.used && !x.otozvano)
+            .map((x) => ({
+              id: x.id,
+              email: x.email,
+              rol: x.rol,
+              created_at: x.created_at,
+              expires_at: x.expires_at,
+              otpravleno: true,
+            })),
           klassy: shkoly.svodka.klassy,
           raboty: shkoly.svodka.raboty,
         });
       }
-      if (ya?.rol !== 'admin') return { status: 403, body: { code: '42501', message: 'tolko_admin_shkoly' } };
+      if (ya?.rol !== 'admin')
+        return { status: 403, body: { code: '42501', message: 'tolko_admin_shkoly' } };
       if (imya === 'shkola_priglasit') {
-        const email = String(body.p_email ?? '').trim().toLowerCase();
+        const email = String(body.p_email ?? '')
+          .trim()
+          .toLowerCase();
         if (!POCHTA.test(email)) return pg('bad_email: проверьте адрес почты');
-        if ([...shkoly.chleny.entries()].some(([id, c]) => c.shkola === sh.id && pochtaU(id) === email)) return pg('uzhe_v_shkole: этот учитель уже в школе');
+        if (
+          [...shkoly.chleny.entries()].some(
+            ([id, c]) => c.shkola === sh.id && pochtaU(id) === email,
+          )
+        )
+          return pg('uzhe_v_shkole: этот учитель уже в школе');
         return ok({ id: priglashenie(sh, body.p_rol ?? 'uchitel', email, imyaU(me.id)).id });
       }
       if (imya === 'shkola_priglashenie_otozvat') {
@@ -790,7 +898,8 @@ function makeMock() {
               est: true,
               tarif: d.tarif,
               do: d.do,
-              cherez: 'sam',
+              cherez: d.cherez ?? 'sam',
+              ...(d.uchitel === undefined ? {} : { uchitel: d.uchitel }),
               probnyy_mozhno: mozhno,
               admin: false,
             }
@@ -1664,7 +1773,15 @@ function makeMock() {
      базе (supabase/migrations/20261123120000_dz2.sql) — видимость,
      попытки, решения, прогресс по цели, сдача с опозданием. Ключей
      ученику мок не отдаёт так же, как база. */
-  const DZ2_UCHENIK = ['dz2_moi', 'dz2_open', 'dz2_check', 'dz2_hint', 'dz2_mark', 'dz2_ustnyy', 'dz2_submit'];
+  const DZ2_UCHENIK = [
+    'dz2_moi',
+    'dz2_open',
+    'dz2_check',
+    'dz2_hint',
+    'dz2_mark',
+    'dz2_ustnyy',
+    'dz2_submit',
+  ];
   function dz2Prepare(d) {
     if (d.u !== undefined) return d.u;
     d.u = {
@@ -2087,10 +2204,18 @@ async function phoneHead(page) {
       /* Правый край видимой части логотипа: название, вылезшее из ужатого
          блока, наезжало на «Профиль / База». */
       logoInkRight: logo
-        ? Math.max(...[logo, ...logo.querySelectorAll('*')].map((el) => {
-            const r = el.getBoundingClientRect();
-            return r.width > 1 ? Math.min(r.right, logo.getBoundingClientRect().right + (getComputedStyle(logo).overflow === 'hidden' ? 0 : 1e4)) : 0;
-          }))
+        ? Math.max(
+            ...[logo, ...logo.querySelectorAll('*')].map((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 1
+                ? Math.min(
+                    r.right,
+                    logo.getBoundingClientRect().right +
+                      (getComputedStyle(logo).overflow === 'hidden' ? 0 : 1e4),
+                  )
+                : 0;
+            }),
+          )
         : null,
       startVisible: box(q('.site-head .site-head__start')) !== null,
       logo: box(logo),
@@ -3885,6 +4010,7 @@ async function runEnabled() {
   if (PAYMENTS_ON) await runOplata();
   if (PAYMENTS_ON) await runPromokod();
   if (PAYMENTS_ON) await runLimity();
+  if (PAYMENTS_ON) await runOtUchitelya();
   if (SHKOLY_ON) await runShkoly();
 
   sdkOutsideFirstLoad();
@@ -5550,8 +5676,12 @@ async function runDz2Ustnyy(mock, errors, snap) {
     const d = mock.dz2.find((x) => x.p.title === `Устный на ${width}`);
     const it = d?.p.items?.[0];
     check(
-      it?.kind === 'ustnyy' && it.task_no === null && it.spec.cel === 'vremya' && it.spec.minut === 15 &&
-        it.spec.priyomy.length === 2 && it.spec.n === undefined,
+      it?.kind === 'ustnyy' &&
+        it.task_no === null &&
+        it.spec.cel === 'vremya' &&
+        it.spec.minut === 15 &&
+        it.spec.priyomy.length === 2 &&
+        it.spec.n === undefined,
       `ДЗ устный ${width}: в базу — вид, без раздела, приёмы и минуты (${JSON.stringify(it)})`,
     );
     await context.close();
@@ -5593,8 +5723,15 @@ async function runDz2Ustnyy(mock, errors, snap) {
       );
     }
     await el.locator('.dz2-ustnyy__zapis:has-text("засчитан")').waitFor({ timeout: 20000 });
-    check(d.u.marks.get(`${uid}|${d.p.items[0].id}`) === 5, `ДЗ устный ${width}: база получила 5 верных`);
-    await el.locator('.dz2-u-element.is-gotovo, .dz2-u-element__gotovo').first().waitFor().catch(() => undefined);
+    check(
+      d.u.marks.get(`${uid}|${d.p.items[0].id}`) === 5,
+      `ДЗ устный ${width}: база получила 5 верных`,
+    );
+    await el
+      .locator('.dz2-u-element.is-gotovo, .dz2-u-element__gotovo')
+      .first()
+      .waitFor()
+      .catch(() => undefined);
     check(
       (await page.locator('.dz2-u-element[data-kind="ustnyy"].is-gotovo').count()) === 1,
       `ДЗ устный ${width}: цель выполнена`,
@@ -6015,7 +6152,8 @@ async function runShkoly() {
   const mock = makeMock();
   registerInMock(mock, SHKOLY_VLADELEC, 'vladelec-parol-1', 'Наталия Багаева', 'tutor');
   const SKRYT = '.help-fab, .help-fab *, .bnav, .bnav * { visibility: hidden !important; }';
-  const POCHTA_PISMA = (to) => [...mock.mailbox].reverse().find((m) => m.to === to && m.type === 'shkola');
+  const POCHTA_PISMA = (to) =>
+    [...mock.mailbox].reverse().find((m) => m.to === to && m.type === 'shkola');
   for (const width of [360, 390, 430]) {
     const errors = [];
     const zavuch = `zavuch${width}@yandex.ru`;
@@ -6029,7 +6167,11 @@ async function runShkoly() {
       await page.evaluate(() => document.fonts.ready);
       const file = path.join(SHOTS, `shkoly-${name}-${width}.png`);
       if (el === null) await page.screenshot({ path: file, style: SKRYT });
-      else await page.locator(el).screenshot({ path: file, style: `${SKRYT} .site-head { visibility: hidden !important; }` });
+      else
+        await page.locator(el).screenshot({
+          path: file,
+          style: `${SKRYT} .site-head { visibility: hidden !important; }`,
+        });
     };
     const voytiS = async (page, email, parol) => {
       await page.fill('input[name="email"]', email);
@@ -6104,7 +6246,10 @@ async function runShkoly() {
     );
     await snimok(page, 'zayavki');
     const pismo = POCHTA_PISMA(zavuch);
-    check(pismo !== undefined, `школы ${width}: приглашение администратора ушло на почту из заявки`);
+    check(
+      pismo !== undefined,
+      `школы ${width}: приглашение администратора ушло на почту из заявки`,
+    );
     await context.close();
 
     /* 3. Завуч: ссылка из письма → вход → «Принять» → кабинет школы. */
@@ -6162,9 +6307,30 @@ async function runShkoly() {
     /* 5. Завуч видит учителя, его класс и работы — без учеников. */
     mock.shkoly.svodka = {
       uchitelya: { [uchitel]: { klassov: 1, uchenikov: 24, rabot: 2 } },
-      klassy: [{ id: 'k1', klass: '11 «А»', uchitel: 'Ольга Николаевна', uchenikov: 24, rabot: 2, sdano: 83, verno: 67 }],
+      klassy: [
+        {
+          id: 'k1',
+          klass: '11 «А»',
+          uchitel: 'Ольга Николаевна',
+          uchenikov: 24,
+          rabot: 2,
+          sdano: 83,
+          verno: 67,
+        },
+      ],
       raboty: [
-        { id: 'r1', nazvanie: 'Вариант № 1 — первая часть', uchitel: 'Ольга Николаевна', klassy: ['11 «А»'], vydano_at: new Date().toISOString(), srok: new Date(Date.now() + 2 * 86400000).toISOString(), zadaniy: 12, poluchateley: 24, sdali: 20, verno: 67 },
+        {
+          id: 'r1',
+          nazvanie: 'Вариант № 1 — первая часть',
+          uchitel: 'Ольга Николаевна',
+          klassy: ['11 «А»'],
+          vydano_at: new Date().toISOString(),
+          srok: new Date(Date.now() + 2 * 86400000).toISOString(),
+          zadaniy: 12,
+          poluchateley: 24,
+          sdali: 20,
+          verno: 67,
+        },
       ],
     };
     ({ context, page } = await novaya());
@@ -6449,6 +6615,89 @@ async function runLimity() {
     check(
       errors.length === 0,
       `лимиты ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`,
+    );
+    await context.close();
+  }
+}
+
+/**
+ * Плашка «Подарок от учителя» (components/tarify/OtUchitelyaPlashka.tsx):
+ * у ученика учителя с тарифом «Учитель» — над тренажёром, без карточки
+ * лимита; на других вкладках и при своём тарифе — нет.
+ */
+async function runOtUchitelya() {
+  const den = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const TRENAZHER = `${SITE}/zadaniya/vychisleniya/trenazher/`;
+  for (const width of [360, 430, 1280]) {
+    /* Свой мок на ширину: тренировка прошлой ширины не продолжается. */
+    const mock = makeMock();
+    registerInMock(
+      mock,
+      'ot-uchitelya@yandex.ru',
+      'lena-dlinnyy-parol-7',
+      'Лена Учебная',
+      'student',
+      {
+        birth_year: 2000,
+      },
+    );
+    const lena = mock.users.get('ot-uchitelya@yandex.ru');
+    const errors = [];
+    const { context, page } = await newPage(mock, width, errors);
+    await context.addInitScript((d) => {
+      localStorage.removeItem('budetege:dostup:proverka');
+      /* Дневной лимит уже исчерпан: с доступом от учителя карточки быть не должно. */
+      localStorage.setItem(
+        'budetege:tarif:trenazher',
+        JSON.stringify({ den: d, ids: Array.from({ length: 10 }, (_, i) => `staraya-${i}`) }),
+      );
+    }, den);
+    mock.tarif.dostup.set(lena.id, {
+      tarif: 'repetitor',
+      do: new Date(Date.now() + 864e5).toISOString(),
+      cherez: 'uchitel',
+      uchitel: 'Ирина Сергеевна',
+    });
+    await login(page, 'ot-uchitelya@yandex.ru', 'lena-dlinnyy-parol-7');
+    const plashka = page.locator('[data-testid="ot-uchitelya"]');
+
+    await page.goto(TRENAZHER, { waitUntil: 'networkidle' });
+    await plashka.waitFor({ timeout: 8000 }).catch(() => {});
+    check((await plashka.count()) === 1, `от учителя ${width}: плашка над тренажёром`);
+    const tekst = (await plashka.textContent().catch(() => '')) ?? '';
+    check(
+      tekst.includes('бесплатн') && tekst.includes('Ирина Сергеевна'),
+      `от учителя ${width}: в плашке — что тренажёр бесплатный и имя учителя`,
+    );
+    check(await noHorizontalScroll(page), `от учителя ${width}: без горизонтальной прокрутки`);
+    if (SHOTS !== null) {
+      await plashka.scrollIntoViewIfNeeded().catch(() => {});
+      await page.screenshot({ path: path.join(SHOTS, `ot-uchitelya-${width}.png`) });
+    }
+    await page.click('text=Все типы вперемешку');
+    const nachat = page.locator('button:has-text("Начать")').first();
+    if (await nachat.isVisible().catch(() => false)) await nachat.click();
+    await page.waitForTimeout(2000);
+    check(
+      (await page.getByRole('dialog').filter({ hasText: 'закончились' }).count()) === 0,
+      `от учителя ${width}: 11-я задача тренажёра открыта`,
+    );
+
+    await page.goto(`${SITE}/zadaniya/vychisleniya/teoriya/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    check((await plashka.count()) === 0, `от учителя ${width}: в теории плашки нет`);
+
+    /* Свой тариф — плашки нет. */
+    mock.tarif.dostup.set(lena.id, {
+      tarif: 'uchenik',
+      do: new Date(Date.now() + 864e5).toISOString(),
+    });
+    await page.goto(TRENAZHER, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    check((await plashka.count()) === 0, `от учителя ${width}: со своим тарифом плашки нет`);
+    check(
+      errors.length === 0,
+      `от учителя ${width}: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`,
     );
     await context.close();
   }
@@ -7282,10 +7531,12 @@ try {
   else if (process.argv.includes('--dz2')) await runDz2();
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
   else if (process.argv.includes('--shkoly')) await runShkoly();
+  else if (process.argv.includes('--ot-uchitelya')) await runOtUchitelya();
   else if (process.argv.includes('--oplata')) {
     await runOplata();
     await runPromokod();
     await runLimity();
+    await runOtUchitelya();
   } else if (TEMA_KABINETY) {
     const { temaKabinety } = await import('./lib/tema-kabinety.mjs');
     const dir = process.argv[process.argv.indexOf('--tema-kabinety') + 1];
