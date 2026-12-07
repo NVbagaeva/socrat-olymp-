@@ -9,7 +9,8 @@ import { edges, makeSolid, surfaceArea, volume, type SolidKind } from '../../mat
 import { flatNet, planNet, coneNet } from '../../math/net';
 import { fmt } from '../../math/vec';
 import type { EdgePoint, Section } from '../../math/section';
-import { Solid3D, type LiniyaSceny, type PloskostSceny, type Popadanie, type RenderMode, type SceneSpec, type SolidInfo, type Stroyka } from './Solid3D';
+import { Solid3D, type LiniyaSceny, type PloskostSceny, type Popadanie, type RenderMode, type SceneSpec, type ShagiSceny, type SolidInfo, type Stroyka } from './Solid3D';
+import { shagiSecheniya } from '../../math/shagiSecheniya';
 import { newId } from '../../core/ids';
 import { koordinaty, naOsi, nachaloV, novoeImya, opisanie, polozhenie, refPolozhenie, type Gde, type Obj, type Ref, type Tochka } from '../../math/tochki';
 import { pochemuNetPeresech, ploskiy } from '../../math/peresecheniya';
@@ -55,6 +56,8 @@ export interface SolidProps {
   ploskosti: Ploskost[];
   /** Измерения на чертеже (math/izmereniya.ts). */
   izmereniya: Izmerenie[];
+  /** Сечение плоскостью pl по шагам, открыт шаг i — общее для всех на доске. */
+  poShagam: { pl: string; i: number } | null;
   /** Начало координат в вершине A, а не в центре основания. */
   nachaloA: boolean;
   w: number;
@@ -267,6 +270,39 @@ function SolidWindow({
     () => [...(poly?.labels ?? []), ...(p.section ? SEC_NAMES : []), ...tochki.map((t) => t.imya)],
     [poly, p.section, tochki],
   );
+  /* Сечение по шагам: шаги считаются из построения, на доске — только номер */
+  const poShagam = p.poShagam ?? null;
+  const shagiPl = poShagam ? (ploskosti.find((q) => q.id === poShagam.pl) ?? null) : null;
+  const shagiVse = useMemo(() => (shagiPl ? shagiSecheniya(shagiPl, mir, zanyato) : null), [shagiPl, mir, zanyato]);
+  const spisok = shagiVse && 'shagi' in shagiVse ? shagiVse.shagi : null;
+  const nomer = spisok && poShagam ? Math.max(0, Math.min(poShagam.i, spisok.length - 1)) : 0;
+  const shagiSceny = useMemo<ShagiSceny | null>(() => {
+    if (!spisok || !shagiPl) return null;
+    const do_ = spisok.slice(0, nomer + 1);
+    const tek = spisok[nomer]!;
+    return {
+      tochki: do_.flatMap((x) => x.tochki),
+      storony: do_.flatMap((x) => x.storony),
+      vspom: do_.flatMap((x) => x.vspom),
+      novye: [...tek.storony, ...tek.vspom],
+      cvet: ploskostiSceny.find((q) => q.id === shagiPl.id)?.cvet ?? LC.amber,
+    };
+  }, [spisok, nomer, shagiPl, ploskostiSceny]);
+  /** Плоскость и её сечение целиком — только на последнем шаге. */
+  const ploskostiNaChertezhe = useMemo(
+    () => (spisok && shagiPl && !spisok[nomer]?.itog ? ploskostiSceny.filter((q) => q.id !== shagiPl.id) : ploskostiSceny),
+    [spisok, shagiPl, nomer, ploskostiSceny],
+  );
+  const poShagamNachat = (id: string) => {
+    const q = ploskosti.find((x) => x.id === id);
+    const r = q ? shagiSecheniya(q, mir, zanyato) : null;
+    if (!r || 'net' in r) {
+      setOshibka(r?.net ?? 'Плоскости нет');
+      return;
+    }
+    sbrosit();
+    obshcheeIzmenenie({ poShagam: { pl: id, i: 0 } });
+  };
   const vydeleno = useMemo(() => {
     const out: V3[] = [];
     const pervyy = obj && ('p' in obj || 'v' in obj) ? [obj] : [];
@@ -644,12 +680,13 @@ function SolidWindow({
       linii: liniiSceny,
       vydelenaLiniya,
       podsvetka,
-      ploskosti: ploskostiSceny,
+      ploskosti: ploskostiNaChertezhe,
+      shagi: shagiSceny,
       vydelenaPl: sbor.pl && 'pl' in sbor.pl ? sbor.pl.pl : obj && 'pl' in obj ? obj.pl : aktivnayaPl,
       izmereniya: izmSceny,
       vydelenoIzm: aktivnoeI,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiSceny, sbor, obj, aktivnayaPl, izmSceny, aktivnoeI],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiNaChertezhe, shagiSceny, sbor, obj, aktivnayaPl, izmSceny, aktivnoeI],
   );
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
@@ -697,7 +734,9 @@ function SolidWindow({
   if (info.measure && p.unfold === 0) lines.push(info.measure);
   // Сечение тела плоскостью — под фигурой, как сечение KLM: у выбранной
   // плоскости, иначе у последней построенной (строк под фигурой мало)
-  if (p.unfold === 0) {
+  // По шагам — текст шага для всех на доске (вместо строки сечения: она в последнем шаге)
+  if (spisok && p.unfold === 0) lines.push(`Шаг ${nomer + 1}. ${spisok[nomer]!.text}`);
+  else if (p.unfold === 0) {
     const q = ploskostiSceny.find((x) => x.id === aktivnayaPl) ?? ploskostiSceny.at(-1);
     const t = q ? sechenieSlovami(q.id) : null;
     if (t) lines.push(t);
@@ -775,6 +814,10 @@ function SolidWindow({
                 onVid={(vid) => obshcheeIzmenenie({ linii: linii.map((l) => (l.id === vybrannayaL?.id && cherezDve(l) ? { ...l, vid } : l)) })}
                 ploskost={vybrannayaPl ? { opisanie: opisaniePl(vybrannayaPl, mir) } : null}
                 izmerenie={vybrannoeI ? { opisanie: vybrannoeI.ch.text } : null}
+                onShagi={vybrannayaPl && poly ? () => poShagamNachat(vybrannayaPl.id) : undefined}
+                shagi={spisok && poShagam ? { text: spisok[nomer]!.text, i: nomer, n: spisok.length } : null}
+                onShag={(i) => poShagam && obshcheeIzmenenie({ poShagam: { ...poShagam, i } })}
+                onVyhod={() => obshcheeIzmenenie({ poShagam: null })}
               />
             ) : null}
             {selected ? <VidTela zoom={p.zoom} onVid={(v) => update(v)} /> : null}
@@ -867,6 +910,7 @@ const SOLID_TOOL = registerTool<SolidProps>({
     linii: [],
     ploskosti: [],
     izmereniya: [],
+    poShagam: null,
     nachaloA: false,
     w: 360,
     hgt: 300,

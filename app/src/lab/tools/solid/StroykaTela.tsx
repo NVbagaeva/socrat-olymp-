@@ -158,6 +158,10 @@ export function StroykaTela({
   onVid,
   ploskost,
   izmerenie,
+  onShagi,
+  shagi,
+  onShag,
+  onVyhod,
 }: {
   instr: Instrument;
   onInstr: (i: Instrument) => void;
@@ -176,6 +180,12 @@ export function StroykaTela({
   ploskost: { opisanie: string } | null;
   /** Выбранное измерение: запись с числом. */
   izmerenie: { opisanie: string } | null;
+  /** Сечение выбранной плоскости по шагам (у многогранника). */
+  onShagi?: () => void;
+  /** Открытый шаг сечения: номер с нуля и всего шагов (текст шага — под фигурой). */
+  shagi: { text: string; i: number; n: number } | null;
+  onShag: (i: number) => void;
+  onVyhod: () => void;
 }) {
   const vkl = (i: Instrument) => onInstr(instr === i ? null : i);
   return (
@@ -189,6 +199,25 @@ export function StroykaTela({
           </Knopka>
         ))}
       </div>
+      {shagi ? (
+        <div className="lab-solid3d__tochka lab-solid3d__shagi" {...stop}>
+          {/* Сам шаг словами — под фигурой: карточка не закрывает чертёж */}
+          <div className="lab-solid3d__vidy" role="group" aria-label="Шаги сечения">
+            <Knopka title="Предыдущий шаг" onClick={() => onShag(Math.max(0, shagi.i - 1))}>
+              ‹ Назад
+            </Knopka>
+            <span className="lab-solid3d__shag">
+              {shagi.i + 1} из {shagi.n}
+            </span>
+            <Knopka title="Следующий шаг" onClick={() => onShag(Math.min(shagi.n - 1, shagi.i + 1))}>
+              Далее ›
+            </Knopka>
+            <Knopka title="Закончить показ по шагам" onClick={onVyhod}>
+              Готово
+            </Knopka>
+          </div>
+        </div>
+      ) : null}
       {tochka ? <Kartochka key={tochka.id} tochka={tochka} zanyato={zanyato} fokus={fokus} onImya={onImya} onUdalit={onUdalit} /> : null}
       {liniya ? (
         <div className="lab-solid3d__tochka" {...stop}>
@@ -209,6 +238,11 @@ export function StroykaTela({
         <div className="lab-solid3d__tochka" {...stop}>
           <div className="lab-solid3d__opisanie">{ploskost.opisanie}</div>
           <div className="lab-solid3d__vidy">
+            {onShagi ? (
+              <Knopka title="Построить сечение по шагам — методом следов" onClick={onShagi}>
+                Сечение по шагам
+              </Knopka>
+            ) : null}
             <Korzina title="Удалить плоскость" onClick={onUdalit} />
           </div>
         </div>
