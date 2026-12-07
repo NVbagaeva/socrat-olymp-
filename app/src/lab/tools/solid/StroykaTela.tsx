@@ -3,10 +3,37 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { normImya } from '../../math/tochki';
 
-export type Instrument = 'tochka' | 'seredina' | 'otrezok' | 'pryamaya' | 'luch' | 'parallel' | 'perp' | null;
+export type Instrument =
+  | 'tochka'
+  | 'seredina'
+  | 'otrezok'
+  | 'pryamaya'
+  | 'luch'
+  | 'parallel'
+  | 'perp'
+  | 'ploskost'
+  | 'pl_parallel'
+  | 'pl_perp'
+  | null;
 
-/** Прямые — значками: подпись во всплывающей подсказке и для экранного диктора. */
-const LINII: { i: Exclude<Instrument, 'tochka' | 'seredina' | null>; title: string; znak: ReactNode }[] = [
+/**
+ * Инструменты — значками в одну строку (окно фигуры узкое): подпись — во
+ * всплывающей подсказке и для экранного диктора, что делать дальше — под
+ * фигурой.
+ */
+const INSTRUMENTY: { i: Exclude<Instrument, null>; title: string; znak: ReactNode }[] = [
+  { i: 'tochka', title: 'Точка: на ребре, грани, оси или сетке', znak: <circle cx="12" cy="12" r="4.5" fill="currentColor" /> },
+  {
+    i: 'seredina',
+    title: 'Середина отрезка: нажмите на две точки или вершины',
+    znak: (
+      <>
+        <path d="M3 17L21 7" />
+        <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+        <path d="M9.6 7.6l1 1.8M14.4 16.4l-1-1.8" />
+      </>
+    ),
+  },
   {
     i: 'otrezok',
     title: 'Отрезок через две точки',
@@ -42,6 +69,21 @@ const LINII: { i: Exclude<Instrument, 'tochka' | 'seredina' | null>; title: stri
   },
   { i: 'parallel', title: 'Параллельная прямая: точка и прямая, ребро или ось', znak: <path d="M9 3L4 21M20 3l-5 18" /> },
   { i: 'perp', title: 'Перпендикуляр из точки к прямой, ребру или оси', znak: <path d="M4 20h16M12 20V4M12 15h5v5" /> },
+  {
+    i: 'ploskost',
+    title: 'Плоскость: через три точки, прямую и точку или две прямые',
+    znak: <path d="M7 6h14l-4 12H3z" />,
+  },
+  {
+    i: 'pl_parallel',
+    title: 'Плоскость через точку параллельно плоскости или грани',
+    znak: <path d="M7 3h14l-3 7H4zM7 13h14l-3 7H4z" />,
+  },
+  {
+    i: 'pl_perp',
+    title: 'Плоскость через точку перпендикулярно прямой, ребру или оси',
+    znak: <path d="M6 10h15l-3 8H3zM12 2v20" />,
+  },
 ];
 
 const VIDY = [
@@ -73,9 +115,19 @@ function Knopka({ title, pressed, znak, onClick, children }: { title: string; pr
   );
 }
 
+function Korzina({ title, onClick }: { title: string; onClick: () => void }) {
+  return (
+    <Knopka title={title} znak onClick={onClick}>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+      </svg>
+    </Knopka>
+  );
+}
+
 /**
- * Построения у выделенной 3D-фигуры — вверху слева: «Точка», «Середина»,
- * прямые значками и карточка выбранной точки или прямой.
+ * Построения у выделенной 3D-фигуры — вверху слева: точка, середина,
+ * прямые и плоскости значками; карточка выбранной точки, прямой, плоскости.
  */
 export function StroykaTela({
   instr,
@@ -87,6 +139,7 @@ export function StroykaTela({
   onUdalit,
   liniya,
   onVid,
+  ploskost,
 }: {
   instr: Instrument;
   onInstr: (i: Instrument) => void;
@@ -101,21 +154,14 @@ export function StroykaTela({
   /** Выбранная прямая: описание и вид (у построенной по двум точкам). */
   liniya: { id: string; opisanie: string; vid: string } | null;
   onVid: (vid: 'otrezok' | 'pryamaya' | 'luch') => void;
+  /** Выбранная плоскость: описание словами (сечение — под фигурой). */
+  ploskost: { opisanie: string } | null;
 }) {
   const vkl = (i: Instrument) => onInstr(instr === i ? null : i);
   return (
     <div className="lab-solid3d__stroyka">
       <div className="lab-solid3d__instr" role="group" aria-label="Построения">
-        <Knopka title="Точка: на ребре, грани, оси или сетке" pressed={instr === 'tochka'} onClick={() => onInstr(instr === 'tochka' ? null : 'tochka')}>
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <circle cx="12" cy="12" r="5" fill="currentColor" />
-          </svg>
-          Точка
-        </Knopka>
-        <Knopka title="Середина отрезка: нажмите на две точки или вершины" pressed={instr === 'seredina'} onClick={() => vkl('seredina')}>
-          Середина
-        </Knopka>
-        {LINII.map((l) => (
+        {INSTRUMENTY.map((l) => (
           <Knopka key={l.i} title={l.title} znak pressed={instr === l.i} onClick={() => vkl(l.i)}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               {l.znak}
@@ -135,11 +181,15 @@ export function StroykaTela({
                   </Knopka>
                 ))
               : null}
-            <Knopka title="Удалить линию" znak onClick={onUdalit}>
-              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-              </svg>
-            </Knopka>
+            <Korzina title="Удалить линию" onClick={onUdalit} />
+          </div>
+        </div>
+      ) : null}
+      {ploskost ? (
+        <div className="lab-solid3d__tochka" {...stop}>
+          <div className="lab-solid3d__opisanie">{ploskost.opisanie}</div>
+          <div className="lab-solid3d__vidy">
+            <Korzina title="Удалить плоскость" onClick={onUdalit} />
           </div>
         </div>
       ) : null}

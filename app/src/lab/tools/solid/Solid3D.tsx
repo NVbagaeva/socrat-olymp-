@@ -16,6 +16,7 @@ import { measure } from '../../math/measure';
 import { coneUnfold, cylinderUnfold, revolve, type RoundMesh } from '../../math/round';
 import { add3, cross3, dot3, len3, mul3, norm3, sub3, type V3 } from '../../math/vec';
 import { obrezat, type Geom } from '../../math/pryamye';
+import { vKuske, vRamke, type PlGeom } from '../../math/ploskosti';
 import { napravlenie, povernut, shagOsi, zum } from '../../math/kamera';
 import {
   blizhayshayaDolya,
@@ -135,14 +136,27 @@ export interface SceneSpec {
   color: string;
   /** Точки построений с уже найденными координатами (math/tochki.ts). */
   tochki: TochkaSceny[];
-  /** Подсвеченное место: выбранная точка или первая опора середины. */
-  vydeleno: V3 | null;
+  /** Подсвеченные места: выбранная точка, опоры середины, прямой, плоскости. */
+  vydeleno: V3[];
   /** Прямые, отрезки, лучи построений с найденным положением (math/pryamye.ts). */
   linii: LiniyaSceny[];
   /** Выбранная линия — с подсветкой. */
   vydelenaLiniya: string | null;
-  /** Подсвеченное ребро или ось — опора будущей параллели или перпендикуляра. */
-  podsvetka: [V3, V3] | null;
+  /** Подсвеченные рёбра и оси — опоры будущей прямой или плоскости. */
+  podsvetka: [V3, V3][];
+  /** Плоскости построений: положение, цвет и сечение тела (math/ploskosti.ts). */
+  ploskosti: PloskostSceny[];
+  /** Выбранная (или взятая опорой) плоскость. */
+  vydelenaPl: string | null;
+}
+
+export interface PloskostSceny {
+  id: string;
+  imya: string;
+  g: PlGeom;
+  cvet: string;
+  /** Сечение тела — многоугольник; плоскость мимо тела или тела нет — null. */
+  sech: V3[] | null;
 }
 
 export interface LiniyaSceny {
@@ -160,7 +174,12 @@ export interface TochkaSceny {
 }
 
 /** Куда пришлось нажатие: в точку, в вершину или в место для новой точки. */
-export type Popadanie = { t: 'tochka'; id: string } | { t: 'vershina'; v: number } | { t: 'liniya'; id: string } | { t: 'mesto'; gde: Gde };
+export type Popadanie =
+  | { t: 'tochka'; id: string }
+  | { t: 'vershina'; v: number }
+  | { t: 'liniya'; id: string }
+  | { t: 'ploskost'; id: string }
+  | { t: 'mesto'; gde: Gde };
 
 /** Построения: что делать по нажатию и при перетаскивании точки. */
 export interface Stroyka {
@@ -168,6 +187,11 @@ export interface Stroyka {
   vybor: boolean;
   /** Ловить нажатие на прямые (выбор, опора параллели и перпендикуляра). */
   linii: boolean;
+  /**
+   * Ловить нажатие на плоскости: «pervye» — раньше граней тела (выбор:
+   * плоскость обычно внутри тела), «blizhe» — что ближе к глазу.
+   */
+  ploskosti: 'net' | 'pervye' | 'blizhe';
   onTap: (h: Popadanie | null) => void;
   onSdvig: (id: string, gde: Gde) => void;
 }
@@ -242,7 +266,7 @@ export function Solid3D({
         scene.add(dl);
         const group = new T.Group();
         scene.add(group);
-        ctx.current = { T, L, canvas, g2, scene, camera, group, sobrano: null, bystro: false, razmery: new Map(), otrezki: [] };
+        ctx.current = { T, L, canvas, g2, scene, camera, group, sobrano: null, bystro: false, razmery: new Map(), otrezki: [], kuski: [] };
         setReady(true);
       })
       .catch(() => setFailed(true));
@@ -479,7 +503,7 @@ export function Solid3D({
     if (e.type !== 'pointerup' || !c || !st) return;
     if ((d.kind === 'rotate' || d.kind === 'tochka') && !d.sdvig) {
       const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
-      st.onTap(popadanie(c, specRef.current, px, py, w, h, st.linii));
+      st.onTap(popadanie(c, specRef.current, px, py, w, h, st.linii, st.ploskosti));
     }
   };
 
@@ -519,6 +543,8 @@ interface Ctx {
   razmery: Map<string, { w: number; h: number }>;
   /** Прямые построений, обрезанные рамкой сцены: для нажатий и подписей. */
   otrezki: { id: string; imya: string | null; a: V3; b: V3 }[];
+  /** Куски плоскостей в рамке сцены: для нажатий и подписей. */
+  kuski: { id: string; imya: string; cvet: string; g: PlGeom; pts: V3[] }[];
 }
 
 const VID = new Set(['yaw', 'pitch', 'zoom']);
@@ -904,17 +930,53 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
       }
     }
   }
-  if (spec.unfold === 0 && spec.podsvetka) {
+  if (spec.unfold === 0 && spec.podsvetka.length) {
     const m = lineMat({ color: accent, width: 6 });
     m.opacity = 0.45;
     m.depthTest = false;
-    group.add(segs([spec.podsvetka], m));
+    group.add(segs(spec.podsvetka, m));
+  }
+  /* Плоскости: полупрозрачный кусок в рамке сцены, внутри тела — сечение */
+  c.kuski = [];
+  if (spec.unfold === 0 && spec.ploskosti.length) {
+    const { min, max } = ramka(spec);
+    const vreer = (pts: V3[]) => {
+      const pos: number[] = [];
+      for (let i = 1; i + 1 < pts.length; i++) pos.push(...pts[0]!, ...pts[i]!, ...pts[i + 1]!);
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      return g;
+    };
+    const kontur = (pts: V3[]) => pts.map((q, i) => [q, pts[(i + 1) % pts.length]!] as [V3, V3]);
+    for (const pl of spec.ploskosti) {
+      const pts = vRamke(pl.g, min, max);
+      if (!pts) continue;
+      c.kuski.push({ id: pl.id, imya: pl.imya, cvet: pl.cvet, g: pl.g, pts });
+      const vyb = pl.id === spec.vydelenaPl;
+      const kusok = new T.Mesh(
+        vreer(pts),
+        new T.MeshBasicMaterial({ color: new T.Color(pl.cvet), transparent: true, opacity: vyb ? 0.24 : 0.12, side: T.DoubleSide, depthWrite: false }),
+      );
+      kusok.renderOrder = 3;
+      group.add(kusok);
+      const m = lineMat({ color: pl.cvet, width: vyb ? 2 : 1.2 });
+      m.opacity = 0.8;
+      group.add(segs(kontur(pts), m));
+      if (pl.sech) {
+        const sm = new T.Mesh(
+          vreer(pl.sech),
+          new T.MeshBasicMaterial({ color: new T.Color(pl.cvet), transparent: true, opacity: 0.4, side: T.DoubleSide, depthWrite: false }),
+        );
+        sm.renderOrder = 2;
+        group.add(sm);
+        addEdges(kontur(pl.sech), pl.cvet, 2.4);
+      }
+    }
   }
   /* Точки построений — поверх всего, как на чертеже; при развёртке их нет */
   if (spec.unfold === 0) {
     const r = center(spec).r;
-    if (spec.vydeleno) {
-      const q = spec.vydeleno;
+    for (const q of spec.vydeleno) {
       const halo = new T.Mesh(new T.SphereGeometry(r * 0.06, 20, 14), new T.MeshBasicMaterial({ color: new T.Color(accent), transparent: true, opacity: 0.5, depthTest: false, depthWrite: false }));
       halo.position.set(q[0], q[1], q[2]);
       halo.renderOrder = 5;
@@ -1004,7 +1066,16 @@ function sdvinut(g: Gde, l: Luch, spec: SceneSpec): Gde | null {
  * сетки — в этом порядке. Доли на рёбрах и координаты на осях и сетке —
  * с притяжением к ровным.
  */
-function popadanie(c: Ctx, spec: SceneSpec, px: number, py: number, w: number, h: number, linii = false): Popadanie | null {
+function popadanie(
+  c: Ctx,
+  spec: SceneSpec,
+  px: number,
+  py: number,
+  w: number,
+  h: number,
+  linii = false,
+  ploskosti: Stroyka['ploskosti'] = 'net',
+): Popadanie | null {
   if (spec.unfold > 0) return null;
   let tochka: string | null = null;
   let bd = 14;
@@ -1051,6 +1122,15 @@ function popadanie(c: Ctx, spec: SceneSpec, px: number, py: number, w: number, h
   }
   // Ось и грань под пальцем — берём ближнюю к глазу: ось внутри тела за гранью не ловится
   const gran = poly ? luchGran(l, poly) : null;
+  // Плоскость под пальцем: при выборе — раньше граней (она обычно внутри тела)
+  if (ploskosti !== 'net') {
+    let pl: { id: string; t: number } | null = null;
+    for (const k of c.kuski) {
+      const x = luchPloskost(l, k.g.o, k.g.n);
+      if (x && (!pl || x.t < pl.t) && vKuske(k.pts, k.g.n, x.p)) pl = { id: k.id, t: x.t };
+    }
+    if (pl && (ploskosti === 'pervye' || !gran || pl.t < gran.t)) return { t: 'ploskost', id: pl.id };
+  }
   if (spec.osi) {
     const o = osiSceny(spec);
     for (const a of [0, 1, 2] as const) {
@@ -1115,12 +1195,13 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
     ? { x: pts.reduce((s, q) => s + q.x, 0) / pts.length, y: pts.reduce((s, q) => s + q.y, 0) / pts.length }
     : cc;
   const zanyato: Box[] = [];
-  const add = (text: string, v: V3, cls = '') => {
+  const add = (text: string, v: V3, cls = '', cvet?: string) => {
     const q = project(c, v, w, h);
     // Подпись оси, ушедшей за край (крупный масштаб), не вылезает на заголовок окна
     if (cls.startsWith('is-os') || cls === 'is-del') if (q.x < 0 || q.y < 0 || q.x > w || q.y > h) return;
     const s = document.createElement('span');
     s.className = cls;
+    if (cvet) s.style.color = cvet;
     // Где сама точка на экране окна — для проверок (scripts/check-lab.mjs)
     s.dataset.imya = text;
     s.dataset.x = q.x.toFixed(1);
@@ -1180,6 +1261,12 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
   if (spec.unfold === 0) for (const t of spec.tochki) add(t.imya, t.p, 'is-tochka');
   // Буква прямой — у её конца, ближе к краю рамки
   if (spec.unfold === 0) for (const o of c.otrezki) if (o.imya) add(o.imya, add3(o.a, mul3(sub3(o.b, o.a), 0.9)), 'is-liniya');
+  // Буква плоскости — у угла её куска, цветом плоскости
+  if (spec.unfold === 0)
+    for (const k of c.kuski) {
+      const cc = mul3(k.pts.reduce((m, q) => add3(m, q), [0, 0, 0] as V3), 1 / k.pts.length);
+      add(k.imya, add3(cc, mul3(sub3(k.pts[0]!, cc), 0.85)), 'is-ploskost', k.cvet);
+    }
   if (osi) {
     ['x', 'y', 'z'].forEach((b, a) => add(b, os(a, osi.plus), `is-os is-os-${b}`));
     // Числа — только на положительных полуосях: иначе чертёж в цифрах

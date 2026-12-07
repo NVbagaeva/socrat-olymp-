@@ -1151,6 +1151,10 @@
 .lab-solid3d__labels span.is-sec {
   color: var(--color-accent);
 }
+/* Буква плоскости (α, β…) — цветом плоскости, его ставит Solid3D */
+.lab-solid3d__labels span.is-ploskost {
+  font-family: KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
+}
 /* Буква прямой построений (a, b, c…) — строчная, цветом прямых */
 .lab-solid3d__labels span.is-liniya {
   color: var(--lab-c-0e8fb0);
@@ -1195,12 +1199,16 @@
   align-items: flex-start;
   gap: 4px;
   margin: 6px;
+  max-width: calc(100% - 12px);
+}
+/* «Вид учителя» — вверху справа: построения оставляют ему место */
+.lab-solid3d:has(.lab-vid-uchitelya) .lab-solid3d__stroyka {
   max-width: calc(100% - 150px);
 }
 .lab-solid3d__instr {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
 }
 .lab-solid3d__stroyka .lab-chip {
   min-height: 32px;
@@ -1209,10 +1217,10 @@
   gap: 6px;
   box-shadow: var(--shadow-sm, none);
 }
-/* Прямые — значками: строка не шире окна */
+/* Инструменты — значками: десять в строку окна шириной 360 */
 .lab-solid3d__stroyka .lab-chip.is-znak {
-  min-width: 32px;
-  padding: 0 7px;
+  min-width: 30px;
+  padding: 0 6px;
   justify-content: center;
 }
 .lab-solid3d__vidy {
