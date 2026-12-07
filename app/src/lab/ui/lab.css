@@ -1055,10 +1055,16 @@
   /* Действия — одной строкой с прокруткой вбок, настройки — по кнопке:
      полоса не закрывает объект */
   .lab-ctx > .lab-ctx__row:first-child {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    flex: none;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
     touch-action: pan-x;
+    /* Открытые настройки прокручиваются под строкой — «Настройки» на виду, чтобы свернуть */
+    background: var(--color-surface);
   }
   .lab-ctx__nastroyki {
     flex: none;
