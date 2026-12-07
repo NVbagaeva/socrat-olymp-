@@ -13,6 +13,7 @@ import { Solid3D, type LiniyaSceny, type PloskostSceny, type Popadanie, type Ren
 import { newId } from '../../core/ids';
 import { koordinaty, naOsi, nachaloV, novoeImya, opisanie, polozhenie, refPolozhenie, type Gde, type Obj, type Ref, type Tochka } from '../../math/tochki';
 import { pochemuNetPeresech, ploskiy } from '../../math/peresecheniya';
+import { izmerit, takoeZhe, zhivye, type Cel, type Chertezh, type Izmerenie, type Masshtab } from '../../math/izmereniya';
 import { cherezDve, geometriya, novoeImyaLinii, opisanieLinii, takayaZhe, type Liniya, type Opora } from '../../math/pryamye';
 import { geometriyaPl, novoeImyaPl, opisaniePl, pochemuNet, sechenie, takayaZhePl, udalitVse, type PlOpora, type Ploskost } from '../../math/ploskosti';
 import type { V3 } from '../../math/vec';
@@ -52,6 +53,8 @@ export interface SolidProps {
   linii: Liniya[];
   /** Плоскости построений (math/ploskosti.ts). */
   ploskosti: Ploskost[];
+  /** Измерения на чертеже (math/izmereniya.ts). */
+  izmereniya: Izmerenie[];
   /** Начало координат в вершине A, а не в центре основания. */
   nachaloA: boolean;
   w: number;
@@ -105,13 +108,16 @@ const DVUH = new Set<Instrument>(['otrezok', 'pryamaya', 'luch']);
 const CHEREZ = new Set<Instrument>(['parallel', 'perp']);
 const PLOSKOSTI = new Set<Instrument>(['ploskost', 'pl_parallel', 'pl_perp']);
 const NET_PL: Ploskost[] = [];
+const NET_IZM: Izmerenie[] = [];
 /** Цвета плоскостей по порядку — из палитры доски. */
 const CVETA_PL = [LC.amber, LC.green, LC.pink, LC.blue, LC.violet];
 /** Что набрано для плоскости: точки, прямые (рёбра, оси), плоскость или грань. */
 type Sbor = { refs: Ref[]; opory: Opora[]; pl: PlOpora | null };
 const PUSTO: Sbor = { refs: [], opory: [], pl: null };
 /** Один и тот же объект построения (ребро — в любом направлении). */
-const totZhe = (a: Obj, b: Obj) =>
+const totZhe = (a: Cel, b: Cel) =>
+  ('p' in a && 'p' in b && a.p === b.p) ||
+  ('v' in a && 'v' in b && a.v === b.v) ||
   ('l' in a && 'l' in b && a.l === b.l) ||
   ('pl' in a && 'pl' in b && a.pl === b.pl) ||
   ('gran' in a && 'gran' in b && a.gran === b.gran) ||
@@ -179,7 +185,10 @@ function SolidWindow({
   /** Параллель и перпендикуляр: выбранная прямая, ребро или ось. */
   const [opora, setOpora] = useState<Opora | null>(null);
   /** Пересечение: первый выбранный объект. */
-  const [obj, setObj] = useState<Obj | null>(null);
+  /** Пересечение и измерение: первый выбранный объект. */
+  const [obj, setObj] = useState<Cel | null>(null);
+  const izmereniya = p.izmereniya ?? NET_IZM;
+  const [aktivnoeI, setAktivnoeI] = useState<string | null>(null);
   const [oshibka, setOshibka] = useState<string | null>(null);
   const [fokus, setFokus] = useState(0);
   const posledneeNazhatie = useRef<{ id: string; t: number } | null>(null);
@@ -193,8 +202,9 @@ function SolidWindow({
     setAktivnayaPl(null);
     setSbor(PUSTO);
     setObj(null);
+    setAktivnoeI(null);
   };
-  if (!selected && (instr || aktivnaya || aktivnayaL || aktivnayaPl || pervaya || opora || obj || sbor !== PUSTO)) sbrosit();
+  if (!selected && (instr || aktivnaya || aktivnayaL || aktivnayaPl || aktivnoeI || pervaya || opora || obj || sbor !== PUSTO)) sbrosit();
   /** Прямые и плоскости — опоры точек пересечения. */
   const ext = useMemo(() => ({ linii, ploskosti }), [linii, ploskosti]);
   const naydeny = useMemo(
@@ -259,14 +269,32 @@ function SolidWindow({
   );
   const vydeleno = useMemo(() => {
     const out: V3[] = [];
-    for (const r of [...(pervaya ? [pervaya] : []), ...sbor.refs]) {
+    const pervyy = obj && ('p' in obj || 'v' in obj) ? [obj] : [];
+    for (const r of [...(pervaya ? [pervaya] : []), ...sbor.refs, ...pervyy]) {
       const q = refPolozhenie(r, poly, tochki, undefined, ext);
       if (q) out.push(q);
     }
     const t = naydeny.find((x) => x.id === aktivnaya)?.p;
     if (t) out.push(t);
     return out;
-  }, [pervaya, sbor, aktivnaya, naydeny, poly, tochki, ext]);
+  }, [pervaya, sbor, obj, aktivnaya, naydeny, poly, tochki, ext]);
+  /** Центр и размер тела: по ним — дуги углов и где брать точку на линии пересечения. */
+  const masshtab = useMemo<Masshtab>(() => {
+    if (!poly?.vertices.length) return { c: [0, 0, 0], s: 1 };
+    const v = poly.vertices;
+    const c = [0, 1, 2].map((k) => v.reduce((s, q) => s + q[k]!, 0) / v.length) as V3;
+    const s = Math.max(...[0, 1, 2].map((k) => Math.max(...v.map((q) => q[k]!)) - Math.min(...v.map((q) => q[k]!))));
+    return { c, s: s || 1 };
+  }, [poly]);
+  const izmSceny = useMemo(
+    () =>
+      izmereniya.flatMap((iz) => {
+        const ch = izmerit(iz, mir, masshtab);
+        return 'net' in ch ? [] : [{ id: iz.id, ch }];
+      }),
+    [izmereniya, mir, masshtab],
+  );
+  const vybrannoeI: { id: string; ch: Chertezh } | null = (aktivnoeI && izmSceny.find((x) => x.id === aktivnoeI)) || null;
   /** Линии, взятые опорой плоскости или прямой, подсвечены; выбранная — тоже. */
   const vydelenaLiniya =
     opora && 'l' in opora ? opora.l : obj && 'l' in obj ? obj.l : (sbor.opory.find((k): k is { l: string } => 'l' in k)?.l ?? aktivnayaL);
@@ -441,9 +469,10 @@ function SolidWindow({
     }
     if (totZhe(obj, x)) return;
     setObj(null);
-    const net = pochemuNetPeresech(obj, x, mir);
-    if (ploskiy(obj) && ploskiy(x)) {
-      const nova: Liniya = { id: newId(), vid: 'peresech', p1: obj, p2: x, imya: novoeImyaLinii(linii) };
+    const o = obj as Obj;
+    const net = pochemuNetPeresech(o, x, mir);
+    if (ploskiy(o) && ploskiy(x)) {
+      const nova: Liniya = { id: newId(), vid: 'peresech', p1: o, p2: x, imya: novoeImyaLinii(linii) };
       const est = takayaZhe(linii, nova);
       if (est) setAktivnayaL(est.id);
       else if (net) setOshibka(net);
@@ -453,13 +482,62 @@ function SolidWindow({
       }
       return;
     }
-    const a = obj;
+    const a = obj as Obj;
     const est = tochki.find((t) => t.gde.t === 'peresech' && ((totZhe(t.gde.a, a) && totZhe(t.gde.b, x)) || (totZhe(t.gde.a, x) && totZhe(t.gde.b, a))));
     if (est) setAktivnaya(est.id);
     else if (net) setOshibka(net);
     else dobavit({ t: 'peresech', a, b: x });
   };
+  /** Измерить: два объекта — точки, прямые, рёбра, оси, плоскости, грани. */
+  const onTapIzm = (h: Popadanie | null) => {
+    setOshibka(null);
+    const x: Cel | null =
+      h?.t === 'tochka'
+        ? { p: h.id }
+        : h?.t === 'vershina'
+          ? { v: h.v }
+          : h?.t === 'liniya'
+            ? { l: h.id }
+            : h?.t === 'ploskost'
+              ? { pl: h.id }
+              : h?.t === 'mesto' && h.gde.t === 'rebro'
+                ? { r: [h.gde.a, h.gde.b] }
+                : h?.t === 'mesto' && h.gde.t === 'os'
+                  ? { os: h.gde.a }
+                  : h?.t === 'mesto' && h.gde.t === 'gran'
+                    ? { gran: h.gde.f }
+                    : null;
+    if (!x) {
+      setObj(null);
+      return;
+    }
+    if (!obj) {
+      setObj(x);
+      setAktivnoeI(null);
+      return;
+    }
+    if (totZhe(obj, x)) return;
+    const a = obj;
+    setObj(null);
+    const est = takoeZhe(izmereniya, a, x);
+    if (est) {
+      setAktivnoeI(est.id);
+      return;
+    }
+    const ch = izmerit({ a, b: x }, mir, masshtab);
+    if ('net' in ch) {
+      setOshibka(ch.net);
+      return;
+    }
+    const novoe: Izmerenie = { id: newId(), a, b: x };
+    obshcheeIzmenenie({ izmereniya: [...izmereniya, novoe] });
+    setAktivnoeI(novoe.id);
+  };
   const onTap = (h: Popadanie | null) => {
+    if (instr === 'izmerit') {
+      onTapIzm(h);
+      return;
+    }
     if (instr === 'peresech') {
       onTapPeresech(h);
       return;
@@ -499,33 +577,42 @@ function SolidWindow({
     setAktivnaya(h?.t === 'tochka' ? h.id : null);
     setAktivnayaL(h?.t === 'liniya' ? h.id : null);
     setAktivnayaPl(h?.t === 'ploskost' ? h.id : null);
+    setAktivnoeI(h?.t === 'izmerenie' ? h.id : null);
   };
   const onSdvig = (id: string, gde: Gde) =>
     obshcheeIzmenenie({ tochki: tochki.map((t) => (t.id === id ? { ...t, gde } : t)) }, false);
   const stroyka: Stroyka = {
     vybor: instr !== null && instr !== 'tochka',
-    linii: instr === null || CHEREZ.has(instr) || instr === 'ploskost' || instr === 'pl_perp' || instr === 'peresech',
-    ploskosti: instr === null ? 'pervye' : instr === 'pl_parallel' ? 'blizhe' : instr === 'peresech' ? 'sechenie' : 'net',
+    linii: instr === null || CHEREZ.has(instr) || instr === 'ploskost' || instr === 'pl_perp' || instr === 'peresech' || instr === 'izmerit',
+    ploskosti: instr === null ? 'pervye' : instr === 'pl_parallel' ? 'blizhe' : instr === 'peresech' || instr === 'izmerit' ? 'sechenie' : 'net',
+    izmereniya: instr === null,
     onTap,
     onSdvig,
   };
   /** Delete: выбранная точка, прямая или плоскость — со всем, что на ней построено. */
   const udalitTochku = useCallback(() => {
+    if (aktivnoeI) {
+      obshcheeIzmenenie({ izmereniya: izmereniya.filter((x) => x.id !== aktivnoeI) });
+      setAktivnoeI(null);
+      return;
+    }
     const chto = aktivnayaPl ? { ploskost: aktivnayaPl } : aktivnayaL ? { liniya: aktivnayaL } : aktivnaya ? { tochka: aktivnaya } : null;
     if (!chto) return;
-    obshcheeIzmenenie(udalitVse({ tochki, linii, ploskosti }, chto));
+    // Ушли точки, прямые, плоскости — уходят и измерения между ними
+    const ostalos = udalitVse({ tochki, linii, ploskosti }, chto);
+    obshcheeIzmenenie({ ...ostalos, izmereniya: zhivye(izmereniya, ostalos) });
     setAktivnaya(null);
     setAktivnayaL(null);
     setAktivnayaPl(null);
-  }, [aktivnaya, aktivnayaL, aktivnayaPl, tochki, linii, ploskosti, obshcheeIzmenenie]);
+  }, [aktivnaya, aktivnayaL, aktivnayaPl, aktivnoeI, tochki, linii, ploskosti, izmereniya, obshcheeIzmenenie]);
 
   /* Delete убирает выбранную точку, а не всю фигуру; Esc — выход из построения */
   useEffect(() => {
-    if (!selected || (!aktivnaya && !aktivnayaL && !aktivnayaPl && !instr && !pervaya)) return undefined;
+    if (!selected || (!aktivnaya && !aktivnayaL && !aktivnayaPl && !aktivnoeI && !instr && !pervaya)) return undefined;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if ((aktivnaya || aktivnayaL || aktivnayaPl) && (e.key === 'Delete' || e.key === 'Backspace')) udalitTochku();
+      if ((aktivnaya || aktivnayaL || aktivnayaPl || aktivnoeI) && (e.key === 'Delete' || e.key === 'Backspace')) udalitTochku();
       else if (e.key === 'Escape') sbrosit();
       else return;
       e.preventDefault();
@@ -533,7 +620,7 @@ function SolidWindow({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [selected, aktivnaya, aktivnayaL, aktivnayaPl, instr, pervaya, udalitTochku]);
+  }, [selected, aktivnaya, aktivnayaL, aktivnayaPl, aktivnoeI, instr, pervaya, udalitTochku]);
   const spec: SceneSpec = useMemo(
     () => ({
       poly,
@@ -559,8 +646,10 @@ function SolidWindow({
       podsvetka,
       ploskosti: ploskostiSceny,
       vydelenaPl: sbor.pl && 'pl' in sbor.pl ? sbor.pl.pl : obj && 'pl' in obj ? obj.pl : aktivnayaPl,
+      izmereniya: izmSceny,
+      vydelenoIzm: aktivnoeI,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiSceny, sbor, obj, aktivnayaPl],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiSceny, sbor, obj, aktivnayaPl, izmSceny, aktivnoeI],
   );
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
@@ -617,6 +706,7 @@ function SolidWindow({
     const q = vybrannaya && p.osi ? naydeny.find((t) => t.id === vybrannaya.id) : null;
     // Выбранная точка с осями — её координаты; иначе подсказка инструмента
     if (oshibka) lines.push(oshibka);
+    else if (vybrannoeI) lines.push(vybrannoeI.ch.text);
     else if (q) lines.push(`${q.imya}${koordinaty(q.p)}`);
     else if (DVUH.has(instr)) {
       const chto = instr === 'otrezok' ? 'Отрезок' : instr === 'luch' ? 'Луч' : 'Прямая';
@@ -639,6 +729,8 @@ function SolidWindow({
       lines.push(sbor.refs.length ? 'Перпендикулярная плоскость: теперь прямая, ребро или ось' : sbor.opory.length ? 'Перпендикулярная плоскость: теперь точка' : 'Перпендикулярная плоскость: нажмите на точку и на прямую, ребро или ось');
     } else if (instr === 'peresech') {
       lines.push(obj ? 'Пересечение: теперь второй объект — прямая, ребро, ось, плоскость или грань' : 'Пересечение: нажмите на прямую, ребро, ось, плоскость или грань');
+    } else if (instr === 'izmerit') {
+      lines.push(obj ? 'Измерить: теперь второй объект' : 'Измерить: нажмите на точку, прямую, ребро, плоскость или грань, потом на второй');
     } else if (instr === 'seredina') lines.push(pervaya ? 'Середина: теперь вторая точка или вершина' : 'Середина: нажмите на точку или вершину');
     else if (instr === 'tochka') lines.push(poly ? 'Нажмите на ребро, грань, ось или сетку — появится точка' : 'Нажмите на ось или сетку — появится точка');
   }
@@ -668,6 +760,7 @@ function SolidWindow({
                   setObj(null);
                   // Карточка выбранного не закрывает чертёж, пока строим
                   if (i) {
+                    setAktivnoeI(null);
                     setAktivnaya(null);
                     setAktivnayaL(null);
                     setAktivnayaPl(null);
@@ -681,6 +774,7 @@ function SolidWindow({
                 liniya={vybrannayaL ? { id: vybrannayaL.id, opisanie: opisanieLinii(vybrannayaL, mir), vid: vybrannayaL.vid } : null}
                 onVid={(vid) => obshcheeIzmenenie({ linii: linii.map((l) => (l.id === vybrannayaL?.id && cherezDve(l) ? { ...l, vid } : l)) })}
                 ploskost={vybrannayaPl ? { opisanie: opisaniePl(vybrannayaPl, mir) } : null}
+                izmerenie={vybrannoeI ? { opisanie: vybrannoeI.ch.text } : null}
               />
             ) : null}
             {selected ? <VidTela zoom={p.zoom} onVid={(v) => update(v)} /> : null}
@@ -772,6 +866,7 @@ const SOLID_TOOL = registerTool<SolidProps>({
     tochki: [],
     linii: [],
     ploskosti: [],
+    izmereniya: [],
     nachaloA: false,
     w: 360,
     hgt: 300,

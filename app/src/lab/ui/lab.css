@@ -1159,6 +1159,18 @@
 .lab-solid3d__labels span.is-liniya {
   color: var(--lab-c-0e8fb0);
 }
+/* Число измерения — прямо, цветом измерений; выбранное — с рамкой */
+.lab-solid3d__labels span.is-izm {
+  font-family: KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif;
+  font-style: normal;
+  font-size: 15px;
+  color: var(--lab-c-dc2626);
+}
+.lab-solid3d__labels span.is-izm.is-vybrano {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 /* Оси координат: буквы — цветом оси, числа делений — мелко и прямо */
 .lab-solid3d__labels span.is-os-x { color: var(--lab-c-c0392b); }
 .lab-solid3d__labels span.is-os-y { color: var(--lab-c-0a9a6e); }
@@ -1219,8 +1231,8 @@
 }
 /* Инструменты — значками: десять в строку окна шириной 360 */
 .lab-solid3d__stroyka .lab-chip.is-znak {
-  min-width: 28px;
-  padding: 0 5px;
+  min-width: 26px;
+  padding: 0 4px;
   justify-content: center;
 }
 .lab-solid3d__vidy {

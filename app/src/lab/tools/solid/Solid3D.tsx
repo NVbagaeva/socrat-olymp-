@@ -13,6 +13,7 @@ import { edges, type Polyhedron } from '../../math/polyhedra';
 import { planNet, unfold } from '../../math/net';
 import { edgePointPos, sectionThrough, type EdgePoint } from '../../math/section';
 import { measure } from '../../math/measure';
+import type { Chertezh } from '../../math/izmereniya';
 import { coneUnfold, cylinderUnfold, revolve, type RoundMesh } from '../../math/round';
 import { add3, cross3, dot3, len3, mul3, norm3, sub3, type V3 } from '../../math/vec';
 import { obrezat, type Geom } from '../../math/pryamye';
@@ -148,6 +149,10 @@ export interface SceneSpec {
   ploskosti: PloskostSceny[];
   /** Выбранная (или взятая опорой) плоскость. */
   vydelenaPl: string | null;
+  /** Измерения на чертеже (math/izmereniya.ts). */
+  izmereniya: { id: string; ch: Chertezh }[];
+  /** Выбранное измерение — с подсветкой. */
+  vydelenoIzm: string | null;
 }
 
 export interface PloskostSceny {
@@ -179,6 +184,7 @@ export type Popadanie =
   | { t: 'vershina'; v: number }
   | { t: 'liniya'; id: string }
   | { t: 'ploskost'; id: string }
+  | { t: 'izmerenie'; id: string }
   | { t: 'mesto'; gde: Gde };
 
 /** Построения: что делать по нажатию и при перетаскивании точки. */
@@ -195,6 +201,8 @@ export interface Stroyka {
    * пропускается — второе нажатие на неё берёт грань за ней.
    */
   ploskosti: 'net' | 'pervye' | 'blizhe' | 'sechenie';
+  /** Ловить нажатие на подпись измерения (выбор). */
+  izmereniya: boolean;
   onTap: (h: Popadanie | null) => void;
   onSdvig: (id: string, gde: Gde) => void;
 }
@@ -506,7 +514,7 @@ export function Solid3D({
     if (e.type !== 'pointerup' || !c || !st) return;
     if ((d.kind === 'rotate' || d.kind === 'tochka') && !d.sdvig) {
       const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
-      st.onTap(popadanie(c, specRef.current, px, py, w, h, st.linii, st.ploskosti));
+      st.onTap(popadanie(c, specRef.current, px, py, w, h, st.linii, st.ploskosti, st.izmereniya));
     }
   };
 
@@ -933,6 +941,25 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
       }
     }
   }
+  /* Измерения: измеренное — сплошным красным, вспомогательное — пунктиром, дуги и значки — тонко */
+  if (spec.unfold === 0) {
+    for (const iz of spec.izmereniya) {
+      const { linii, punktir, znaki } = iz.ch;
+      if (iz.id === spec.vydelenoIzm && linii.length + punktir.length + znaki.length) {
+        const m = lineMat({ color: accent, width: 6 });
+        m.opacity = 0.45;
+        m.depthTest = false;
+        group.add(segs([...linii, ...punktir, ...znaki], m));
+      }
+      if (linii.length) addEdges(linii, LC.red, 2.2);
+      if (punktir.length) {
+        const m = lineMat({ color: LC.red, width: 1.6, dashed: true });
+        m.depthTest = false;
+        group.add(segs(punktir, m));
+      }
+      if (znaki.length) addEdges(znaki, LC.red, 1.3);
+    }
+  }
   if (spec.unfold === 0 && spec.podsvetka.length) {
     const m = lineMat({ color: accent, width: 6 });
     m.opacity = 0.45;
@@ -1079,10 +1106,22 @@ function popadanie(
   h: number,
   linii = false,
   ploskosti: Stroyka['ploskosti'] = 'net',
+  izmereniya = false,
 ): Popadanie | null {
   if (spec.unfold > 0) return null;
   let tochka: string | null = null;
   let bd = 14;
+  // Подпись измерения стоит рядом со своей меткой — нажатие на неё выбирает измерение
+  if (izmereniya) {
+    let id: string | null = null;
+    let bi = 24;
+    for (const iz of spec.izmereniya) {
+      const q = project(c, iz.ch.metka, w, h);
+      const d = Math.hypot(q.x - px, q.y - py);
+      if (d < bi) [bi, id] = [d, iz.id];
+    }
+    if (id) return { t: 'izmerenie', id };
+  }
   for (const t of spec.tochki) {
     const q = project(c, t.p, w, h);
     const d = Math.hypot(q.x - px, q.y - py);
@@ -1217,7 +1256,7 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
     s.dataset.x = q.x.toFixed(1);
     s.dataset.y = q.y.toFixed(1);
     // Числа делений — как есть; буквы — буква и индекс (A₁)
-    const { bukva, indeks } = cls === 'is-del' ? { bukva: text, indeks: '' } : (razobrat(text) as { bukva: string; indeks: string });
+    const { bukva, indeks } = cls === 'is-del' || cls.startsWith('is-izm') ? { bukva: text, indeks: '' } : (razobrat(text) as { bukva: string; indeks: string });
     s.textContent = bukva;
     if (indeks !== '') {
       const sub = document.createElement('sub');
@@ -1277,6 +1316,8 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
       const cc = mul3(k.pts.reduce((m, q) => add3(m, q), [0, 0, 0] as V3), 1 / k.pts.length);
       add(k.imya, add3(cc, mul3(sub3(k.pts[0]!, cc), 0.85)), 'is-ploskost', k.cvet);
     }
+  // Измерения — число у метки
+  if (spec.unfold === 0) for (const iz of spec.izmereniya) add(iz.ch.znachenie, iz.ch.metka, iz.id === spec.vydelenoIzm ? 'is-izm is-vybrano' : 'is-izm');
   if (osi) {
     ['x', 'y', 'z'].forEach((b, a) => add(b, os(a, osi.plus), `is-os is-os-${b}`));
     // Числа — только на положительных полуосях: иначе чертёж в цифрах
