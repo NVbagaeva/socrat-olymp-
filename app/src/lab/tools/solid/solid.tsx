@@ -19,6 +19,9 @@ import { cherezDve, geometriya, novoeImyaLinii, opisanieLinii, takayaZhe, type L
 import { geometriyaPl, novoeImyaPl, opisaniePl, pochemuNet, sechenie, takayaZhePl, udalitVse, type PlOpora, type Ploskost } from '../../math/ploskosti';
 import type { V3 } from '../../math/vec';
 import { StroykaTela, type Instrument } from './StroykaTela';
+import { noviyPoryadok, protokol, type Zapis } from '../../math/protokol';
+import { chertezhSvg } from './chertezhSvg';
+import { download } from '../../core/exportPng';
 import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
 import { VidUchitelya } from '../../ui/VidUchitelya';
 import { VidTela } from './VidTela';
@@ -58,6 +61,14 @@ export interface SolidProps {
   izmereniya: Izmerenie[];
   /** Сечение плоскостью pl по шагам, открыт шаг i — общее для всех на доске. */
   poShagam: { pl: string; i: number } | null;
+  /** Порядок построения (id точек, прямых, плоскостей, измерений) — для протокола. */
+  poryadok: string[];
+  /** Скрытые объекты построения: есть и держат другие, но не нарисованы. */
+  skryto: string[];
+  /** Протокол: построение показано до шага i (с нуля) — общее для всех на доске. */
+  protokolShag: number | null;
+  /** Карточка протокола у выделенной фигуры открыта (переключатель в панели фигуры). */
+  protokol: boolean;
   /** Начало координат в вершине A, а не в центре основания. */
   nachaloA: boolean;
   w: number;
@@ -112,6 +123,7 @@ const CHEREZ = new Set<Instrument>(['parallel', 'perp']);
 const PLOSKOSTI = new Set<Instrument>(['ploskost', 'pl_parallel', 'pl_perp']);
 const NET_PL: Ploskost[] = [];
 const NET_IZM: Izmerenie[] = [];
+const NET_ID: string[] = [];
 /** Цвета плоскостей по порядку — из палитры доски. */
 const CVETA_PL = [LC.amber, LC.green, LC.pink, LC.blue, LC.violet];
 /** Что набрано для плоскости: точки, прямые (рёбра, оси), плоскость или грань. */
@@ -136,7 +148,7 @@ function poleTela(p: Pick<SolidProps, 'kind' | 'n' | 'a' | 'b' | 'c' | 'h' | 'na
 
 function SolidWindow({
   item,
-  update: obshcheeIzmenenie,
+  update: izmenitDosku,
   api,
   selected,
 }: {
@@ -148,6 +160,37 @@ function SolidWindow({
   /* Ученик без права вращать для всех крутит фигуру у себя: ракурс живёт
      здесь и никуда не уходит (core/vrashchenie.ts). */
   const obshchiy = useVrashchenieObshchee();
+  /* Всё, что меняет построение, ведёт и порядок построения для протокола:
+     новое — в конец, удалённое — прочь; новое вне показа по шагам —
+     показ закрывается, иначе построенного не видно. */
+  const obshcheeIzmenenie = useCallback(
+    (patch: Partial<SolidProps>, commit?: boolean) => {
+      if (patch.tochki || patch.linii || patch.ploskosti || patch.izmereniya) {
+        const pp = item.props;
+        const ids = [
+          ...(patch.tochki ?? pp.tochki ?? []),
+          ...(patch.linii ?? pp.linii ?? []),
+          ...(patch.ploskosti ?? pp.ploskosti ?? []),
+          ...(patch.izmereniya ?? pp.izmereniya ?? []),
+        ].map((x) => x.id);
+        const bylo = pp.poryadok ?? NET_ID;
+        const stalo = noviyPoryadok(bylo, ids);
+        const est = new Set(ids);
+        const skr = pp.skryto ?? NET_ID;
+        const skr2 = skr.filter((id) => est.has(id));
+        const bylyId = new Set([...(pp.tochki ?? []), ...(pp.linii ?? []), ...(pp.ploskosti ?? []), ...(pp.izmereniya ?? [])].map((x) => x.id));
+        const novoe = ids.some((id) => !bylyId.has(id));
+        patch = {
+          ...patch,
+          ...(stalo !== bylo ? { poryadok: stalo } : {}),
+          ...(skr2.length !== skr.length ? { skryto: skr2 } : {}),
+          ...(novoe && pp.protokolShag != null ? { protokolShag: null } : {}),
+        };
+      }
+      izmenitDosku(patch, commit);
+    },
+    [izmenitDosku, item.props],
+  );
   const [svoy, setSvoy] = useState<Vid | null>(null);
   // Учитель разрешил вращать для всех — свой ракурс больше не нужен
   const [bylObshchiy, setBylObshchiy] = useState(obshchiy);
@@ -331,6 +374,32 @@ function SolidWindow({
     [izmereniya, mir, masshtab],
   );
   const vybrannoeI: { id: string; ch: Chertezh } | null = (aktivnoeI && izmSceny.find((x) => x.id === aktivnoeI)) || null;
+  /* Протокол построения: что строили по порядку, что скрыто, до какого шага показано */
+  const poryadok = p.poryadok ?? NET_ID;
+  const zapisi = useMemo(() => protokol(mir, izmereniya, poryadok, masshtab), [mir, izmereniya, poryadok, masshtab]);
+  const skryto = p.skryto ?? NET_ID;
+  const shag = p.protokolShag == null || !zapisi.length ? null : Math.max(0, Math.min(p.protokolShag, zapisi.length - 1));
+  const vidimo = useMemo(() => {
+    const skr = new Set(skryto);
+    const do_ = shag === null ? null : new Set(zapisi.slice(0, shag + 1).map((z) => z.id));
+    return (id: string) => !skr.has(id) && (!do_ || do_.has(id));
+  }, [skryto, shag, zapisi]);
+  const skryt = (id: string) => obshcheeIzmenenie({ skryto: skryto.includes(id) ? skryto.filter((x) => x !== id) : [...skryto, id] });
+  /** Убрать последний шаг протокола — со всем, что на нём держится (на нём держаться может только измерение). */
+  const ubratPosledniy = () => {
+    const z: Zapis | undefined = zapisi.at(-1);
+    if (!z) return;
+    if (z.vid === 'izmerenie') {
+      obshcheeIzmenenie({ izmereniya: izmereniya.filter((x) => x.id !== z.id) });
+      return;
+    }
+    const chto = z.vid === 'tochka' ? { tochka: z.id } : z.vid === 'liniya' ? { liniya: z.id } : { ploskost: z.id };
+    const ostalos = udalitVse({ tochki, linii, ploskosti }, chto);
+    obshcheeIzmenenie({ ...ostalos, izmereniya: zhivye(izmereniya, ostalos) });
+    setAktivnaya(null);
+    setAktivnayaL(null);
+    setAktivnayaPl(null);
+  };
   /** Линии, взятые опорой плоскости или прямой, подсвечены; выбранная — тоже. */
   const vydelenaLiniya =
     opora && 'l' in opora ? opora.l : obj && 'l' in obj ? obj.l : (sbor.opory.find((k): k is { l: string } => 'l' in k)?.l ?? aktivnayaL);
@@ -675,19 +744,34 @@ function SolidWindow({
       osi: p.osi,
       setka: p.setka,
       color: p.color,
-      tochki: naydeny,
+      tochki: naydeny.filter((t) => vidimo(t.id)),
       vydeleno,
-      linii: liniiSceny,
+      linii: liniiSceny.filter((l) => vidimo(l.id)),
       vydelenaLiniya,
       podsvetka,
-      ploskosti: ploskostiNaChertezhe,
+      ploskosti: ploskostiNaChertezhe.filter((q) => vidimo(q.id)),
       shagi: shagiSceny,
       vydelenaPl: sbor.pl && 'pl' in sbor.pl ? sbor.pl.pl : obj && 'pl' in obj ? obj.pl : aktivnayaPl,
-      izmereniya: izmSceny,
+      izmereniya: izmSceny.filter((x) => vidimo(x.id)),
       vydelenoIzm: aktivnoeI,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiNaChertezhe, shagiSceny, sbor, obj, aktivnayaPl, izmSceny, aktivnoeI],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiNaChertezhe, shagiSceny, sbor, obj, aktivnayaPl, izmSceny, aktivnoeI, vidimo],
   );
+  /* Чертёж — в SVG и на печать: та же проекция, видимое сплошным, невидимое пунктиром */
+  const svg = () => chertezhSvg(spec, p.w, p.hgt);
+  const skachatSvg = () => {
+    const s = svg();
+    if (!s) return;
+    download(new Blob([s], { type: 'image/svg+xml' }), `${title(p)}.svg`);
+    api.track('solid_svg');
+  };
+  const pechat = () => {
+    const s = svg();
+    if (!s) return;
+    const spisokZapisey = zapisi.filter((z) => vidimo(z.id));
+    pechatat(title(p), s, spisokZapisey.map((z) => z.text));
+    api.track('solid_print');
+  };
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
 
@@ -735,9 +819,12 @@ function SolidWindow({
   // Сечение тела плоскостью — под фигурой, как сечение KLM: у выбранной
   // плоскости, иначе у последней построенной (строк под фигурой мало)
   // По шагам — текст шага для всех на доске (вместо строки сечения: она в последнем шаге)
+  if (shag !== null && p.unfold === 0) lines.push(`Шаг ${shag + 1} из ${zapisi.length}: ${zapisi[shag]!.text}`);
   if (spisok && p.unfold === 0) lines.push(`Шаг ${nomer + 1}. ${spisok[nomer]!.text}`);
   else if (p.unfold === 0) {
-    const q = ploskostiSceny.find((x) => x.id === aktivnayaPl) ?? ploskostiSceny.at(-1);
+    // Скрытая или ещё не построенная (протокол по шагам) плоскость — без строки сечения
+    const vidny = ploskostiSceny.filter((x) => vidimo(x.id));
+    const q = vidny.find((x) => x.id === aktivnayaPl) ?? vidny.at(-1);
     const t = q ? sechenieSlovami(q.id) : null;
     if (t) lines.push(t);
   }
@@ -818,6 +905,18 @@ function SolidWindow({
                 shagi={spisok && poShagam ? { text: spisok[nomer]!.text, i: nomer, n: spisok.length } : null}
                 onShag={(i) => poShagam && obshcheeIzmenenie({ poShagam: { ...poShagam, i } })}
                 onVyhod={() => obshcheeIzmenenie({ poShagam: null })}
+                protokol={
+                  p.protokol
+                    ? {
+                        zapisi: zapisi.map((z) => ({ id: z.id, text: z.text, skryt: skryto.includes(z.id) })),
+                        shag,
+                        onShag: (i) => obshcheeIzmenenie({ protokolShag: i }),
+                        onSkryt: skryt,
+                        onUbrat: ubratPosledniy,
+                        ...(spec.round ? {} : { onSvg: skachatSvg, onPechat: pechat }),
+                      }
+                    : null
+                }
               />
             ) : null}
             {selected ? <VidTela zoom={p.zoom} onVid={(v) => update(v)} /> : null}
@@ -832,6 +931,30 @@ function SolidWindow({
       </div>
     </div>
   );
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * Печать чертежа с протоколом: страница в скрытой рамке — печатается она
+ * одна, без доски вокруг. Рамка остаётся до следующей печати (Safari
+ * печатает уже после возврата из print()).
+ */
+function pechatat(zagolovok: string, svg: string, shagi: string[]) {
+  document.querySelector('iframe[data-pechat-tela]')?.remove();
+  const f = document.createElement('iframe');
+  f.setAttribute('data-pechat-tela', '');
+  f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  f.srcdoc = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${esc(zagolovok)}</title><style>
+@page { margin: 14mm; }
+body { margin: 0; font: 13pt/1.45 'Times New Roman', Times, serif; color: ${LC.ink}; }
+h1 { font-size: 15pt; margin: 0 0 8pt; }
+svg { display: block; max-width: 100%; height: auto; margin: 0 0 10pt; }
+ol { margin: 0; padding-left: 1.6em; }
+</style></head><body><h1>${esc(zagolovok)}</h1>${svg.replace(/<rect [^>]*\/>/, '')}${shagi.length ? `<ol>${shagi.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}</body></html>`;
+  f.onload = () => f.contentWindow?.print();
+  document.body.appendChild(f);
 }
 
 function netItem(item: Item<SolidProps>, api: ToolApi) {
@@ -911,6 +1034,10 @@ const SOLID_TOOL = registerTool<SolidProps>({
     ploskosti: [],
     izmereniya: [],
     poShagam: null,
+    poryadok: [],
+    skryto: [],
+    protokolShag: null,
+    protokol: false,
     nachaloA: false,
     w: 360,
     hgt: 300,
@@ -943,6 +1070,8 @@ const SOLID_TOOL = registerTool<SolidProps>({
     const osi: ContextAction<SolidProps>[] = [
       { kind: 'toggle', label: 'Оси', key: 'osi' },
       { kind: 'toggle', label: 'Сетка', key: 'setka' },
+      // Протокол построения: шаги по порядку, показ до шага, SVG и печать
+      { kind: 'toggle', label: 'Протокол', key: 'protokol' },
     ];
     const cvet: ContextAction<SolidProps> = {
       kind: 'select',

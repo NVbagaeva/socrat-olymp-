@@ -1297,6 +1297,61 @@
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
+/* Протокол построения: шаги по порядку, нажатие — показать до шага, глаз — скрыть */
+.lab-solid3d__protokol {
+  max-width: min(300px, calc(100% - 4px));
+}
+.lab-solid3d__zapisi {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 132px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.lab-solid3d__zapis {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+.lab-solid3d__zapis[aria-current='step'] {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.lab-solid3d__zapis-text {
+  flex: 1;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-solid3d__zapis-text:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.lab-solid3d__zapis-n {
+  color: var(--color-text-secondary);
+}
+.lab-solid3d__zapis.is-pozzhe .lab-solid3d__zapis-text,
+.lab-solid3d__zapis.is-skryt .lab-solid3d__zapis-text {
+  color: var(--color-text-secondary);
+  opacity: 0.6;
+}
+.lab-solid3d__stroyka .lab-solid3d__zapis .lab-chip.is-znak {
+  min-height: 26px;
+  min-width: 26px;
+  padding: 0 4px;
+  box-shadow: none;
+}
 .lab-solid3d__msg {
   place-self: center;
   color: var(--color-text-secondary);

@@ -18,7 +18,8 @@ import { coneUnfold, cylinderUnfold, revolve, type RoundMesh } from '../../math/
 import { add3, cross3, dot3, len3, mul3, norm3, sub3, type V3 } from '../../math/vec';
 import { obrezat, type Geom } from '../../math/pryamye';
 import { vKuske, vRamke, type PlGeom } from '../../math/ploskosti';
-import { napravlenie, povernut, shagOsi, zum } from '../../math/kamera';
+import { povernut, zum } from '../../math/kamera';
+import { center, CVET_OSI, deleniya, kameraSceny, osiSceny, ramka } from './kadr';
 import {
   blizhayshayaDolya,
   karkas,
@@ -581,117 +582,16 @@ function tolkoVid(a: SceneSpec, b: SceneSpec): boolean {
   return true;
 }
 
-function center(spec: SceneSpec): { c: V3; r: number } {
-  if (spec.poly) {
-    const vs = spec.poly.vertices;
-    const min = [0, 1, 2].map((k) => Math.min(...vs.map((v) => v[k]!)));
-    const max = [0, 1, 2].map((k) => Math.max(...vs.map((v) => v[k]!)));
-    const c: V3 = [(min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2];
-    const r = Math.max(...vs.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])));
-    return { c, r };
-  }
-  const rd = spec.round;
-  // Пустое пространство: начало координат в центре
-  if (!rd) return { c: [0, 0, 0], r: 1.6 };
-  const hh = rd.kind === 'sphere' ? rd.r : rd.h / 2;
-  return { c: [0, 0, hh], r: Math.hypot(rd.r, hh) };
-}
-
-/** Габарит тела (без тела — null). */
-function gabarit(spec: SceneSpec): { min: V3; max: V3 } | null {
-  if (spec.poly) {
-    const vs = spec.poly.vertices;
-    const min = [0, 1, 2].map((k) => Math.min(...vs.map((v) => v[k]!))) as V3;
-    const max = [0, 1, 2].map((k) => Math.max(...vs.map((v) => v[k]!))) as V3;
-    return { min, max };
-  }
-  const rd = spec.round;
-  if (!rd) return null;
-  return { min: [-rd.r, -rd.r, 0], max: [rd.r, rd.r, rd.kind === 'sphere' ? 2 * rd.r : rd.h] };
-}
-
-/**
- * Оси как на школьном чертеже: положительные полуоси выходят за тело,
- * отрицательные — короткие. В пустом пространстве — симметрично.
- * plus и minus — концы осей (minus < 0), shag — шаг делений.
- */
-function osiSceny(spec: SceneSpec): { plus: number; minus: number; shag: number } {
-  const g = gabarit(spec);
-  if (!g) return { plus: 1.5, minus: -1.5, shag: shagOsi(1.5) };
-  const S = Math.max(g.max[0] - g.min[0], g.max[1] - g.min[1], g.max[2] - g.min[2]);
-  const plus = Math.max(0, ...g.max) + 0.35 * S;
-  const minus = Math.min(0, ...g.min) - 0.25 * S;
-  return { plus, minus, shag: shagOsi(plus) };
-}
-
-const CVET_OSI = [LC.crimson, LC.green, LC.blue] as const;
-
-/** Деления на осях: точки без нуля, не у самых концов. */
-function deleniya(o: { plus: number; minus: number; shag: number }): number[] {
-  const out: number[] = [];
-  for (let k = 1; k * o.shag <= o.plus * 0.92; k++) out.push(k * o.shag);
-  for (let k = 1; -k * o.shag >= o.minus * 0.92; k++) out.push(-k * o.shag);
-  return out;
-}
-
-/** Что держит в кадре камера: тело, а с осями — и концы осей. */
-function kadr(spec: SceneSpec): { c: V3; r: number } {
-  const t = center(spec);
-  if (!spec.osi) return t;
-  const o = osiSceny(spec);
-  const tochki: V3[] = [];
-  for (let a = 0; a < 3; a++)
-    for (const v of [o.plus, o.minus]) tochki.push([a === 0 ? v : 0, a === 1 ? v : 0, a === 2 ? v : 0]);
-  const g = gabarit(spec);
-  if (g) tochki.push(g.min, g.max);
-  const min = [0, 1, 2].map((k) => Math.min(...tochki.map((v) => v[k]!)));
-  const max = [0, 1, 2].map((k) => Math.max(...tochki.map((v) => v[k]!)));
-  const c: V3 = [(min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2];
-  const r = Math.max(
-    ...tochki.map((v) => Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])),
-    t.r + Math.hypot(t.c[0] - c[0], t.c[1] - c[1], t.c[2] - c[2]),
-  );
-  // Оси — тонкие линии к краям, тело — в середине: чуть плотнее кадр
-  return { c, r: r * 0.9 };
-}
-
-/**
- * Рамка сцены, которой обрезаны прямые и лучи: тело (или оси пустого
- * пространства) с полями, с осями и всеми точками построений.
- */
-function ramka(spec: SceneSpec): { min: V3; max: V3 } {
-  const tochki: V3[] = spec.tochki.map((t) => t.p);
-  for (const l of spec.linii) {
-    tochki.push(l.g.o);
-    if (Number.isFinite(l.g.t1)) tochki.push(add3(l.g.o, mul3(l.g.d, l.g.t1)));
-    if (l.g.osnovanie) tochki.push(l.g.osnovanie.h);
-  }
-  const g = gabarit(spec);
-  if (g) tochki.push(g.min, g.max);
-  if (spec.osi || !g) {
-    const o = osiSceny(spec);
-    tochki.push([o.minus, o.minus, o.minus], [o.plus, o.plus, o.plus]);
-  }
-  const min = [0, 1, 2].map((k) => Math.min(...tochki.map((v) => v[k]!))) as V3;
-  const max = [0, 1, 2].map((k) => Math.max(...tochki.map((v) => v[k]!))) as V3;
-  const S = g ? Math.max(g.max[0] - g.min[0], g.max[1] - g.min[1], g.max[2] - g.min[2]) : 1;
-  const pole = 0.3 * S;
-  return { min: [min[0] - pole, min[1] - pole, min[2] - pole], max: [max[0] + pole, max[1] + pole, max[2] + pole] };
-}
-
 function placeCamera(c: Ctx, spec: SceneSpec, w: number, h: number) {
-  const { c: cc, r } = kadr(spec);
-  // При развёртке объект растёт — отодвигаем камеру
-  const k = 1 + spec.unfold * 1.4;
-  const dist = ((r * k) / Math.sin((c.camera.fov * Math.PI) / 360)) * 1.08 / zum(spec.zoom || 1);
+  const k = kameraSceny(spec, w, h);
+  c.camera.fov = k.fov;
   c.camera.aspect = w / h;
   // «Верх» — из ракурса: камера проходит через полюс без рывка (math/kamera.ts)
-  const { dir, up } = napravlenie(spec.yaw, spec.pitch);
-  c.camera.position.set(cc[0] + dist * dir[0], cc[1] + dist * dir[1], cc[2] + dist * dir[2]);
-  c.camera.up.set(up[0], up[1], up[2]);
-  c.camera.lookAt(cc[0], cc[1], cc[2]);
-  c.camera.near = dist / 50;
-  c.camera.far = dist * 10;
+  c.camera.position.set(k.glaz[0], k.glaz[1], k.glaz[2]);
+  c.camera.up.set(k.up[0], k.up[1], k.up[2]);
+  c.camera.lookAt(k.c[0], k.c[1], k.c[2]);
+  c.camera.near = k.dist / 50;
+  c.camera.far = k.dist * 10;
   c.camera.updateProjectionMatrix();
 }
 
