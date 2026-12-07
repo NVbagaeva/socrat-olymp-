@@ -252,6 +252,7 @@ const ALLOWED = new Set([
   'promo390@yandex.ru',
   'promo430@yandex.ru',
   'oplata@yandex.ru',
+  'ot-uchitelya@yandex.ru',
   'svoy@yandex.ru',
   'vtoroy@yandex.ru',
   'uchenik@yandex.ru',
@@ -6167,12 +6168,10 @@ async function runShkoly() {
       const file = path.join(SHOTS, `shkoly-${name}-${width}.png`);
       if (el === null) await page.screenshot({ path: file, style: SKRYT });
       else
-        await page
-          .locator(el)
-          .screenshot({
-            path: file,
-            style: `${SKRYT} .site-head { visibility: hidden !important; }`,
-          });
+        await page.locator(el).screenshot({
+          path: file,
+          style: `${SKRYT} .site-head { visibility: hidden !important; }`,
+        });
     };
     const voytiS = async (page, email, parol) => {
       await page.fill('input[name="email"]', email);
@@ -6627,14 +6626,22 @@ async function runLimity() {
  * лимита; на других вкладках и при своём тарифе — нет.
  */
 async function runOtUchitelya() {
-  const mock = makeMock();
-  registerInMock(mock, 'ot-uchitelya@yandex.ru', 'ot-uchitelya-1', 'Лена Учебная', 'student', {
-    birth_year: 2000,
-  });
-  const lena = mock.users.get('ot-uchitelya@yandex.ru');
   const den = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
   const TRENAZHER = `${SITE}/zadaniya/vychisleniya/trenazher/`;
   for (const width of [360, 430, 1280]) {
+    /* Свой мок на ширину: тренировка прошлой ширины не продолжается. */
+    const mock = makeMock();
+    registerInMock(
+      mock,
+      'ot-uchitelya@yandex.ru',
+      'lena-dlinnyy-parol-7',
+      'Лена Учебная',
+      'student',
+      {
+        birth_year: 2000,
+      },
+    );
+    const lena = mock.users.get('ot-uchitelya@yandex.ru');
     const errors = [];
     const { context, page } = await newPage(mock, width, errors);
     await context.addInitScript((d) => {
@@ -6651,7 +6658,7 @@ async function runOtUchitelya() {
       cherez: 'uchitel',
       uchitel: 'Ирина Сергеевна',
     });
-    await login(page, 'ot-uchitelya@yandex.ru', 'ot-uchitelya-1');
+    await login(page, 'ot-uchitelya@yandex.ru', 'lena-dlinnyy-parol-7');
     const plashka = page.locator('[data-testid="ot-uchitelya"]');
 
     await page.goto(TRENAZHER, { waitUntil: 'networkidle' });
@@ -7524,6 +7531,7 @@ try {
   else if (process.argv.includes('--dz2')) await runDz2();
   else if (process.argv.includes('--uvedomleniya')) await runUvedomleniya();
   else if (process.argv.includes('--shkoly')) await runShkoly();
+  else if (process.argv.includes('--ot-uchitelya')) await runOtUchitelya();
   else if (process.argv.includes('--oplata')) {
     await runOplata();
     await runPromokod();
