@@ -3678,3 +3678,9 @@ a.task-card--bank:focus-visible {
 .dz2-v-kabinete .shell {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Во фрейме экран низкий: липкая плашка «Сформировать» закрывала плитки
+   состава, и «⋯» (подтипы) на телефоне было не нажать. Здесь она — в
+   конце страницы, как обычный блок. */
+.dz2-v-kabinete .var-bar {
+  position: static;
+}
