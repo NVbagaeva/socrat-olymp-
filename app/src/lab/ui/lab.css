@@ -1151,6 +1151,10 @@
 .lab-solid3d__labels span.is-sec {
   color: var(--color-accent);
 }
+/* Буква прямой построений (a, b, c…) — строчная, цветом прямых */
+.lab-solid3d__labels span.is-liniya {
+  color: var(--lab-c-0e8fb0);
+}
 /* Оси координат: буквы — цветом оси, числа делений — мелко и прямо */
 .lab-solid3d__labels span.is-os-x { color: var(--lab-c-c0392b); }
 .lab-solid3d__labels span.is-os-y { color: var(--lab-c-0a9a6e); }
@@ -1204,6 +1208,26 @@
   align-items: center;
   gap: 6px;
   box-shadow: var(--shadow-sm, none);
+}
+/* Прямые — значками: строка не шире окна */
+.lab-solid3d__stroyka .lab-chip.is-znak {
+  min-width: 32px;
+  padding: 0 7px;
+  justify-content: center;
+}
+.lab-solid3d__vidy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lab-solid3d__stroyka .lab-solid3d__vidy .lab-chip {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.lab-solid3d__stroyka .lab-solid3d__vidy .lab-chip.is-znak {
+  min-width: 28px;
+  padding: 0 6px;
 }
 .lab-solid3d:has(.lab-solid3d__instr [aria-pressed='true']) {
   cursor: crosshair;
