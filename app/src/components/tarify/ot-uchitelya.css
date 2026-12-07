@@ -1,0 +1,69 @@
+/* Плашка «Подарок от учителя» над тренажёром (OtUchitelyaPlashka.tsx).
+   «Голубое стекло», только токены. */
+
+.ot-uchitelya {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--glass-tint-blue);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.ot-uchitelya__znak {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  fill: none;
+  stroke: var(--color-text-on-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ot-uchitelya__tekst {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ot-uchitelya__tekst p {
+  margin: 0;
+}
+.ot-uchitelya__metka {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-primary);
+}
+.ot-uchitelya__zagolovok {
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+  font-weight: 700;
+  color: var(--color-text-brand);
+}
+.ot-uchitelya__opisanie {
+  color: var(--color-text);
+}
+.ot-uchitelya__uchitel {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 480px) {
+  .ot-uchitelya {
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4);
+  }
+  .ot-uchitelya__znak {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+  }
+}

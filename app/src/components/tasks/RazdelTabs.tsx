@@ -17,6 +17,7 @@ import { hasActiveScope, scopeOfPath } from '@/lib/trainerSession/scope';
 import { useActiveTrainerScopes } from '@/lib/trainerSession/store';
 import { VkladkaIkonka } from './VkladkaIkonka';
 import { EtoZheV } from '@/components/level/EtoZheV';
+import { OtUchitelyaPlashka } from '@/components/tarify/OtUchitelyaPlashka';
 import { levelInfo, LEVELS } from '@/lib/level';
 
 export interface RazdelTabsProps {
@@ -162,6 +163,9 @@ export function RazdelTabs({
      меню материалов есть, и когда его нет. Иначе оформление плашки
      пришлось бы описывать дважды. */
   const para = bezPary ? null : paraUrovnya(base);
+  /* На вкладке тренажёра — плашка «Подарок от учителя»: у ученика учителя
+     с тарифом «Учитель» дневного лимита нет. */
+  const otUchitelya = active?.tail.includes('trenazher/') ? <OtUchitelyaPlashka /> : null;
   if (tutors === undefined) {
     return (
       <>
@@ -174,6 +178,7 @@ export function RazdelTabs({
             </>
           )}
         </TabsRow>
+        {otUchitelya}
       </>
     );
   }
@@ -192,6 +197,7 @@ export function RazdelTabs({
       >
         {lenta}
       </TutorMenu>
+      {otUchitelya}
     </>
   );
 }
