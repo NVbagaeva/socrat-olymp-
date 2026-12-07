@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { razmestit } from './mestoPaneli';
 
 import { getTool } from '../core/registry';
 import { itemBounds, unionRect, worldToScreen } from '../core/transform';
@@ -126,46 +127,58 @@ function ContextBarIn() {
   const vp = useLab((s) => s.board.viewport);
   const screen = useLab((s) => s.screen);
   const editing = useLab((s) => s.editing);
-  /* Высота панели: у задачи из банка она в несколько строк. */
+  /* Размер панели в ряд (над или под объектом): у задачи из банка и у
+     3D-тела она в несколько строк. Сбоку панель уже и выше — там её
+     размер не меряем, иначе решение «влезает ли над объектом» менялось бы
+     от того, где панель стоит сейчас. */
   const bar = useRef<HTMLDivElement>(null);
-  const [barH, setBarH] = useState(96);
+  const [razmer, setRazmer] = useState({ w: 480, h: 96 });
   useLayoutEffect(() => {
     const el = bar.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(() => {
+      if (el.classList.contains('is-sboku')) return;
+      const w = el.offsetWidth;
       const h = el.offsetHeight;
-      if (h > 0) setBarH((was) => (Math.abs(h - was) > 4 ? h : was));
+      if (h > 0) setRazmer((was) => (Math.abs(h - was.h) > 4 || Math.abs(w - was.w) > 4 ? { w, h } : was));
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  /* Телефон: панель — полосой внизу экрана (lab.css); настройки объекта —
+     по кнопке, иначе полоса закрывает пол-экрана вместе с объектом. */
+  const telefon = useTelefon();
+  const [nastroyki, setNastroyki] = useState(false);
   const sel = items.filter((i) => selection.includes(i.id));
   if (!sel.length) return null;
   const r = unionRect(sel.map(itemBounds))!;
   const top = worldToScreen(vp, { x: r.x + r.w / 2, y: r.y });
   const bottom = worldToScreen(vp, { x: r.x + r.w / 2, y: r.y + r.h });
+  const levo = worldToScreen(vp, { x: r.x, y: r.y }).x;
+  const pravo = worldToScreen(vp, { x: r.x + r.w, y: r.y }).x;
   const single = sel.length === 1 ? sel[0]! : null;
   const tool = single ? getTool(single.type) : undefined;
   const actions = single && tool?.contextActions ? tool.contextActions(single) : [];
   const locked = sel.every((i) => i.locked);
-  // Над объектом, если есть место (по настоящей высоте панели); иначе — под ним.
-  const above = top.y > barH + 56;
-  // Ни над, ни под объектом не помещается (высокий объект) — у верхнего края холста
-  const below = bottom.y + 44 + barH < screen.h - 96;
-  const pinned = !above && !below;
-  const y = above ? Math.max(8, top.y - 44) : pinned ? 8 : Math.min(screen.h - 60, bottom.y + 44);
-  const x = Math.max(8, Math.min(screen.w - 8, top.x));
+  const mesto = razmestit({ top, bottom, levo, pravo }, razmer, screen);
+  const pokazatNastroyki = actions.length > 0 && single && (!telefon || nastroyki);
   return (
     <div
       ref={bar}
-      className="lab-ctx"
+      className={`lab-ctx${mesto.vid === 'sboku' && !telefon ? ' is-sboku' : ''}`}
       role="toolbar"
       aria-label="Действия с объектом"
-      style={{ left: x, top: y, transform: `translate(-50%, ${above && !pinned ? '-100%' : '0'})` }}
+      style={telefon ? undefined : mesto.style}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="lab-ctx__row">
         {tool && <span className="lab-ctx__title">{tool.title}</span>}
+        {/* На телефоне строка прокручивается вбок — «Настройки» впереди, на виду */}
+        {telefon && actions.length > 0 && single ? (
+          <button type="button" className="lab-chip lab-ctx__nastroyki" aria-expanded={nastroyki} onClick={() => setNastroyki((v) => !v)}>
+            Настройки
+          </button>
+        ) : null}
         {(single?.type === 'text' || single?.type === 'formula') && !editing && (
           <button type="button" className="lab-chip" onClick={() => store.setEditing(single.id)}>
             Изменить
@@ -183,7 +196,7 @@ function ContextBarIn() {
         <Btn icon={locked ? 'lock' : 'unlock'} label={locked ? 'Открепить' : 'Закрепить'} pressed={locked} onClick={() => store.toggleLock()} />
         <Btn icon="trash" label="Удалить (Delete)" onClick={store.deleteSelection} />
       </div>
-      {actions.length > 0 && single && (
+      {pokazatNastroyki && (
         <div className="lab-ctx__row lab-ctx__row--tool">
           {actions.map((a, i) => (
             <ActionControl key={i} a={a as ContextAction<Record<string, unknown>>} item={single} />
@@ -192,4 +205,19 @@ function ContextBarIn() {
       )}
     </div>
   );
+}
+
+/** Телефонная раскладка доски — та же граница, что в lab.css. */
+const TELEFON = '(max-width: 767.98px)';
+function useTelefon(): boolean {
+  const [t, setT] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(TELEFON).matches);
+  useLayoutEffect(() => {
+    const m = window.matchMedia?.(TELEFON);
+    if (!m) return undefined;
+    const on = () => setT(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return t;
 }
