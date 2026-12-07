@@ -1,5 +1,8 @@
 import type { Polyhedron } from './polyhedra.ts';
 import { add3, cross3, dot3, EPS, fmt, lerp3, mul3, sub3, type V3 } from './vec.ts';
+import type { Liniya } from './pryamye.ts';
+import type { Ploskost } from './ploskosti.ts';
+import { imyaObj, tochkaPeresecheniya } from './peresecheniya.ts';
 
 /**
  * Точки построений в 3D-фигуре доски. Точка хранит не координаты, а своё
@@ -20,7 +23,18 @@ export type Gde =
   | { t: 'os'; a: 0 | 1 | 2; k: number }
   /** В плоскости сетки xOy. */
   | { t: 'svob'; x: number; y: number }
-  | { t: 'seredina'; a: Ref; b: Ref };
+  | { t: 'seredina'; a: Ref; b: Ref }
+  /** Пересечение двух объектов: прямой (ребра, оси) с плоскостью (гранью) или двух прямых. */
+  | { t: 'peresech'; a: Obj; b: Obj };
+
+/** Объект построения: прямая, ребро, ось, плоскость, грань тела. */
+export type Obj = { l: string } | { r: [number, number] } | { os: 0 | 1 | 2 } | { pl: string } | { gran: number };
+
+/** Прямые и плоскости, на которых держатся точки пересечения. */
+export interface Ext {
+  linii?: readonly Liniya[];
+  ploskosti?: readonly Ploskost[];
+}
 
 export interface Tochka {
   id: string;
@@ -28,8 +42,8 @@ export interface Tochka {
   gde: Gde;
 }
 
-/** Точка, которую можно тащить: середина зависит от других и не тащится. */
-export const podvizhna = (g: Gde): boolean => g.t !== 'seredina';
+/** Точка, которую можно тащить: середина и пересечение зависят от других и не тащатся. */
+export const podvizhna = (g: Gde): boolean => g.t !== 'seredina' && g.t !== 'peresech';
 
 /* ── Положение ── */
 
@@ -46,7 +60,7 @@ export function karkas(poly: Polyhedron, f: number): { o: V3; e1: V3; e2: V3; n:
 export const naOsi = (a: number, k: number): V3 => [a === 0 ? k : 0, a === 1 ? k : 0, a === 2 ? k : 0];
 
 /** Координаты точки; null — места больше нет (тело сменили) или середина ссылается по кругу. */
-export function polozhenie(t: Tochka, poly: Polyhedron | null, vse: readonly Tochka[], put: ReadonlySet<string> = new Set()): V3 | null {
+export function polozhenie(t: Tochka, poly: Polyhedron | null, vse: readonly Tochka[], put: ReadonlySet<string> = new Set(), ext: Ext = {}): V3 | null {
   const g = t.gde;
   switch (g.t) {
     case 'rebro': {
@@ -64,18 +78,20 @@ export function polozhenie(t: Tochka, poly: Polyhedron | null, vse: readonly Toc
       return [g.x, g.y, 0];
     case 'seredina': {
       const dalshe = new Set(put).add(t.id);
-      const A = refPolozhenie(g.a, poly, vse, dalshe);
-      const B = refPolozhenie(g.b, poly, vse, dalshe);
+      const A = refPolozhenie(g.a, poly, vse, dalshe, ext);
+      const B = refPolozhenie(g.b, poly, vse, dalshe, ext);
       return A && B ? lerp3(A, B, 0.5) : null;
     }
+    case 'peresech':
+      return tochkaPeresecheniya(g.a, g.b, { poly, tochki: vse, linii: ext.linii ?? [], ploskosti: ext.ploskosti ?? [] }, new Set(put).add(t.id));
   }
 }
 
-export function refPolozhenie(r: Ref, poly: Polyhedron | null, vse: readonly Tochka[], put: ReadonlySet<string> = new Set()): V3 | null {
+export function refPolozhenie(r: Ref, poly: Polyhedron | null, vse: readonly Tochka[], put: ReadonlySet<string> = new Set(), ext: Ext = {}): V3 | null {
   if ('v' in r) return poly?.vertices[r.v] ?? null;
   if (put.has(r.p)) return null;
   const t = vse.find((x) => x.id === r.p);
-  return t ? polozhenie(t, poly, vse, put) : null;
+  return t ? polozhenie(t, poly, vse, put, ext) : null;
 }
 
 /** Тело с началом координат в первой вершине (A): как в задачах с координатами. */
@@ -238,7 +254,7 @@ export function otnoshenie(k: number): string {
 export const koordinaty = (p: V3): string => `(${fmt(p[0])}; ${fmt(p[1])}; ${fmt(p[2])})`;
 
 /** Что это за точка — словами: «K — на ребре AB, AK : KB = 1 : 2». */
-export function opisanie(t: Tochka, poly: Polyhedron | null, vse: readonly Tochka[]): string {
+export function opisanie(t: Tochka, poly: Polyhedron | null, vse: readonly Tochka[], ext: Ext = {}): string {
   const g = t.gde;
   const n = t.imya;
   const imyaRef = (r: Ref) => ('v' in r ? (poly?.labels[r.v] ?? '?') : (vse.find((x) => x.id === r.p)?.imya ?? '?'));
@@ -259,5 +275,9 @@ export function opisanie(t: Tochka, poly: Polyhedron | null, vse: readonly Tochk
       return `${n} — в плоскости xOy`;
     case 'seredina':
       return `${n} — середина ${imyaRef(g.a)}${imyaRef(g.b)}`;
+    case 'peresech': {
+      const mir = { poly, tochki: vse, linii: ext.linii ?? [], ploskosti: ext.ploskosti ?? [] };
+      return `${n} — пересечение ${imyaObj(g.a, mir)} и ${imyaObj(g.b, mir)}`;
+    }
   }
 }

@@ -1219,8 +1219,8 @@
 }
 /* Инструменты — значками: десять в строку окна шириной 360 */
 .lab-solid3d__stroyka .lab-chip.is-znak {
-  min-width: 30px;
-  padding: 0 6px;
+  min-width: 28px;
+  padding: 0 5px;
   justify-content: center;
 }
 .lab-solid3d__vidy {

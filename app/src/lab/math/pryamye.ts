@@ -1,6 +1,8 @@
 import type { Polyhedron } from './polyhedra.ts';
 import { add3, dot3, EPS, fmt, len3, mul3, sub3, type V3 } from './vec.ts';
-import { naOsi, refPolozhenie, udalit as udalitTochku, type Ref, type Tochka } from './tochki.ts';
+import { naOsi, refPolozhenie, type Ref, type Tochka } from './tochki.ts';
+import { udalitVse, type PlOpora, type Ploskost } from './ploskosti.ts';
+import { imyaObj, pryamayaPeresecheniya } from './peresecheniya.ts';
 
 /**
  * Прямые, отрезки и лучи 3D-фигуры доски. Как и точки (tochki.ts), линия
@@ -16,7 +18,9 @@ export type Liniya =
   /** Через две точки: отрезок AB, прямая AB, луч AB (из A через B). */
   | { id: string; vid: 'otrezok' | 'pryamaya' | 'luch'; a: Ref; b: Ref }
   /** Через точку a параллельно или перпендикулярно опоре k; imya — строчная буква. */
-  | { id: string; vid: 'parallel' | 'perp'; a: Ref; k: Opora; imya: string };
+  | { id: string; vid: 'parallel' | 'perp'; a: Ref; k: Opora; imya: string }
+  /** Прямая пересечения двух плоскостей (граней). */
+  | { id: string; vid: 'peresech'; p1: PlOpora; p2: PlOpora; imya: string };
 
 export type VidDvuh = 'otrezok' | 'pryamaya' | 'luch';
 export const cherezDve = (l: Liniya): l is Extract<Liniya, { vid: VidDvuh }> => l.vid === 'otrezok' || l.vid === 'pryamaya' || l.vid === 'luch';
@@ -35,6 +39,8 @@ interface Mir {
   poly: Polyhedron | null;
   tochki: readonly Tochka[];
   linii: readonly Liniya[];
+  /** Плоскости — опоры прямых и точек пересечения. */
+  ploskosti?: readonly Ploskost[];
 }
 
 /** Направление опоры (и точка на ней); null — опоры больше нет. */
@@ -53,17 +59,22 @@ export function oporaGeom(k: Opora, mir: Mir, put: ReadonlySet<string> = new Set
 
 /** Положение линии; null — точки слились, опоры нет или ссылки идут по кругу. */
 export function geometriya(l: Liniya, mir: Mir, put: ReadonlySet<string> = new Set()): Geom | null {
-  const A = refPolozhenie(l.a, mir.poly, mir.tochki);
+  const dalshe = new Set(put).add(l.id);
+  if (l.vid === 'peresech') {
+    const g = pryamayaPeresecheniya(l.p1, l.p2, { ...mir, ploskosti: mir.ploskosti ?? [] }, dalshe);
+    return g ? { ...g, t0: -Infinity, t1: Infinity } : null;
+  }
+  const A = refPolozhenie(l.a, mir.poly, mir.tochki, dalshe, mir);
   if (!A) return null;
   if (cherezDve(l)) {
-    const B = refPolozhenie(l.b, mir.poly, mir.tochki);
+    const B = refPolozhenie(l.b, mir.poly, mir.tochki, dalshe, mir);
     if (!B || len3(sub3(B, A)) < 1e-9) return null;
     const d = sub3(B, A);
     if (l.vid === 'otrezok') return { o: A, d, t0: 0, t1: 1 };
     if (l.vid === 'luch') return { o: A, d, t0: 0, t1: Infinity };
     return { o: A, d, t0: -Infinity, t1: Infinity };
   }
-  const k = oporaGeom(l.k, mir, new Set(put).add(l.id));
+  const k = oporaGeom(l.k, mir, dalshe);
   if (!k) return null;
   if (l.vid === 'parallel') return { o: A, d: k.d, t0: -Infinity, t1: Infinity };
   // Перпендикуляр из A: основание H — проекция A на опору
@@ -136,6 +147,10 @@ export function opisanieLinii(l: Liniya, mir: Mir): string {
   const g = geometriya(l, mir);
   const n = imyaLinii(l, mir);
   if (cherezDve(l)) return l.vid === 'otrezok' && g ? `${VID.otrezok} ${n}, ${n} = ${fmt(len3(g.d))}` : `${VID[l.vid]} ${n}`;
+  if (l.vid === 'peresech') {
+    const m = { ...mir, ploskosti: mir.ploskosti ?? [] };
+    return `${n} — пересечение ${imyaObj(l.p1, m)} и ${imyaObj(l.p2, m)}`;
+  }
   const A = imyaRef(l.a, mir.poly, mir.tochki);
   const k = imyaOpory(l.k, mir);
   if (l.vid === 'parallel') return `${n} — через ${A} параллельно ${k}`;
@@ -145,34 +160,24 @@ export function opisanieLinii(l: Liniya, mir: Mir): string {
 
 /* ── Удаление ── */
 
-const naTochke = (r: Ref, net: ReadonlySet<string>) => 'p' in r && net.has(r.p);
-
 /**
- * Убрать точку или линию со всем, что на них держится: середины на точке,
- * линии через неё, параллели и перпендикуляры к убранным линиям.
+ * Убрать точку или линию со всем, что на них держится: середины и
+ * пересечения на точке, линии через неё, параллели и перпендикуляры к
+ * убранным линиям (общий разбор — udalitVse в ploskosti.ts).
  */
 export function udalitPostroenie(
   tochki: readonly Tochka[],
   linii: readonly Liniya[],
   chto: { tochka: string } | { liniya: string },
 ): { tochki: Tochka[]; linii: Liniya[] } {
-  const ostalisT = 'tochka' in chto ? udalitTochku(tochki, chto.tochka) : [...tochki];
-  const netT = new Set(tochki.filter((t) => !ostalisT.includes(t)).map((t) => t.id));
-  const netL = new Set<string>('liniya' in chto ? [chto.liniya] : []);
-  let ostalisL = linii.filter((l) => !netL.has(l.id));
-  for (;;) {
-    const lishnie = ostalisL.filter(
-      (l) => naTochke(l.a, netT) || (cherezDve(l) ? naTochke(l.b, netT) : 'l' in l.k && netL.has(l.k.l)),
-    );
-    if (!lishnie.length) return { tochki: ostalisT, linii: ostalisL };
-    for (const l of lishnie) netL.add(l.id);
-    ostalisL = ostalisL.filter((l) => !netL.has(l.id));
-  }
+  const r = udalitVse({ tochki, linii, ploskosti: [] }, chto);
+  return { tochki: r.tochki, linii: r.linii };
 }
 
 /** Такая линия уже есть: тот же вид и те же опоры (у прямой и отрезка — в любом порядке). */
 export function takayaZhe(linii: readonly Liniya[], nova: Liniya): Liniya | null {
   const ravny = (x: Ref, y: Ref) => ('v' in x && 'v' in y && x.v === y.v) || ('p' in x && 'p' in y && x.p === y.p);
+  const ravnyPl = (x: PlOpora, y: PlOpora) => ('pl' in x && 'pl' in y && x.pl === y.pl) || ('gran' in x && 'gran' in y && x.gran === y.gran);
   const ravnyOpory = (x: Opora, y: Opora) =>
     ('l' in x && 'l' in y && x.l === y.l) ||
     ('os' in x && 'os' in y && x.os === y.os) ||
@@ -183,7 +188,11 @@ export function takayaZhe(linii: readonly Liniya[], nova: Liniya): Liniya | null
       if (ravny(l.a, nova.a) && ravny(l.b, nova.b)) return l;
       if (l.vid !== 'luch' && ravny(l.a, nova.b) && ravny(l.b, nova.a)) return l;
     }
-    if (!cherezDve(l) && !cherezDve(nova) && ravny(l.a, nova.a) && ravnyOpory(l.k, nova.k)) return l;
+    if (l.vid === 'peresech' && nova.vid === 'peresech') {
+      if ((ravnyPl(l.p1, nova.p1) && ravnyPl(l.p2, nova.p2)) || (ravnyPl(l.p1, nova.p2) && ravnyPl(l.p2, nova.p1))) return l;
+      continue;
+    }
+    if (!cherezDve(l) && !cherezDve(nova) && l.vid !== 'peresech' && nova.vid !== 'peresech' && ravny(l.a, nova.a) && ravnyOpory(l.k, nova.k)) return l;
   }
   return null;
 }

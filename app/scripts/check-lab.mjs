@@ -1602,7 +1602,7 @@ async function section(name, fn) {
       const instr = (t) => page.locator(`.lab-solid3d__instr button[title^="${t}"]`);
       const info = () => page.locator('.lab-solid__info').first().innerText();
       const opisanie = () => page.locator('.lab-solid3d__tochka .lab-solid3d__opisanie').first().innerText();
-      ok((await page.locator('.lab-solid3d__instr button').count()) === 10, 'десять инструментов значками');
+      ok((await page.locator('.lab-solid3d__instr button').count()) === 11, 'одиннадцать инструментов значками');
       const ryad = await page.locator('.lab-solid3d__instr button').evaluateAll((b) => new Set(b.map((x) => Math.round(x.getBoundingClientRect().top))).size);
       ok(ryad === 1, `инструменты — в одну строку (рядов: ${ryad})`);
 
@@ -1660,6 +1660,93 @@ async function section(name, fn) {
       await page.keyboard.press('Delete');
       p = await props();
       ok(p.ploskosti.length === 3 && p.ploskosti.every((q) => q.vid !== 'tri'), `Delete у K убрал и плоскость α (${p.ploskosti.map((q) => q.imya)})`);
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
+  await section('3D: пересечения — прямая и плоскость, плоскость и грань, скрещивающиеся рёбра, удаление', async () => {
+    await fresh();
+    const razmerDo = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    try {
+      // Вершины куба: 0–3 — ABCD, 4–7 — A₁B₁C₁D₁ (math/polyhedra.ts); α — сечение через середины AB, CC₁, A₁D₁
+      const id = await page.evaluate(() => {
+        window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+        const tochki = [
+          { id: 'k', imya: 'K', gde: { t: 'rebro', a: 0, b: 1, k: 0.5 } },
+          { id: 'l', imya: 'L', gde: { t: 'rebro', a: 2, b: 6, k: 0.5 } },
+          { id: 'm', imya: 'M', gde: { t: 'rebro', a: 4, b: 7, k: 0.5 } },
+        ];
+        const linii = [{ id: 'ac1', vid: 'pryamaya', a: { v: 0 }, b: { v: 6 } }];
+        const ploskosti = [{ id: 'al', vid: 'tri', a: { p: 'k' }, b: { p: 'l' }, c: { p: 'm' }, imya: 'α' }];
+        return window.__lab.addItem({ type: 'solid', x: 500, y: 700, props: { kind: 'cube', w: 620, hgt: 520, tochki, linii, ploskosti } }, { select: true });
+      });
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="M"]');
+      const props = () => page.evaluate((id) => window.__lab.itemById(id).props, id);
+      const okno = await page.locator('.lab-solid3d').first().boundingBox();
+      const gde = (imya) =>
+        page.evaluate(
+          ([imya, b]) => {
+            const s = document.querySelector(`.lab-solid3d__labels [data-imya="${imya}"]`);
+            return s ? { x: b.x + Number(s.dataset.x), y: b.y + Number(s.dataset.y) } : null;
+          },
+          [imya, okno],
+        );
+      const instr = (t) => page.locator(`.lab-solid3d__instr button[title^="${t}"]`);
+      const info = () => page.locator('.lab-solid__info').first().innerText();
+      const opisanie = () => page.locator('.lab-solid3d__tochka .lab-solid3d__opisanie').first().innerText();
+      ok((await page.locator('.lab-solid3d__instr button').count()) === 11, 'одиннадцать инструментов значками');
+      const ryad = await page.locator('.lab-solid3d__instr button').evaluateAll((b) => new Set(b.map((x) => Math.round(x.getBoundingClientRect().top))).size);
+      ok(ryad === 1, `инструменты — в одну строку (рядов: ${ryad})`);
+
+      const A = await gde('A');
+      const B = await gde('B');
+      const C = await gde('C');
+      const C1 = await gde('C₁');
+      const K = await gde('K');
+      const M = await gde('M');
+      // Сечение α под пальцем: середина KM — хорда шестиугольника
+      const naAlfa = { x: (K.x + M.x) / 2, y: (K.y + M.y) / 2 };
+
+      // Прямая AC₁ и плоскость α — точка N в центре куба
+      await instr('Пересечение').click();
+      await page.mouse.click(A.x + (C1.x - A.x) * 0.2, A.y + (C1.y - A.y) * 0.2);
+      await page.mouse.click(naAlfa.x, naAlfa.y);
+      let p = await props();
+      const N = p.tochki[3];
+      ok(p.tochki.length === 4 && N?.gde.t === 'peresech' && N.gde.a.l === 'ac1' && N.gde.b.pl === 'al', `точка пересечения AC₁ и α (${JSON.stringify(p.tochki.slice(3))})`);
+      ok((await opisanie()) === 'N — пересечение AC₁ и α', `карточка точки («${await opisanie()}»)`);
+      const n = await gde('N');
+      const centr = { x: (A.x + C1.x) / 2, y: (A.y + C1.y) / 2 };
+      ok(n && Math.hypot(n.x - centr.x, n.y - centr.y) < 25, `N — в центре куба на экране (${JSON.stringify(n)} ≈ ${JSON.stringify(centr)})`);
+
+      // Те же два объекта ещё раз — не дубль, выбирается N
+      await page.mouse.click(naAlfa.x, naAlfa.y);
+      await page.mouse.click(A.x + (C1.x - A.x) * 0.2, A.y + (C1.y - A.y) * 0.2);
+      ok((await props()).tochki.length === 4, 'α и AC₁ — та же точка N, второй нет');
+
+      // α и грань: второе нажатие в то же место берёт грань за выделенной α
+      await page.mouse.click(naAlfa.x, naAlfa.y);
+      await page.mouse.click(naAlfa.x, naAlfa.y);
+      p = await props();
+      const a = p.linii[1];
+      ok(p.linii.length === 2 && a?.vid === 'peresech' && a.p1.pl === 'al' && typeof a.p2.gran === 'number', `прямая пересечения α и грани (${JSON.stringify(a)})`);
+      ok(/^a — пересечение α и \(\S+\)$/.test(await opisanie()), `описание следа («${await opisanie()}»)`);
+
+      // Скрещивающиеся рёбра AB и CC₁ — точки нет, сказано почему
+      await page.mouse.click(A.x + (B.x - A.x) * 0.3, A.y + (B.y - A.y) * 0.3);
+      await page.mouse.click(C.x + (C1.x - C.x) * 0.25, C.y + (C1.y - C.y) * 0.25);
+      ok((await props()).tochki.length === 4, 'AB и CC₁ точку не дают');
+      ok((await info()).includes('скрещиваются'), `и сказано почему («${await info()}»)`);
+
+      // Delete у α уносит N и след a, AC₁ остаётся
+      await page.keyboard.press('Escape');
+      await page.mouse.click(naAlfa.x, naAlfa.y);
+      await page.keyboard.press('Delete');
+      p = await props();
+      ok(p.ploskosti.length === 0 && p.tochki.length === 3 && p.linii.length === 1 && p.linii[0].id === 'ac1', `Delete у α убрал N и след (${p.tochki.map((t) => t.imya)}; ${p.linii.map((l) => l.id)})`);
       await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
     } finally {
       await page.setViewportSize(razmerDo);
