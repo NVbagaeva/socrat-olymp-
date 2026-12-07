@@ -153,6 +153,17 @@ export interface SceneSpec {
   izmereniya: { id: string; ch: Chertezh }[];
   /** Выбранное измерение — с подсветкой. */
   vydelenoIzm: string | null;
+  /** Сечение по шагам: что уже построено к текущему шагу (math/shagiSecheniya.ts). */
+  shagi: ShagiSceny | null;
+}
+
+export interface ShagiSceny {
+  tochki: { imya: string; p: V3; sled?: boolean }[];
+  storony: [V3, V3][];
+  vspom: [V3, V3][];
+  /** Проведённое на текущем шаге — с подсветкой. */
+  novye: [V3, V3][];
+  cvet: string;
 }
 
 export interface PloskostSceny {
@@ -941,6 +952,29 @@ function build(c: Ctx, spec: SceneSpec, w: number, h: number): SolidInfo {
       }
     }
   }
+  /* Сечение по шагам: стороны цветом плоскости, продолжения и проекции — пунктиром */
+  if (spec.unfold === 0 && spec.shagi) {
+    const sh = spec.shagi;
+    if (sh.novye.length) {
+      const m = lineMat({ color: accent, width: 7 });
+      m.opacity = 0.45;
+      m.depthTest = false;
+      group.add(segs(sh.novye, m));
+    }
+    if (sh.vspom.length) {
+      const m = lineMat({ color: css('--color-text-secondary', LC.grey), width: 1.3, dashed: true });
+      m.depthTest = false;
+      group.add(segs(sh.vspom, m));
+    }
+    if (sh.storony.length) addEdges(sh.storony, sh.cvet, 2.6);
+    const rr = center(spec).r;
+    for (const t of sh.tochki) {
+      const ball = new T.Mesh(new T.SphereGeometry(rr * (t.sled ? 0.022 : 0.03), 16, 12), new T.MeshBasicMaterial({ color: new T.Color(t.sled ? css('--color-text-secondary', LC.grey) : ink), depthTest: false }));
+      ball.position.set(t.p[0], t.p[1], t.p[2]);
+      ball.renderOrder = 6;
+      group.add(ball);
+    }
+  }
   /* Измерения: измеренное — сплошным красным, вспомогательное — пунктиром, дуги и значки — тонко */
   if (spec.unfold === 0) {
     for (const iz of spec.izmereniya) {
@@ -1316,6 +1350,8 @@ function drawLabels(c: Ctx, spec: SceneSpec, el: HTMLDivElement | null, w: numbe
       const cc = mul3(k.pts.reduce((m, q) => add3(m, q), [0, 0, 0] as V3), 1 / k.pts.length);
       add(k.imya, add3(cc, mul3(sub3(k.pts[0]!, cc), 0.85)), 'is-ploskost', k.cvet);
     }
+  // Точки шагов сечения: следы — серым
+  if (spec.unfold === 0 && spec.shagi) for (const t of spec.shagi.tochki) add(t.imya, t.p, t.sled ? 'is-tochka is-sled' : 'is-tochka');
   // Измерения — число у метки
   if (spec.unfold === 0) for (const iz of spec.izmereniya) add(iz.ch.znachenie, iz.ch.metka, iz.id === spec.vydelenoIzm ? 'is-izm is-vybrano' : 'is-izm');
   if (osi) {

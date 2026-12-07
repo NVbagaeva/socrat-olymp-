@@ -1848,6 +1848,73 @@ async function section(name, fn) {
     }
   });
 
+  await section('3D: сечение по шагам — методом следов, листание, плоскость в конце, выход', async () => {
+    await fresh();
+    const razmerDo = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    try {
+      // Вершины куба: 0–3 — ABCD, 4–7 — A₁B₁C₁D₁; K — треть AB, L — середина BB₁, M — три четверти DD₁
+      const id = await page.evaluate(() => {
+        window.__lab.setViewport({ x: 100, y: 100, zoom: 1 });
+        const tochki = [
+          { id: 'k', imya: 'K', gde: { t: 'rebro', a: 0, b: 1, k: 1 / 3 } },
+          { id: 'l', imya: 'L', gde: { t: 'rebro', a: 1, b: 5, k: 0.5 } },
+          { id: 'm', imya: 'M', gde: { t: 'rebro', a: 3, b: 7, k: 0.75 } },
+        ];
+        const ploskosti = [{ id: 'al', vid: 'tri', a: { p: 'k' }, b: { p: 'l' }, c: { p: 'm' }, imya: 'α' }];
+        return window.__lab.addItem({ type: 'solid', x: 500, y: 700, props: { kind: 'cube', w: 620, hgt: 520, tochki, ploskosti } }, { select: true });
+      });
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="M"]');
+      const props = () => page.evaluate((id) => window.__lab.itemById(id).props, id);
+      const okno = await page.locator('.lab-solid3d').first().boundingBox();
+      const gde = (imya) =>
+        page.evaluate(
+          ([imya, b]) => {
+            const s = document.querySelector(`.lab-solid3d__labels [data-imya="${imya}"]`);
+            return s ? { x: b.x + Number(s.dataset.x), y: b.y + Number(s.dataset.y) } : null;
+          },
+          [imya, okno],
+        );
+      const info = () => page.locator('.lab-solid__info').first().innerText();
+      const knopka = (t) => page.locator('.lab-solid3d__stroyka button', { hasText: t });
+      const bukvaAlfa = () => page.locator('.lab-solid3d__labels .is-ploskost').count();
+
+      // Выбрали α (нажатие на сечение) — в карточке «Сечение по шагам»
+      const K = await gde('K');
+      const M = await gde('M');
+      await page.mouse.click((K.x + M.x) / 2, (K.y + M.y) / 2);
+      await knopka('Сечение по шагам').click();
+      let p = await props();
+      ok(p.poShagam?.pl === 'al' && p.poShagam.i === 0, `открыт шаг 1 (${JSON.stringify(p.poShagam)})`);
+      ok((await info()).includes('Шаг 1. Дано: K, L, M — точки плоскости α'), `шаг 1 под фигурой («${await info()}»)`);
+      ok((await bukvaAlfa()) === 0, 'плоскость α спрятана, пока строим');
+      ok((await page.locator('.lab-solid3d__shag').innerText()).startsWith('1 из '), 'счётчик шагов');
+
+      await knopka('Далее').click();
+      ok((await info()).includes('Шаг 2. K и L — в одной грани (ABB₁A₁): соединяем, KL — сторона сечения'), `шаг 2 («${await info()}»)`);
+      ok((await props()).poShagam.i === 1, 'номер шага — в props (общий для доски)');
+      await knopka('Назад').click();
+      ok((await props()).poShagam.i === 0, '«Назад» листает обратно');
+
+      // Листаем до следа и до конца
+      let sled = false;
+      for (let i = 0; i < 12; i++) {
+        await knopka('Далее').click();
+        if ((await info()).includes('— след')) sled = sled || (await page.locator('.lab-solid3d__labels .is-sled').count()) > 0;
+      }
+      ok(sled, 'след на продолжении ребра — серой буквой');
+      ok(/Сечение \S+: шестиугольник, S = 1,267/.test(await info()), `последний шаг — сечение целиком («${await info()}»)`);
+      ok((await bukvaAlfa()) === 1, 'в конце плоскость α снова на чертеже');
+
+      await knopka('Готово').click();
+      p = await props();
+      ok(p.poShagam === null && (await page.locator('.lab-solid3d__shagi').count()) === 0, '«Готово» — выход из показа по шагам');
+      await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
+    } finally {
+      await page.setViewportSize(razmerDo);
+    }
+  });
+
   await section('20 тел на доске — один WebGL на все (Safari держит не больше 16)', async () => {
     await fresh();
     await page.evaluate(() => {
