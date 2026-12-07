@@ -8,11 +8,12 @@ import { CM, type ContextAction, type Item, type ToolApi } from '../../core/type
 import { edges, makeSolid, surfaceArea, volume, type SolidKind } from '../../math/polyhedra';
 import { flatNet, planNet, coneNet } from '../../math/net';
 import { fmt } from '../../math/vec';
-import type { EdgePoint } from '../../math/section';
-import { Solid3D, type LiniyaSceny, type Popadanie, type RenderMode, type SceneSpec, type SolidInfo, type Stroyka } from './Solid3D';
+import type { EdgePoint, Section } from '../../math/section';
+import { Solid3D, type LiniyaSceny, type PloskostSceny, type Popadanie, type RenderMode, type SceneSpec, type SolidInfo, type Stroyka } from './Solid3D';
 import { newId } from '../../core/ids';
 import { koordinaty, naOsi, nachaloV, novoeImya, opisanie, polozhenie, refPolozhenie, type Gde, type Ref, type Tochka } from '../../math/tochki';
-import { cherezDve, geometriya, novoeImyaLinii, opisanieLinii, takayaZhe, udalitPostroenie, type Liniya, type Opora } from '../../math/pryamye';
+import { cherezDve, geometriya, novoeImyaLinii, opisanieLinii, takayaZhe, type Liniya, type Opora } from '../../math/pryamye';
+import { geometriyaPl, novoeImyaPl, opisaniePl, pochemuNet, sechenie, takayaZhePl, udalitVse, type PlOpora, type Ploskost } from '../../math/ploskosti';
 import type { V3 } from '../../math/vec';
 import { StroykaTela, type Instrument } from './StroykaTela';
 import { ostavitSvoyRakurs, useVrashchenieObshchee } from '../../core/vrashchenie';
@@ -48,6 +49,8 @@ export interface SolidProps {
   tochki: Tochka[];
   /** Прямые, отрезки, лучи построений (math/pryamye.ts). */
   linii: Liniya[];
+  /** Плоскости построений (math/ploskosti.ts). */
+  ploskosti: Ploskost[];
   /** Начало координат в вершине A, а не в центре основания. */
   nachaloA: boolean;
   w: number;
@@ -99,6 +102,13 @@ const NET: Tochka[] = [];
 const NET_LINIY: Liniya[] = [];
 const DVUH = new Set<Instrument>(['otrezok', 'pryamaya', 'luch']);
 const CHEREZ = new Set<Instrument>(['parallel', 'perp']);
+const PLOSKOSTI = new Set<Instrument>(['ploskost', 'pl_parallel', 'pl_perp']);
+const NET_PL: Ploskost[] = [];
+/** Цвета плоскостей по порядку — из палитры доски. */
+const CVETA_PL = [LC.amber, LC.green, LC.pink, LC.blue, LC.violet];
+/** Что набрано для плоскости: точки, прямые (рёбра, оси), плоскость или грань. */
+type Sbor = { refs: Ref[]; opory: Opora[]; pl: PlOpora | null };
+const PUSTO: Sbor = { refs: [], opory: [], pl: null };
 const odinakovo = (a: Ref, b: Ref) => ('v' in a && 'v' in b && a.v === b.v) || ('p' in a && 'p' in b && a.p === b.p);
 
 /** Тело в координатах доски: с началом в A, если так выбрано. */
@@ -151,6 +161,9 @@ function SolidWindow({
      у каждого свои, на доску уходят только сами точки. */
   const tochki = p.tochki ?? NET;
   const linii = p.linii ?? NET_LINIY;
+  const ploskosti = p.ploskosti ?? NET_PL;
+  const [aktivnayaPl, setAktivnayaPl] = useState<string | null>(null);
+  const [sbor, setSbor] = useState<Sbor>(PUSTO);
   const [instr, setInstr] = useState<Instrument>(null);
   const [aktivnaya, setAktivnaya] = useState<string | null>(null);
   const [aktivnayaL, setAktivnayaL] = useState<string | null>(null);
@@ -167,8 +180,10 @@ function SolidWindow({
     setPervaya(null);
     setOpora(null);
     setOshibka(null);
+    setAktivnayaPl(null);
+    setSbor(PUSTO);
   };
-  if (!selected && (instr || aktivnaya || aktivnayaL || pervaya || opora)) sbrosit();
+  if (!selected && (instr || aktivnaya || aktivnayaL || aktivnayaPl || pervaya || opora || sbor !== PUSTO)) sbrosit();
   const naydeny = useMemo(
     () =>
       tochki.flatMap((t) => {
@@ -178,7 +193,23 @@ function SolidWindow({
     [tochki, poly],
   );
   const vybrannaya = aktivnaya ? tochki.find((t) => t.id === aktivnaya) ?? null : null;
-  const mir = useMemo(() => ({ poly, tochki, linii }), [poly, tochki, linii]);
+  const mir = useMemo(() => ({ poly, tochki, linii, ploskosti }), [poly, tochki, linii, ploskosti]);
+  const vybrannayaPl = aktivnayaPl ? ploskosti.find((q) => q.id === aktivnayaPl) ?? null : null;
+  const ploskostiSceny = useMemo<(PloskostSceny & { s: Section | null })[]>(
+    () =>
+      ploskosti.flatMap((q, i) => {
+        const g = geometriyaPl(q, mir);
+        if (!g) return [];
+        const s = poly ? sechenie(poly, g) : null;
+        return [{ id: q.id, imya: q.imya, g, cvet: CVETA_PL[i % CVETA_PL.length]!, sech: s?.points ?? null, s }];
+      }),
+    [ploskosti, mir, poly],
+  );
+  /** Сечение тела плоскостью — словами: «Сечение α: шестиугольник, S = 0,65». */
+  const sechenieSlovami = (id: string) => {
+    const q = ploskostiSceny.find((x) => x.id === id);
+    return q?.s ? `Сечение ${q.imya}: ${q.s.type}, S = ${fmt(q.s.area, 3)}` : null;
+  };
   const vybrannayaL = aktivnayaL ? linii.find((l) => l.id === aktivnayaL) ?? null : null;
   const liniiSceny = useMemo<LiniyaSceny[]>(
     () =>
@@ -188,27 +219,41 @@ function SolidWindow({
       }),
     [linii, mir],
   );
-  const podsvetka = useMemo<[V3, V3] | null>(() => {
-    if (!opora) return null;
-    if ('r' in opora) {
-      const A = poly?.vertices[opora.r[0]];
-      const B = poly?.vertices[opora.r[1]];
-      return A && B ? [A, B] : null;
+  const podsvetka = useMemo<[V3, V3][]>(() => {
+    const out: [V3, V3][] = [];
+    for (const k of [...(opora ? [opora] : []), ...sbor.opory]) {
+      if ('r' in k) {
+        const A = poly?.vertices[k.r[0]];
+        const B = poly?.vertices[k.r[1]];
+        if (A && B) out.push([A, B]);
+      } else if ('os' in k) {
+        const S = poly ? Math.max(...poly.vertices.flat().map(Math.abs)) * 1.3 : 1.5;
+        out.push([naOsi(k.os, -S), naOsi(k.os, S)]);
+      }
     }
-    if ('os' in opora) {
-      const S = poly ? Math.max(...poly.vertices.flat().map(Math.abs)) * 1.3 : 1.5;
-      return [naOsi(opora.os, -S), naOsi(opora.os, S)];
+    // Грань — опора параллельной плоскости: её контур
+    if (sbor.pl && 'gran' in sbor.pl && poly) {
+      const f = poly.faces[sbor.pl.gran] ?? [];
+      f.forEach((a, i) => out.push([poly.vertices[a]!, poly.vertices[f[(i + 1) % f.length]!]!]));
     }
-    return null;
-  }, [opora, poly]);
+    return out;
+  }, [opora, sbor, poly]);
   const zanyato = useMemo(
     () => [...(poly?.labels ?? []), ...(p.section ? SEC_NAMES : []), ...tochki.map((t) => t.imya)],
     [poly, p.section, tochki],
   );
   const vydeleno = useMemo(() => {
-    if (pervaya) return refPolozhenie(pervaya, poly, tochki);
-    return naydeny.find((t) => t.id === aktivnaya)?.p ?? null;
-  }, [pervaya, aktivnaya, naydeny, poly, tochki]);
+    const out: V3[] = [];
+    for (const r of [...(pervaya ? [pervaya] : []), ...sbor.refs]) {
+      const q = refPolozhenie(r, poly, tochki);
+      if (q) out.push(q);
+    }
+    const t = naydeny.find((x) => x.id === aktivnaya)?.p;
+    if (t) out.push(t);
+    return out;
+  }, [pervaya, sbor, aktivnaya, naydeny, poly, tochki]);
+  /** Линии, взятые опорой плоскости или прямой, подсвечены; выбранная — тоже. */
+  const vydelenaLiniya = opora && 'l' in opora ? opora.l : (sbor.opory.find((k): k is { l: string } => 'l' in k)?.l ?? aktivnayaL);
 
   const dobavit = (gde: Gde) => {
     const id = newId();
@@ -288,9 +333,73 @@ function SolidWindow({
     zapisat(nova);
     setAktivnaya(null);
   };
+  /**
+   * Плоскости. «Плоскость» сама понимает, что набрано: три точки, прямая
+   * (ребро, ось) и точка, две прямые. «∥» — точка и плоскость или грань,
+   * «⊥» — точка и прямая. Нажатие на пустое место ставит там точку.
+   */
+  const onTapPl = (h: Popadanie | null) => {
+    setOshibka(null);
+    let ref: Ref | null = h?.t === 'tochka' ? { p: h.id } : h?.t === 'vershina' ? { v: h.v } : null;
+    let k: Opora | null = null;
+    let pl: PlOpora | null = null;
+    if (instr === 'pl_parallel') {
+      if (h?.t === 'ploskost') pl = { pl: h.id };
+      else if (h?.t === 'mesto' && h.gde.t === 'gran') pl = { gran: h.gde.f };
+    } else {
+      if (h?.t === 'liniya') k = { l: h.id };
+      else if (h?.t === 'mesto' && h.gde.t === 'rebro') k = { r: [h.gde.a, h.gde.b] };
+      else if (h?.t === 'mesto' && h.gde.t === 'os') k = { os: h.gde.a };
+    }
+    let novye = tochki;
+    if (!ref && !k && !pl && h?.t === 'mesto') {
+      const id = newId();
+      novye = [...tochki, { id, imya: novoeImya(zanyato), gde: h.gde }];
+      ref = { p: id };
+    }
+    if (!ref && !k && !pl) {
+      setSbor(PUSTO);
+      return;
+    }
+    // Одну и ту же точку дважды не берём; у ∥ и ⊥ новая точка заменяет прежнюю
+    const s: Sbor = { refs: [...sbor.refs], opory: [...sbor.opory], pl: sbor.pl };
+    if (ref && !s.refs.some((r) => odinakovo(r, ref!))) s.refs = instr === 'ploskost' ? [...s.refs, ref] : [ref];
+    if (k) s.opory = instr === 'ploskost' ? [...s.opory, k] : [k];
+    if (pl) s.pl = pl;
+    const imya = novoeImyaPl(ploskosti);
+    let nova: Ploskost | null = null;
+    if (instr === 'ploskost') {
+      if (s.refs.length >= 3) nova = { id: newId(), vid: 'tri', a: s.refs[0]!, b: s.refs[1]!, c: s.refs[2]!, imya };
+      else if (s.opory.length >= 2) nova = { id: newId(), vid: 'dve', k1: s.opory[0]!, k2: s.opory[1]!, imya };
+      else if (s.opory.length && s.refs.length) nova = { id: newId(), vid: 'pryamaya', k: s.opory[0]!, a: s.refs[0]!, imya };
+    } else if (instr === 'pl_parallel' && s.refs[0] && s.pl) nova = { id: newId(), vid: 'parallel', a: s.refs[0], k: s.pl, imya };
+    else if (instr === 'pl_perp' && s.refs[0] && s.opory[0]) nova = { id: newId(), vid: 'perp', a: s.refs[0], k: s.opory[0], imya };
+    if (!nova) {
+      setSbor(s);
+      setAktivnayaPl(null);
+      if (novye !== tochki) obshcheeIzmenenie({ tochki: novye });
+      return;
+    }
+    setSbor(PUSTO);
+    const est = takayaZhePl(ploskosti, nova);
+    if (est || !geometriyaPl(nova, { ...mir, tochki: novye })) {
+      if (novye !== tochki) obshcheeIzmenenie({ tochki: novye });
+      if (est) setAktivnayaPl(est.id);
+      else setOshibka(pochemuNet(nova));
+      return;
+    }
+    obshcheeIzmenenie({ tochki: novye, ploskosti: [...ploskosti, nova] });
+    setAktivnayaPl(nova.id);
+    setAktivnaya(null);
+    setAktivnayaL(null);
+  };
   const onTap = (h: Popadanie | null) => {
     if (DVUH.has(instr) || CHEREZ.has(instr)) {
       onTapLinii(h);
+      return;
+    }
+    if (PLOSKOSTI.has(instr)) {
+      onTapPl(h);
       return;
     }
     if (h?.t === 'tochka') {
@@ -319,25 +428,34 @@ function SolidWindow({
     }
     setAktivnaya(h?.t === 'tochka' ? h.id : null);
     setAktivnayaL(h?.t === 'liniya' ? h.id : null);
+    setAktivnayaPl(h?.t === 'ploskost' ? h.id : null);
   };
   const onSdvig = (id: string, gde: Gde) =>
     obshcheeIzmenenie({ tochki: tochki.map((t) => (t.id === id ? { ...t, gde } : t)) }, false);
-  const stroyka: Stroyka = { vybor: instr !== null && instr !== 'tochka', linii: instr === null || CHEREZ.has(instr), onTap, onSdvig };
-  /** Delete: выбранная точка или прямая — со всем, что на ней построено. */
+  const stroyka: Stroyka = {
+    vybor: instr !== null && instr !== 'tochka',
+    linii: instr === null || CHEREZ.has(instr) || instr === 'ploskost' || instr === 'pl_perp',
+    ploskosti: instr === null ? 'pervye' : instr === 'pl_parallel' ? 'blizhe' : 'net',
+    onTap,
+    onSdvig,
+  };
+  /** Delete: выбранная точка, прямая или плоскость — со всем, что на ней построено. */
   const udalitTochku = useCallback(() => {
-    if (!aktivnaya && !aktivnayaL) return;
-    obshcheeIzmenenie(udalitPostroenie(tochki, linii, aktivnayaL ? { liniya: aktivnayaL } : { tochka: aktivnaya! }));
+    const chto = aktivnayaPl ? { ploskost: aktivnayaPl } : aktivnayaL ? { liniya: aktivnayaL } : aktivnaya ? { tochka: aktivnaya } : null;
+    if (!chto) return;
+    obshcheeIzmenenie(udalitVse({ tochki, linii, ploskosti }, chto));
     setAktivnaya(null);
     setAktivnayaL(null);
-  }, [aktivnaya, aktivnayaL, tochki, linii, obshcheeIzmenenie]);
+    setAktivnayaPl(null);
+  }, [aktivnaya, aktivnayaL, aktivnayaPl, tochki, linii, ploskosti, obshcheeIzmenenie]);
 
   /* Delete убирает выбранную точку, а не всю фигуру; Esc — выход из построения */
   useEffect(() => {
-    if (!selected || (!aktivnaya && !aktivnayaL && !instr && !pervaya)) return undefined;
+    if (!selected || (!aktivnaya && !aktivnayaL && !aktivnayaPl && !instr && !pervaya)) return undefined;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if ((aktivnaya || aktivnayaL) && (e.key === 'Delete' || e.key === 'Backspace')) udalitTochku();
+      if ((aktivnaya || aktivnayaL || aktivnayaPl) && (e.key === 'Delete' || e.key === 'Backspace')) udalitTochku();
       else if (e.key === 'Escape') sbrosit();
       else return;
       e.preventDefault();
@@ -345,7 +463,7 @@ function SolidWindow({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [selected, aktivnaya, aktivnayaL, instr, pervaya, udalitTochku]);
+  }, [selected, aktivnaya, aktivnayaL, aktivnayaPl, instr, pervaya, udalitTochku]);
   const spec: SceneSpec = useMemo(
     () => ({
       poly,
@@ -367,10 +485,12 @@ function SolidWindow({
       tochki: naydeny,
       vydeleno,
       linii: liniiSceny,
-      vydelenaLiniya: opora && 'l' in opora ? opora.l : aktivnayaL,
+      vydelenaLiniya,
       podsvetka,
+      ploskosti: ploskostiSceny,
+      vydelenaPl: sbor.pl && 'pl' in sbor.pl ? sbor.pl.pl : aktivnayaPl,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, opora, aktivnayaL, podsvetka],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiSceny, sbor, aktivnayaPl],
   );
   const [info, setInfo] = useState<SolidInfo>({});
   const onInfo = useCallback((i: SolidInfo) => setInfo(i), []);
@@ -416,6 +536,13 @@ function SolidWindow({
     lines.push(`Вращение ${fig} вокруг оси: ${Math.round(p.revolve * 360)}°`);
   }
   if (info.measure && p.unfold === 0) lines.push(info.measure);
+  // Сечение тела плоскостью — под фигурой, как сечение KLM: у выбранной
+  // плоскости, иначе у последней построенной (строк под фигурой мало)
+  if (p.unfold === 0) {
+    const q = ploskostiSceny.find((x) => x.id === aktivnayaPl) ?? ploskostiSceny.at(-1);
+    const t = q ? sechenieSlovami(q.id) : null;
+    if (t) lines.push(t);
+  }
   if (selected && p.unfold === 0) {
     const q = vybrannaya && p.osi ? naydeny.find((t) => t.id === vybrannaya.id) : null;
     // Выбранная точка с осями — её координаты; иначе подсказка инструмента
@@ -433,6 +560,13 @@ function SolidWindow({
             ? `${chto}: теперь точка`
             : `${chto}: нажмите на точку и на прямую, ребро или ось`,
       );
+    } else if (instr === 'ploskost') {
+      const n = sbor.refs.length + sbor.opory.length;
+      lines.push(n ? `Плоскость: ещё точка или прямая (выбрано ${n})` : 'Плоскость: три точки, прямая (ребро) и точка или две прямые');
+    } else if (instr === 'pl_parallel') {
+      lines.push(sbor.refs.length ? 'Параллельная плоскость: теперь плоскость или грань' : sbor.pl ? 'Параллельная плоскость: теперь точка' : 'Параллельная плоскость: нажмите на точку и на плоскость или грань');
+    } else if (instr === 'pl_perp') {
+      lines.push(sbor.refs.length ? 'Перпендикулярная плоскость: теперь прямая, ребро или ось' : sbor.opory.length ? 'Перпендикулярная плоскость: теперь точка' : 'Перпендикулярная плоскость: нажмите на точку и на прямую, ребро или ось');
     } else if (instr === 'seredina') lines.push(pervaya ? 'Середина: теперь вторая точка или вершина' : 'Середина: нажмите на точку или вершину');
     else if (instr === 'tochka') lines.push(poly ? 'Нажмите на ребро, грань, ось или сетку — появится точка' : 'Нажмите на ось или сетку — появится точка');
   }
@@ -458,10 +592,12 @@ function SolidWindow({
                   setPervaya(null);
                   setOpora(null);
                   setOshibka(null);
+                  setSbor(PUSTO);
                   // Карточка выбранного не закрывает чертёж, пока строим
                   if (i) {
                     setAktivnaya(null);
                     setAktivnayaL(null);
+                    setAktivnayaPl(null);
                   }
                 }}
                 tochka={vybrannaya ? { id: vybrannaya.id, imya: vybrannaya.imya, opisanie: opisanie(vybrannaya, poly, tochki) } : null}
@@ -471,6 +607,7 @@ function SolidWindow({
                 onUdalit={udalitTochku}
                 liniya={vybrannayaL ? { id: vybrannayaL.id, opisanie: opisanieLinii(vybrannayaL, mir), vid: vybrannayaL.vid } : null}
                 onVid={(vid) => obshcheeIzmenenie({ linii: linii.map((l) => (l.id === vybrannayaL?.id && cherezDve(l) ? { ...l, vid } : l)) })}
+                ploskost={vybrannayaPl ? { opisanie: opisaniePl(vybrannayaPl, mir) } : null}
               />
             ) : null}
             {selected ? <VidTela zoom={p.zoom} onVid={(v) => update(v)} /> : null}
@@ -561,6 +698,7 @@ const SOLID_TOOL = registerTool<SolidProps>({
     setka: false,
     tochki: [],
     linii: [],
+    ploskosti: [],
     nachaloA: false,
     w: 360,
     hgt: 300,
@@ -707,7 +845,7 @@ for (const pr of PRESETS) {
     type: `solid:${pr.kind}`,
     category: 'solid',
     title: pr.title,
-    hint: 'Вращайте мышью или пальцем. Точки, середины, отрезки, прямые, лучи, параллели и перпендикуляры, развёртка, сечение, измерения.',
+    hint: 'Вращайте мышью или пальцем. Точки, середины, прямые, лучи, плоскости и их сечения, параллели и перпендикуляры, развёртка, измерения.',
     keywords: ['3d', 'стереометрия', ...(pr.keywords ?? [])],
     icon: pr.icon,
     version: 1,
