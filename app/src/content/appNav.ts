@@ -30,6 +30,7 @@ function punkt(link: MenuLink, extra: Partial<NavItem> = {}): NavItem {
    меню на главную ведёт логотип. */
 const vseRazdely: NavItem[] = [
   { id: 'home', label: 'Главная', href: '/', icon: 'home' },
+  punkt(LINKS.oge, { short: 'ОГЭ' }),
   punkt(LINKS.bank),
   punkt(LINKS.ustnyy, { short: 'Счёт' }),
   punkt(LINKS.sobrat, { short: 'Вариант' }),

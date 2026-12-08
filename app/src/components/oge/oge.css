@@ -1,0 +1,141 @@
+/* Раздел ОГЭ: свой цвет — фиолетовый (--color-oge*, tokens.css),
+   чтобы ОГЭ сразу отличался от синего ЕГЭ. */
+
+.oge {
+  width: 100%;
+  max-width: var(--w-container, 1200px);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-6) var(--space-10);
+}
+@media (max-width: 600px) {
+  .oge {
+    padding-inline: var(--space-4);
+  }
+}
+.oge-geroy {
+  margin-block: var(--space-4) var(--space-6);
+}
+.oge-geroy__metka {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: 999px;
+  background: var(--color-oge-soft);
+  color: var(--color-oge-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.oge-geroy__h1 {
+  margin-top: var(--space-2);
+}
+.oge-geroy__lead {
+  max-width: 62ch;
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.oge-chast {
+  margin-block: var(--space-6);
+}
+.oge-chast__h2 {
+  margin-bottom: var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.oge-chast__h2 small {
+  margin-left: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.oge-setka {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3);
+}
+
+.oge-k {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 84px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+a.oge-k:hover {
+  border-color: var(--color-oge);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-oge) 16%, transparent);
+  transform: translateY(-2px);
+}
+a.oge-k:focus-visible {
+  outline: 2px solid var(--color-oge);
+  outline-offset: 2px;
+}
+.oge-k--bolshaya {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--color-oge-soft), var(--color-surface) 70%);
+  border-color: color-mix(in srgb, var(--color-oge) 35%, var(--color-border));
+}
+.oge-k--skoro {
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+}
+.oge-k__nomer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-oge-soft);
+  color: var(--color-oge-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+a.oge-k .oge-k__nomer,
+.oge-k--bolshaya .oge-k__nomer {
+  background: var(--color-oge);
+  color: var(--color-text-inverse);
+}
+.oge-k__tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.oge-k__title {
+  font-weight: 650;
+}
+.oge-k__text {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.oge-k__skoro {
+  align-self: flex-start;
+  margin-top: var(--space-1, 4px);
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  border: 1px dashed var(--color-border);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oge-k {
+    transition: none;
+  }
+  a.oge-k:hover {
+    transform: none;
+  }
+}

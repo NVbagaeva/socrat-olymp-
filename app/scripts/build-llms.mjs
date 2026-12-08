@@ -48,6 +48,9 @@ const GLAVNYE = [
   '/zadaniya/',
   '/baza/',
   '/ustnyy-schet/',
+  '/oge/',
+  '/oge/prakticheskie-zadachi/',
+  '/oge/varianty/',
   '/about/',
   '/tarify/',
 ];

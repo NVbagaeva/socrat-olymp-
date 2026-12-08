@@ -9,6 +9,7 @@ import { Chertezh } from './Chertezh';
 import { WINTER_MODE } from '@/config/zima';
 import { Sneg } from '@/components/zima/Sneg';
 import { KristallSPtitsey } from './KristallSPtitsey';
+import { OgeKnopka } from '@/components/oge/OgeKnopka';
 import './sumerki.css';
 
 /**
@@ -99,6 +100,8 @@ export function SumerkiHero({
             <Link className="sm-start" href={startHref(level)}>
               {site.headerActions.signup.label}
             </Link>
+            {/* ОГЭ 2027 — отдельный экзамен, своя большая кнопка во всю ширину ряда. */}
+            <OgeKnopka />
           </div>
 
           <div className="sm-polosa">

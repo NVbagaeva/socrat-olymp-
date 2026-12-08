@@ -64,6 +64,7 @@ export function VerhneeMenu({ current, level = 'profile' }: VerhneeMenuProps) {
             className: clsx(
               'verh-menu__p',
               item.akcent === true && 'is-akcent',
+              item.id === 'oge' && 'is-oge',
               item.id !== undefined && SKRYTIE[item.id],
             ),
             'aria-current': item.id === current ? ('page' as const) : undefined,

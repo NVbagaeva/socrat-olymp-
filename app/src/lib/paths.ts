@@ -117,3 +117,22 @@ export const VARIANTY_HREF = '/varianty/';
 export const VARIANTY_ONLAYN_HREF = '/varianty/onlayn/';
 /** Посадочная для учителей (content/seo/uchitelyu.ts). */
 export const UCHITELYU_HREF = '/dlya-uchitelya/';
+
+/**
+ * Раздел ОГЭ — отдельный экзамен, не уровень ЕГЭ (lib/level.ts его не
+ * знает). Начало адреса без «/» на конце, ссылки — через href() или
+ * ogeHref(): ogeHref() → /oge/, ogeHref(OGE_TAIL.varianty) → /oge/varianty/.
+ * Адрес задания — по коду (content/oge/zadaniya.ts), не по номеру:
+ * ogeHref('prakticheskie-zadachi', 'kvartira').
+ */
+export const OGE = '/oge';
+
+export const OGE_TAIL = {
+  /** Тренировочные варианты ОГЭ целиком. */
+  varianty: 'varianty',
+} as const;
+
+/** Ссылка внутри раздела ОГЭ: ogeHref('prakticheskie-zadachi') → /oge/prakticheskie-zadachi/. */
+export function ogeHref(...parts: readonly (string | number)[]): string {
+  return href(OGE, ...parts);
+}

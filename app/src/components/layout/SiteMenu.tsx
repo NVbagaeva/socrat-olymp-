@@ -125,7 +125,7 @@ export function SiteMenu() {
   /* Вход — только при включённом флаге: без него пункта нет вообще.
      Вошедшему вместо «Войти» — «Мой кабинет» и «Выйти». */
   const user = useSessionUser();
-  const { glavnoe, groups, tarify, akkaunt } = site.menu;
+  const { glavnoe, oge, ogeVarianty, groups, tarify, akkaunt } = site.menu;
   const account =
     AUTH_IN_HEADER && user === null
       ? { label: AUTH_UI.login, href: AUTH_HREF.voyti }
@@ -187,12 +187,35 @@ export function SiteMenu() {
                     <Chevron />
                   </a>
 
+                  {/* ОГЭ — своя фиолетовая карточка под главной: отдельный
+                     экзамен, в него зовём девятиклассников. */}
+                  <section
+                    className="site-menu__oge"
+                    style={{ '--i': 1 } as CSSProperties}
+                    aria-label={oge.label}
+                  >
+                    <a href={oge.href} className="site-menu__oge-glav" onClick={close}>
+                      <span className="site-menu__ico">
+                        <NavIcon name={oge.icon} />
+                      </span>
+                      <span className="site-menu__text">
+                        <span className="site-menu__label">{oge.label}</span>
+                        <span className="site-menu__hint">{oge.hint}</span>
+                      </span>
+                      <Chevron />
+                    </a>
+                    <a href={ogeVarianty.href} className="site-menu__oge-pod" onClick={close}>
+                      {ogeVarianty.label}
+                      <Chevron />
+                    </a>
+                  </section>
+
                   {/* «Тарифы» — сразу под главной карточкой, в первом экране
                      меню: раньше до них нужно было листать мимо всех групп
                      (docs/audit-prodazhi.md, C1). */}
                   <div
                     className="site-menu__group site-menu__list site-menu__list--accent"
-                    style={{ '--i': 1 } as CSSProperties}
+                    style={{ '--i': 2 } as CSSProperties}
                   >
                     <Row link={tarify} onClick={close} />
                   </div>
@@ -201,7 +224,7 @@ export function SiteMenu() {
                     <section
                       key={group.label}
                       className="site-menu__group"
-                      style={{ '--i': index + 2 } as CSSProperties}
+                      style={{ '--i': index + 3 } as CSSProperties}
                     >
                       <h2 className="site-menu__title">{group.label}</h2>
                       <div className="site-menu__list">
@@ -215,7 +238,7 @@ export function SiteMenu() {
                   {account || withLogout ? (
                     <section
                       className="site-menu__group"
-                      style={{ '--i': groups.length + 2 } as CSSProperties}
+                      style={{ '--i': groups.length + 3 } as CSSProperties}
                     >
                       <h2 className="site-menu__title">{akkaunt}</h2>
                       <div className="site-menu__list">
