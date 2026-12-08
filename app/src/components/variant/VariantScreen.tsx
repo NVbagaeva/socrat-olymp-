@@ -4,7 +4,8 @@ import { VDomashkuVariant } from '@/components/dz2/VDomashkuVariant';
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Select } from '@/components/ui';
-import { VARIANT_SCREEN as T, WORK_KINDS, standardInstruction } from '@/content/variant';
+import { VARIANT_SCREEN as T, WORK_KINDS } from '@/content/variant';
+import { standardInstructionUrovnya } from '@/content/variantBaza';
 import { useSessionUser } from '@/lib/auth/session';
 import {
   potratitProbnuyu,
@@ -906,7 +907,8 @@ export function VariantScreen({
                          следует за типом работы (с бланком № 1 или без). */
                       setMeta((m) => ({
                         ...m,
-                        instructionText: v.trim() === standardInstruction(m.kind, baza) ? '' : v,
+                        instructionText:
+                          v.trim() === standardInstructionUrovnya(m.kind, baza) ? '' : v,
                       }));
                     }}
                   />

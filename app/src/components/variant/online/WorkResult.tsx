@@ -7,6 +7,7 @@ import { MAX_TOTAL } from '@/content/variantOnline/bally';
 import { CHAST2_TEXT } from '@/content/variantOnline/chast2Text';
 import { TESTOVYJ_RABOTY } from '@/content/variantOnline/shkala';
 import { ONLINE_TEXT as T } from '@/content/variantOnline/text';
+import { ONLINE_TEXT_BAZA } from '@/content/variantBaza';
 import { katex } from '@/lib/graph/katex';
 import { upgrade } from '@/lib/graph/katex-upgrade.js';
 import { qrSvg } from '@/lib/qr';
@@ -140,7 +141,7 @@ export function WorkResult({
           ) : null}
           {otmetka === null ? null : (
             <div className="vo-score__main" data-testid="vo-otmetka">
-              <span className="vo-score__label">{T.result.otmetka}</span>
+              <span className="vo-score__label">{ONLINE_TEXT_BAZA.otmetka}</span>
               <span className="vo-score__value">«{otmetka}»</span>
             </div>
           )}

@@ -4,13 +4,8 @@
  * Общая для экрана /variant/ и страницы печати.
  */
 
-import {
-  INSTRUCTION_BAZA_BLANK,
-  INSTRUCTION_BAZA_PLAIN,
-  INSTRUCTION_BLANK,
-  INSTRUCTION_LEGACY,
-  INSTRUCTION_PLAIN,
-} from '@/content/variant';
+import { INSTRUCTION_BLANK, INSTRUCTION_LEGACY, INSTRUCTION_PLAIN } from '@/content/variant';
+import { INSTRUCTION_BAZA_BLANK, INSTRUCTION_BAZA_PLAIN } from '@/content/variantBaza';
 import { generatorVersion } from '@/lib/komplekt';
 import { buildVariantSet } from './build';
 import { decodeCode, encodeCode, newSeed } from './code';

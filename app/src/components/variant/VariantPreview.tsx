@@ -4,6 +4,7 @@ import { clsx } from 'clsx';
 import { FiguraZhivaya } from '@/components/stereo/FiguraZhivaya';
 import { useEffect, useRef, useState } from 'react';
 import { VARIANT_SCREEN as T, VARIANT_SHEET as S } from '@/content/variant';
+import { VARIANT_SHEET_BAZA } from '@/content/variantBaza';
 import { katex } from '@/lib/graph/katex';
 import { upgrade } from '@/lib/graph/katex-upgrade.js';
 import { solutionLength, spaceFor, spaceHtml, type SheetSpace } from '@/lib/sheet/space.js';
@@ -80,7 +81,9 @@ export function VariantPreview({
       ) : (
         <div className="var-paper" ref={paper}>
           <header className="var-paper__head">
-            <span className="var-paper__chip">{baza ? S.chipBaza : S.chip.uchenik}</span>
+            <span className="var-paper__chip">
+              {baza ? VARIANT_SHEET_BAZA.chip : S.chip.uchenik}
+            </span>
             <div className="var-paper__title">
               <p className="var-paper__work">{title}</p>
               {meta.topic.trim() === '' ? null : <p className="var-paper__topic">{meta.topic}</p>}

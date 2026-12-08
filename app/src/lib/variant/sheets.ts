@@ -17,7 +17,8 @@
  * следующую страницу, а не теряет решение, которое выше страницы.
  */
 
-import { VARIANT_SCREEN, VARIANT_SHEET as T, standardInstruction } from '@/content/variant';
+import { VARIANT_SCREEN, VARIANT_SHEET as T } from '@/content/variant';
+import { VARIANT_SHEET_BAZA, standardInstructionUrovnya } from '@/content/variantBaza';
 import { etoBaza } from './nomer';
 import { BALLY, MAX_BALL, MAX_PART2, ballText } from '@/content/variantOnline/bally';
 import { CHAST2_TEXT } from '@/content/variantOnline/chast2Text';
@@ -95,7 +96,7 @@ export function starsText(stars: number | null): string {
 /** Инструкция листа: своя или стандартная для типа работы. */
 export function instructionFor(meta: VariantMeta, baza = false): string {
   const own = meta.instructionText.trim();
-  return own !== '' ? own : standardInstruction(meta.kind, baza);
+  return own !== '' ? own : standardInstructionUrovnya(meta.kind, baza);
 }
 
 /** Название работы из шапки. */
@@ -649,7 +650,7 @@ export function variantSheetSpec(
 ) {
   const kinds = choice === 'vse' ? SHEET_KINDS : [choice];
   const baza = set.uroven === 'base';
-  const chipUchenika = baza ? T.chipBaza : T.chip.uchenik;
+  const chipUchenika = baza ? VARIANT_SHEET_BAZA.chip : T.chip.uchenik;
   const subtitleBase = [meta.topic.trim()].filter((x) => x !== '').join(' · ');
   const extra = [
     { label: `${T.duration}:`, value: meta.duration.trim() },
@@ -711,7 +712,7 @@ export function variantSheetSpec(
     layout: 'single' as const,
     cell: CELL,
     figures: meta.figures,
-    head: baza ? T.headBaza : T.head,
+    head: baza ? VARIANT_SHEET_BAZA.head : T.head,
     runner: opts.workTitle,
     documentTitle,
     title: { chip: chipUchenika, text: opts.workTitle, subtitle: subtitleBase },

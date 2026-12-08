@@ -7,6 +7,7 @@ import { ballyChast2, pustoyChast2, type Chast2Ui } from '@/lib/chast2/sostoyani
 import { TrainerSessionHost } from '@/components/tasks/session';
 import { WORK_KINDS } from '@/content/variant';
 import { ONLINE_TEXT as T } from '@/content/variantOnline/text';
+import { ONLINE_TEXT_BAZA } from '@/content/variantBaza';
 import { naborHref, naborRazdela, naborTitle, naborVersiya } from '@/lib/povyshennye/razdely';
 import { currentUser } from '@/lib/auth/session';
 import { archiveVolatile, saveWork, type ArchivedWork } from '@/lib/variant/online/archive';
@@ -336,7 +337,7 @@ function StartScreen({
         {link.mode === 'kontrol' && link.timer.kind !== 'none' ? (
           <li>{T.start.timer.wallNote}</li>
         ) : null}
-        <li>{baza ? T.start.answerFormatBaza : T.start.answerFormat}</li>
+        <li>{baza ? ONLINE_TEXT_BAZA.answerFormat : T.start.answerFormat}</li>
       </ul>
       {error === null ? null : (
         <p className="vo-warn" role="alert">
