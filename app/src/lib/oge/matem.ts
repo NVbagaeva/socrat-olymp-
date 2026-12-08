@@ -17,11 +17,12 @@ const CHLEN = `(?:${CHISLO}|(?<!\\p{L})x(?!\\p{L}))(?:[²³]|[ \\u00A0]?%)?`;
 const ZNAK = '[ \\u00A0](?:[·:=+−×]|≈)[ \\u00A0]';
 const VYKLADKA = new RegExp(`(?<![\\p{L}\\d,])(?:${CHLEN})(?:${ZNAK}(?:${CHLEN}))*`, 'gu');
 
+/* Запятая — раньше разрядов: иначе «\,» между разрядами станет «\{,}». */
 function vTex(s: string): string {
   return s
     .replace(/[ \u00A0]?%/g, '\\%')
-    .replace(/\u202F/g, '\\,')
     .replace(/,/g, '{,}')
+    .replace(/\u202F/g, '\\,')
     .replace(/·/g, '\\cdot')
     .replace(/×/g, '\\times')
     .replace(/−/g, '-')
