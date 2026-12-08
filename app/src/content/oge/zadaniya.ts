@@ -39,7 +39,7 @@ export const OGE_ZADANIYA: readonly OgeZadanie[] = [
     gotovo: true,
   },
   { nomer: '6', kod: 'vychisleniya', nazvanie: 'Вычисления', opisanie: 'Дроби, десятичные и обыкновенные', chast: 1, gotovo: false },
-  { nomer: '7', kod: 'chislovaya-pryamaya', nazvanie: 'Числа на прямой', opisanie: 'Сравнение и расположение чисел', chast: 1, gotovo: false },
+  { nomer: '7', kod: 'chislovaya-pryamaya', nazvanie: 'Числа на прямой', opisanie: 'Сравнение и расположение чисел', chast: 1, gotovo: true },
   { nomer: '8', kod: 'stepeni-i-korni', nazvanie: 'Степени и корни', opisanie: 'Значение выражения с корнями и степенями', chast: 1, gotovo: false },
   { nomer: '9', kod: 'uravneniya', nazvanie: 'Уравнения', opisanie: 'Линейные, квадратные, дробные', chast: 1, gotovo: false },
   { nomer: '10', kod: 'veroyatnost', nazvanie: 'Вероятность', opisanie: 'Классическая вероятность', chast: 1, gotovo: false },

@@ -302,6 +302,7 @@
     "test:oge-uchastok": "node scripts/check-oge-uchastok.mjs",
     "test:oge-shiny": "node scripts/check-oge-shiny.mjs",
     "test:oge-plan-mestnosti": "node scripts/check-oge-plan-mestnosti.mjs",
+    "test:oge-chislovaya-pryamaya": "node scripts/check-oge-chislovaya-pryamaya.mjs",
     "test:dz2-oshibki": "node scripts/check-dz2-oshibki.mjs",
     "test:ustnyy-schet": "node scripts/check-ustnyy-schet.mjs",
     "test:ustnyy-schet-site": "node scripts/check-ustnyy-schet-site.mjs",
