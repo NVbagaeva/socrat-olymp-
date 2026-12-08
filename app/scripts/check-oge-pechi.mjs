@@ -160,7 +160,10 @@ function proverkaVoprosa(n, v, gde) {
     );
   } else {
     /* Последний шаг разбора заканчивается ответом. */
-    const posledniy = v.reshenie[v.reshenie.length - 1];
+    /* Числа в формулах $…$ записаны в TeX: «38{,}1», «32\,000». */
+    const posledniy = v.reshenie[v.reshenie.length - 1]
+      .replace(/\{,\}/g, ',')
+      .replace(/\\,/g, '\u202F');
     const chislo = o.length > 4 && !o.includes(',') ? o.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : o;
     check(
       posledniy.includes(chislo),

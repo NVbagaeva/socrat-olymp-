@@ -10,6 +10,7 @@
 
 import type { Klyuch } from '@/lib/otvet/tipy';
 import { chislo, otvetBlanka, sluchay, type Sluchay } from '@/lib/oge/chisla';
+import { vTex } from '@/lib/oge/matem';
 import { kletok, oknaPomeshcheniya, pomeshchenie } from './geometriya';
 import { sluchaynayaTablica, type Tablica5 } from './tablicy';
 import type { Plan, Pomeshchenie } from './tipy';
@@ -31,6 +32,8 @@ export interface Vopros {
 
 /** С заглавной: строка разбора начинается с названия помещения. */
 const zagl = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Число для формулы в долларах: «23,04» → «23{,}04». */
+const tx = (x: number) => vTex(chislo(x));
 const m2 = (kl: number, plan: Plan) => kl * plan.kletka * plan.kletka;
 const sKletki = (plan: Plan) =>
   `${chislo(plan.kletka)} · ${chislo(plan.kletka)} = ${chislo(plan.kletka ** 2)} м²`;
@@ -138,11 +141,11 @@ export function voprosProcent(plan: Plan, nomera: Nomera, aId: string, bId: stri
     reshenie: [
       `Считаем площади в клетках — переводить в м² не нужно, проценты от этого не меняются.`,
       `${zagl(a.nazvanie.im)} (№ ${nomera[aId]}): ${razmery(a)} = ${ka} кл.; ${b.nazvanie.im} (№ ${nomera[bId]}): ${razmery(b)} = ${kb} кл.`,
-      `Сравниваем с площадью ${b.nazvanie.rod} — это 100 %: ${kb} кл. — 100 %, ${ka} кл. — x %.`,
-      `x = ${ka} · 100 : ${kb} = ${chislo(dolya)} %.`,
+      `Сравниваем с площадью ${b.nazvanie.rod} — это 100 %: ${kb} кл. — 100 %, ${ka} кл. — $x\\%$.`,
+      `$x = ${ka} \\cdot 100 : ${kb} = ${tx(dolya)}\\%$.`,
       bolshe
-        ? `${chislo(dolya)} − 100 = ${chislo(proc)} — на столько процентов больше.`
-        : `100 − ${chislo(dolya)} = ${chislo(proc)} — на столько процентов меньше.`,
+        ? `$${tx(dolya)} - 100 = ${tx(proc)}$ — на столько процентов больше.`
+        : `$100 - ${tx(dolya)} = ${tx(proc)}$ — на столько процентов меньше.`,
     ],
   };
 }

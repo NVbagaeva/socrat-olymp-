@@ -8,6 +8,7 @@ import { RAZBOR } from '@/content/oge/pechi/razbor';
 import { OGE_GLAVNAYA, OGE_PECHI as T, OGE_PRAKTIKA } from '@/content/oge/seo';
 import { OGE_HREF, OGE_ZADANIYA, ogeZadanieHref } from '@/content/oge/zadaniya';
 import { pokazOtveta } from '@/lib/oge/chisla';
+import { bezTex } from '@/lib/oge/shiny/raschet';
 import { ogStranicy } from '@/lib/og';
 import { ogeHref } from '@/lib/paths';
 
@@ -35,7 +36,7 @@ export default function PechiPage() {
         { label: OGE_GLAVNAYA.crumb, href: OGE_HREF },
         { label: OGE_PRAKTIKA.crumb, href: ogeZadanieHref(BLOK) },
       ]}
-      spisok={RAZBOR.map((p, i) => ({ name: `${i + 1}. ${p.vopros.tekst}` }))}
+      spisok={RAZBOR.map((p, i) => ({ name: `${i + 1}. ${bezTex(p.vopros.tekst)}` }))}
     >
       <nav className="oge-oglavlenie" aria-label="На странице">
         <a className="btn btn--secondary btn--sm" href="#razbor">

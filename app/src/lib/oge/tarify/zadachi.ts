@@ -9,6 +9,7 @@
  */
 
 import { chislo, otvetBlanka, sluchay, type Sluchay } from '@/lib/oge/chisla';
+import { vTex } from '@/lib/oge/matem';
 import {
   GIGABAYT,
   HARAKTERISTIKI,
@@ -41,6 +42,8 @@ export type Ryad = 'minuty' | 'gb';
 
 const zagl = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const rub = (n: number) => chislo(n);
+/** Число для формулы в долларах: «3,75» → «3{,}75». */
+const tx = (x: number) => vTex(chislo(x));
 const im = (i: number) => MESYACY.im[i]!;
 /** «375 мин» / «3,75 ГБ» — значение ряда с единицей. */
 const sEd = (ryad: Ryad, v: number) => (ryad === 'minuty' ? `${v} мин` : `${chislo(v)} ГБ`);
@@ -378,11 +381,11 @@ export function voprosProcentMesyacy(s: Syuzhet, ryad: Ryad, i: number): Vopros 
     klyuch: { tip: 'chislo', otvet: otvetBlanka(p.izmenenie) },
     reshenie: [
       `${LINIYA[ryad]} ${zagl(im(i))} — ${chislo(a)} ${ed}, ${im(i + 1)} — ${chislo(b)} ${ed}.`,
-      `Сравниваем с ${MESYACY.tv[i]}, это 100 %: ${chislo(a)} ${ed} — 100 %, ${chislo(b)} ${ed} — x %.`,
-      `x = ${chislo(b)} · 100 : ${chislo(a)} = ${chislo(p.dolya)}.`,
+      `Сравниваем с ${MESYACY.tv[i]}, это 100 %: ${chislo(a)} ${ed} — 100 %, ${chislo(b)} ${ed} — $x\\%$.`,
+      `$x = ${tx(b)} \\cdot 100 : ${tx(a)} = ${tx(p.dolya)}$.`,
       bolshe
-        ? `${chislo(p.dolya)} − 100 = ${chislo(p.izmenenie)} — на столько процентов больше.`
-        : `100 − ${chislo(p.dolya)} = ${chislo(p.izmenenie)} — на столько процентов меньше.`,
+        ? `$${tx(p.dolya)} - 100 = ${tx(p.izmenenie)}$ — на столько процентов больше.`
+        : `$100 - ${tx(p.dolya)} = ${tx(p.izmenenie)}$ — на столько процентов меньше.`,
     ],
   };
 }
@@ -427,8 +430,8 @@ export function voprosAbonplata(s: Syuzhet, q: Abon): Vopros {
       tekst = `В ${Y + 1} году ${tar} повысилась на ${q.p}%. Сколько рублей составила абонентская плата в ${Y + 1} году?`;
       reshenie = [
         `${Y} год: ${rub(a)} руб. — это 100 %. В ${Y + 1} году — на ${q.p} % больше, то есть ${100 + q.p} %.`,
-        `${rub(a)} руб. — 100 %, x руб. — ${100 + q.p} %.`,
-        `x = ${rub(a)} · ${100 + q.p} : 100 = ${rub(otvet)} руб.`,
+        `${rub(a)} руб. — 100 %, $x$ руб. — ${100 + q.p} %.`,
+        `$x = ${tx(a)} \\cdot ${100 + q.p} : 100 = ${tx(otvet)}$ руб.`,
       ];
       break;
     case 'proshlyy': {
@@ -436,9 +439,9 @@ export function voprosAbonplata(s: Syuzhet, q: Abon): Vopros {
       otvet = (a * 100) / dolya;
       tekst = `Известно, что в ${Y} году ${tar} ${q.rost ? 'выросла' : 'снизилась'} на ${q.p}% по сравнению с ${Y - 1} годом. Сколько рублей составляла абонентская плата в ${Y - 1} году?`;
       reshenie = [
-        `За 100 % берём плату ${Y - 1} года — её и ищем: x руб. В ${Y} году она на ${q.p} % ${q.rost ? 'больше' : 'меньше'}, то есть ${dolya} %, и равна ${rub(a)} руб.`,
-        `x руб. — 100 %, ${rub(a)} руб. — ${dolya} %.`,
-        `x = ${rub(a)} · 100 : ${dolya} = ${rub(otvet)} руб.`,
+        `За 100 % берём плату ${Y - 1} года — её и ищем: $x$ руб. В ${Y} году она на ${q.p} % ${q.rost ? 'больше' : 'меньше'}, то есть ${dolya} %, и равна ${rub(a)} руб.`,
+        `$x$ руб. — 100 %, ${rub(a)} руб. — ${dolya} %.`,
+        `$x = ${tx(a)} \\cdot 100 : ${dolya} = ${tx(otvet)}$ руб.`,
       ];
       break;
     }
@@ -447,9 +450,9 @@ export function voprosAbonplata(s: Syuzhet, q: Abon): Vopros {
       otvet = p.izmenenie;
       tekst = `В январе ${Y + 1} года ${tar} повысилась и составила ${rub(q.x)} рублей. На сколько процентов повысилась абонентская плата?`;
       reshenie = [
-        `${Y} год: ${rub(a)} руб. — 100 %; ${Y + 1} год: ${rub(q.x)} руб. — x %.`,
-        `x = ${rub(q.x)} · 100 : ${rub(a)} = ${chislo(p.dolya)}.`,
-        `${chislo(p.dolya)} − 100 = ${chislo(p.izmenenie)} — на столько процентов повысилась.`,
+        `${Y} год: ${rub(a)} руб. — 100 %; ${Y + 1} год: ${rub(q.x)} руб. — $x\\%$.`,
+        `$x = ${tx(q.x)} \\cdot 100 : ${tx(a)} = ${tx(p.dolya)}$.`,
+        `$${tx(p.dolya)} - 100 = ${tx(p.izmenenie)}$ — на столько процентов повысилась.`,
       ];
       break;
     }
@@ -459,11 +462,11 @@ export function voprosAbonplata(s: Syuzhet, q: Abon): Vopros {
       otvet = p.izmenenie;
       tekst = `Известно, что в ${Y - 1} году ${tar} составляла ${rub(q.x)} рублей. На сколько процентов ${rost ? 'выросла' : 'снизилась'} абонентская плата в ${Y} году по сравнению с ${Y - 1} годом?`;
       reshenie = [
-        `Сравниваем с ${Y - 1} годом: ${rub(q.x)} руб. — 100 %, ${rub(a)} руб. — x %.`,
-        `x = ${rub(a)} · 100 : ${rub(q.x)} = ${chislo(p.dolya)}.`,
+        `Сравниваем с ${Y - 1} годом: ${rub(q.x)} руб. — 100 %, ${rub(a)} руб. — $x\\%$.`,
+        `$x = ${tx(a)} \\cdot 100 : ${tx(q.x)} = ${tx(p.dolya)}$.`,
         rost
-          ? `${chislo(p.dolya)} − 100 = ${chislo(p.izmenenie)} — на столько процентов выросла.`
-          : `100 − ${chislo(p.dolya)} = ${chislo(p.izmenenie)} — на столько процентов снизилась.`,
+          ? `$${tx(p.dolya)} - 100 = ${tx(p.izmenenie)}$ — на столько процентов выросла.`
+          : `$100 - ${tx(p.dolya)} = ${tx(p.izmenenie)}$ — на столько процентов снизилась.`,
       ];
       break;
     }

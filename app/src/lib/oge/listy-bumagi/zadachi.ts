@@ -11,6 +11,7 @@
 
 import type { Klyuch } from '@/lib/otvet/tipy';
 import { otvetBlanka, sluchay, type Sluchay } from '@/lib/oge/chisla';
+import { vTex } from '@/lib/oge/matem';
 import {
   A,
   MAX_FORMAT,
@@ -51,6 +52,9 @@ export interface Vopros {
 
 /** Десятичная запись с n знаками, хвостовые нули сохраняются: «0,70». */
 export const fiks = (x: number, n: number) => x.toFixed(n).replace('.', ',');
+
+/** Число для формулы в долларах: «0,7» → «0{,}7», «10 000» → «10\,000». */
+const tx = (x: number) => vTex(chislo(x));
 
 /** Форма слова после числа: 1 лист, 2 листа, 5 листов. */
 export function forma(n: number, odin: string, dva: string, pyat: string): string {
@@ -196,7 +200,7 @@ export function voprosPloshchad(n: Format): Vopros {
     tekst: `Найдите площадь листа формата ${A(n)}. Ответ дайте в квадратных сантиметрах.`,
     klyuch: { tip: 'chislo', otvet: otvetBlanka(s) },
     reshenie: [
-      `Площадь листа А0 — 1 м². В 1 м 100 см, поэтому 1 м² = 100 · 100 = ${chislo(10000)} см².`,
+      `Площадь листа А0 — 1 м². В 1 м 100 см, поэтому 1 м² = $100 \\cdot 100 = ${tx(10000)}$ см².`,
       `Из одного листа А0 получается ${listov(0, n)} ${listy(listov(0, n))} ${A(n)}: ${cepochka(0, n)}.`,
       `Площадь листа ${A(n)}: ${chislo(10000)} : ${listov(0, n)} = ${chislo(s)} см².`,
     ],
@@ -313,8 +317,8 @@ export function voprosMassa(n: Format, shtuk: number, gramm: number): Vopros {
     );
   } else {
     shagi.push(
-      `Пропорция: ${iz} ${listy(iz)} — ${gramm} г, ${shtuk} листов — x г.`,
-      `x = ${shtuk} · ${gramm} : ${iz} = ${chislo(massa)} (г).`,
+      `Пропорция: ${iz} ${listy(iz)} — ${gramm} г, ${shtuk} листов — $x$ г.`,
+      `$x = ${shtuk} \\cdot ${gramm} : ${iz} = ${tx(massa)}$ (г).`,
     );
   }
   return {
@@ -366,7 +370,7 @@ export function voprosShrift(
   const x = (punkty * b.L) / a.L;
   const otvet = Math.round(x);
   const nachalo =
-    'Размер (высота) типографского шрифта измеряется в пунктах. Один пункт равен 1/72 дюйма, то есть 0,3528 мм.';
+    'Размер (высота) типографского шрифта измеряется в пунктах. Один пункт равен $1/72$ дюйма, то есть 0,3528 мм.';
   const tekst =
     vid === 'fipi'
       ? `${nachalo} Текст напечатан шрифтом высотой ${punkty} ${punktov(punkty)} на листе формата ${A(iz)}. Какой высоты нужен шрифт (в пунктах), чтобы текст был расположен на листе формата ${A(v)} таким же образом? Размер шрифта округляется до целого.`
@@ -379,7 +383,7 @@ export function voprosShrift(
       'Листы всех форматов подобны, поэтому высота шрифта меняется во столько же раз, во сколько длина листа.',
       a.shag,
       b.shag,
-      `Пропорция: ${punkty} : x = ${chislo(a.L)} : ${chislo(b.L)}, x = ${punkty} · ${chislo(b.L)} : ${chislo(a.L)} ≈ ${fiks(x, 2)}.`,
+      `Пропорция: $${punkty} : x = ${tx(a.L)} : ${tx(b.L)}$, $x = ${punkty} \\cdot ${tx(b.L)} : ${tx(a.L)} \\approx ${vTex(fiks(x, 2))}$.`,
       `Размер шрифта округляется до целого: ${otvet}.`,
     ],
   };

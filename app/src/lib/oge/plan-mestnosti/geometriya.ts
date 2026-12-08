@@ -9,6 +9,7 @@
  */
 
 import { chislo } from '@/lib/oge/chisla';
+import { vTex } from '@/lib/oge/matem';
 import type { Doroga, Karta, Punkt } from './tipy';
 
 export function punkt(karta: Karta, id: string): Punkt {
@@ -175,9 +176,10 @@ function cepochka(karta: Karta, a: string, b: string): [string, string][] | null
 
 /* ── Просёлок: гипотенуза ─────────────────────────────────────── */
 
-/** Пифагор: «x² = 12² + 16² = 144 + 256 = 400, x = 20 км». */
+/** Пифагор формулами: «$x^2 = 12^2 + 16^2 = 144 + 256 = 400$, $x = 20$ км». */
 export function pifagor(k1: number, k2: number, g: number): string {
-  return `x² = ${chislo(k1)}² + ${chislo(k2)}² = ${chislo(k1 * k1)} + ${chislo(k2 * k2)} = ${chislo(g * g)}, x = ${chislo(g)} км`;
+  const t = (x: number) => vTex(chislo(x));
+  return `$x^2 = ${t(k1)}^2 + ${t(k2)}^2 = ${t(k1 * k1)} + ${t(k2 * k2)} = ${t(g * g)}$, $x = ${t(g)}$ км`;
 }
 
 /**

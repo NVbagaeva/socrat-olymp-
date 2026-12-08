@@ -19,7 +19,7 @@ const VYKLADKA = new RegExp(`(?<![\\p{L}\\d,])(?:${CHLEN})(?:${ZNAK}(?:${CHLEN})
 
 /* Запятая — раньше разрядного пробела: иначе запятая из «\\,» тоже
    станет «{,}», и KaTeX сломается на «20 190». */
-function vTex(s: string): string {
+export function vTex(s: string): string {
   return s
     .replace(/[ \u00A0]?%/g, '\\%')
     .replace(/,/g, '{,}')
