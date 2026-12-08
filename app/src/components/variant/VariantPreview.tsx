@@ -4,12 +4,13 @@ import { clsx } from 'clsx';
 import { FiguraZhivaya } from '@/components/stereo/FiguraZhivaya';
 import { useEffect, useRef, useState } from 'react';
 import { VARIANT_SCREEN as T, VARIANT_SHEET as S } from '@/content/variant';
+import { VARIANT_SHEET_BAZA } from '@/content/variantBaza';
 import { katex } from '@/lib/graph/katex';
 import { upgrade } from '@/lib/graph/katex-upgrade.js';
 import { solutionLength, spaceFor, spaceHtml, type SheetSpace } from '@/lib/sheet/space.js';
 import '@/lib/sheet/space.css';
 import { dateRu, instructionFor, sheetNo, starsText } from '@/lib/variant/sheets';
-import { podpis1 } from '@/lib/variant/struktura';
+import { nomerZadaniya } from '@/lib/variant/nomer';
 import type { EgeNo, VariantMeta, VariantSet } from '@/lib/variant/types';
 
 export interface VariantPreviewProps {
@@ -44,6 +45,7 @@ export function VariantPreview({
   /* Вариантов стало меньше — показывается последний. */
   const active = Math.min(tab, (set?.variants.length ?? 1) - 1);
   const variant = set?.variants[active] ?? null;
+  const baza = set?.uroven === 'base';
 
   /* Формулы-заглушки (.math) набираются KaTeX после отрисовки. */
   useEffect(() => {
@@ -79,7 +81,9 @@ export function VariantPreview({
       ) : (
         <div className="var-paper" ref={paper}>
           <header className="var-paper__head">
-            <span className="var-paper__chip">{S.chip.uchenik}</span>
+            <span className="var-paper__chip">
+              {baza ? VARIANT_SHEET_BAZA.chip : S.chip.uchenik}
+            </span>
             <div className="var-paper__title">
               <p className="var-paper__work">{title}</p>
               {meta.topic.trim() === '' ? null : <p className="var-paper__topic">{meta.topic}</p>}
@@ -103,8 +107,8 @@ export function VariantPreview({
               </span>
             )}
           </p>
-          {meta.instruction && instructionFor(meta) !== '' ? (
-            <p className="var-paper__instruction">{instructionFor(meta)}</p>
+          {meta.instruction && instructionFor(meta, baza) !== '' ? (
+            <p className="var-paper__instruction">{instructionFor(meta, baza)}</p>
           ) : null}
 
           <ol className="var-paper__tasks">
@@ -114,17 +118,20 @@ export function VariantPreview({
                 <li key={`${t.egeNumber}:${t.taskId}`} className="var-task">
                   <div className="var-task__bar">
                     <span className="var-task__meta">
-                      №{podpis1(t.egeNumber)} · {t.source.label}
+                      №{nomerZadaniya(t)} · {t.source.label}
                     </span>
-                    {/* Сложность — только здесь, на экране: на листы она не печатается. */}
-                    <span
-                      className={clsx(
-                        'var-task__level',
-                        t.difficulty === null && 'var-task__level--none',
-                      )}
-                    >
-                      {starsText(t.difficulty)}
-                    </span>
+                    {/* Сложность — только здесь, на экране: на листы она не печатается.
+                        У банка базы её нет — метки нет. */}
+                    {baza ? null : (
+                      <span
+                        className={clsx(
+                          'var-task__level',
+                          t.difficulty === null && 'var-task__level--none',
+                        )}
+                      >
+                        {starsText(t.difficulty)}
+                      </span>
+                    )}
                     <button
                       type="button"
                       className="var-task__replace"

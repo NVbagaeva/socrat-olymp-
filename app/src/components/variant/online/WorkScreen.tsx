@@ -11,7 +11,7 @@ import { Chast2Card } from '@/components/chast2/Chast2Card';
 import { HintFlow } from '@/components/tasks/card/HintFlow';
 import { useBeforeFinish } from '@/components/tasks/session/useBeforeFinish';
 import { useSessionReport } from '@/components/tasks/session/useSessionReport';
-import { BALLY, MAX_BALL, MAX_PART2, ballText } from '@/content/variantOnline/bally';
+import { MAX_BALL, MAX_PART2, ballText } from '@/content/variantOnline/bally';
 import { CHAST2_TEXT as T2 } from '@/content/variantOnline/chast2Text';
 import { ONLINE_TEXT as T } from '@/content/variantOnline/text';
 import { punktKey, pustoyChast2, vvodEst, type Chast2Ui } from '@/lib/chast2/sostoyanie';
@@ -23,7 +23,9 @@ import type { Check, WorkPayload, WorkUi } from '@/lib/variant/online/sessionUi'
 import type { HintStep, VariantTask } from '@/lib/variant/types';
 import { AnswerField } from './AnswerField';
 import { clockText } from './format';
-import { metkaVida, podpis1, podpis2 } from '@/lib/variant/struktura';
+import { metkaVida, podpis2 } from '@/lib/variant/struktura';
+import { ballZadaniya, nomerZadaniya } from '@/lib/variant/nomer';
+import { OTVET_TEXT } from '@/content/baza/razdely';
 
 export interface WorkScreenProps {
   payload: WorkPayload;
@@ -53,7 +55,7 @@ function razborSteps(html: string | null): string[] {
  * по действующей структуре экзамена (lib/variant/struktura.ts).
  */
 function noOf(task: VariantTask): string {
-  return podpis1(task.egeNumber);
+  return nomerZadaniya(task);
 }
 
 /**
@@ -489,7 +491,7 @@ export function WorkScreen({
           <header className="vo-card__head">
             <h2 className="vo-card__title">
               {T.run.task(noOf(task))}
-              {c2 === null ? null : <BallPlashka n={BALLY[task.egeNumber]} />}
+              {c2 === null ? null : <BallPlashka n={ballZadaniya(task)} />}
               {payload.oshibki !== null ? (
                 <span className="vo-tag">
                   {payload.oshibki.analog[index] === true ? 'Аналог' : 'Из варианта'}
@@ -529,6 +531,7 @@ export function WorkScreen({
 
           <AnswerField
             key={`${index}-${phase}`}
+            {...(task.klyuch === undefined ? {} : { format: OTVET_TEXT[task.klyuch.tip] })}
             value={value}
             onChange={setValue}
             problem={problem}

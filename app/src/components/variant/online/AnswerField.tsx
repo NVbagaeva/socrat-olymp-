@@ -27,6 +27,8 @@ export interface AnswerFieldProps {
   onFormat: (problem: FormatProblem | null) => void;
   /** Контрольная: ответ сохранён. */
   saved: boolean;
+  /** Правило записи ответа под полем; нет — общее правило варианта. */
+  format?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ export function AnswerField({
   action,
   onFormat,
   saved,
+  format,
 }: AnswerFieldProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -105,7 +108,7 @@ export function AnswerField({
         className={problem === null ? 'vo-answer__hint' : 'vo-answer__hint is-problem'}
         aria-live="polite"
       >
-        <Tex text={problem ?? (saved ? T.run.saved : T.start.answerFormat)} />
+        <Tex text={problem ?? (saved ? T.run.saved : (format ?? T.start.answerFormat))} />
       </p>
       {coarse && !readOnly ? (
         <AnswerKeypad label={T.keypad.label} names={T.keypad} onKey={onKey} />

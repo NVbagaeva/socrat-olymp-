@@ -46,6 +46,7 @@ export const INSTRUCTION_PLAIN =
 export const KINDS_WITH_BLANK: readonly string[] = ['ege', 'probnik'];
 
 /** Стандартная инструкция для типа работы. */
+/* Инструкция базы — content/variantBaza.ts (не в первой загрузке). */
 export function standardInstruction(kind: string): string {
   return KINDS_WITH_BLANK.includes(kind) ? INSTRUCTION_BLANK : INSTRUCTION_PLAIN;
 }

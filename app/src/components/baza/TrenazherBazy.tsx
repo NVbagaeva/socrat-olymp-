@@ -63,6 +63,7 @@ export function TrenazherBazy({
     return {
       /* Раздел закладок, истории и сессии — свой у базы. */
       razdel: `baza-${slug}`,
+      bazaNo: Number(slug),
       klyuch: KLYUCH_BAZY,
       log: b.log,
       vybor: b.vybor,

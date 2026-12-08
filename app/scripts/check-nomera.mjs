@@ -67,6 +67,7 @@ const RAZRESHENO = [
   /* Не номер задания ЕГЭ. */
   { file: 'content/blanki.ts', why: 'номер бланка ответов' },
   { file: 'content/variant.ts', text: /бланк ответов № 1/u, why: 'номер бланка ответов' },
+  { file: 'content/variantBaza.ts', text: /бланк ответов № 1/u, why: 'номер бланка ответов' },
   { file: /^content\/seo\//, text: /бланк № 1/u, why: 'номер бланка ответов' },
   {
     file: /^lib\/veroyatnost\/(bank4|bank5)\//,

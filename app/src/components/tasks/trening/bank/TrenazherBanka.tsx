@@ -465,9 +465,10 @@ function Konfigurator<Z extends ZadachaBanka, S>({
           onBezPodskazok={(bezPodskazok) => zapomnit({ ...vybor, bezPodskazok })}
           onBack={() => setEkran('rezhimy')}
           ryadomSoStartom={
-            /^[0-9]{1,2}$/.test(razdel.razdel) ? (
+            razdel.bazaNo !== undefined || /^[0-9]{1,2}$/.test(razdel.razdel) ? (
               <VDomashkuTrenazher
-                taskNo={Number(razdel.razdel)}
+                taskNo={razdel.bazaNo ?? Number(razdel.razdel)}
+                baza={razdel.bazaNo !== undefined}
                 tipy={tipyDz}
                 vse={tipyDz.length === tipyVse.filter((t) => razdel.vDomashku?.(t) ?? true).length}
                 katalog={katalogIzGrupp(gruppy, (t) => razdel.vDomashku?.(t) ?? true)}
