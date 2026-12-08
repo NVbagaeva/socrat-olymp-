@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { LINKS } from '@/content/site';
 import { OGE_GOD } from '@/content/oge/zadaniya';
+import { NavIcon } from '@/components/ui/NavIcons';
 import './oge-knopka.css';
 
 /**
@@ -13,17 +14,23 @@ export function OgeKnopka({ className }: { className?: string }) {
   return (
     <Link className={className ? `oge-knopka ${className}` : 'oge-knopka'} href={LINKS.oge.href}>
       <span className="oge-knopka__znak" aria-hidden="true">
-        9
+        <NavIcon name="oge" />
       </span>
       <span className="oge-knopka__tekst">
         <span className="oge-knopka__z">
-          ОГЭ {OGE_GOD} <span className="oge-knopka__novoe">новое</span>
+          ОГЭ <span className="oge-knopka__god">{OGE_GOD}</span>
+          <span className="oge-knopka__novoe">новое</span>
         </span>
-        <span className="oge-knopka__p">{LINKS.oge.hint} · разборы, тренажёр, варианты</span>
+        <span className="oge-knopka__p">
+          {LINKS.oge.hint}
+          <span className="oge-knopka__hvost"> · разборы, тренажёр, варианты</span>
+        </span>
       </span>
-      <svg className="oge-knopka__strelka" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M5 12h13M12 6l6 6-6 6" />
-      </svg>
+      <span className="oge-knopka__krug" aria-hidden="true">
+        <svg className="oge-knopka__strelka" viewBox="0 0 24 24" focusable="false">
+          <path d="M5 12h13M12 6l6 6-6 6" />
+        </svg>
+      </span>
     </Link>
   );
 }
