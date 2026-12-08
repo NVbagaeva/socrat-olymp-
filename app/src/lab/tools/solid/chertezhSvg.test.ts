@@ -55,3 +55,14 @@ test('каркас — всё сплошное; точка и её имя; те�
   // Имена экранированы
   assert.ok(!chertezhSvg(spec({ tochki: [{ id: 'q', imya: '<b>', gde: { t: 'svob' } as never, p: [0, 0, 0] }] }), 100, 100)!.includes('<b>'));
 });
+
+test('масштаб не приближает камеру: форма та же, фигура крупнее', async () => {
+  const { kameraSceny } = await import('./kadr.ts');
+  const k1 = kameraSceny(spec(), 360, 300);
+  const k3 = kameraSceny(spec({ zoom: 3 }), 360, 300);
+  // Глаз на том же месте — перспектива не меняется (цилиндр не становится конусом)
+  assert.ok(Math.abs(k1.dist - k3.dist) < 1e-9);
+  // Крупнее втрое: тангенс половины угла обзора — втрое меньше
+  const t = (k: { fov: number }) => Math.tan((k.fov * Math.PI) / 360);
+  assert.ok(Math.abs(t(k1) / t(k3) - 3) < 1e-9);
+});
