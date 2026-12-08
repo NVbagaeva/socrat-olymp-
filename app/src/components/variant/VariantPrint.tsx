@@ -13,6 +13,7 @@ import { naborRazdela, naborTitle, naborVersiya } from '@/lib/povyshennye/razdel
 import { decodeSpace, encodeSpace } from '@/lib/sheet/space.js';
 import { spaceOfCode } from '@/lib/variant/code';
 import { loadMeta, payloadFromOpener, type PrintPayload } from '@/lib/variant/handoff';
+import { kodBazy } from '@/lib/variant/baza/kod';
 import {
   buildSet,
   currentVersion,
@@ -68,6 +69,16 @@ async function obtain(
       variantLabel: (i: number) => naborVersiya(nabor, i),
       chast2: (i: number) => c2.get(i) ?? null,
     };
+  }
+  /* Вариант базы: свой код и свой сборщик (lib/variant/baza). */
+  if (kodBazy(code)) {
+    const b = await import('@/lib/variant/baza/sborka');
+    const { rasshifrovat } = await import('@/lib/variant/baza/kod');
+    const kb = rasshifrovat(code, await b.zagruzitIndeks());
+    if (kb === null) return null;
+    const { set } = await b.sobratVariantBazy(kb.config, kb.seed, kb.zameny);
+    const meta = sanitizeMeta(loadMeta());
+    return { payload: { set, meta, workTitle: workTitle(meta, WORK_KINDS) }, warning: null };
   }
   const d = readCode(code);
   if (d === null) return null;

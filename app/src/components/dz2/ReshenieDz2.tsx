@@ -37,11 +37,16 @@ import {
   type ZadachaUchenika,
 } from '@/lib/dz2/uchenik';
 import { displayAnswer, formatHint, fractionRightHint, normalizeAnswer } from '@/lib/otvet';
-import { dataRu, nomerEgeRazdela } from '@/lib/zhurnal/vid';
+import { proverit as proveritTip } from '@/lib/otvet/tipy';
+import { dataRu } from '@/lib/zhurnal/vid';
+import { nomerElementa } from './nomer';
 import { tonStatusa } from './MoiDomashki';
 import { RabotaNadOshibkami } from './RabotaNadOshibkami';
 import { UstnyyUchenik } from './UstnyyUchenik';
 import 'katex/dist/katex.min.css';
+/* Условия и разборы задач базы: рисунок, таблица соответствия, этапы. */
+import '@/components/baza/generatorBazy.css';
+import '@/components/baza/sootvetstvie.css';
 import './dz2.css';
 
 const t = DZ2.uchenik;
@@ -312,7 +317,7 @@ function Element({
           <span className="dz2-u-element__tekst">
             <span className="dz2-element__vid">
               {t.vidy[e.kind]}
-              {e.task_no === null ? null : <> · №{nomerEgeRazdela(e.task_no)}</>}
+              {nomerElementa(e) === null ? null : <> · {nomerElementa(e)}</>}
             </span>
             <span className="dz2-element__nazvanie">{e.title}</span>
             {podpis === '' ? null : <span className="t-caption">{podpis}</span>}
@@ -547,8 +552,18 @@ function Zadacha({
     setError(null);
     setHint(null);
     setWrong(false);
+    /* Цифры и номера (задачи базы): запись проверяется здесь, верность — в базе. */
+    const cifrovoy = task.tip === 'cifry' || task.tip === 'nomera';
+    if (cifrovoy) {
+      if (value.trim() === '') return;
+      const f = proveritTip(value, { tip: task.tip as 'cifry' | 'nomera', otvet: '' });
+      if (f.kind === 'format') {
+        setHint(f.hint);
+        return;
+      }
+    }
     const read = normalizeAnswer(value);
-    if (!read.ok) {
+    if (!cifrovoy && !read.ok) {
       if (read.problem === 'empty') return;
       /* Неверная запись — подсказка сразу, попытка не тратится. Дробь
          проверяет база: верное значение — тоже только подсказка. */
@@ -630,6 +645,7 @@ function Zadacha({
                 : 'error'
           }
           aria-labelledby={`otvet-${task.id}`}
+          tip={task.tip ?? 'chislo'}
           readOnly={!canAnswer}
           onChange={(next) => {
             setValue(next);
@@ -681,9 +697,10 @@ function Zadacha({
           {t.tvoiOtvety}:{' '}
           {otvety.map((o, i) => {
             const n = normalizeAnswer(o.a);
+            const cifry = task.tip === 'cifry' || task.tip === 'nomera';
             return (
               <span key={i} className={clsx('dz2-u-otvety__otvet', o.ok ? 'is-da' : 'is-net')}>
-                {n.ok ? displayAnswer(n.value) : o.a}
+                {cifry ? o.a.trim() : n.ok ? displayAnswer(n.value) : o.a}
               </span>
             );
           })}

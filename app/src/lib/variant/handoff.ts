@@ -81,12 +81,13 @@ export function loadMeta(): Partial<VariantMeta> | null {
   return objectOrNull(storage.get<unknown>(META_KEY, null)) as Partial<VariantMeta> | null;
 }
 
-export function saveConfig(config: VariantConfig): void {
-  storage.set(CONFIG_KEY, config);
+/** Настройки сборки; у базы — свой ключ, чтобы не затирать профиль. */
+export function saveConfig(config: VariantConfig, key: string = CONFIG_KEY): void {
+  storage.set(key, config);
 }
 
-export function loadConfig(): Partial<VariantConfig> | null {
-  return objectOrNull(storage.get<unknown>(CONFIG_KEY, null)) as Partial<VariantConfig> | null;
+export function loadConfig(key: string = CONFIG_KEY): Partial<VariantConfig> | null {
+  return objectOrNull(storage.get<unknown>(key, null)) as Partial<VariantConfig> | null;
 }
 
 function objectOrNull(v: unknown): object | null {

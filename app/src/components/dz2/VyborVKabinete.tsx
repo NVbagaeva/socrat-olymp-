@@ -10,9 +10,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { DZ2 } from '@/content/dz2';
+import { vkladkaBazy } from '@/content/baza/razdely';
 import { OPORNYE } from '@/content/opornye';
 import { taskBase, taskHasPage, tasksOf } from '@/content/tasks';
-import { dz2Razdel } from '@/lib/dz2/config';
+import { DZ2_ON, dz2Razdel } from '@/lib/dz2/config';
+import { levelInfo } from '@/lib/level';
 import { useKorzina } from '@/lib/dz2/korzina';
 import { href, VARIANT } from '@/lib/paths';
 
@@ -26,6 +28,9 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
     (x) => taskHasPage(x) && x.hranenie !== undefined && dz2Razdel(x.hranenie),
   );
   const variantSrc = href(VARIANT);
+  /* База: вариант и тренажёр каждого задания (vkladkaBazy). */
+  const bazy = DZ2_ON ? tasksOf('base').filter((x) => taskHasPage(x)) : [];
+  const variantBazySrc = levelInfo('base').variant;
   const [src, setSrc] = useState(
     rezhim === 'variant' || razdely[0] === undefined ? variantSrc : href(taskBase(razdely[0]), OPORNYE.tail),
   );
@@ -79,6 +84,32 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
               </button>
             );
           })}
+          {bazy.length === 0 ? null : (
+            <>
+              <p className="dz2-vk__gruppa">{t.razdelyBazy}</p>
+              <button
+                type="button"
+                className={clsx('dz2-vk__punkt', 'dz2-vk__punkt--variant', src === variantBazySrc && 'is-active')}
+                onClick={() => otkryt(variantBazySrc)}
+              >
+                {t.variantBazy}
+              </button>
+              {bazy.map((x) => {
+                const s = `${taskBase(x)}/${vkladkaBazy('trenazher').tail}`;
+                return (
+                  <button
+                    key={`baza-${x.slug}`}
+                    type="button"
+                    className={clsx('dz2-vk__punkt', src === s && 'is-active')}
+                    onClick={() => otkryt(s)}
+                  >
+                    <span className="dz2-vk__nomer">{x.no}</span>
+                    {x.name}
+                  </button>
+                );
+              })}
+            </>
+          )}
         </nav>
         <iframe ref={frame} key={src} className="dz2-vk__frame" src={src} title={t.frame} />
       </div>

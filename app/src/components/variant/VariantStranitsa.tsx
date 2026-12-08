@@ -8,12 +8,27 @@ import { POD_GENERATOROM } from '@/content/seo/varianty';
 import { VARIANT_SCREEN as T } from '@/content/variant';
 import { assetUrl } from '@/lib/assetUrl';
 import { levelInfo, type Level } from '@/lib/level';
+import { indeksBazy } from '@/lib/variant/baza/indeks';
 import { VariantBazy } from './VariantBazy';
+import type { IndeksBazy } from '@/lib/variant/baza/tipy';
+import { typeset } from '@/lib/tex';
+import type { ZnakPodtipa } from './okno/znakiPodtipov';
 import { VariantScreen } from './VariantScreen';
 import { znakiPodtipov } from './okno/znakiPodtipov';
 import './sectionStyles';
 import './variant.css';
 import './online/online.css';
+
+/** Значки групп базы для окна подтипов: «номер:группа» → формула группы. */
+function znakiBazy(indeks: IndeksBazy): Record<string, ZnakPodtipa> {
+  return Object.fromEntries(
+    indeks.zadaniya.flatMap((z) =>
+      z.gruppy.map(
+        (g) => [`${z.no}:${g.id}`, { html: typeset(`$${g.znak}$`), ton: g.ton }] as const,
+      ),
+    ),
+  );
+}
 
 const ILL = (w: number, ext: string) => assetUrl(`/variant/tri-lista-${w}.${ext}`);
 
@@ -30,6 +45,7 @@ const ILL = (w: number, ext: string) => assetUrl(`/variant/tri-lista-${w}.${ext}
 export function VariantStranitsa({ level }: { level: Level }) {
   const info = levelInfo(level);
   const baza = level === 'base';
+  const indeks = baza ? indeksBazy() : { zadaniya: [] };
   return (
     <AppShell active="variant" level={level}>
       <main className="app-main var-stranica">
@@ -80,7 +96,14 @@ export function VariantStranitsa({ level }: { level: Level }) {
           </h2>
           <LevelTabs level={level} to="variant" zadaniya label={T.uroven.title} />
         </section>
-        {baza ? <VariantBazy /> : <VariantScreen znaki={znakiPodtipov()} />}
+        {baza ? (
+          <>
+            <VariantScreen indeks={indeks} znaki={znakiBazy(indeks)} />
+            <VariantBazy />
+          </>
+        ) : (
+          <VariantScreen znaki={znakiPodtipov()} />
+        )}
         {/* Короткий текст для поиска и ссылка на хаб «Варианты ЕГЭ» — только у профиля. */}
         {baza ? null : <SeoTekstBlok tekst={POD_GENERATOROM} kratko id="var-seo" />}
       </main>

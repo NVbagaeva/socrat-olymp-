@@ -17,8 +17,10 @@ export interface ElementItogov {
   id: string;
   position: number;
   kind: VidElementa;
-  /** Раздел ЕГЭ; у устного счёта — null. */
+  /** Раздел ЕГЭ; у устного счёта и у элементов базы — null. */
   task_no: number | null;
+  uroven?: 'profile' | 'base';
+  baza_no?: number | null;
   title: string;
   goal_kind: 'all' | 'count' | 'streak';
   goal_n: number | null;

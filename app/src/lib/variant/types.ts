@@ -15,6 +15,7 @@
  */
 
 import type { Rng } from '@/lib/veroyatnost/generator';
+import type { Klyuch } from '@/lib/otvet/tipy';
 
 export type { Rng };
 
@@ -136,7 +137,18 @@ export interface HintStep {
 }
 
 export interface VariantTask {
+  /**
+   * Раздел задачи. У варианта базы (VariantSet.uroven 'base') — номер
+   * задания базы 1–21: сборщик базы свой (lib/variant/baza).
+   */
   egeNumber: EgeNo;
+  /** Номер задания на экране и на листе, если он не из структуры профиля (база). */
+  nomer?: number;
+  /**
+   * Ответ с типом (база): номера в любом порядке, любой из нескольких.
+   * Нет — ответ сверяется как число бланка (`answer`).
+   */
+  klyuch?: Klyuch;
   /** Задача в разделе: по нему исключаются повторы в партии. */
   taskId: string;
   /** Прототип: в параллельных вариантах он общий у задания k. */
@@ -269,4 +281,6 @@ export interface VariantSet {
   variants: Variant[];
   /** Когда собран, ISO. */
   createdAt: string;
+  /** Вариант базовой математики (lib/variant/baza); нет — профиль. */
+  uroven?: 'base';
 }

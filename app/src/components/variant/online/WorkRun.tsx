@@ -7,6 +7,7 @@ import { ballyChast2, pustoyChast2, type Chast2Ui } from '@/lib/chast2/sostoyani
 import { TrainerSessionHost } from '@/components/tasks/session';
 import { WORK_KINDS } from '@/content/variant';
 import { ONLINE_TEXT as T } from '@/content/variantOnline/text';
+import { ONLINE_TEXT_BAZA } from '@/content/variantBaza';
 import { naborHref, naborRazdela, naborTitle, naborVersiya } from '@/lib/povyshennye/razdely';
 import { currentUser } from '@/lib/auth/session';
 import { archiveVolatile, saveWork, type ArchivedWork } from '@/lib/variant/online/archive';
@@ -54,7 +55,8 @@ import { pokazatLimit, ubratLimit, variantOnlayn } from '@/lib/tarify/limity';
 import { OknoPoTarifu, useNuzhenTarif } from '@/components/tarify/TolkoPoTarifu';
 import { WorkResult } from './WorkResult';
 import { WorkScreen } from './WorkScreen';
-import { podpis1, podpis2 } from '@/lib/variant/struktura';
+import { podpis2 } from '@/lib/variant/struktura';
+import { etoBaza, nomerZadaniya } from '@/lib/variant/nomer';
 
 export interface WorkRunProps {
   link: WorkLink;
@@ -197,7 +199,7 @@ export function WorkRun({ link, initial, outdated, series, kabinet }: WorkRunPro
             const z = i >= p.tasks.length ? p.chast2?.[i - p.tasks.length] : undefined;
             return z === undefined
               ? {
-                  kind: `№${podpis1(p.tasks[i]?.egeNumber ?? 0)}`,
+                  kind: `№${p.tasks[i] === undefined ? '' : nomerZadaniya(p.tasks[i])}`,
                   html: p.tasks[i]?.statement ?? '',
                 }
               : { kind: `№${podpis2(z.no)}`, html: '' };
@@ -252,6 +254,7 @@ export function WorkRun({ link, initial, outdated, series, kabinet }: WorkRunPro
               link={link}
               title={title}
               count={initial.tasks.length}
+              baza={etoBaza(initial.tasks)}
               outdated={outdated}
               busy={starting}
               error={startError}
@@ -301,11 +304,14 @@ function StartScreen({
   outdated,
   busy = false,
   error = null,
+  baza = false,
   onStart,
 }: {
   link: WorkLink;
   title: string;
   count: number;
+  /** Вариант базы: правило записи ответа — своё. */
+  baza?: boolean;
   outdated: boolean;
   busy?: boolean;
   error?: string | null;
@@ -331,7 +337,7 @@ function StartScreen({
         {link.mode === 'kontrol' && link.timer.kind !== 'none' ? (
           <li>{T.start.timer.wallNote}</li>
         ) : null}
-        <li>{T.start.answerFormat}</li>
+        <li>{baza ? ONLINE_TEXT_BAZA.answerFormat : T.start.answerFormat}</li>
       </ul>
       {error === null ? null : (
         <p className="vo-warn" role="alert">
@@ -428,7 +434,7 @@ function Finished({
         if (saved.current) return;
         saved.current = true;
         const numbers = payload.tasks.map((t) => t.egeNumber);
-        const score = scoreWork(numbers, c.right);
+        const score = scoreWork(numbers, c.right, etoBaza(payload.tasks));
         const finishedAt = Date.now();
         const ownerId = currentUser()?.id;
         const rec: ArchivedWork = {
@@ -489,8 +495,11 @@ function Finished({
           finishedAt,
           seconds,
         };
-        zhurnalVarianta.current = reshenie;
-        zapisatResheniyeVarianta(reshenie);
+        /* Журнал знает разделы профиля: вариант базы в него не пишется. */
+        if (!etoBaza(payload.tasks)) {
+          zhurnalVarianta.current = reshenie;
+          zapisatResheniyeVarianta(reshenie);
+        }
         void saveWork(rec).then(() => {
           if (alive) setVolatile(archiveVolatile());
         });
@@ -630,7 +639,7 @@ function OshibkiRun({
       isPayload={isWorkPayload}
       count={(p) => p.tasks.length}
       describe={(p, i) => ({
-        kind: `№${podpis1(p.tasks[i]?.egeNumber ?? 0)}`,
+        kind: `№${p.tasks[i] === undefined ? '' : nomerZadaniya(p.tasks[i])}`,
         html: p.tasks[i]?.statement ?? '',
       })}
       pack={packWork}

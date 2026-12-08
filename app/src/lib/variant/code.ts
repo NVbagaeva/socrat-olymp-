@@ -50,7 +50,7 @@ const isEgeNo = (n: number): n is EgeNo => (EGE_NUMBERS as readonly number[]).in
 
 const SOURCES = ['mix', 'fipi', 'own'] as const;
 
-function enc(value: number, len: number): string {
+export function enc(value: number, len: number): string {
   let out = '';
   for (let i = len - 1; i >= 0; i -= 1) {
     out += ALPHABET[Math.floor(value / 32 ** i) % 32];
@@ -58,7 +58,7 @@ function enc(value: number, len: number): string {
   return out;
 }
 
-function dec(text: string): number | null {
+export function dec(text: string): number | null {
   let value = 0;
   for (const ch of text) {
     const d = ALPHABET.indexOf(ch);
