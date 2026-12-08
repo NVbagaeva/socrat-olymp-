@@ -13,6 +13,7 @@
 
 import { BALLY } from '@/content/variantOnline/bally';
 import { TESTOVYJ } from '@/content/variantOnline/shkala';
+import { proverit, type Klyuch } from '@/lib/otvet/tipy';
 import { vsyaChast1 } from '../struktura';
 import { type EgeNo, type HintStep } from '../types';
 import { normalizeAnswer, sameAnswer, type FormatProblem } from './normalize';
@@ -31,6 +32,8 @@ export interface KeyItem {
   egeNumber: EgeNo;
   /** Ответ в записи бланка: «−2,25». */
   answer: string;
+  /** Ответ с типом (база): номера в любом порядке, любой из нескольких. */
+  klyuch?: Klyuch;
 }
 
 /** Итог проверки работы целиком. */
@@ -55,7 +58,14 @@ export interface Proverka {
 }
 
 /** Один ответ против верного: формат, потом число. */
-export function verdictOf(input: string, correct: string): Verdict {
+export function verdictOf(input: string, correct: string, klyuch?: Klyuch): Verdict {
+  if (klyuch !== undefined && klyuch.tip !== 'chislo') {
+    const p = proverit(input, klyuch, 'blank');
+    if (p.kind === 'format') {
+      return { kind: 'format', problem: input.trim() === '' ? 'empty' : 'other' };
+    }
+    return p.kind === 'right' ? { kind: 'right' } : { kind: 'wrong' };
+  }
   const n = normalizeAnswer(input);
   if (!n.ok) return { kind: 'format', problem: n.problem };
   return sameAnswer(input, correct) ? { kind: 'right' } : { kind: 'wrong' };
@@ -67,12 +77,14 @@ export function localProverka(key: readonly KeyItem[]): Proverka {
     checkOne(index, input) {
       const item = key[index];
       return Promise.resolve(
-        item === undefined ? { kind: 'wrong' } : verdictOf(input, item.answer),
+        item === undefined ? { kind: 'wrong' } : verdictOf(input, item.answer, item.klyuch),
       );
     },
     finish(answers) {
       return Promise.resolve({
-        right: key.map((item, i) => sameAnswer(answers[i] ?? '', item.answer)),
+        right: key.map(
+          (item, i) => verdictOf(answers[i] ?? '', item.answer, item.klyuch).kind === 'right',
+        ),
         answers: key.map((item) => item.answer),
       });
     },
@@ -107,11 +119,19 @@ export function testScore(primary: number): number {
   return row ?? 100;
 }
 
-export function scoreWork(numbers: readonly EgeNo[], right: readonly boolean[]): Score {
+/**
+ * Баллы работы. baza — вариант базы: задание стоит 1 балл, тестовой
+ * шкалы у базы нет (отметка — по первичному баллу).
+ */
+export function scoreWork(
+  numbers: readonly EgeNo[],
+  right: readonly boolean[],
+  baza = false,
+): Score {
   let primary = 0;
   let max = 0;
   numbers.forEach((n, i) => {
-    const w = BALLY[n];
+    const w = baza ? 1 : BALLY[n];
     max += w;
     if (right[i] === true) primary += w;
   });
@@ -119,6 +139,6 @@ export function scoreWork(numbers: readonly EgeNo[], right: readonly boolean[]):
     primary,
     max,
     percent: max === 0 ? 0 : Math.round((primary / max) * 100),
-    test: fullPartOne(numbers) ? testScore(primary) : null,
+    test: !baza && fullPartOne(numbers) ? testScore(primary) : null,
   };
 }

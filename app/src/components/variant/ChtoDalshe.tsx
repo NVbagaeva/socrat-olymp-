@@ -37,7 +37,11 @@ export function ChtoDalshe({
   const router = useRouter();
 
   function vDz() {
-    const e = elementIzVarianta(set, 1, DZ2.variantKnopka.nazvanie(1, set.code));
+    const e = elementIzVarianta(
+      set,
+      1,
+      DZ2.variantKnopka.nazvanie(1, set.code, set.uroven === 'base'),
+    );
     if (e === null) {
       onOtvety();
       return;

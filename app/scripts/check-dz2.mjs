@@ -718,6 +718,38 @@ const chertezhiRazdelov = [];
   check(O.solPohozhey('hw', o[1], 1) !== O.solPohozhey('hw', o[1], 2), 'у похожих одной ошибки — разные задачи');
 }
 
+/* ── База: ключи по типу ответа и элементы базы в запросе ─────── */
+{
+  const k = M.klyuchDz;
+  check(k({ tip: 'chislo', otvet: '0,250' })?.answer === '0.25' && k({ tip: 'chislo', otvet: '0,250' }).tip === undefined,
+    'база: число — нормальная запись, без типа в ключе');
+  check(k({ tip: 'cifry', otvet: '4 132' })?.answer === '4132', 'база: цифры — по порядку, без пробелов');
+  check(k({ tip: 'nomera', otvet: '41' })?.answer === '14', 'база: номера — по возрастанию');
+  check(k({ tip: 'nomera', otvet: '114' }) === null && k({ tip: 'nomera', otvet: '04' }) === null,
+    'база: номера с повтором или нулём — ключ не выдать');
+  const l = k({ tip: 'lyuboe', otvet: '2,5', dopustimye: ['2,5', '3', '2,50'] });
+  check(l?.tip === 'lyuboe' && l.answer === '2.5' && l.dopustimye.join() === '2.5,3', 'база: любое — допустимые в нормальной записи, без повторов');
+  check(k({ tip: 'lyuboe', otvet: '1', dopustimye: ['1', 'x'] }) === null, 'база: любое с не числом — ключ не выдать');
+  const kor = {
+    v: 1,
+    elementy: [
+      { key: 'tb', vid: 'trenazher', task_no: 7, uroven: 'base', title: 'Т', spec: { tipy: ['P01'] }, tipy: ['P01'], zapas: 2 },
+      { key: 'vb', vid: 'opornye', task_no: 0, uroven: 'base', title: 'В', spec: {}, tasks: [] },
+      { key: 'pr', vid: 'teoriya', task_no: 5, title: 'Т', spec: {} },
+    ],
+  };
+  const nast = { ...M.NASTROYKI_PO_UMOLCHANIYU, title: 'ДЗ', ucheniki: ['s'] };
+  const zad = { tb: { obshchie: [{ kind: 'P01', task_ref: 'a', question_html: '<p>a</p>', answer: '14', tip: 'nomera' }] } };
+  const it = M.zapros(kor, nast, zad, 'draft').items;
+  check(it[0].task_no === null && it[0].uroven === 'base' && it[0].baza_no === 7, 'база: тренажёр — без раздела профиля, с номером задания базы');
+  check(it[0].tasks[0].tip === 'nomera', 'база: тип ответа уходит с задачей');
+  check(it[1].task_no === null && it[1].baza_no === null, 'база: вариант — без номера задания');
+  check(it[2].task_no === 5 && it[2].uroven === undefined, 'профиль — как был');
+  check(M.razobrat(kor).elementy.length === 3, 'база: элементы базы переживают хранилище');
+  check(M.razobrat({ v: 1, elementy: [{ key: 'x', vid: 'teoriya', task_no: 1, uroven: 'base', title: 'x', spec: {} }] }).elementy.length === 0,
+    'база: теория базы в корзину не попадает (база её не выдаёт)');
+}
+
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
 if (failures.length > 0) {
   for (const f of failures) console.error(`  НЕТ ${f}`);

@@ -54,7 +54,7 @@ export const OGE_ZADANIYA: readonly OgeZadanie[] = [
   { nomer: '19', kod: 'utverzhdeniya', nazvanie: 'Верные утверждения', opisanie: 'Анализ геометрических высказываний', chast: 1, gotovo: false },
   { nomer: '20', kod: 'algebra', nazvanie: 'Уравнения и неравенства', opisanie: 'Развёрнутое решение', chast: 2, gotovo: false },
   { nomer: '21', kod: 'tekstovye-zadachi', nazvanie: 'Текстовые задачи', opisanie: 'Движение, работа, смеси', chast: 2, gotovo: false },
-  { nomer: '22', kod: 'postroenie-grafikov', nazvanie: 'Графики с параметром', opisanie: 'Построить график и найти m', chast: 2, gotovo: false },
+  { nomer: '22', kod: 'postroenie-grafikov', nazvanie: 'Графики с параметром', opisanie: 'Построить график и найти параметр', chast: 2, gotovo: false },
   { nomer: '23', kod: 'geometriya-vychislenie', nazvanie: 'Геометрия: вычисление', opisanie: 'Задача с обоснованием', chast: 2, gotovo: false },
   { nomer: '24', kod: 'geometriya-dokazatelstvo', nazvanie: 'Геометрия: доказательство', opisanie: 'Доказать утверждение', chast: 2, gotovo: false },
   { nomer: '25', kod: 'geometriya-povyshennaya', nazvanie: 'Геометрия повышенной сложности', opisanie: 'Самая трудная задача', chast: 2, gotovo: false },

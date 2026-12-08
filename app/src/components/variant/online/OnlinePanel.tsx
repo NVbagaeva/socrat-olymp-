@@ -223,7 +223,7 @@ export function OnlinePanel({ set, meta, stale, busy, onSeries }: OnlinePanelPro
       )}
       {stale ? <p className="var-status var-status--warn">{T.panel.stale}</p> : null}
       {/* Пробный кабинет есть только в служебной сборке (KABINET=1). */}
-      {process.env.KABINET_ON === '1' && set !== null ? (
+      {process.env.KABINET_ON === '1' && set !== null && set.uroven !== 'base' ? (
         <p className="vo-panel__kab">
           <a
             className="btn btn--secondary"

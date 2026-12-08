@@ -41,7 +41,8 @@ export const DZ2 = {
     tekst: 'Вариант уйдёт в ДЗ набором задач: ученик решает их по очереди, ответы проверяются сразу.',
     vybor: 'Какой вариант',
     variantN: (n: number) => `Вариант ${n}`,
-    nazvanie: (n: number, kod: string) => `Вариант ${n} (код ${kod})`,
+    nazvanie: (n: number, kod: string, baza = false) =>
+      `${baza ? 'Вариант базы' : 'Вариант'} ${n} (код ${kod})`,
   },
   /** Выбор для домашки внутри кабинета (components/dz2/VyborVKabinete.tsx). */
   vyborVKabinete: {
@@ -49,6 +50,8 @@ export const DZ2 = {
     podskazka: 'Откройте раздел слева и нажимайте «В домашку» на задачах, блоках, тренажёре или теории — всё копится в корзине.',
     razdely: 'Разделы',
     variant: 'Собрать вариант',
+    razdelyBazy: 'База: тренажёр',
+    variantBazy: 'Вариант базы',
     frame: 'Раздел банка заданий',
     zakryt: 'Закрыть',
     gotovo: (n: number) => `Готово — в корзине ${n}`,
@@ -80,7 +83,13 @@ export const DZ2 = {
     kartochki: (nomer: number, n: number) => `Карточки №${nomer}: ${n} шт.`,
     teoriya: (nomer: number, glava: string) => `Теория №${nomer}: «${glava}»`,
     variant: (nazvanie: string) => `Вариант: ${nazvanie}`,
+    /** Тренажёр задания базовой математики. */
+    trenazherBazy: (nomer: number, tipov: number) =>
+      tipov === 0 ? `Тренажёр базы №${nomer}: все типы` : `Тренажёр базы №${nomer}: типов — ${tipov}`,
   },
+  /** Номер задания у элемента: профиль — «№7», база — «база №7». */
+  nomerElementa: (nomer: number | null, baza: boolean) =>
+    baza ? (nomer === null ? 'база' : `база №${nomer}`) : `№${nomer ?? ''}`,
   vidy: {
     opornye: 'Опорные задачи',
     trenazher: 'Тренажёр',

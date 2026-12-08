@@ -10,6 +10,10 @@ import '@/app/zadaniya/vektory/pechat/pechat2.css';
 import '@/app/zadaniya/stereometriya/pechat/pechat3.css';
 import '@/app/zadaniya/proizvodnaya/pechat/pechat9.css';
 import '@/lib/variant/variant-sheet.css';
+/* Варианты базы: условия, таблицы и разборы банка базы (lib/baza/listBazy.ts). */
+import '@/components/baza/generatorBazy.css';
+import '@/components/baza/sootvetstvie.css';
+import '@/components/baza/pechatBazy.css';
 
 export const metadata: Metadata = {
   title: 'Лист варианта — Будет на ЕГЭ',

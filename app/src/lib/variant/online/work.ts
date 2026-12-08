@@ -8,6 +8,7 @@
 import { naborRazdela } from '@/lib/povyshennye/razdely';
 import { rngOf } from '@/lib/vychisleniya/rng';
 import { loadAdapters } from '../load';
+import { kodBazy } from '../baza/kod';
 import { buildSet, currentVersion, readCode } from '../session';
 import type { EgeNo, SectionAdapter, VariantSet, VariantTask } from '../types';
 
@@ -27,6 +28,17 @@ export async function loadSet(code: string): Promise<LoadedSet | null> {
     const { naborSet } = await import('@/lib/povyshennye/nabor');
     const set = await naborSet(nabor);
     return set === null ? null : { set, outdated: false, failed: [] };
+  }
+  /* Вариант базы: свой код и сборщик (lib/variant/baza). */
+  if (kodBazy(code)) {
+    const [{ rasshifrovat }, { sobratVariantBazy, zagruzitIndeks }] = await Promise.all([
+      import('../baza/kod'),
+      import('../baza/sborka'),
+    ]);
+    const b = rasshifrovat(code, await zagruzitIndeks());
+    if (b === null) return null;
+    const built = await sobratVariantBazy(b.config, b.seed, b.zameny);
+    return { set: { ...built.set, code }, outdated: false, failed: built.failed };
   }
   const d = readCode(code);
   if (d === null) return null;
@@ -132,6 +144,23 @@ export async function oshibkiTasks(
       const sosed =
         set.variants.length > 1 ? set.variants[variant % set.variants.length]?.tasks[i] : undefined;
       if (sosed !== undefined) out.push({ task: sosed, from: i, analog: true });
+    }
+    return out;
+  }
+  /* База: аналог — задача того же прототипа из банка базы. */
+  if (set.uroven === 'base') {
+    const { analogBazy } = await import('../baza/sborka');
+    const vse = new Set(set.variants.flatMap((v) => v.tasks.map((t) => t.taskId)));
+    const out: OshibkiItem[] = [];
+    for (const i of wrong) {
+      const task = tasks[i];
+      if (task === undefined) continue;
+      out.push({ task, from: i, analog: false });
+      const analog = await analogBazy(task, vse, `${set.code}|${variant}`).catch(() => null);
+      if (analog !== null) {
+        vse.add(analog.taskId);
+        out.push({ task: analog, from: i, analog: true });
+      }
     }
     return out;
   }

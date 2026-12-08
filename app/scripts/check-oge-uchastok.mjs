@@ -586,8 +586,9 @@ for (let z = 1; z <= ZYOREN; z += 1) {
       );
     }
     const tekst = [q.tekst, ...q.reshenie, ...(q.tablica5?.stroki.flat() ?? [])].join(' ');
+    /* Фигурные скобки — мусор шаблона, но не в формулах $…$: там «2{,}5». */
     check(
-      !/NaN|undefined|Infinity|null|[{}]/.test(tekst),
+      !/NaN|undefined|Infinity|null/.test(tekst) && !/[{}]/.test(tekst.replace(/\$[^$]*\$/g, '')),
       `зерно ${z}: мусор в тексте (${q.tekst.slice(0, 50)})`,
     );
     check(

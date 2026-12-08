@@ -5,15 +5,20 @@ import { ShapkaRazdela } from '@/components/tasks/ShapkaRazdela';
 import { VARIANT_HREF, VARIANT_SCREEN } from '@/content/variant';
 import { ONLINE_TEXT as T } from '@/content/variantOnline/text';
 import { POV_SCREEN } from '@/content/povyshennye';
+import { VARIANT_BAZY } from '@/content/baza/variant';
+import { levelInfo } from '@/lib/level';
 import { naborHref, naborRazdela, naborRazdelTitle, naborVersiya } from '@/lib/povyshennye/razdely';
 
-/** Шапка «Решать онлайн» по умолчанию — раздел «Собрать вариант». */
-export function ShapkaReshatObshchaya() {
+/** Шапка «Решать онлайн» по умолчанию — раздел «Собрать вариант» (у базы — «Вариант базы»). */
+export function ShapkaReshatObshchaya({ baza = false }: { baza?: boolean } = {}) {
+  const base = levelInfo('base');
   return (
     <ShapkaRazdela
       crumbs={[
-        { label: VARIANT_SCREEN.crumbs.home, href: '/' },
-        { label: VARIANT_SCREEN.title, href: VARIANT_HREF },
+        { label: VARIANT_SCREEN.crumbs.home, href: baza ? base.home : '/' },
+        baza
+          ? { label: VARIANT_BAZY.title, href: base.variant }
+          : { label: VARIANT_SCREEN.title, href: VARIANT_HREF },
         { label: T.panel.title },
       ]}
       title={T.panel.title}

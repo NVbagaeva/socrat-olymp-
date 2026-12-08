@@ -10,6 +10,7 @@
 
 import type { Klyuch } from '@/lib/otvet/tipy';
 import { chislo, otvetBlanka, sluchay, type Sluchay } from '@/lib/oge/chisla';
+import { vTex } from '@/lib/oge/matem';
 import {
   dorozhki,
   kletok,
@@ -96,11 +97,11 @@ function vKletkakh(ch: readonly Pryamougolnik[]): string {
   return `${razmery(ch)} = ${kletki(kletok(ch))}`;
 }
 
-/** «1 клетка», «4 клетки», «2,5 клетки», «18 клеток». */
-export function kletki(n: number): string {
+/** Слово после числа: «клетка», «клетки», «клеток». */
+function slovoKletki(n: number): string {
   const d = n % 10;
   const s = n % 100;
-  const slovo = !Number.isInteger(n)
+  return !Number.isInteger(n)
     ? 'клетки'
     : s >= 11 && s <= 14
       ? 'клеток'
@@ -109,8 +110,15 @@ export function kletki(n: number): string {
         : d >= 2 && d <= 4
           ? 'клетки'
           : 'клеток';
-  return `${chislo(n)} ${slovo}`;
 }
+
+/** «1 клетка», «4 клетки», «2,5 клетки», «18 клеток». */
+export function kletki(n: number): string {
+  return `${chislo(n)} ${slovoKletki(n)}`;
+}
+
+/** Число для формулы в долларах: «2,5» → «2{,}5». */
+const tx = (x: number) => vTex(chislo(x));
 
 const sKletki = (plan: Plan) =>
   `${chislo(plan.kletka)} · ${chislo(plan.kletka)} = ${chislo(plan.kletka ** 2)} м²`;
@@ -186,13 +194,13 @@ export function voprosRasstoyanie(plan: Plan, nomera: Nomera, a: string, b: stri
     ];
   } else {
     const celye = Number.isInteger(r.dx) && Number.isInteger(r.dy);
-    const nachalo = `Ближайшие точки ${kto} — углы A и B. Отрезок AB — гипотенуза прямоугольного треугольника ABC, катеты которого идут по линиям сетки.`;
+    const nachalo = `Ближайшие точки ${kto} — углы $A$ и $B$. Отрезок $AB$ — гипотенуза прямоугольного треугольника $ABC$, катеты которого идут по линиям сетки.`;
     if (celye) {
       const L = otvet / k;
       shagi = [
         nachalo,
-        `Катеты в клетках: AC = ${chislo(r.dx)}, BC = ${chislo(r.dy)}.`,
-        `По теореме Пифагора: AB² = ${chislo(r.dx)}² + ${chislo(r.dy)}² = ${chislo(r.dx ** 2)} + ${chislo(r.dy ** 2)} = ${chislo(L ** 2)}, AB = ${kletki(L)}.`,
+        `Катеты в клетках: $AC = ${tx(r.dx)}$, $BC = ${tx(r.dy)}$.`,
+        `По теореме Пифагора: $AB^2 = ${tx(r.dx)}^2 + ${tx(r.dy)}^2 = ${tx(r.dx ** 2)} + ${tx(r.dy ** 2)} = ${tx(L ** 2)}$, $AB = ${tx(L)}$ ${slovoKletki(L)}.`,
         `Сторона клетки — ${chislo(k)} м: ${chislo(k)} · ${chislo(L)} = ${chislo(otvet)} м.`,
       ];
     } else {
@@ -200,8 +208,8 @@ export function voprosRasstoyanie(plan: Plan, nomera: Nomera, a: string, b: stri
       const y = r.dy * k;
       shagi = [
         nachalo,
-        `Катеты в метрах: AC = ${chislo(k)} · ${chislo(r.dx)} = ${chislo(x)} м, BC = ${chislo(k)} · ${chislo(r.dy)} = ${chislo(y)} м.`,
-        `По теореме Пифагора: AB² = ${chislo(x)}² + ${chislo(y)}² = ${chislo(x * x)} + ${chislo(y * y)} = ${chislo(otvet ** 2)}, AB = ${chislo(otvet)} м.`,
+        `Катеты в метрах: $AC = ${tx(k)} \\cdot ${tx(r.dx)} = ${tx(x)}$ м, $BC = ${tx(k)} \\cdot ${tx(r.dy)} = ${tx(y)}$ м.`,
+        `По теореме Пифагора: $AB^2 = ${tx(x)}^2 + ${tx(y)}^2 = ${tx(x * x)} + ${tx(y * y)} = ${tx(otvet ** 2)}$, $AB = ${tx(otvet)}$ м.`,
       ];
     }
   }
@@ -412,10 +420,10 @@ function proporciya(
   const x = (chast * 100) / celoe;
   const okrugl = !konechnyy(x);
   const shagi = [
-    `${chislo(celoe)} ${ed} — 100 %, ${chislo(chast)} ${ed} — x %.`,
+    `${chislo(celoe)} ${ed} — 100 %, ${chislo(chast)} ${ed} — $x\\%$.`,
     okrugl
-      ? `x = ${chislo(chast)} · 100 : ${chislo(celoe)} ≈ ${chislo(Math.round(x * 100) / 100)} %; округляем до целого: ${Math.round(x)}.`
-      : `x = ${chislo(chast)} · 100 : ${chislo(celoe)} = ${chislo(x)} %.`,
+      ? `$x = ${tx(chast)} \\cdot 100 : ${tx(celoe)} \\approx ${tx(Math.round(x * 100) / 100)}\\%$; округляем до целого: ${Math.round(x)}.`
+      : `$x = ${tx(chast)} \\cdot 100 : ${tx(celoe)} = ${tx(x)}\\%$.`,
   ];
   return { shagi, otvet: okrugl ? Math.round(x) : x, okrugl };
 }
@@ -516,11 +524,11 @@ export function voprosProcent(plan: Plan, nomera: Nomera, aId: string, bId: stri
     klyuch: { tip: 'chislo', otvet: otvetBlanka(proc) },
     reshenie: [
       `${zagl(a.nazvanie.im)}${nomer(nomera, aId)}: ${vKletkakh(a.chasti)}; ${b.nazvanie.im}${nomer(nomera, bId)}: ${vKletkakh(b.chasti)}.`,
-      `Сравниваем с площадью, которую занимает ${b.nazvanie.im}, — это 100 %: ${chislo(kb)} ${ed} — 100 %, ${chislo(ka)} ${ed} — x %.`,
-      `x = ${chislo(ka)} · 100 : ${chislo(kb)} = ${chislo(dolya)} %.`,
+      `Сравниваем с площадью, которую занимает ${b.nazvanie.im}, — это 100 %: ${chislo(kb)} ${ed} — 100 %, ${chislo(ka)} ${ed} — $x\\%$.`,
+      `$x = ${tx(ka)} \\cdot 100 : ${tx(kb)} = ${tx(dolya)}\\%$.`,
       bolshe
-        ? `${chislo(dolya)} − 100 = ${chislo(proc)} — на столько процентов больше.`
-        : `100 − ${chislo(dolya)} = ${chislo(proc)} — на столько процентов меньше.`,
+        ? `$${tx(dolya)} - 100 = ${tx(proc)}$ — на столько процентов больше.`
+        : `$100 - ${tx(dolya)} = ${tx(proc)}$ — на столько процентов меньше.`,
     ],
     podsvetka: [aId, bId],
     dano: { ids: [aId, bId] },

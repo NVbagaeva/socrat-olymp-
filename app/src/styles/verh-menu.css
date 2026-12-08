@@ -208,3 +208,24 @@
     display: none;
   }
 }
+
+/* Сборка со входом (.site-head--vhod) и пункт «ОГЭ» первым: справа
+   «Войти», «Начать бесплатно» и переключатель темы. На 1440–1919
+   «Как пользоваться» не помещался на 12 px — промежутки здесь узкие,
+   как на 1024–1439 (запас ≈ 30 px, пункт текущей страницы виден). На
+   1024–1279 «Тарифам» не хватало 3 px — они в бургере, сразу под
+   главной карточкой. Проверка — test:verhnee-menu на сборке со входом
+   (.github/workflows/auth.yml). */
+@media (min-width: 1440px) and (max-width: 1919.98px) {
+  .site-head--vhod .verh-menu__in {
+    gap: var(--verh-gap-uzko);
+  }
+  .site-head--vhod .site-head__cta {
+    gap: var(--space-2);
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .site-head--vhod .verh-menu__p--3 {
+    display: none;
+  }
+}

@@ -155,10 +155,11 @@ export async function dz2SostavSpiska(ids: string[]): Promise<Record<string, Dz2
   const supabase = await getClient();
   const r = await supabase.from('homework2_items').select('homework_id, kind, task_no, spec').in('homework_id', ids);
   if (r.error !== null) throw new Dz2Error('unknown', r.error.message);
-  for (const row of r.data as { homework_id: string; kind: string; task_no: number; spec: Record<string, unknown> | null }[]) {
+  for (const row of r.data as { homework_id: string; kind: string; task_no: number | null; spec: Record<string, unknown> | null }[]) {
     const s = (out[row.homework_id] ??= { variant: false, razdely: [] });
     if (row.kind === 'variant' || (row.spec !== null && row.spec.variant !== undefined)) s.variant = true;
-    else if (!s.razdely.includes(row.task_no)) s.razdely.push(row.task_no);
+    /* Элементы базы и устный счёт — без раздела профиля. */
+    else if (row.task_no !== null && !s.razdely.includes(row.task_no)) s.razdely.push(row.task_no);
   }
   for (const s of Object.values(out)) s.razdely.sort((a, b) => a - b);
   return out;

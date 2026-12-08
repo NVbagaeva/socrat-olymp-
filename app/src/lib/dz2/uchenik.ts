@@ -51,6 +51,8 @@ export interface ZadachaUchenika {
   task_ref: string;
   question_html: string;
   risunok?: string;
+  /** Тип ответа задачи базы; нет — число. */
+  tip?: 'cifry' | 'nomera' | 'lyuboe';
   state: SostoyanieZadachi;
   attempts: number;
   hint_steps: number;
@@ -75,8 +77,11 @@ export interface ElementUchenika {
   id: string;
   position: number;
   kind: VidElementa;
-  /** Раздел ЕГЭ; у устного счёта — null. */
+  /** Раздел ЕГЭ; у устного счёта и у элементов базы — null. */
   task_no: number | null;
+  /** Базовая математика: номер задания базы (у варианта — null). */
+  uroven?: 'profile' | 'base';
+  baza_no?: number | null;
   title: string;
   spec: Record<string, unknown>;
   goal_kind: 'all' | 'count' | 'streak';

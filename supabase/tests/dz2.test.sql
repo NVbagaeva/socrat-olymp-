@@ -416,6 +416,113 @@ select pg_temp.ok((select count(*) = 2 from public.homework2_events where homewo
 select pg_temp.ok(exists (select 1 from public.homework2_events where homework_id = :'hw' and event = 'submitted'
                            and user_id = :'t1'), 'событие «сдано» учителю');
 
+/* ── 5б. Базовая математика: задания базы и типы ответа ───────── */
+
+set role authenticated;
+select pg_temp.as_user(:'t1');
+-- Задача базы: тип ответа и допустимые ответы.
+create function pg_temp.tb(pos int, answer text, tip text, dop jsonb default null) returns jsonb language sql as $$
+  select jsonb_build_object('position', pos, 'kind', 'P01', 'task_ref', 'baza:P01-0' || pos,
+    'question_html', '<p>Задача базы ' || pos || '</p>', 'answer', answer, 'tip', tip, 'dopustimye', dop)
+$$;
+select public.dz2_save(jsonb_build_object(
+  'title', 'База: номера и соответствие', 'attempts_limit', 3,
+  'targets', jsonb_build_array(jsonb_build_object('student_id', :'s2')),
+  'items', jsonb_build_array(
+    jsonb_build_object('position', 1, 'kind', 'opornye', 'uroven', 'base', 'baza_no', 8, 'title', 'База №8',
+                       'tasks', jsonb_build_array(pg_temp.tb(1, '13', 'nomera'), pg_temp.tb(2, '4132', 'cifry'),
+                                                  pg_temp.tb(3, '5', 'lyuboe', '["5", "6", "7"]'),
+                                                  pg_temp.tb(4, '2.5', 'chislo'))),
+    -- Вариант базы: задачи разных номеров — номера задания у элемента нет.
+    jsonb_build_object('position', 2, 'kind', 'opornye', 'uroven', 'base', 'title', 'Вариант базы',
+                       'spec', jsonb_build_object('variant', 'K7M2-B11ZZZZ', 'nomer', 1),
+                       'tasks', jsonb_build_array(pg_temp.tb(1, '7', 'chislo'))))))
+  as bz \gset
+select pg_temp.ok((select count(*) = 2 and bool_and(uroven = 'base' and task_no is null)
+                     from public.homework2_items where homework_id = :'bz'), 'элементы базы не на уровне базы');
+-- Ключ не своего типа, тип не у базы, неверный номер задания, вид не из базы — нельзя.
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'opornye', 'uroven', 'base', 'baza_no', 8, 'title', 'x',
+    'tasks', jsonb_build_array(pg_temp.tb(1, '31', 'nomera'))))))$q$, 'bad_answer');
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'opornye', 'uroven', 'base', 'baza_no', 8, 'title', 'x',
+    'tasks', jsonb_build_array(pg_temp.tb(1, '8', 'lyuboe', '["5", "6"]'))))))$q$, 'bad_answer');
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'opornye', 'task_no', 8, 'title', 'x',
+    'tasks', jsonb_build_array(pg_temp.tb(1, '13', 'nomera'))))))$q$, 'bad_answer');
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'opornye', 'uroven', 'base', 'baza_no', 22, 'title', 'x'))))$q$,
+  'bad_task_no');
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'teoriya', 'uroven', 'base', 'baza_no', 8, 'title', 'x'))))$q$,
+  'bad_task_no');
+-- Выключенная база — выдать нельзя, профиль выдаётся.
+reset role;
+update public.kabinet_flags set value = 'false' where key = 'dz_baza';
+set role authenticated;
+select pg_temp.as_user(:'t1');
+select pg_temp.fails($q$select public.dz2_save(jsonb_build_object('title', 'x', 'items', jsonb_build_array(
+  jsonb_build_object('position', 1, 'kind', 'opornye', 'uroven', 'base', 'baza_no', 8, 'title', 'x'))))$q$,
+  'bad_task_no');
+reset role;
+update public.kabinet_flags set value = 'true' where key = 'dz_baza';
+set role authenticated;
+select pg_temp.as_user(:'t1');
+select public.dz2_publish(:'bz');
+
+-- Ученик: тип ответа знает, ключа нет; номер задания базы — у элемента.
+select pg_temp.as_user(:'s2');
+select public.dz2_open(:'bz') as ob \gset
+select pg_temp.ok(:'ob'::jsonb::text not like '%"answer"%', 'ключ базы ушёл ученику');
+select pg_temp.ok((:'ob'::jsonb -> 'items' -> 0 ->> 'uroven') = 'base'
+                  and (:'ob'::jsonb -> 'items' -> 0 ->> 'baza_no') = '8'
+                  and (:'ob'::jsonb -> 'items' -> 0 -> 'tasks' -> 0 ->> 'tip') = 'nomera'
+                  and (:'ob'::jsonb -> 'items' -> 0 -> 'tasks' -> 3) ? 'tip' = false,
+  'уровень, номер задания базы или тип ответа не пришли');
+reset role;
+select t.id as b1 from public.homework2_tasks t join public.homework2_items i on i.id = t.item_id
+ where i.homework_id = :'bz' and i.position = 1 and t.position = 1 \gset
+select t.id as b2 from public.homework2_tasks t join public.homework2_items i on i.id = t.item_id
+ where i.homework_id = :'bz' and i.position = 1 and t.position = 2 \gset
+select t.id as b3 from public.homework2_tasks t join public.homework2_items i on i.id = t.item_id
+ where i.homework_id = :'bz' and i.position = 1 and t.position = 3 \gset
+select t.id as b4 from public.homework2_tasks t join public.homework2_items i on i.id = t.item_id
+ where i.homework_id = :'bz' and i.position = 1 and t.position = 4 \gset
+select count(*) as zh_do from public.zhurnal_zadachi \gset
+set role authenticated;
+select pg_temp.as_user(:'s2');
+-- Номера утверждений: в любом порядке; повтор номера — неверная запись.
+select pg_temp.ok(public.dz2_check(:'b1', '133') ->> 'kind' = 'format', 'номера: повтор не «неверная запись»');
+select pg_temp.ok(public.dz2_check(:'b1', '14') ->> 'kind' = 'wrong', 'номера: неверный набор принят');
+select pg_temp.ok(public.dz2_check(:'b1', ' 31 ') ->> 'kind' = 'right', 'номера: другой порядок не принят');
+-- Цифры: порядок важен.
+select pg_temp.ok(public.dz2_check(:'b2', '1432') ->> 'kind' = 'wrong', 'цифры: другой порядок принят');
+select pg_temp.ok(public.dz2_check(:'b2', '41 32') ->> 'kind' = 'format', 'цифры: пробел внутри принят');
+select pg_temp.ok(public.dz2_check(:'b2', '4132') ->> 'kind' = 'right', 'цифры: верный ответ не принят');
+-- Любой из допустимых.
+select pg_temp.ok(public.dz2_check(:'b3', '8') ->> 'kind' = 'wrong', 'любой: недопустимый принят');
+select pg_temp.ok(public.dz2_check(:'b3', '7') ->> 'kind' = 'right', 'любой: допустимый не принят');
+-- Число — как у профиля.
+select pg_temp.ok(public.dz2_check(:'b4', '5/2') ->> 'kind' = 'fractionRight', 'число базы: дробь');
+select pg_temp.ok(public.dz2_check(:'b4', '2,5') ->> 'kind' = 'right', 'число базы: верный ответ');
+reset role;
+-- Задачи базы не разделы профиля: в журнал не пишутся.
+select pg_temp.ok((select count(*) from public.zhurnal_zadachi) = :zh_do, 'задача базы записана в журнал');
+set role authenticated;
+
+-- Итоги учителя и копия: уровень и тип ключа сохраняются.
+select pg_temp.as_user(:'t1');
+select pg_temp.ok((public.dz2_itogi(:'bz') -> 'items' -> 0 ->> 'baza_no') = '8', 'итоги: нет номера задания базы');
+select public.dz2_copy(:'bz') as bzk \gset
+reset role;
+select pg_temp.ok((select count(*) = 2 and bool_and(uroven = 'base') from public.homework2_items
+                    where homework_id = :'bzk'), 'копия: уровень элемента потерян');
+select pg_temp.ok((select array_agg(k.tip order by t.position) = array['nomera', 'cifry', 'lyuboe', 'chislo']
+                     and bool_or(k.dopustimye = array['5', '6', '7'])
+                     from public.homework2_keys k join public.homework2_tasks t on t.id = k.task_id
+                     join public.homework2_items i on i.id = t.item_id
+                    where i.homework_id = :'bzk' and i.position = 1), 'копия: тип ключа потерян');
+
 /* ── 6. Аноним, выгрузка, удаление ─────────────────────────────── */
 
 set role anon;

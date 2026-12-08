@@ -19,7 +19,10 @@ export async function sobratZapas(
   tipy: readonly string[],
   skolko: number,
   seed: string,
+  /** Тренажёр базы: taskNo — номер задания базы, tipy — прототипы банка. */
+  baza = false,
 ): Promise<ZadachaDz[]> {
+  if (baza) return (await import('./baza')).sobratZapasBazy(taskNo, tipy, skolko, seed);
   const no = taskNo as EgeNo;
   const { adapters } = await loadAdapters([no]);
   const adapter = adapters.get(no);

@@ -11,6 +11,7 @@
 
 import type { Klyuch } from '@/lib/otvet/tipy';
 import { chislo, otvetBlanka, sluchay, type Sluchay } from '@/lib/oge/chisla';
+import { vTex } from '@/lib/oge/matem';
 import {
   doroga,
   forma,
@@ -35,6 +36,9 @@ import {
   type TablicaMagazinov,
 } from './magaziny';
 import { nazvanie, type Karta } from './tipy';
+
+/** Число для формулы в долларах: «9,2» → «9{,}2». */
+const tx = (x: number) => vTex(chislo(x));
 
 /** Номер пункта на плане: id → цифра. */
 export type Nomera = Readonly<Record<string, number>>;
@@ -404,7 +408,7 @@ export function voprosBenzin(
     const chleny: string[] = [];
     for (const vid of ['shosse', 'prosyolok'] as const) {
       if (s[vid] === 0) continue;
-      chleny.push(`${chislo(s[vid])} · ${vid === nez ? 'x' : rs}`);
+      chleny.push(`${tx(s[vid])} \\cdot ${vid === nez ? 'x' : vTex(rs)}`);
     }
     return chleny.join(' + ');
   };
@@ -424,8 +428,8 @@ export function voprosBenzin(
       ...dlinyUchastkov(karta, [p1.tochki, p2.tochki]),
       opis(p1, s1),
       opis(p2, s2),
-      `Бензин на участок пропорционален его длине: на 100 км — расход, на 1 км — сотая часть. Пусть на ${naDorogah(nez)} расход x л на 100 км. Объёмы равны (сотые доли сокращаются): ${storona(l)} = ${storona(r)}.`,
-      `${chislo(du)} · x = ${chislo(dk)} · ${rs} = ${chislo(dk * dano.rashod)}, x = ${chislo(dk * dano.rashod)} : ${chislo(du)} = ${chislo(x)}.`,
+      `Бензин на участок пропорционален его длине: на 100 км — расход, на 1 км — сотая часть. Пусть на ${naDorogah(nez)} расход $x$ л на 100 км. Объёмы равны (сотые доли сокращаются): $${storona(l)} = ${storona(r)}$.`,
+      `$${tx(du)} \\cdot x = ${tx(dk)} \\cdot ${vTex(rs)} = ${tx(dk * dano.rashod)}$, $x = ${tx(dk * dano.rashod)} : ${tx(du)} = ${tx(x)}$.`,
     ],
   };
 }

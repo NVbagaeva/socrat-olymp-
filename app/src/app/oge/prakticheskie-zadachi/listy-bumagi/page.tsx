@@ -8,6 +8,7 @@ import { RAZBOR, USLOVIE_FIPI } from '@/content/oge/listy-bumagi/razbor';
 import { OGE_GLAVNAYA, OGE_LISTY_BUMAGI as T, OGE_PRAKTIKA } from '@/content/oge/seo';
 import { OGE_HREF, OGE_ZADANIYA, ogeZadanieHref } from '@/content/oge/zadaniya';
 import { pokazOtveta } from '@/lib/oge/chisla';
+import { bezTex } from '@/lib/oge/shiny/raschet';
 import { ogStranicy } from '@/lib/og';
 import { ogeHref } from '@/lib/paths';
 
@@ -35,7 +36,7 @@ export default function ListyBumagiPage() {
         { label: OGE_GLAVNAYA.crumb, href: OGE_HREF },
         { label: OGE_PRAKTIKA.crumb, href: ogeZadanieHref(BLOK) },
       ]}
-      spisok={RAZBOR.map((p, i) => ({ name: `${i + 1}. ${p.vopros.tekst}` }))}
+      spisok={RAZBOR.map((p, i) => ({ name: `${i + 1}. ${bezTex(p.vopros.tekst)}` }))}
     >
       <nav className="oge-oglavlenie" aria-label="На странице">
         <a className="btn btn--secondary btn--sm" href="#razbor">
@@ -80,8 +81,8 @@ export default function ListyBumagiPage() {
       </section>
 
       <p className="oge-istochnik">
-        Задача ФИПИ и разборы — по «Задачнику ОГЭ 2026» Е. А. Ширяевой. Остальные рисунки раскроя и
-        наборы листов составлены для сайта.
+        Задача — из открытого банка ФИПИ. Остальные рисунки раскроя и наборы листов составлены для
+        сайта.
       </p>
     </OgeStranica>
   );
