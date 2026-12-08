@@ -74,7 +74,7 @@ export interface OgeSyuzhet {
 }
 
 export const OGE_SYUZHETY: readonly OgeSyuzhet[] = [
-  { kod: 'kvartira', nazvanie: 'Квартира', opisanie: 'План на клетках: помещения, площади, плитка, проценты', gotovo: false },
+  { kod: 'kvartira', nazvanie: 'Квартира', opisanie: 'План на клетках: помещения, площади, плитка, проценты', gotovo: true },
   { kod: 'listy-bumagi', nazvanie: 'Листы бумаги', opisanie: 'Форматы А0–А6: размеры, площади, отношения', gotovo: false },
   { kod: 'uchastok', nazvanie: 'Участок', opisanie: 'План дачного участка', gotovo: false },
   { kod: 'pechi', nazvanie: 'Печи для бани', opisanie: 'Выбор печи по объёму и цене', gotovo: false },

@@ -139,3 +139,58 @@ a.oge-k .oge-k__nomer,
     transform: none;
   }
 }
+
+/* ── План квартиры (PlanKvartiry) ─────────────────────────────────
+   Как рисунок ФИПИ: серая сетка, тёмно-красные стены, окна двойной
+   линией. В тёмной теме стены светлее. */
+.oge-plan {
+  --plan-stena: color-mix(in srgb, var(--red-700) 70%, var(--grey-900));
+  --plan-setka: var(--grey-200);
+  --plan-fon: var(--color-surface);
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--plan-fon);
+  font-family: inherit;
+}
+:root[data-tema='dark'] .oge-plan {
+  --plan-stena: var(--noch-red);
+  --plan-setka: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+.oge-plan__setka line {
+  stroke: var(--plan-setka);
+  stroke-width: 1;
+}
+.oge-plan__steny line {
+  stroke: var(--plan-stena);
+  stroke-width: 2.6;
+  stroke-linecap: square;
+}
+.oge-plan__dveri line {
+  stroke: var(--plan-stena);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.oge-plan__okna rect {
+  fill: var(--plan-fon);
+  stroke: var(--plan-stena);
+  stroke-width: 1;
+}
+.oge-plan__podsvetka rect {
+  fill: color-mix(in srgb, var(--color-oge) 16%, transparent);
+}
+.oge-plan__nomera circle {
+  fill: var(--plan-fon);
+  stroke: var(--plan-stena);
+  stroke-width: 1.6;
+}
+.oge-plan__nomera text {
+  fill: var(--plan-stena);
+  font-size: 16px;
+  font-weight: 700;
+}
+.oge-plan__podpis {
+  fill: var(--plan-stena);
+  font-size: 13px;
+  font-weight: 700;
+}
