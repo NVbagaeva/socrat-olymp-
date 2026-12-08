@@ -125,7 +125,11 @@ export function kameraSceny(spec: Pick<SceneSpec, 'poly' | 'round' | 'osi' | 'un
   const { c, r } = kadr(spec as SceneSpec);
   // При развёртке объект растёт — отодвигаем камеру
   const k = 1 + spec.unfold * 1.4;
-  const dist = ((r * k) / Math.sin((FOV * Math.PI) / 360)) * 1.08 / zum(spec.zoom || 1);
+  const dist = ((r * k) / Math.sin((FOV * Math.PI) / 360)) * 1.08;
   const { dir, up } = napravlenie(spec.yaw, spec.pitch);
-  return { c, glaz: add3(c, mul3(dir, dist)), dist, dir, up, fov: FOV };
+  /* Масштаб — уже угол обзора, а не камера ближе: подойди камера к телу,
+     перспектива исказила бы его (цилиндр — в усечённый конус) и края
+     ушли бы за окно. Так фигура только крупнее, форма та же. */
+  const fov = (2 * Math.atan(Math.tan((FOV * Math.PI) / 360) / zum(spec.zoom || 1)) * 180) / Math.PI;
+  return { c, glaz: add3(c, mul3(dir, dist)), dist, dir, up, fov };
 }
