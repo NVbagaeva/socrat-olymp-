@@ -8,6 +8,7 @@ import { ProverkaTeorii } from '@/components/kartochki/ProverkaTeorii';
 import { TabScrollOnMount } from '@/components/tasks/TabScroll';
 import type { GruppaVybora } from '@/components/tasks/trening';
 import { Tex } from '@/components/ui/Tex';
+import { OPORNYE_BAZY } from '@/content/baza/opornye';
 import { vkladkaBazy } from '@/content/baza/razdely';
 import { taskBase, tasksOf, type ExamTask } from '@/content/tasks';
 import { bankRazdela } from '@/lib/baza/bank';
@@ -21,7 +22,7 @@ import { texPlain, typeset } from '@/lib/tex';
 import type { KatalogBanka } from '@/lib/trening/bank';
 import { GeneratorBazy } from './GeneratorBazy';
 import { FormatZadaniya, OZadaniiBaza } from './OZadaniiBaza';
-import { OPORNYE_BAZY, OpornyeBazyBlok, OpornyeBazySpisok } from './OpornyeBazy';
+import { OpornyeBazyBlok, OpornyeBazySpisok } from './OpornyeBazy';
 import { Pusto } from './Pusto';
 import { TeoriyaBazy } from './TeoriyaBazy';
 import { TrenazherBazy } from './TrenazherBazy';
@@ -146,7 +147,8 @@ export async function OpornyyBlokPage({
           podskazka: z.podskazka,
           /* Разбор (в нём есть ответ) закрыт ключом задачи. */
           razbor: sealText(JSON.stringify(z.razbor), z.id),
-          seal: zapechatat({ tip: 'chislo', otvet: z.otvet }),
+          seal: zapechatat({ tip: z.tip ?? 'chislo', otvet: z.otvet }),
+          ...(z.tip === undefined ? {} : { tip: z.tip }),
         }))}
       />
     </section>

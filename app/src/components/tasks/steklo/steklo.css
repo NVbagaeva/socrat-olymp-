@@ -73,6 +73,9 @@
   font-size: 1.15em;
   white-space: nowrap;
 }
+.stk-znak--dlinno .katex {
+  font-size: 0.9em;
+}
 
 /* Полоса доли. */
 .stk-polosa {

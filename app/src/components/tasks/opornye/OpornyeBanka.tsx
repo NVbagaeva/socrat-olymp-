@@ -5,6 +5,7 @@ import { zhurnalBanka } from '@/lib/trening/zhurnalBanka';
 import { useZapisZadachi } from '@/lib/zhurnal/zapis';
 import { useMemo, useState, type ReactNode } from 'react';
 import { formatHint, fractionRightHint, type Reading } from '@/lib/otvet';
+import type { TipOtveta } from '@/lib/otvet/tipy';
 import type { ProgressStore } from '@/lib/progressStore';
 import { scrollTabTo } from '@/lib/tabScroll';
 import { typeset } from '@/lib/tex';
@@ -73,6 +74,8 @@ export interface MikroZadachaBrauzera {
   /** Строки разбора JSON-ом, закрытые ключом задачи. */
   razbor: string;
   seal: string;
+  /** Тип ответа поля; не задан — число. */
+  tip?: TipOtveta;
   /** Ответ, закрытый ключом «id|otvet» (этап 4в): только для «В домашку». */
   otvet?: string;
 }
@@ -228,6 +231,7 @@ export function OpornyeBanka({
         ishody={ishody}
         onOpen={open}
         uslovieHtml={typeset(zadacha.uslovie)}
+        {...(zadacha.tip === undefined ? {} : { tip: zadacha.tip })}
         {...(risunki?.[zadacha.id] === undefined ? {} : { risunok: risunki[zadacha.id] })}
         value={value}
         onValue={(next) => {

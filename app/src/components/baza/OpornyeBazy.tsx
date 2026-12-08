@@ -7,14 +7,11 @@ import {
   type MikroZadachaBrauzera,
   type NavykKartochki,
 } from '@/components/tasks/opornye/OpornyeBanka';
-import { tekstyOpornyh, tekstyTrenazheraBanka } from '@/content/treningBanka';
+import { OPORNYE_BAZY } from '@/content/baza/opornye';
+import { tekstyTrenazheraBanka } from '@/content/treningBanka';
 import { brauzerRazdela } from '@/lib/baza/dannye';
 import { openText, prochitat } from '@/lib/baza/secret';
 
-/* Подписи опорных задач — общие (content/treningBanka.ts), лид свой. */
-export const OPORNYE_BAZY = tekstyOpornyh(
-  'Короткие задачи на один шаг: из этих шагов складывается любая задача номера. У каждой — подсказка и разбор.',
-);
 const PI = tekstyTrenazheraBanka({
   nomer: 0,
   grupp: '',

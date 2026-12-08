@@ -10,6 +10,7 @@ import { AnswerInput, FormatHint } from '@/components/tasks/otvet/AnswerInput';
 import { Ikonka, Metka, Polosa, ShagiResheniya, Znak, type Shag, type Ton } from '../steklo';
 import './opornye.css';
 import { KartinkaZadachi, type KartinkaProps } from '@/components/ui/KartinkaZadachi';
+import type { TipOtveta } from '@/lib/otvet/tipy';
 
 /**
  * «Опорные задачи» в «Стеклянной сцене»: список блоков по навыкам и
@@ -181,6 +182,8 @@ export interface OpornayaZadachaProps {
   verdiktNeverno?: { zag: string; lead: string };
   /** Ещё кнопки в ряду действий (№2, №13, №1: «Ещё вариант»). */
   dop?: ReactNode;
+  /** Тип ответа поля (lib/otvet/tipy.ts): у номеров и цифр нет кнопки «−». */
+  tip?: TipOtveta;
   labels: OpornayaZadachaLabels;
 }
 
@@ -198,6 +201,7 @@ export function OpornayaZadacha({
   uslovieHtml,
   risunok,
   kartinka,
+  tip,
   value,
   onValue,
   checked,
@@ -260,14 +264,26 @@ export function OpornayaZadacha({
         </div>
 
         {kartinka === undefined ? (
-          <div className="op-zad__uslovie" data-na-dosku-chast dangerouslySetInnerHTML={{ __html: uslovieHtml }} />
+          <div
+            className="op-zad__uslovie"
+            data-na-dosku-chast
+            dangerouslySetInnerHTML={{ __html: uslovieHtml }}
+          />
         ) : (
           <div className="kzad-ryad">
             <KartinkaZadachi {...kartinka} />
-            <div className="op-zad__uslovie" data-na-dosku-chast dangerouslySetInnerHTML={{ __html: uslovieHtml }} />
+            <div
+              className="op-zad__uslovie"
+              data-na-dosku-chast
+              dangerouslySetInnerHTML={{ __html: uslovieHtml }}
+            />
           </div>
         )}
-        {risunok === undefined ? null : <div className="op-zad__ris" data-na-dosku-chast>{risunok}</div>}
+        {risunok === undefined ? null : (
+          <div className="op-zad__ris" data-na-dosku-chast>
+            {risunok}
+          </div>
+        )}
 
         {vybory === undefined ? (
           <label className="op-zad__pole">
@@ -275,6 +291,7 @@ export function OpornayaZadacha({
             <AnswerInput
               className="op-zad__input"
               placeholder={labels.placeholder}
+              {...(tip === undefined ? {} : { tip })}
               value={value}
               state={checked === null ? 'default' : solved ? 'success' : 'error'}
               readOnly={solved}
