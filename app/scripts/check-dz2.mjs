@@ -750,6 +750,27 @@ const chertezhiRazdelov = [];
     'база: теория базы в корзину не попадает (база её не выдаёт)');
 }
 
+/* ── Работа над ошибками: задачи базы ───────────────────────────── */
+{
+  const z = (id, pos, state, ref, kind = 'P03') => ({ id, position: pos, kind, task_ref: ref, question_html: '', state, attempts: 1, hint_steps: 0 });
+  const dz = {
+    id: 'hwb', kontrol: false,
+    items: [
+      { id: 'b1', position: 1, kind: 'trenazher', task_no: null, uroven: 'base', baza_no: 8,
+        tasks: [z('u1', 1, 'wrong', '8:P03-02'), z('u2', 2, 'right', '8:P03-05')] },
+      { id: 'b2', position: 2, kind: 'opornye', task_no: null, uroven: 'base', baza_no: null,
+        tasks: [z('u3', 1, 'revealed', 'v1.17:17:P01-04', 'P01'), z('u4', 2, 'open', 'v1.18:18:P02-01', 'P02')] },
+      { id: 'u', position: 3, kind: 'ustnyy', task_no: null, tasks: [z('u5', 1, 'wrong', 'x')] },
+    ],
+  };
+  const o = O.oshibkiDz(dz);
+  check(o.map((x) => x.zadacha.id).join() === 'u1,u3', `база: ошибки тренажёра и варианта базы, устный счёт — нет: ${o.map((x) => x.zadacha.id)}`);
+  check(o[0].baza === true && o[0].razdel === 8 && o[0].prototip === 'P03', 'база: тренажёр — похожие того же прототипа в задании элемента');
+  check(o[1].baza === true && o[1].razdel === 17 && o[1].prototip === 'P01', 'база: задача варианта — номер задания из ссылки');
+  const uzhe = O.zadachiDz(dz);
+  check(uzhe.has('8:P03-05') && uzhe.has('17:P01-04'), 'база: похожая не совпадёт с задачами ДЗ (ключи банка базы)');
+}
+
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
 if (failures.length > 0) {
   for (const f of failures) console.error(`  НЕТ ${f}`);
