@@ -208,3 +208,20 @@
     display: none;
   }
 }
+
+/* Сборка со входом (.site-head--vhod) и пункт «ОГЭ» первым: справа
+   «Войти», «Начать бесплатно» и переключатель темы, и строка не
+   помещается — «Как пользоваться» до 1920 в бургере (как «Учителям»),
+   а на 1024–1279 туда же уходят «Тарифы»: в бургере они сразу под
+   главной карточкой. Проверка — test:verhnee-menu на сборке со входом
+   (.github/workflows/auth.yml). */
+@media (min-width: 1024px) and (max-width: 1919.98px) {
+  .site-head--vhod .verh-menu__p--2 {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .site-head--vhod .verh-menu__p--3 {
+    display: none;
+  }
+}
