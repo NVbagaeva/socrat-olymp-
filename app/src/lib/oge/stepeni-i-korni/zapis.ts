@@ -484,4 +484,3 @@ export function texZnacheniya(s: string): string {
   if (dr) return `${dr[1]}\\frac{${dr[2]}}{${dr[3]}}`;
   return texChisla(desyatichnaya(t));
 }
-

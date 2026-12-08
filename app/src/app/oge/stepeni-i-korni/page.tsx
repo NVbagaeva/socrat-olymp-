@@ -151,7 +151,6 @@ export default function StepeniIKorniPage() {
           ))}
         </ul>
       </section>
-
     </OgeStranica>
   );
 }
