@@ -53,6 +53,7 @@ const GLAVNYE = [
   '/oge/prakticheskie-zadachi/listy-bumagi/',
   '/oge/prakticheskie-zadachi/pechi/',
   '/oge/prakticheskie-zadachi/tarify/',
+  '/oge/prakticheskie-zadachi/uchastok/',
   '/oge/varianty/',
   '/about/',
   '/tarify/',
