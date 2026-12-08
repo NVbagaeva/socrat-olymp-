@@ -1,0 +1,239 @@
+/* Задание 8 ОГЭ «Квадратные корни и степени»: факты под заголовком,
+   группы типов с раскрывающимися карточками, памятка. Только токены
+   сайта (styles/tokens.css) и кирпичи steklo.css. Префикс sk-. */
+
+/* ── Факты о задании ─────────────────────────────────────────── */
+.sk-shapka {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+.sk-shapka__fakt {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 16px;
+}
+.sk-shapka__fakt b {
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+  font-weight: 620;
+}
+.sk-shapka__fakt span {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  line-height: 1.3;
+}
+
+/* ── Группы и типы ───────────────────────────────────────────── */
+.sk-gruppy {
+  display: grid;
+  gap: var(--space-4);
+}
+.sk-gruppa {
+  padding: var(--space-4);
+}
+.sk-gruppa__shapka {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.sk-gruppa__tekst {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sk-gruppa__nazvanie {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+  font-weight: 620;
+}
+.sk-gruppa__opisanie {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  line-height: 1.35;
+}
+.sk-tipy {
+  display: grid;
+  gap: var(--space-2);
+}
+.sk-tip {
+  min-width: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  box-shadow: var(--glass-ring);
+}
+.sk-tip[open] {
+  background: var(--color-surface);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ton-border),
+    var(--shadow-sm);
+}
+.sk-tip__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 14px;
+}
+.sk-tip__nomer {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ton-soft);
+  color: var(--ton-text);
+  font-size: var(--fs-caption);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.sk-tip__text {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+}
+.sk-tip__nazvanie {
+  font-weight: 560;
+  line-height: 1.35;
+}
+.sk-tip__vid {
+  color: var(--color-text-secondary);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.sk-tip__telo {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+.sk-fakty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.sk-fakty > div {
+  min-width: 0;
+}
+.sk-fakty dt {
+  margin-bottom: 2px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ton-text);
+}
+.sk-fakty dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.sk-lovushka {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  background: var(--glass-tint-warm);
+  box-shadow: var(--glass-ring-warm);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.sk-lovushka b {
+  color: var(--color-accent-text);
+}
+.sk-primer__metka {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ton-text);
+}
+.sk-primer {
+  margin: 0;
+}
+/* Формулы условия и разбора крупные: на телефоне — прокрутка, а не вылет. */
+.sk-primer .katex-display,
+.oge-tren .oge-vopros__tekst,
+.sk-primer .oge-vopros__tekst {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.oge-tren .stk-shag__chto,
+.sk-primer .stk-shag__chto {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ── Памятка ─────────────────────────────────────────────────── */
+.sk-pamyatka {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.sk-pamyatka__blok {
+  padding: var(--space-4);
+  min-width: 0;
+}
+.sk-pamyatka__z {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-lg);
+  font-weight: 620;
+}
+.sk-pamyatka__formuly {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+.sk-oshibki__z {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--fs-lg);
+  font-weight: 620;
+}
+.sk-oshibki {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .sk-shapka {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sk-pamyatka,
+  .sk-fakty {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .sk-gruppa {
+    padding: var(--space-3);
+  }
+  .sk-gruppa__shapka .stk-znak {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .sk-tip__summary {
+    padding: var(--space-2) var(--space-3);
+  }
+  .sk-tip__telo {
+    padding: var(--space-1) var(--space-2) var(--space-3);
+  }
+}
