@@ -36,9 +36,9 @@ export function UslovieZadachi({ z }: { z: Zadacha }) {
           <TekstKrupno s={z.vopros} />
         </p>
       )}
-      {z.varianty === undefined ? null : (
-        <ol className="chp-varianty" aria-label="Варианты ответа">
-          {z.varianty.map((v, i) => (
+      {z.punkty === undefined ? null : (
+        <ol className="chp-punkty" aria-label="Варианты ответа">
+          {z.punkty.map((v, i) => (
             <li key={i}>
               <span className="chp-varianty__nomer">{i + 1})</span>
               <TekstKrupno s={v} />

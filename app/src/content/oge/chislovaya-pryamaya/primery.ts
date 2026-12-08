@@ -90,7 +90,7 @@ export const PRIMERY: readonly Primer[] = [
     gde: `${B1}, задание 5`,
     dannye: {
       x: drob(171, 14),
-      varianty: [
+      punkty: [
         [11, 12],
         [12, 13],
         [13, 14],
@@ -104,7 +104,7 @@ export const PRIMERY: readonly Primer[] = [
     gde: `${B1}, задание 6`,
     dannye: {
       x: drob(5, 7),
-      varianty: [
+      punkty: [
         ['0,4', '0,5'],
         ['0,5', '0,6'],
         ['0,6', '0,7'],
@@ -116,13 +116,13 @@ export const PRIMERY: readonly Primer[] = [
   {
     kod: 'mezhdu-drobyami',
     gde: `${B1}, задание 7`,
-    dannye: { a: drob(9, 4), b: drob(7, 3), varianty: ['2,1', '2,2', '2,3', '2,4'] },
+    dannye: { a: drob(9, 4), b: drob(7, 3), punkty: ['2,1', '2,2', '2,3', '2,4'] },
     otvetZadachnika: '3',
   },
   {
     kod: 'otrezok-drob',
     gde: `${B1}, задание 8`,
-    dannye: { otrezok: [5, 6], varianty: [52, 60, 68, 72].map((p) => drob(p, 11)) },
+    dannye: { otrezok: [5, 6], punkty: [52, 60, 68, 72].map((p) => drob(p, 11)) },
     otvetZadachnika: '2',
   },
   {
@@ -131,7 +131,7 @@ export const PRIMERY: readonly Primer[] = [
     dannye: {
       shkala: 'desyatye',
       tochka: drob(64, 100),
-      varianty: [3, 5, 9, 11].map((p) => drob(p, 14)),
+      punkty: [3, 5, 9, 11].map((p) => drob(p, 14)),
     },
     otvetZadachnika: '3',
   },
@@ -141,7 +141,7 @@ export const PRIMERY: readonly Primer[] = [
     dannye: {
       shkala: 'celye',
       tochka: drob(72, 10),
-      varianty: [100, 103, 115, 122].map((p) => drob(p, 17)),
+      punkty: [100, 103, 115, 122].map((p) => drob(p, 17)),
     },
     otvetZadachnika: '4',
   },
@@ -162,7 +162,7 @@ export const PRIMERY: readonly Primer[] = [
     gde: `${B1}, задание 13`,
     dannye: {
       n: 67,
-      varianty: [
+      punkty: [
         [6, 7],
         [66, 68],
         [8, 9],
@@ -174,7 +174,7 @@ export const PRIMERY: readonly Primer[] = [
   {
     kod: 'otrezok-koren',
     gde: `${B1}, задание 14`,
-    dannye: { otrezok: [5, 6], varianty: [5, 6, 20, 29] },
+    dannye: { otrezok: [5, 6], punkty: [5, 6, 20, 29] },
     otvetZadachnika: '4',
   },
   {
@@ -224,7 +224,7 @@ export const PRIMERY: readonly Primer[] = [
         { imya: 'x', x: drob(9, 10) },
         { imya: 'y', x: drob(12, 10) },
       ],
-      varianty: [
+      punkty: [
         ['u', '1', 'v'],
         ['v', '1', 'u'],
         ['v', 'u', '1'],
@@ -259,7 +259,7 @@ export const PRIMERY: readonly Primer[] = [
     gde: `${B2}, задание 8`,
     dannye: {
       n: 21,
-      varianty: [
+      punkty: [
         [3, 4],
         [4, 5],
         [5, 6],
@@ -271,7 +271,7 @@ export const PRIMERY: readonly Primer[] = [
   {
     kod: 'chislo-tochki-koren',
     gde: `${B2}, задание 9`,
-    dannye: { k: 5, tochka: drob(58, 10), varianty: [24, 29, 34, 42] },
+    dannye: { k: 5, tochka: drob(58, 10), punkty: [24, 29, 34, 42] },
     otvetZadachnika: '3',
   },
   {
@@ -283,7 +283,7 @@ export const PRIMERY: readonly Primer[] = [
   {
     kod: 'otrezok-drob',
     gde: `${B3}, задание 1`,
-    dannye: { otrezok: [-6, -5], varianty: [-92, -83, -71, -67].map((p) => drob(p, 15)) },
+    dannye: { otrezok: [-6, -5], punkty: [-92, -83, -71, -67].map((p) => drob(p, 15)) },
     otvetZadachnika: '2',
   },
   {
@@ -297,7 +297,7 @@ export const PRIMERY: readonly Primer[] = [
     gde: `${B3}, задание 3`,
     dannye: {
       x: drob(-128, 13),
-      varianty: [
+      punkty: [
         [-9, -8],
         [-11, -10],
         [-10, -9],

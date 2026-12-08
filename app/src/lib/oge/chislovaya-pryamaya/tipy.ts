@@ -54,7 +54,7 @@ export interface Zadacha {
   /** Вопрос после рисунка. */
   vopros?: string;
   /** Варианты ответа по порядку: «1) …», «2) …» — TeX в долларах. */
-  varianty?: readonly string[];
+  punkty?: readonly string[];
   klyuch: Klyuch;
   /** Разбор по шагам, как в «примерах решений» задачника. */
   reshenie: readonly string[];

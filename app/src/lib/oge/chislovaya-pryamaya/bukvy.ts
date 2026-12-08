@@ -55,7 +55,7 @@ export function sobratChisloA(d: DannyeChisloA): Zadacha {
     tekst: 'На координатной прямой отмечено число $a$.',
     risunok,
     vopros: 'Какое из утверждений для этого числа является верным?',
-    varianty: d.utv.map((u) => f(texUtvA(u))),
+    punkty: d.utv.map((u) => f(texUtvA(u))),
     klyuch: klyuchNomera(j),
     reshenie: [
       `По рисунку число $a$ лежит между ${k} и ${k + 1}: ${f(`${k}<a<${k + 1}`)}.`,
@@ -202,7 +202,7 @@ export function sobratDvaChisla(d: DannyeDvaChisla): Zadacha {
     vopros: `Какое из приведённых утверждений для этих чисел ${
       d.ishchem === 'verno' ? '**верно**' : '**неверно**'
     }?`,
-    varianty: d.utv.map((t) => f(`${texVyr(t)}${t.znak}0`)),
+    punkty: d.utv.map((t) => f(`${texVyr(t)}${t.znak}0`)),
     klyuch: klyuchNomera(j),
     reshenie: [
       chtoVidno(d.tochki),
@@ -310,8 +310,8 @@ export function sobratModuli(d: DannyeModuli): Zadacha {
   const [u, v] = d.tochki;
   if (u.x === v.x || Math.abs(u.x) === Math.abs(v.x))
     throw new Error('moduli: равные числа или модули');
-  const varianty = PORYADKI_MODULEY[d.poryadok];
-  const verny = varianty.map(
+  const punkty = PORYADKI_MODULEY[d.poryadok];
+  const verny = punkty.map(
     ([z1, z2]) =>
       (z1 === '<' ? u.x < v.x : u.x > v.x) &&
       (z2 === '<' ? Math.abs(u.x) < Math.abs(v.x) : Math.abs(u.x) > Math.abs(v.x)),
@@ -324,7 +324,7 @@ export function sobratModuli(d: DannyeModuli): Zadacha {
     tekst: `На координатной прямой отмечены числа ${f(u.imya)} и ${f(v.imya)}.`,
     risunok: risunokDvuh(d.tochki),
     vopros: 'Какое из следующих утверждений верно?',
-    varianty: varianty.map(
+    punkty: punkty.map(
       ([z1, z2]) => `${f(`${u.imya}${z1}${v.imya}`)} и ${f(`|${u.imya}|${z2}|${v.imya}|`)}`,
     ),
     klyuch: klyuchNomera(j),
@@ -377,7 +377,7 @@ export function sobratRaznosti(d: DannyeRaznosti): Zadacha {
       `Координатная прямая без делений; слева направо: ${poPoryadku_.map((t) => t.imya).join(', ')}.`,
     ),
     vopros: `Какая из разностей ${spisok.join(', ')} ${d.ishchem === 'otric' ? 'отрицательна' : 'положительна'}?`,
-    varianty: [...spisok, 'невозможно определить'],
+    punkty: [...spisok, 'невозможно определить'],
     klyuch: klyuchNomera(j),
     reshenie: [
       `По рисунку ${f(poPoryadku_.map((t) => t.imya).join('<'))}: правее — значит, больше.`,
@@ -477,7 +477,7 @@ export function sobratStepeni(d: DannyeStepeni): Zadacha {
       opisanie: `Координатная прямая, подписаны ${shtr.join(' и ').replace('-', 'минус ')}; отмеченное число ${OBLAST_SLOVAMI[oblastA(a)]}.`,
     },
     vopros: 'Какое из перечисленных чисел наименьшее?',
-    varianty: [...d.pokazateli.map((k) => f(texStepeni(k))), 'нет данных'],
+    punkty: [...d.pokazateli.map((k) => f(texStepeni(k))), 'нет данных'],
     klyuch: klyuchNomera(j),
     reshenie: [
       `По рисунку ${f(oblastA(a))}. Возьмём число с рисунка: ${f(`a=${texD(a)}`)}.`,
@@ -519,7 +519,7 @@ export interface ChisloDrob {
 
 export interface DannyeObratnye {
   tochki: readonly [ChisloDrob, ChisloDrob];
-  varianty: readonly (readonly ChlenObr[])[];
+  punkty: readonly (readonly ChlenObr[])[];
 }
 
 export function sobratObratnye(d: DannyeObratnye): Zadacha {
@@ -530,7 +530,7 @@ export function sobratObratnye(d: DannyeObratnye): Zadacha {
   const znach = (c: ChlenObr) => (c === 'u' ? obratnoe(u.x) : c === 'v' ? obratnoe(v.x) : drob(1));
   const tex = (c: ChlenObr) =>
     c === 'u' ? `\\frac{1}{${u.imya}}` : c === 'v' ? `\\frac{1}{${v.imya}}` : '1';
-  const verny = d.varianty.map(
+  const verny = d.punkty.map(
     (s) => sravnit(znach(s[0]!), znach(s[1]!)) < 0 && sravnit(znach(s[1]!), znach(s[2]!)) < 0,
   );
   const j = edinstvennyy(verny, 'obratnye');
@@ -560,14 +560,14 @@ export function sobratObratnye(d: DannyeObratnye): Zadacha {
       tochki: d.tochki.map((t) => bukva(naEkran(t.x), t.imya, 'verh')),
       opisanie: 'Координатная прямая с подписанными 0 и 1 и двумя отмеченными числами.',
     },
-    varianty: d.varianty.map((s) => f(s.map(tex).join(',\\ '))),
+    punkty: d.punkty.map((s) => f(s.map(tex).join(',\\ '))),
     klyuch: klyuchNomera(j),
     reshenie: [
       `По рисунку ${f(cep.map((c) => c.t).join('<'))}. Отсюда: ${pravilo(u)}; ${pravilo(v)}.`,
       `Проверим числами с рисунка: ${f(`${u.imya}=${texD(u.x)}`)}, ${f(`${v.imya}=${texD(v.x)}`)}. Тогда ${f(
         `\\frac{1}{${u.imya}}=${texD(obratnoe(u.x))}`,
       )}, ${f(`\\frac{1}{${v.imya}}=${texD(obratnoe(v.x))}`)}.`,
-      `По возрастанию: ${f(d.varianty[j]!.map(tex).join('<'))} — вариант ${j + 1}.`,
+      `По возрастанию: ${f(d.punkty[j]!.map(tex).join('<'))} — вариант ${j + 1}.`,
     ],
   };
 }
@@ -622,7 +622,7 @@ export function sluchaynyeObratnye(r: Sluchay): DannyeObratnye {
     sravnit(znach(s[0]!), znach(s[1]!)) < 0 && sravnit(znach(s[1]!), znach(s[2]!)) < 0;
   const vernyy = vse.find(vozr)!;
   const nevernye = r.peremeshat(vse.filter((s) => !vozr(s))).slice(0, 3);
-  return { tochki, varianty: r.peremeshat([vernyy, ...nevernye]) };
+  return { tochki, punkty: r.peremeshat([vernyy, ...nevernye]) };
 }
 
 /* ══ Сравнение дробей с одинаковым числителем ═══════════════════ */
@@ -643,16 +643,16 @@ export function sobratSravnenieDrobey(d: DannyeSravnenieDrobey): Zadacha {
   const za = drob(d.k, a);
   const zb = drob(d.k, b);
   const s = sravnit(za, zb);
-  const varianty = [`${A}>${B}`, `${A}<${B}`, `${A}=${B}`];
+  const punkty = [`${A}>${B}`, `${A}<${B}`, `${A}=${B}`];
   const j = s > 0 ? 0 : s < 0 ? 1 : 2;
   return {
     tip: 'sravnenie-drobey',
     tekst: `Сравните числа ${f(A)} и ${f(B)}, если $a$, $b$ — положительные числа и ${f(`a${d.znak}b`)}.`,
-    varianty: [...varianty.map(f), 'невозможно определить'],
+    punkty: [...punkty.map(f), 'невозможно определить'],
     klyuch: klyuchNomera(j),
     reshenie: [
       'Числители одинаковые, знаменатели положительные: больше та дробь, у которой знаменатель меньше.',
-      `${f(`a${d.znak}b`)}, поэтому ${f(varianty[j]!)}.`,
+      `${f(`a${d.znak}b`)}, поэтому ${f(punkty[j]!)}.`,
       `Проверим: пусть ${f(`a=${a}`)}, ${f(`b=${b}`)}. Тогда ${f(`\\frac{${d.k}}{${a}}=${texD(za)}`)}, ${f(
         `\\frac{${d.k}}{${b}}=${texD(zb)}`,
       )}, ${f(`${texD(za)}${s > 0 ? '>' : '<'}${texD(zb)}`)}.`,
@@ -741,7 +741,7 @@ export function sobratSvoystva(d: DannyeSvoystva): Zadacha {
   return {
     tip: 'svoystva',
     tekst: `Какие из данных утверждений неверны, если ${f(`${d.x}<${d.y}`)}?`,
-    varianty: d.utv.map((u) => f(texSvoystva(u, d.x, d.y))),
+    punkty: d.utv.map((u) => f(texSvoystva(u, d.x, d.y))),
     klyuch: klyuchNomera(j),
     reshenie: [
       'К обеим частям неравенства можно прибавить и вычесть одно и то же число, умножить и разделить на положительное — знак сохраняется. При умножении или делении на отрицательное число знак меняется на противоположный.',

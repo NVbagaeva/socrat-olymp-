@@ -115,7 +115,7 @@ const NEZAVISIMO = {
   },
   obratnye: (d) => {
     const z = { u: 1 / v(d.tochki[0].x), v: 1 / v(d.tochki[1].x), 1: 1 };
-    return vseVernye(d.varianty.map((s) => menshe(z[s[0]], z[s[1]]) && menshe(z[s[1]], z[s[2]])));
+    return vseVernye(d.punkty.map((s) => menshe(z[s[0]], z[s[1]]) && menshe(z[s[1]], z[s[2]])));
   },
   'sravnenie-drobey': (d) => {
     /* Сто случайных пар a, b с нужным порядком: ответ не должен зависеть от пары. */
@@ -163,8 +163,8 @@ const NEZAVISIMO = {
       Math.sqrt(d.n),
       [0, 1, 2, 3].map((i) => d.k + 0.25 + 0.5 * i),
     ),
-  'chislo-tochki-drob': (d) => blizhayshiy(v(d.tochka), d.varianty.map(v)),
-  'chislo-tochki-koren': (d) => blizhayshiy(v(d.tochka), d.varianty.map(Math.sqrt)),
+  'chislo-tochki-drob': (d) => blizhayshiy(v(d.tochka), d.punkty.map(v)),
+  'chislo-tochki-koren': (d) => blizhayshiy(v(d.tochka), d.punkty.map(Math.sqrt)),
   'poryadok-desyatichnyh': (d) => {
     const zn = d.chisla.map(desNum);
     const x = zn[d.iskomoe];
@@ -186,20 +186,20 @@ const NEZAVISIMO = {
       v(d.x),
       d.kletki.map((k) => (k + 0.5) / d.m),
     ),
-  'mezhdu-celymi-drob': (d) => vseVernye(d.varianty.map(([a, b]) => vnutri(v(d.x), a, b))),
-  'mezhdu-celymi-koren': (d) => vseVernye(d.varianty.map(([a, b]) => vnutri(Math.sqrt(d.n), a, b))),
+  'mezhdu-celymi-drob': (d) => vseVernye(d.punkty.map(([a, b]) => vnutri(v(d.x), a, b))),
+  'mezhdu-celymi-koren': (d) => vseVernye(d.punkty.map(([a, b]) => vnutri(Math.sqrt(d.n), a, b))),
   'promezhutok-drob': (d) =>
-    vseVernye(d.varianty.map(([a, b]) => desNum(a) <= v(d.x) && v(d.x) <= desNum(b))),
+    vseVernye(d.punkty.map(([a, b]) => desNum(a) <= v(d.x) && v(d.x) <= desNum(b))),
   'promezhutok-koren': (d) =>
-    vseVernye(d.varianty.map(([a, b]) => a <= Math.sqrt(d.n) && Math.sqrt(d.n) <= b)),
+    vseVernye(d.punkty.map(([a, b]) => a <= Math.sqrt(d.n) && Math.sqrt(d.n) <= b)),
   'mezhdu-drobyami': (d) => {
     const [lo, hi] = [v(d.a), v(d.b)].sort((a, b) => a - b);
-    return vseVernye(d.varianty.map((s) => vnutri(desNum(s), lo, hi)));
+    return vseVernye(d.punkty.map((s) => vnutri(desNum(s), lo, hi)));
   },
   'otrezok-drob': (d) =>
-    vseVernye(d.varianty.map((x) => d.otrezok[0] <= v(x) && v(x) <= d.otrezok[1])),
+    vseVernye(d.punkty.map((x) => d.otrezok[0] <= v(x) && v(x) <= d.otrezok[1])),
   'otrezok-koren': (d) =>
-    vseVernye(d.varianty.map((n) => d.otrezok[0] <= Math.sqrt(n) && Math.sqrt(n) <= d.otrezok[1])),
+    vseVernye(d.punkty.map((n) => d.otrezok[0] <= Math.sqrt(n) && Math.sqrt(n) <= d.otrezok[1])),
   'celye-mezhdu-kornyami': (d) => {
     const A = d.a.k * Math.sqrt(d.a.n);
     const B = d.b.k * Math.sqrt(d.b.n);
@@ -255,17 +255,17 @@ const CHTENIE = new Set([
 ]);
 
 function proveritZadachu(z, gde) {
-  for (const s of [z.tekst, z.vopros, ...(z.varianty ?? []), ...z.reshenie]) {
+  for (const s of [z.tekst, z.vopros, ...(z.punkty ?? []), ...z.reshenie]) {
     if (s !== undefined) proveritTekst(s, gde);
   }
   if (z.klyuch.tip === 'cifry') {
     const n = Number(z.klyuch.otvet);
     check(/^[1-4]$/.test(z.klyuch.otvet), `${gde}: ответ «${z.klyuch.otvet}» — не номер 1–4`);
     check(
-      z.varianty !== undefined && n <= z.varianty.length,
+      z.punkty !== undefined && n <= z.punkty.length,
       `${gde}: номер ответа больше числа вариантов`,
     );
-    check(new Set(z.varianty).size === z.varianty.length, `${gde}: варианты повторяются`);
+    check(new Set(z.punkty).size === z.punkty.length, `${gde}: варианты повторяются`);
   } else {
     check(z.klyuch.tip === 'chislo', `${gde}: тип ответа ${z.klyuch.tip}`);
     check(
@@ -535,7 +535,7 @@ const TREN = [
   ].map(([p, q, v_, o], i) => ({
     kod: 'mezhdu-celymi-drob',
     gde: `Б1 №10.${i + 1}`,
-    d: { x: D(p, q), varianty: pary(v_) },
+    d: { x: D(p, q), punkty: pary(v_) },
     o,
   })),
   /* Блок 1, № 11: промежуток для дроби (концы — десятые от start). */
@@ -549,7 +549,7 @@ const TREN = [
   ].map(([p, q, s, o], i) => ({
     kod: 'promezhutok-drob',
     gde: `Б1 №11.${i + 1}`,
-    d: { x: D(p, q), varianty: [0, 1, 2, 3].map((j) => [`0,${s + j}`, `0,${s + j + 1}`]) },
+    d: { x: D(p, q), punkty: [0, 1, 2, 3].map((j) => [`0,${s + j}`, `0,${s + j + 1}`]) },
     o,
   })),
   /* Блок 1, № 12: число между двумя дробями. */
@@ -560,10 +560,10 @@ const TREN = [
     [[17, 15], [16, 13], ['1,2', '1,3', '1,4', '1,5'], '1'],
     [[19, 8], [17, 7], ['2,3', '2,4', '2,5', '2,6'], '2'],
     [[18, 17], [17, 15], ['1,0', '1,1', '1,2', '1,3'], '2'],
-  ].map(([a, b, varianty, o], i) => ({
+  ].map(([a, b, punkty, o], i) => ({
     kod: 'mezhdu-drobyami',
     gde: `Б1 №12.${i + 1}`,
-    d: { a: D(...a), b: D(...b), varianty },
+    d: { a: D(...a), b: D(...b), punkty },
     o,
   })),
   /* Блок 1, № 13: какая дробь на отрезке. */
@@ -577,7 +577,7 @@ const TREN = [
   ].map(([otrezok, q, ps, o], i) => ({
     kod: 'otrezok-drob',
     gde: `Б1 №13.${i + 1}`,
-    d: { otrezok, varianty: ps.map((p) => D(p, q)) },
+    d: { otrezok, punkty: ps.map((p) => D(p, q)) },
     o,
   })),
   /* Блок 1, № 14: какая дробь отмечена (шкала десятых; A — по рисунку). */
@@ -591,7 +591,7 @@ const TREN = [
   ].map(([a, q, ps, o], i) => ({
     kod: 'chislo-tochki-drob',
     gde: `Б1 №14.${i + 1}`,
-    d: { shkala: 'desyatye', tochka: D(a, 100), varianty: ps.map((p) => D(p, q)) },
+    d: { shkala: 'desyatye', tochka: D(a, 100), punkty: ps.map((p) => D(p, q)) },
     o,
   })),
   /* Блок 1, № 15: какая дробь отмечена (шкала целых; A — по рисунку). */
@@ -605,7 +605,7 @@ const TREN = [
   ].map(([a, q, ps, o], i) => ({
     kod: 'chislo-tochki-drob',
     gde: `Б1 №15.${i + 1}`,
-    d: { shkala: 'celye', tochka: D(a, 100), varianty: ps.map((p) => D(p, q)) },
+    d: { shkala: 'celye', tochka: D(a, 100), punkty: ps.map((p) => D(p, q)) },
     o,
   })),
   /* Блок 1, № 16: точки и десятичные дроби. */
@@ -642,7 +642,7 @@ const TREN = [
   ].map(([n, v_, o], i) => ({
     kod: 'mezhdu-celymi-koren',
     gde: `Б1 №18.${i + 1}`,
-    d: { n, varianty: pary(v_) },
+    d: { n, punkty: pary(v_) },
     o,
   })),
   /* Блок 1, № 19: какой корень на отрезке. */
@@ -653,10 +653,10 @@ const TREN = [
     [6, [6, 7, 40, 51], '3'],
     [5, [5, 6, 28, 41], '3'],
     [7, [7, 8, 45, 60], '4'],
-  ].map(([k, varianty, o], i) => ({
+  ].map(([k, punkty, o], i) => ({
     kod: 'otrezok-koren',
     gde: `Б1 №19.${i + 1}`,
-    d: { otrezok: [k, k + 1], varianty },
+    d: { otrezok: [k, k + 1], punkty },
     o,
   })),
   /* Блок 2, № 1: модули. */
@@ -759,10 +759,10 @@ const TREN = [
       ['u1v', 'v1u', 'uv1', '1vu'],
       '1',
     ],
-  ].map(([t, varianty, o], i) => ({
+  ].map(([t, punkty, o], i) => ({
     kod: 'obratnye',
     gde: `Б2 №5.${i + 1}`,
-    d: { tochki: tchk(t), varianty: varianty.map((s) => [...s]) },
+    d: { tochki: tchk(t), punkty: punkty.map((s) => [...s]) },
     o,
   })),
   /* Блок 2, № 6: дроби и десятичные вперемешку (варианты — в порядке задачника). */
@@ -804,7 +804,7 @@ const TREN = [
   ].map(([n, o], i) => ({
     kod: 'promezhutok-koren',
     gde: `Б2 №8.${i + 1}`,
-    d: { n, varianty: pary('4/5 5/6 6/7 7/8') },
+    d: { n, punkty: pary('4/5 5/6 6/7 7/8') },
     o,
   })),
   /* Блок 2, № 9: какой корень отмечен (A — по рисунку). */
@@ -815,10 +815,10 @@ const TREN = [
     [5, 665, [29, 33, 39, 44], '4'],
     [4, 520, [18, 24, 26, 32], '3'],
     [6, 670, [40, 46, 53, 58], '2'],
-  ].map(([k, a, varianty, o], i) => ({
+  ].map(([k, a, punkty, o], i) => ({
     kod: 'chislo-tochki-koren',
     gde: `Б2 №9.${i + 1}`,
-    d: { k, tochka: D(a, 100), varianty },
+    d: { k, tochka: D(a, 100), punkty },
     o,
   })),
   /* Блок 2, № 10: сколько целых между корнями. */
@@ -846,7 +846,7 @@ const TREN = [
   ].map(([otrezok, q, ps, o], i) => ({
     kod: 'otrezok-drob',
     gde: `Б3 №1.${i + 1}`,
-    d: { otrezok, varianty: ps.map((p) => D(p, q)) },
+    d: { otrezok, punkty: ps.map((p) => D(p, q)) },
     o,
   })),
   /* Блок 3, № 2–5: дроби с одинаковым числителем. */
@@ -870,7 +870,7 @@ const TREN = [
   ].map(([p, q, v_, o], i) => ({
     kod: 'mezhdu-celymi-drob',
     gde: `Б3 №6.${i + 1}`,
-    d: { x: D(p, q), varianty: pary(v_) },
+    d: { x: D(p, q), punkty: pary(v_) },
     o,
   })),
 ];

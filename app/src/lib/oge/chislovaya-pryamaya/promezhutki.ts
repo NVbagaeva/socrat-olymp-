@@ -35,13 +35,13 @@ const otrezok = (a: string, b: string) => f(`[${a};\\,${b}]`);
 
 export interface DannyeMezhduCelymiDrob {
   x: Drob;
-  varianty: readonly (readonly [number, number])[];
+  punkty: readonly (readonly [number, number])[];
 }
 
 export function sobratMezhduCelymiDrob(d: DannyeMezhduCelymiDrob): Zadacha {
   if (d.x.p % d.x.q === 0) throw new Error('mezhdu-celymi-drob: целое число');
   const j = edinstvennyy(
-    d.varianty.map(([a, b]) => sravnit(drob(a), d.x) < 0 && sravnit(d.x, drob(b)) < 0),
+    d.punkty.map(([a, b]) => sravnit(drob(a), d.x) < 0 && sravnit(d.x, drob(b)) < 0),
     'mezhdu-celymi-drob',
   );
   const k = pol(d.x);
@@ -49,7 +49,7 @@ export function sobratMezhduCelymiDrob(d: DannyeMezhduCelymiDrob): Zadacha {
   return {
     tip: 'mezhdu-celymi-drob',
     tekst: `Между какими целыми числами заключено число ${f(X)}?`,
-    varianty: d.varianty.map(para),
+    punkty: d.punkty.map(para),
     klyuch: klyuchNomera(j),
     reshenie: [
       `Выделим целую часть: ${f(`${X}=${smeshannoe(d.x)}`)}.`,
@@ -74,7 +74,7 @@ export function sluchaynyeMezhduCelymiDrob(r: Sluchay): DannyeMezhduCelymiDrob {
       /* Четыре пары подряд, верная — на месте s. */
       const pary = [0, 1, 2, 3].map((i) => [kx - s + i, kx - s + i + 1] as const);
       /* У ФИПИ отрицательные пары — от нуля вглубь: «−11 и −10», «−12 и −11»… */
-      return { x, varianty: minus ? pary.reverse() : pary };
+      return { x, punkty: minus ? pary.reverse() : pary };
     },
     'mezhdu-celymi-drob',
   );
@@ -84,21 +84,21 @@ export function sluchaynyeMezhduCelymiDrob(r: Sluchay): DannyeMezhduCelymiDrob {
 
 export interface DannyeMezhduCelymiKoren {
   n: number;
-  varianty: readonly (readonly [number, number])[];
+  punkty: readonly (readonly [number, number])[];
 }
 
 export function sobratMezhduCelymiKoren(d: DannyeMezhduCelymiKoren): Zadacha {
   if (kvadrat(d.n)) throw new Error('mezhdu-celymi-koren: полный квадрат');
   const j = edinstvennyy(
-    d.varianty.map(([a, b]) => a >= 0 && a * a < d.n && d.n < b * b),
+    d.punkty.map(([a, b]) => a >= 0 && a * a < d.n && d.n < b * b),
     'mezhdu-celymi-koren',
   );
   const k = korenVniz(d.n);
-  const lovushka = d.varianty.find(([a, b]) => a === d.n - 1 && b === d.n + 1);
+  const lovushka = d.punkty.find(([a, b]) => a === d.n - 1 && b === d.n + 1);
   return {
     tip: 'mezhdu-celymi-koren',
     tekst: `Между какими целыми числами заключено число ${f(`\\sqrt{${d.n}}`)}?`,
-    varianty: d.varianty.map(para),
+    punkty: d.punkty.map(para),
     klyuch: klyuchNomera(j),
     reshenie: [
       `Ближайшие к ${d.n} квадраты: ${f(`${k}^2=${k * k}`)} и ${f(`${k + 1}^2=${(k + 1) ** 2}`)}. Значит, ${f(
@@ -142,7 +142,7 @@ export function sluchaynyeMezhduCelymiKoren(r: Sluchay): DannyeMezhduCelymiKoren
       if (vse.some(([a]) => a <= 0)) return null;
       /* Ловушка не должна случайно оказаться верной (√11 между 3 и 5). */
       if (lovushki.some(([a, b]) => a * a < n && n < b * b)) return null;
-      return { n, varianty: r.peremeshat(vse) };
+      return { n, punkty: r.peremeshat(vse) };
     },
     'mezhdu-celymi-koren',
   );
@@ -153,15 +153,15 @@ export function sluchaynyeMezhduCelymiKoren(r: Sluchay): DannyeMezhduCelymiKoren
 export interface DannyePromezhutokDrob {
   x: Drob;
   /** Концы промежутков в десятичной записи: [«0,4», «0,5»]. */
-  varianty: readonly (readonly [string, string])[];
+  punkty: readonly (readonly [string, string])[];
 }
 
 export function sobratPromezhutokDrob(d: DannyePromezhutokDrob): Zadacha {
-  const vnutri = d.varianty.map(
+  const vnutri = d.punkty.map(
     ([a, b]) => sravnit(izDesyatichnoy(a), d.x) <= 0 && sravnit(d.x, izDesyatichnoy(b)) <= 0,
   );
   const j = edinstvennyy(vnutri, 'promezhutok-drob');
-  const [a, b] = d.varianty[j]!;
+  const [a, b] = d.punkty[j]!;
   const A = izDesyatichnoy(a);
   const B = izDesyatichnoy(b);
   const L = nok(nok(A.q, B.q), d.x.q);
@@ -170,7 +170,7 @@ export function sobratPromezhutokDrob(d: DannyePromezhutokDrob): Zadacha {
   return {
     tip: 'promezhutok-drob',
     tekst: `Какому из данных промежутков принадлежит число ${f(X)}?`,
-    varianty: d.varianty.map(([p, q]) => otrezok(texDes(p), texDes(q))),
+    punkty: d.punkty.map(([p, q]) => otrezok(texDes(p), texDes(q))),
     klyuch: klyuchNomera(j),
     reshenie: [
       `Разделим уголком: ${f(`${X}=${texZnacheniya(d.x)}`)}.`,
@@ -201,8 +201,8 @@ export function sluchaynyePromezhutokDrob(r: Sluchay): DannyePromezhutokDrob {
       const s = r.ot(0, 3);
       const start = j - s;
       if (start < 0 || start + 4 > 10) return null;
-      const varianty = [0, 1, 2, 3].map((i) => [desyat(start + i), desyat(start + i + 1)] as const);
-      return { x: drob(p, q), varianty };
+      const punkty = [0, 1, 2, 3].map((i) => [desyat(start + i), desyat(start + i + 1)] as const);
+      return { x: drob(p, q), punkty };
     },
     'promezhutok-drob',
   );
@@ -212,24 +212,24 @@ export function sluchaynyePromezhutokDrob(r: Sluchay): DannyePromezhutokDrob {
 
 export interface DannyePromezhutokKoren {
   n: number;
-  varianty: readonly (readonly [number, number])[];
+  punkty: readonly (readonly [number, number])[];
 }
 
 export function sobratPromezhutokKoren(d: DannyePromezhutokKoren): Zadacha {
   const j = edinstvennyy(
-    d.varianty.map(([a, b]) => a * a <= d.n && d.n <= b * b),
+    d.punkty.map(([a, b]) => a * a <= d.n && d.n <= b * b),
     'promezhutok-koren',
   );
-  const [a, b] = d.varianty[j]!;
+  const [a, b] = d.punkty[j]!;
   return {
     tip: 'promezhutok-koren',
     tekst: `Какому из данных промежутков принадлежит число ${f(`\\sqrt{${d.n}}`)}?`,
-    varianty: d.varianty.map(([p, q]) => otrezok(String(p), String(q))),
+    punkty: d.punkty.map(([p, q]) => otrezok(String(p), String(q))),
     klyuch: klyuchNomera(j),
     reshenie: [
-      `Запишем целые как корни: ${d.varianty
+      `Запишем целые как корни: ${d.punkty
         .flatMap(([p]) => [p])
-        .concat(d.varianty.at(-1)![1])
+        .concat(d.punkty.at(-1)![1])
         .map((c) => f(`${c}=\\sqrt{${c * c}}`))
         .join(', ')}.`,
       `${f(`\\sqrt{${a * a}}<\\sqrt{${d.n}}<\\sqrt{${b * b}}`)}, значит, ${f(`${a}<\\sqrt{${d.n}}<${b}`)}.`,
@@ -247,7 +247,7 @@ export function sluchaynyePromezhutokKoren(r: Sluchay): DannyePromezhutokKoren {
       const k = korenVniz(n);
       const start = k - r.ot(0, 3);
       if (start < 1) return null;
-      return { n, varianty: [0, 1, 2, 3].map((i) => [start + i, start + i + 1] as const) };
+      return { n, punkty: [0, 1, 2, 3].map((i) => [start + i, start + i + 1] as const) };
     },
     'promezhutok-koren',
   );
@@ -259,17 +259,17 @@ export interface DannyeMezhduDrobyami {
   a: Drob;
   b: Drob;
   /** Десятичные варианты: «2,1», «3». */
-  varianty: readonly string[];
+  punkty: readonly string[];
 }
 
 export function sobratMezhduDrobyami(d: DannyeMezhduDrobyami): Zadacha {
   const [lo, hi] = sravnit(d.a, d.b) < 0 ? [d.a, d.b] : [d.b, d.a];
-  const zn = d.varianty.map(izDesyatichnoy);
+  const zn = d.punkty.map(izDesyatichnoy);
   const j = edinstvennyy(
     zn.map((z) => sravnit(lo, z) < 0 && sravnit(z, hi) < 0),
     'mezhdu-drobyami',
   );
-  const ne = d.varianty
+  const ne = d.punkty
     .map((s, i) => ({ s, z: zn[i]!, i }))
     .filter((v) => v.i !== j)
     .map((v) =>
@@ -280,13 +280,13 @@ export function sobratMezhduDrobyami(d: DannyeMezhduDrobyami): Zadacha {
   return {
     tip: 'mezhdu-drobyami',
     tekst: `Какое из следующих чисел заключено между числами ${f(texDrobi(d.a))} и ${f(texDrobi(d.b))}?`,
-    varianty: d.varianty.map((s) => f(texDes(s))),
+    punkty: d.punkty.map((s) => f(texDes(s))),
     klyuch: klyuchNomera(j),
     reshenie: [
       `Переведём дроби в десятичные: ${f(`${texDrobi(d.a)}=${texZnacheniya(d.a)}`)}, ${f(
         `${texDrobi(d.b)}=${texZnacheniya(d.b)}`,
       )}.`,
-      `${f(`${texZnacheniya(lo)}<${texDes(d.varianty[j]!)}<${texZnacheniya(hi)}`)} — подходит ${f(texDes(d.varianty[j]!))}.`,
+      `${f(`${texZnacheniya(lo)}<${texDes(d.punkty[j]!)}<${texZnacheniya(hi)}`)} — подходит ${f(texDes(d.punkty[j]!))}.`,
       `Остальные — нет: ${ne.join('; ')}. Ответ — вариант ${j + 1}.`,
     ],
   };
@@ -317,8 +317,8 @@ export function sluchaynyeMezhduDrobyami(r: Sluchay): DannyeMezhduDrobyami {
       const b = najti(T, HI);
       if (a === null || b === null) return null;
       const s = r.ot(0, 3);
-      const varianty = [0, 1, 2, 3].map((i) => desyatichnaya(drob(t - s + i, 10))!);
-      return { a, b, varianty };
+      const punkty = [0, 1, 2, 3].map((i) => desyatichnaya(drob(t - s + i, 10))!);
+      return { a, b, punkty };
     },
     'mezhdu-drobyami',
   );
@@ -328,29 +328,29 @@ export function sluchaynyeMezhduDrobyami(r: Sluchay): DannyeMezhduDrobyami {
 
 export interface DannyeOtrezokDrob {
   otrezok: readonly [number, number];
-  varianty: readonly Drob[];
+  punkty: readonly Drob[];
 }
 
 export function sobratOtrezokDrob(d: DannyeOtrezokDrob): Zadacha {
   const [a, b] = d.otrezok;
-  const q = d.varianty[0]!.q;
-  if (d.varianty.some((v) => v.q !== q)) throw new Error('otrezok-drob: знаменатели разные');
+  const q = d.punkty[0]!.q;
+  if (d.punkty.some((v) => v.q !== q)) throw new Error('otrezok-drob: знаменатели разные');
   const j = edinstvennyy(
-    d.varianty.map((v) => sravnit(drob(a), v) <= 0 && sravnit(v, drob(b)) <= 0),
+    d.punkty.map((v) => sravnit(drob(a), v) <= 0 && sravnit(v, drob(b)) <= 0),
     'otrezok-drob',
   );
   const A = texDrobi(drob(a * q, q));
   const B = texDrobi(drob(b * q, q));
-  const V = texDrobi(d.varianty[j]!);
+  const V = texDrobi(d.punkty[j]!);
   return {
     tip: 'otrezok-drob',
     tekst: `Какое из данных чисел принадлежит отрезку ${otrezok(String(a), String(b))}?`,
-    varianty: d.varianty.map((v) => f(texDrobi(v))),
+    punkty: d.punkty.map((v) => f(texDrobi(v))),
     klyuch: klyuchNomera(j),
     reshenie: [
       `Запишем концы отрезка со знаменателем ${q}: ${f(`${a}=${A}`)}, ${f(`${b}=${B}`)}.`,
       `На отрезке лежат дроби с числителем от ${f(String(a * q))} до ${f(String(b * q))}: ${f(`${A}<${V}<${B}`)}.`,
-      `Проверим выделением целой части: ${f(`${V}=${smeshannoe(d.varianty[j]!)}`)} — между ${a} и ${b}. Ответ — вариант ${j + 1}.`,
+      `Проверим выделением целой части: ${f(`${V}=${smeshannoe(d.punkty[j]!)}`)} — между ${a} и ${b}. Ответ — вариант ${j + 1}.`,
     ],
   };
 }
@@ -380,7 +380,7 @@ export function sluchaynyeOtrezokDrob(r: Sluchay): DannyeOtrezokDrob {
       /* Порядок записи — по модулю числителя, как у ФИПИ. */
       ps.sort((x, y) => Math.abs(x) - Math.abs(y));
       if (minus && r.ot(0, 1) === 0) ps.reverse();
-      return { otrezok: [a, b] as const, varianty: ps.map((p) => drob(p, q)) };
+      return { otrezok: [a, b] as const, punkty: ps.map((p) => drob(p, q)) };
     },
     'otrezok-drob',
   );
@@ -390,21 +390,21 @@ export function sluchaynyeOtrezokDrob(r: Sluchay): DannyeOtrezokDrob {
 
 export interface DannyeOtrezokKoren {
   otrezok: readonly [number, number];
-  varianty: readonly number[];
+  punkty: readonly number[];
 }
 
 export function sobratOtrezokKoren(d: DannyeOtrezokKoren): Zadacha {
   const [a, b] = d.otrezok;
   const j = edinstvennyy(
-    d.varianty.map((n) => a * a <= n && n <= b * b),
+    d.punkty.map((n) => a * a <= n && n <= b * b),
     'otrezok-koren',
   );
-  const n = d.varianty[j]!;
-  const lovushki = d.varianty.filter((m) => m === a || m === b);
+  const n = d.punkty[j]!;
+  const lovushki = d.punkty.filter((m) => m === a || m === b);
   return {
     tip: 'otrezok-koren',
     tekst: `Какое из данных чисел принадлежит промежутку ${otrezok(String(a), String(b))}?`,
-    varianty: d.varianty.map((m) => f(`\\sqrt{${m}}`)),
+    punkty: d.punkty.map((m) => f(`\\sqrt{${m}}`)),
     klyuch: klyuchNomera(j),
     reshenie: [
       `Запишем концы как корни: ${f(`${a}=\\sqrt{${a * a}}`)}, ${f(`${b}=\\sqrt{${b * b}}`)}. Под корнем должно быть число от ${a * a} до ${b * b}.`,
@@ -430,9 +430,9 @@ export function sluchaynyeOtrezokKoren(r: Sluchay): DannyeOtrezokKoren {
       const vnutri = r.ot(lo + 1, hi - 1);
       /* Вне промежутка: ниже k² (но больше k+1) или выше (k+1)². */
       const vne = r.ot(0, 1) === 0 ? r.ot(k + 2, lo - 1) : r.ot(hi + 1, hi + 2 * k);
-      const varianty = [k, k + 1, vnutri, vne];
-      if (new Set(varianty).size !== 4 || varianty.some((m) => kvadrat(m))) return null;
-      return { otrezok: [k, k + 1] as const, varianty: varianty.sort((x, y) => x - y) };
+      const punkty = [k, k + 1, vnutri, vne];
+      if (new Set(punkty).size !== 4 || punkty.some((m) => kvadrat(m))) return null;
+      return { otrezok: [k, k + 1] as const, punkty: punkty.sort((x, y) => x - y) };
     },
     'otrezok-koren',
   );

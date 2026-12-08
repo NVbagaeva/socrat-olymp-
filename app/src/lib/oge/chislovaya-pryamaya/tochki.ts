@@ -100,7 +100,7 @@ export function sobratTochkaDrob(d: DannyeTochkaDrob): Zadacha {
       `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; четыре отмеченные точки — по одной в каждой половине деления.`,
     ),
     vopros: `Одна из них соответствует числу ${f(texDrobi(d.x))}. Какая это точка?`,
-    varianty: VARIANTY_ABCD,
+    punkty: VARIANTY_ABCD,
     klyuch: klyuchNomera(i),
     reshenie: [
       `Выделим целую часть: ${f(`${texDrobi(d.x)}=${smeshannoe(d.x)}`)}, значит, ${f(`${cel}<${texDrobi(d.x)}<${cel + 1}`)}.`,
@@ -158,7 +158,7 @@ export function sobratTochkaKoren(d: DannyeTochkaKoren): Zadacha {
       `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; четыре отмеченные точки — по одной в каждой половине деления.`,
     ),
     vopros: `Одна из них соответствует числу ${f(`\\sqrt{${d.n}}`)}. Какая это точка?`,
-    varianty: VARIANTY_ABCD,
+    punkty: VARIANTY_ABCD,
     klyuch: klyuchNomera(i),
     reshenie: [
       `Запишем границы половин делений как корни: ${gr.map((g) => f(`${polovina(g)}=\\sqrt{${kvadratPoloviny(g)}}`)).join(', ')}.`,
@@ -203,7 +203,7 @@ export interface DannyeChisloTochkiDrob {
   shkala: 'desyatye' | 'celye';
   /** Положение точки A по рисунку. */
   tochka: Drob;
-  varianty: readonly Drob[];
+  punkty: readonly Drob[];
 }
 
 /**
@@ -224,10 +224,10 @@ export function sobratChisloTochkiDrob(d: DannyeChisloTochkiDrob): Zadacha {
   const { shkala } = d;
   if (naGranice(d.tochka, shkala)) throw new Error('chislo-tochki-drob: точка на штрихе');
   const kl = kletkaDrobi(d.tochka, shkala);
-  for (const v of d.varianty)
+  for (const v of d.punkty)
     if (naGranice(v, shkala)) throw new Error('chislo-tochki-drob: вариант на штрихе');
   const j = edinstvennyy(
-    d.varianty.map((v) => kletkaDrobi(v, shkala) === kl),
+    d.punkty.map((v) => kletkaDrobi(v, shkala) === kl),
     'chislo-tochki-drob',
   );
   const N = shkala === 'celye' ? Math.max(9, Math.floor(kl / 2) + 2) : 0;
@@ -250,7 +250,7 @@ export function sobratChisloTochkiDrob(d: DannyeChisloTochkiDrob): Zadacha {
           tochki: [tochkaABCD(naEkran(d.tochka), 'A')],
           opisanie: `Координатная прямая с делениями через единицу, подписаны 0 и 1; отмеченная точка между ${Math.floor(kl / 2)} и ${Math.floor(kl / 2) + 1}.`,
         };
-  const spisok = d.varianty.map((v) => f(texDrobi(v)));
+  const spisok = d.punkty.map((v) => f(texDrobi(v)));
   const gde = (v: Drob) => {
     const k = kletkaDrobi(v, shkala);
     if (shkala === 'celye') {
@@ -269,15 +269,15 @@ export function sobratChisloTochkiDrob(d: DannyeChisloTochkiDrob): Zadacha {
     tekst: `Одно из чисел ${spisok.join(', ')} отмечено на прямой точкой $A$.`,
     risunok,
     vopros: 'Какое это число?',
-    varianty: spisok,
+    punkty: spisok,
     klyuch: klyuchNomera(j),
     reshenie: [
       shkala === 'celye'
         ? `Считаем деления от нуля: точка $A$ лежит ${otrezokA} — в ${kl % 2 === 0 ? 'левой' : 'правой'} половине деления.`
         : `Точка $A$ лежит ${otrezokA}.`,
       shkala === 'celye'
-        ? `Выделим целые части и сравним дробную часть с половиной: ${d.varianty.map(gde).join('; ')}.`
-        : `Переведём дроби в десятичные (делим уголком): ${d.varianty.map(gde).join('; ')}.`,
+        ? `Выделим целые части и сравним дробную часть с половиной: ${d.punkty.map(gde).join('; ')}.`
+        : `Переведём дроби в десятичные (делим уголком): ${d.punkty.map(gde).join('; ')}.`,
       `${otrezokA[0]!.toUpperCase()}${otrezokA.slice(1)} — только ${spisok[j]}, вариант ${j + 1}.`,
     ],
   };
@@ -323,8 +323,8 @@ export function sluchaynyeChisloTochkiDrob(r: Sluchay): DannyeChisloTochkiDrob {
         if (vybor.length === 3) break;
       }
       if (vybor.length < 3) return null;
-      const varianty = [x, ...vybor].sort((a, b) => sravnit(a, b));
-      return { shkala, tochka: x, varianty };
+      const punkty = [x, ...vybor].sort((a, b) => sravnit(a, b));
+      return { shkala, tochka: x, punkty };
     },
     'chislo-tochki-drob',
   );
@@ -338,7 +338,7 @@ export interface DannyeChisloTochkiKoren {
   /** Положение A по рисунку. */
   tochka: Drob;
   /** Подкоренные числа вариантов. */
-  varianty: readonly number[];
+  punkty: readonly number[];
 }
 
 export function sobratChisloTochkiKoren(d: DannyeChisloTochkiKoren): Zadacha {
@@ -347,10 +347,10 @@ export function sobratChisloTochkiKoren(d: DannyeChisloTochkiKoren): Zadacha {
   if ((2 * d.tochka.p) % d.tochka.q === 0) throw new Error('chislo-tochki-koren: точка на штрихе');
   const L = drob(lo, 2);
   const H = drob(lo + 1, 2);
-  const vnutri = d.varianty.map((n) => sravnitKoren(n, L) > 0 && sravnitKoren(n, H) < 0);
+  const vnutri = d.punkty.map((n) => sravnitKoren(n, L) > 0 && sravnitKoren(n, H) < 0);
   const j = edinstvennyy(vnutri, 'chislo-tochki-koren');
-  const spisok = d.varianty.map((n) => f(`\\sqrt{${n}}`));
-  const pochemu = d.varianty
+  const spisok = d.punkty.map((n) => f(`\\sqrt{${n}}`));
+  const pochemu = d.punkty
     .map((n, i) =>
       i === j
         ? null
@@ -369,14 +369,14 @@ export function sobratChisloTochkiKoren(d: DannyeChisloTochkiKoren): Zadacha {
       tochki: [tochkaABCD(naEkran(d.tochka), 'A')],
       opisanie: `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; отмеченная точка между ${polovina(lo).replace('{,}', ',')} и ${polovina(lo + 1).replace('{,}', ',')}.`,
     },
-    varianty: spisok,
+    punkty: spisok,
     klyuch: klyuchNomera(j),
     reshenie: [
       `Точка $A$ лежит между ${f(polovina(lo))} и ${f(polovina(lo + 1))} (между штрихом и серединой деления).`,
       `Возведём границы в квадрат: ${f(`${polovina(lo)}=\\sqrt{${kvadratPoloviny(lo)}}`)}, ${f(
         `${polovina(lo + 1)}=\\sqrt{${kvadratPoloviny(lo + 1)}}`,
       )}. Под корнем должно быть число от ${f(kvadratPoloviny(lo))} до ${f(kvadratPoloviny(lo + 1))}.`,
-      `Подходит ${spisok[j]}: ${f(`\\sqrt{${kvadratPoloviny(lo)}}<\\sqrt{${d.varianty[j]}}<\\sqrt{${kvadratPoloviny(lo + 1)}}`)}. Остальные — нет: ${pochemu.join(', ')}.`,
+      `Подходит ${spisok[j]}: ${f(`\\sqrt{${kvadratPoloviny(lo)}}<\\sqrt{${d.punkty[j]}}<\\sqrt{${kvadratPoloviny(lo + 1)}}`)}. Остальные — нет: ${pochemu.join(', ')}.`,
       `Ответ — вариант ${j + 1}.`,
     ],
   };
@@ -404,11 +404,11 @@ export function sluchaynyeChisloTochkiKoren(r: Sluchay): DannyeChisloTochkiKoren
       }
       const vybor = r.peremeshat(kandidaty).slice(0, 3);
       if (vybor.length < 3) return null;
-      const varianty = [n, ...vybor].sort((a, b) => a - b);
+      const punkty = [n, ...vybor].sort((a, b) => a - b);
       /* Положение A — само √n; для данных — десятичная дробь с точностью 0,01. */
       const t = drob(Math.round(Math.sqrt(n) * 100), 100);
       if (polovinaDeleniya(t, k) !== pol2) return null;
-      return { k, tochka: t, varianty };
+      return { k, tochka: t, punkty };
     },
     'chislo-tochki-koren',
   );
@@ -450,7 +450,7 @@ export function sobratPoryadokDesyatichnyh(d: DannyePoryadokDesyatichnyh): Zadac
       'Координатная прямая без делений, на ней четыре отмеченные точки.',
     ),
     vopros: `Какой точке соответствует число ${tekstChisla(iskomoe)}?`,
-    varianty: VARIANTY_ABCD,
+    punkty: VARIANTY_ABCD,
     klyuch: klyuchNomera(j),
     reshenie: [
       `Допишем нули, чтобы знаков после запятой было поровну: ${d.chisla.map((s) => tekstChisla(dopisat(s))).join('; ')}.`,
@@ -540,7 +540,7 @@ export function sobratPoryadokDrobey(d: DannyePoryadokDrobey): Zadacha {
       tochki,
       'Координатная прямая без делений, на ней четыре отмеченные точки.',
     ),
-    varianty: VARIANTY_ABCD,
+    punkty: VARIANTY_ABCD,
     klyuch: klyuchNomera(j),
     reshenie: shagi,
   };
@@ -626,7 +626,7 @@ export function sobratTochkaSmeshannye(d: DannyeTochkaSmeshannye): Zadacha {
       'Координатная прямая без делений, на ней четыре отмеченные точки.',
     ),
     vopros: `Какому числу соответствует точка ${f(bukva)}?`,
-    ...(d.sVariantami ? { varianty: spisok } : {}),
+    ...(d.sVariantami ? { punkty: spisok } : {}),
     klyuch,
     reshenie: [
       `Переведём обыкновенные дроби в десятичные: ${drobi
@@ -725,7 +725,7 @@ export function sobratShkalaDrobey(d: DannyeShkalaDrobey): Zadacha {
       ),
       opisanie: `Отрезок от 0 до 1, разделённый на ${m} равных частей; четыре отмеченные точки — между делениями.`,
     },
-    varianty: VARIANTY_ABCD,
+    punkty: VARIANTY_ABCD,
     klyuch: klyuchNomera(j),
     reshenie: [
       `Приведём к общему знаменателю ${L}: ${f(`${texDeleniya(kl, m)}=${v(kl, m)}`)}, ${f(
