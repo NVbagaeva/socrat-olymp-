@@ -7,6 +7,7 @@ import { RASKLADKA_FIPI, RASKLADKI } from '@/content/oge/listy-bumagi/raskladki'
 import { RAZBOR, USLOVIE_FIPI } from '@/content/oge/listy-bumagi/razbor';
 import { OGE_GLAVNAYA, OGE_LISTY_BUMAGI as T, OGE_PRAKTIKA } from '@/content/oge/seo';
 import { OGE_HREF, OGE_ZADANIYA, ogeZadanieHref } from '@/content/oge/zadaniya';
+import { pokazOtveta } from '@/lib/oge/chisla';
 import { ogStranicy } from '@/lib/og';
 import { ogeHref } from '@/lib/paths';
 
@@ -58,7 +59,10 @@ export default function ListyBumagiPage() {
           {RAZBOR.map((p, i) => (
             <KartochkaVoprosa key={i} nomer={i + 1} metka={`Задание ${p.zadanie}`}>
               <VoprosListov v={p.vopros} />
-              <Reshenie shagi={p.vopros.reshenie} otvet={p.vopros.klyuch.otvet} />
+              <Reshenie
+                shagi={p.vopros.reshenie}
+                otvet={pokazOtveta(p.vopros.klyuch.otvet, p.vopros.klyuch.tip === 'cifry')}
+              />
             </KartochkaVoprosa>
           ))}
         </ol>

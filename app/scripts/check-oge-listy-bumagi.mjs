@@ -28,6 +28,12 @@ const F = requireSrc('lib/oge/listy-bumagi/formaty.ts');
 const Z = requireSrc('lib/oge/listy-bumagi/zadachi.ts');
 const { normalizeAnswer } = requireSrc('lib/otvet/index.ts');
 const { proverit } = requireSrc('lib/otvet/tipy.ts');
+const { matem } = requireSrc('lib/oge/matem.ts');
+const { typeset } = requireSrc('lib/tex.ts');
+const { pokazOtveta } = requireSrc('lib/oge/chisla.ts');
+
+/** Текст набирается KaTeX без ошибок (числа с разрядами, запятые, степени). */
+const bezOshibokKatex = (s) => !/katex-error/.test(typeset(matem(s)));
 
 let checks = 0;
 const failures = [];
@@ -115,6 +121,13 @@ check(
   'ФИПИ: таблица не как в задачнике',
 );
 for (const p of RAZBOR) {
+  for (const s of [
+    p.vopros.tekst,
+    ...p.vopros.reshenie,
+    pokazOtveta(p.vopros.klyuch.otvet, p.vopros.klyuch.tip === 'cifry'),
+  ]) {
+    check(bezOshibokKatex(s), `ФИПИ: KaTeX не набирает «${s}»`);
+  }
   check(
     p.vopros.klyuch.otvet === p.otvetZadachnika,
     `ФИПИ: «${p.vopros.tekst.slice(0, 70)}…» — ${p.vopros.klyuch.otvet}, в задачнике ${p.otvetZadachnika}`,
@@ -516,8 +529,8 @@ for (let z = 1; z <= ZYOREN; z += 1) {
       check(Number(q.klyuch.otvet.replace(',', '.')) > 0, `зерно ${z}: ответ не положителен`);
     }
     check(
-      !q.reshenie.some((s) => /NaN|undefined|Infinity|null|\u202F/.test(s)),
-      `зерно ${z}: в разборе мусор или узкий пробел (${q.tekst})`,
+      !q.reshenie.some((s) => /NaN|undefined|Infinity|null/.test(s)),
+      `зерно ${z}: в разборе мусор (${q.tekst})`,
     );
     check(q.reshenie.length >= 2, `зерно ${z}: разбор короче двух шагов`);
     /* Разбор кончается ответом: последнее число последнего шага — ключ. */
@@ -536,6 +549,19 @@ for (let z = 1; z <= ZYOREN; z += 1) {
     );
     if (q.vid === 'razmer') storony.add(/длину/.test(q.tekst) ? 'длина' : 'ширина');
   });
+
+  /* KaTeX — на первых зёрнах (набор медленный). */
+  if (z <= 400) {
+    for (const q of v.voprosy) {
+      for (const s of [
+        q.tekst,
+        ...q.reshenie,
+        pokazOtveta(q.klyuch.otvet, q.klyuch.tip === 'cifry'),
+      ]) {
+        check(bezOshibokKatex(s), `зерно ${z}: KaTeX не набирает «${s}»`);
+      }
+    }
+  }
 
   if (z % 1000 === 0) {
     check(

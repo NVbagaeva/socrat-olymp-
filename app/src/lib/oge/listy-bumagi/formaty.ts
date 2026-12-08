@@ -3,15 +3,11 @@
  * раскрой листа А0 для рисунка.
  */
 
-import { chislo as chisloRazryady } from '@/lib/oge/chisla';
+import { chislo as chisloOge } from '@/lib/oge/chisla';
 import type { Format, Khod, Kusok, Razmer, Razrez, Raskladka, Uslovie } from './tipy';
 
-/**
- * Число в тексте сюжета — без разрядного пробела («66004», как в
- * задачнике): общий набор выкладок (lib/oge/matem.ts) пока ломает
- * KaTeX на числах с узким пробелом («44 100» → «44\{,}100»).
- */
-export const chislo = (x: number) => chisloRazryady(x).replace(/\u202F/g, '');
+/** Число в тексте: «66 004», «1,4» — общая запись ОГЭ. */
+export const chislo = chisloOge;
 
 /** Размеры А0–А7 в мм с точностью до мм (ISO 216) — как в таблицах ФИПИ. */
 export const RAZMERY: readonly Razmer[] = [
@@ -34,7 +30,7 @@ export const A = (n: Format) => `А${n}`;
 /** Сколько листов Аv получается из одного листа Аiz: 2^(v − iz). */
 export const listov = (iz: Format, v: Format) => 2 ** (v - iz);
 
-/** Площадь листа Аn в см²: 10000 : 2^n. */
+/** Площадь листа Аn в см²: 10 000 : 2^n. */
 export const ploshchadSm2 = (n: Format) => 10000 / 2 ** n;
 
 /** Округление до ближайшего целого, кратного k. */

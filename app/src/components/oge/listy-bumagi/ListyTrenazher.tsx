@@ -6,6 +6,7 @@ import { OtvetForma } from '@/components/oge/OtvetForma';
 import { Button } from '@/components/ui';
 import { RASKLADKI } from '@/content/oge/listy-bumagi/raskladki';
 import { variant } from '@/lib/oge/listy-bumagi/zadachi';
+import { pokazOtveta } from '@/lib/oge/chisla';
 import type { Proverka } from '@/lib/otvet/tipy';
 import { UslovieListov, VoprosListov } from './Uslovie';
 
@@ -76,7 +77,7 @@ export function ListyTrenazher() {
                 id={`lb-otvet-${i}`}
                 klyuch={q.klyuch}
                 reshenie={q.reshenie}
-                otvet={q.klyuch.otvet}
+                otvet={pokazOtveta(q.klyuch.otvet, q.klyuch.tip === 'cifry')}
                 onItog={(x) => setItogi((a) => a.map((y, j) => (j === i ? x : y)))}
               />
             </KartochkaVoprosa>
