@@ -13,3 +13,4 @@ import './fractions';
 import './functions';
 import './algebra';
 import './probability';
+import './stickers';
