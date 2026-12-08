@@ -71,7 +71,8 @@ export function ChtoDalshe({
     knopki = (
       <>
         {pdf()}
-        {DZ2_ON ? (
+        {/* Домашка кабинета — только для варианта профиля (VariantScreen). */}
+        {DZ2_ON && set.uroven !== 'base' ? (
           <Button variant="secondary" onClick={vDz} data-testid="chto-dalshe-dz">
             {T.vDz}
           </Button>

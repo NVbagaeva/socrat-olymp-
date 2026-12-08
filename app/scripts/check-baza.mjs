@@ -529,6 +529,73 @@ for (const razdel of napolnennyeRazdely()) {
   }
 }
 
+/* ── «Собрать вариант» базы: код и проверка ответов онлайн ─────── */
+{
+  const { indeksBazy } = requireSrc('lib/variant/baza/indeks.ts');
+  const { zashifrovat, rasshifrovat, kodBazy } = requireSrc('lib/variant/baza/kod.ts');
+  const { readCode } = requireSrc('lib/variant/session.ts');
+  const { verdictOf, scoreWork } = requireSrc('lib/variant/online/proverka.ts');
+  const indeks = indeksBazy();
+  eq(indeks.zadaniya.length, BAZA_FORMAT.zadaniy, 'вариант базы: в индексе все задания');
+  /* Код: состав, подтипы (у №12 групп больше десяти), замены, место — туда и обратно. */
+  const g12 = indeks.zadaniya.find((z) => z.no === 12)?.gruppy.map((g) => g.id) ?? [];
+  const nabory = [
+    { tasks: indeks.zadaniya.map((z) => z.no), subtypes: {}, count: 1, parallel: true },
+    { tasks: [1, 12, 21], subtypes: { 12: g12.slice(0, 11) }, count: 3, parallel: false },
+    { tasks: [5], subtypes: {}, count: 10, parallel: true },
+  ];
+  for (const n of nabory) {
+    const config = {
+      tasks: n.tasks,
+      subtypes: n.subtypes,
+      source: 'own',
+      stars: [],
+      count: n.count,
+      parallel: n.parallel,
+    };
+    const zameny = { 1.12: 2 };
+    const kod = zashifrovat({ seed: 'K7M2', config, zameny }, indeks);
+    const nazad = rasshifrovat(`${kod}.P12`, indeks);
+    eq(kodBazy(kod), true, `вариант базы: код ${kod} — код базы`);
+    eq(readCode(kod), null, `вариант базы: код ${kod} не читается как код профиля`);
+    eq(
+      JSON.stringify(nazad?.config),
+      JSON.stringify(config),
+      `вариант базы: настройки по коду ${kod}`,
+    );
+    eq(
+      JSON.stringify(nazad?.zameny),
+      JSON.stringify(zameny),
+      `вариант базы: замены по коду ${kod}`,
+    );
+    eq(nazad?.space, '12', `вариант базы: место для решения по коду ${kod}`);
+  }
+  /* Онлайн: ответ сверяется по типу, как в тренажёре базы. */
+  const k = (tip, otvet, dopustimye) => ({ tip, otvet, ...(dopustimye ? { dopustimye } : {}) });
+  for (const [vvod, verno, klyuch, nado] of [
+    ['31', '13', k('nomera', '13'), 'right'],
+    ['133', '13', k('nomera', '13'), 'format'],
+    ['14', '13', k('nomera', '13'), 'wrong'],
+    ['4132', '4132', k('cifry', '4132'), 'right'],
+    ['1432', '4132', k('cifry', '4132'), 'wrong'],
+    ['7', '5', k('lyuboe', '5', ['5', '6', '7']), 'right'],
+    ['8', '5', k('lyuboe', '5', ['5', '6', '7']), 'wrong'],
+    ['0.50', '0,5', k('chislo', '0,5'), 'right'],
+  ]) {
+    eq(
+      verdictOf(vvod, verno, klyuch).kind,
+      nado,
+      `вариант базы онлайн: «${vvod}» при ${klyuch.tip} ${verno}`,
+    );
+  }
+  const ball = scoreWork([1, 14, 20], [true, true, false], true);
+  eq(
+    `${ball.primary}/${ball.max}/${ball.test}`,
+    '2/3/null',
+    'вариант базы онлайн: по баллу за задание, без тестовой шкалы',
+  );
+}
+
 if (failures.length > 0) {
   console.error(`База: расхождений ${failures.length} из ${checks}`);
   for (const f of failures) console.error(`  ✗ ${f}`);

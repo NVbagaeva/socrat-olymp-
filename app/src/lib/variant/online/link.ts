@@ -16,7 +16,11 @@
  * может поменять в адресе — это закроет этап 2 (выдача через кабинет).
  */
 
-import { razdelBase } from '@/lib/paths';
+import { href, razdelBase } from '@/lib/paths';
+import { kodBazy } from '@/lib/variant/baza/kod';
+import { vkladkaBazy } from '@/content/baza/razdely';
+import { taskHref, tasksOf } from '@/content/tasks';
+import { levelInfo } from '@/lib/level';
 
 export type Mode = 'trening' | 'kontrol';
 
@@ -40,6 +44,9 @@ export interface WorkLink extends WorkSettings {
 export const ONLINE_PATHS = {
   reshat: '/variant/reshat/',
   seriya: '/variant/seriya/',
+  /* Вариант базы — те же экраны в разделе базы (меню и крошки базы). */
+  reshatBazy: href(levelInfo('base').variant, 'reshat'),
+  seriyaBazy: href(levelInfo('base').variant, 'seriya'),
   proverka: '/variant/proverka/',
   statistika: '/variant/statistika/',
 } as const;
@@ -85,13 +92,15 @@ function parseSettings(q: URLSearchParams): WorkSettings {
 export function reshatHref(link: WorkLink): string {
   const q = new URLSearchParams({ kod: link.code, v: String(link.variant) });
   settingsQuery(link, q);
-  return `${ONLINE_PATHS.reshat}?${q.toString()}`;
+  const path = kodBazy(link.code) ? ONLINE_PATHS.reshatBazy : ONLINE_PATHS.reshat;
+  return `${path}?${q.toString()}`;
 }
 
 export function seriyaHref(code: string, s: WorkSettings): string {
   const q = new URLSearchParams({ kod: code });
   settingsQuery(s, q);
-  return `${ONLINE_PATHS.seriya}?${q.toString()}`;
+  const path = kodBazy(code) ? ONLINE_PATHS.seriyaBazy : ONLINE_PATHS.seriya;
+  return `${path}?${q.toString()}`;
 }
 
 export function proverkaHref(resultCode: string): string {
@@ -126,7 +135,16 @@ export function oshibkiScope(code: string, variant: number): string {
 export function sectionLinks(
   egeNumber: number,
   subtype: string,
+  baza = false,
 ): { opornye: string; trenazher: string } {
+  if (baza) {
+    const task = tasksOf('base').find((t) => Number(t.no) === egeNumber);
+    const home = task === undefined ? levelInfo('base').bank : taskHref(task);
+    return {
+      opornye: `${home}${vkladkaBazy('opornye').tail}`,
+      trenazher: `${home}${vkladkaBazy('trenazher').tail}`,
+    };
+  }
   /* №12 разбит по типам функций: подтип варианта — это тип раздела. */
   const base =
     egeNumber === 12 && subtype !== '' ? `${razdelBase(12)}/${subtype}` : razdelBase(egeNumber);

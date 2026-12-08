@@ -18,6 +18,7 @@
  */
 
 import { VARIANT_SCREEN, VARIANT_SHEET as T, standardInstruction } from '@/content/variant';
+import { etoBaza } from './nomer';
 import { BALLY, MAX_BALL, MAX_PART2, ballText } from '@/content/variantOnline/bally';
 import { CHAST2_TEXT } from '@/content/variantOnline/chast2Text';
 import {
@@ -79,7 +80,8 @@ export function sheetFigure(
  * которой в первой части больше нет, вместо номера — «—».
  */
 export function sheetNo(task: VariantTask, index: number, numbering: Numbering): number | string {
-  return numbering === 'ege' ? (nomerChasti1(task.egeNumber) ?? BEZ_NOMERA) : index + 1;
+  if (numbering !== 'ege') return index + 1;
+  return task.nomer ?? nomerChasti1(task.egeNumber) ?? BEZ_NOMERA;
 }
 
 /**
@@ -91,9 +93,9 @@ export function starsText(stars: number | null): string {
 }
 
 /** Инструкция листа: своя или стандартная для типа работы. */
-export function instructionFor(meta: VariantMeta): string {
+export function instructionFor(meta: VariantMeta, baza = false): string {
   const own = meta.instructionText.trim();
-  return own !== '' ? own : standardInstruction(meta.kind);
+  return own !== '' ? own : standardInstruction(meta.kind, baza);
 }
 
 /** Название работы из шапки. */
@@ -242,7 +244,8 @@ function card(
 ) {
   const size = task.figure === null ? null : sheetFigure(task.figure, figures);
   return {
-    ...(plashka ? { badge: ballText(BALLY[task.egeNumber]) } : {}),
+    /* У задания базы — 1 балл (у профиля балл — по номеру хранения). */
+    ...(plashka ? { badge: ballText(task.nomer === undefined ? BALLY[task.egeNumber] : 1) } : {}),
     no,
     id: task.taskId,
     questionHtml: task.statement,
@@ -326,7 +329,7 @@ function blocksUchenik(
   space: SheetSpace | undefined,
   plashka = false,
 ): unknown[] {
-  const text = instructionFor(meta);
+  const text = instructionFor(meta, etoBaza(tasks));
   return [
     {
       head: false,
@@ -645,6 +648,8 @@ export function variantSheetSpec(
   opts: VariantSheetOptions,
 ) {
   const kinds = choice === 'vse' ? SHEET_KINDS : [choice];
+  const baza = set.uroven === 'base';
+  const chipUchenika = baza ? T.chipBaza : T.chip.uchenik;
   const subtitleBase = [meta.topic.trim()].filter((x) => x !== '').join(' · ');
   const extra = [
     { label: `${T.duration}:`, value: meta.duration.trim() },
@@ -683,7 +688,7 @@ export function variantSheetSpec(
             : [...blocksRazbor(v.tasks, meta, pl), ...(c2 === null ? [] : blocksRazbor2(c2))];
       return {
         title: {
-          chip: kind === 'uchenik' && c2 !== null ? T.chipDvuh : T.chip[kind],
+          chip: kind === 'uchenik' ? (c2 !== null ? T.chipDvuh : chipUchenika) : T.chip[kind],
           text: opts.workTitle,
           subtitle,
           variant:
@@ -706,10 +711,10 @@ export function variantSheetSpec(
     layout: 'single' as const,
     cell: CELL,
     figures: meta.figures,
-    head: T.head,
+    head: baza ? T.headBaza : T.head,
     runner: opts.workTitle,
     documentTitle,
-    title: { chip: T.chip.uchenik, text: opts.workTitle, subtitle: subtitleBase },
+    title: { chip: chipUchenika, text: opts.workTitle, subtitle: subtitleBase },
     fields: null,
     variants,
     withAnswerLine: false,

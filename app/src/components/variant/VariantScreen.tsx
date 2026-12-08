@@ -24,32 +24,16 @@ import {
   type SheetSpace,
 } from '@/lib/sheet/space.js';
 import { codeWithSpace } from '@/lib/variant/code';
-import {
-  loadConfig,
-  loadMeta,
-  loadSpace,
-  openSheet,
-  saveConfig,
-  saveMeta,
-  saveSpace,
-} from '@/lib/variant/handoff';
-import { SECTIONS, sectionInfo } from '@/lib/variant/sections';
-import { VARIANT_NUMBERS, VARIANT_SKORO, podpis1 } from '@/lib/variant/struktura';
+import { loadMeta, loadSpace, openSheet, saveMeta, saveSpace } from '@/lib/variant/handoff';
+import { VARIANT_SKORO } from '@/lib/variant/struktura';
 import { nomerEge } from '@/content/struktura';
 import { vseRazdely } from '@/content/tasks';
-import {
-  buildSet,
-  currentVersion,
-  defaultConfig,
-  defaultMeta,
-  readCode,
-  sanitizeConfig,
-  sanitizeMeta,
-} from '@/lib/variant/session';
+import { defaultMeta, sanitizeMeta } from '@/lib/variant/session';
+import type { IndeksBazy } from '@/lib/variant/baza/tipy';
+import { PROFIL, urovenBazy } from './uroven';
 import { instructionFor, workTitle, type SheetChoice } from '@/lib/variant/sheets';
 import { zamenaKey } from '@/lib/variant/build';
 import {
-  EGE_NUMBERS,
   MAX_VARIANTS,
   type EgeNo,
   type Stars,
@@ -109,9 +93,6 @@ function Segment<I extends string>({
   );
 }
 
-/** Плитки заданий: первая часть экзамена по действующей структуре. */
-const PLITKI = SECTIONS.filter((s) => VARIANT_NUMBERS.includes(s.egeNumber));
-
 /** Название раздела, для которого задач варианта ещё нет. */
 function nazvanieRazdela(hranenie: number): string {
   const task = vseRazdely.find((t) => t.hranenie === hranenie);
@@ -130,11 +111,17 @@ function sameConfig(a: VariantConfig, b: VariantConfig): boolean {
  */
 export function VariantScreen({
   znaki = {},
+  indeks,
 }: {
   /** Стеклянные миниатюры подтипов (okno/znakiPodtipov): `${номер}:${код}` → значок группы. */
   znaki?: Record<string, ZnakPodtipa>;
+  /** Индекс банка базы (lib/variant/baza/indeks.ts): есть — экран собирает вариант базы. */
+  indeks?: IndeksBazy;
 } = {}) {
-  const [config, setConfig] = useState<VariantConfig>(defaultConfig);
+  /* Уровень: плитки, настройки по умолчанию, сборка и код (./uroven). */
+  const U = useMemo(() => (indeks === undefined ? PROFIL : urovenBazy(indeks)), [indeks]);
+  const baza = U.baza;
+  const [config, setConfig] = useState<VariantConfig>(() => U.defaultConfig());
   const [meta, setMeta] = useState<VariantMeta>(defaultMeta);
   /* Место для решения: не меняет задачи, хранится хвостом кода. */
   const [space, setSpace] = useState<SheetSpace>(SPACE_DEFAULT);
@@ -177,7 +164,7 @@ export function VariantScreen({
      умолчанию), одним кадром позже. */
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setConfig(sanitizeConfig(loadConfig()));
+      setConfig(U.load());
       setMeta(sanitizeMeta(loadMeta()));
       setSpace(loadSpace());
       const q = new URLSearchParams(window.location.search);
@@ -195,11 +182,11 @@ export function VariantScreen({
       restored.current = true;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [U]);
 
   useEffect(() => {
-    if (restored.current) saveConfig(config);
-  }, [config]);
+    if (restored.current) U.save(config);
+  }, [U, config]);
   useEffect(() => {
     if (restored.current) saveMeta(meta);
   }, [meta]);
@@ -220,12 +207,12 @@ export function VariantScreen({
     setBusy(true);
     setError(null);
     try {
-      const built = await buildSet(next, seed, zameny);
+      const built = await U.build(next, seed, zameny);
       setSet(built.set);
       if (built.failed.length > 0)
-        setError(T.failed(built.failed.map((n) => `№${podpis1(n)}`).join(', ')));
+        setError(T.failed(built.failed.map((n) => `№${U.podpis(n)}`).join(', ')));
     } catch {
-      setError(T.failed(next.tasks.map((n) => `№${podpis1(n)}`).join(', ')));
+      setError(T.failed(next.tasks.map((n) => `№${U.podpis(n)}`).join(', ')));
     } finally {
       setBusy(false);
     }
@@ -276,12 +263,12 @@ export function VariantScreen({
   }
 
   function otkrytKod() {
-    const d = readCode(codeText);
+    const d = U.readCode(codeText);
     if (d === null) {
       setNotice(T.codeBad);
       return;
     }
-    const now = currentVersion();
+    const now = U.version();
     setNotice(d.version === now ? null : T.codeOld(d.version, now));
     setConfig(d.config);
     kListu();
@@ -335,7 +322,7 @@ export function VariantScreen({
       const on = c.tasks.includes(n);
       const tasks = on
         ? c.tasks.filter((x) => x !== n)
-        : EGE_NUMBERS.filter((x) => x === n || c.tasks.includes(x));
+        : U.vse.filter((x) => x === n || c.tasks.includes(x));
       /* Порядок — по номерам хранения: он же порядок номеров ЕГЭ. */
       return { ...c, tasks };
     });
@@ -343,7 +330,7 @@ export function VariantScreen({
 
   function toggleSubtype(n: EgeNo, id: string) {
     setConfig((c) => {
-      const all = sectionInfo(n).subtypes.map((s) => s.id);
+      const all = (U.plitki.find((p) => p.n === n)?.subtypes ?? []).map((s) => s.id);
       const cur = c.subtypes[n] ?? all;
       const next = cur.includes(id)
         ? cur.filter((x) => x !== id)
@@ -364,12 +351,9 @@ export function VariantScreen({
     }));
   }
 
-  const openInfo = open === null ? null : sectionInfo(open);
+  const openInfo = open === null ? null : (U.plitki.find((p) => p.n === open) ?? null);
   const summary = T.summaryNbsp(config.tasks.length, config.count);
-  const sectionsNoLevel = useMemo(
-    () => PLITKI.filter((s) => !s.capabilities.difficulty).map((s) => s.egeNumber),
-    [],
-  );
+  const sectionsNoLevel = useMemo(() => U.plitki.filter((s) => !s.difficulty).map((s) => s.n), [U]);
 
   /* Окна: настройки листов (с группой, к которой прокрутить), бланки, код. */
   const [okno, setOkno] = useState<'nastroyki' | 'blanki' | 'kod' | null>(null);
@@ -394,7 +378,7 @@ export function VariantScreen({
   };
 
   function otkrytIzOkna() {
-    if (readCode(codeText) === null) {
+    if (U.readCode(codeText) === null) {
       setNotice(T.codeBad);
       return;
     }
@@ -412,9 +396,7 @@ export function VariantScreen({
       : String(config.count);
 
   const openChosen =
-    openInfo === null
-      ? []
-      : (config.subtypes[openInfo.egeNumber] ?? openInfo.subtypes.map((st) => st.id));
+    openInfo === null ? [] : (config.subtypes[openInfo.n] ?? openInfo.subtypes.map((st) => st.id));
 
   return (
     <div className="var var--steklo">
@@ -433,7 +415,7 @@ export function VariantScreen({
               type="button"
               className="var-link"
               aria-label="Выбрать все задания"
-              onClick={() => setConfig((c) => ({ ...c, tasks: [...VARIANT_NUMBERS] }))}
+              onClick={() => setConfig((c) => ({ ...c, tasks: [...U.vse] }))}
             >
               {T.all}
             </button>
@@ -448,12 +430,12 @@ export function VariantScreen({
         </div>
         <p className="var-sostav__note">{T.sostavNote}</p>
         <ul className="var-plitki">
-          {PLITKI.map((s) => {
-            const n = s.egeNumber;
+          {U.plitki.map((s) => {
+            const n = s.n;
             const on = config.tasks.includes(n);
             const chosen = config.subtypes[n];
             const est = s.subtypes.length > 1;
-            const name = T.short[n] ?? s.title;
+            const name = s.name;
             return (
               <li key={n} className={clsx('var-plitka', on && 'is-on')}>
                 <button
@@ -476,7 +458,7 @@ export function VariantScreen({
                     toggleTask(n);
                   }}
                 >
-                  <span className="var-plitka__no">{podpis1(n)}</span>
+                  <span className="var-plitka__no">{s.podpis}</span>
                   <span className="var-plitka__name">{name}</span>
                   {chosen === undefined ? null : (
                     <span className="var-plitka__metka">{T.podtipovMetka(chosen.length)}</span>
@@ -486,7 +468,7 @@ export function VariantScreen({
                   <button
                     type="button"
                     className="var-plitka__more"
-                    aria-label={T.podtipyKnopka(podpis1(n), s.title)}
+                    aria-label={T.podtipyKnopka(s.podpis, s.title)}
                     aria-haspopup="dialog"
                     onClick={() => setOpen(n)}
                   >
@@ -501,7 +483,7 @@ export function VariantScreen({
             );
           })}
           {/* Раздел первой части, для которого задач ещё нет: плитка без нажатия. */}
-          {VARIANT_SKORO.map((hranenie) => (
+          {(baza ? [] : VARIANT_SKORO).map((hranenie) => (
             <li key={`skoro-${hranenie}`} className="var-plitka is-skoro">
               <span className="var-plitka__main" aria-disabled="true">
                 <span className="var-plitka__no">{nomerEge(hranenie)}</span>
@@ -528,22 +510,25 @@ export function VariantScreen({
               ['count', 'var-g-count', T.bystro.count, countValue],
               ['listy', 'var-g-figures', T.bystro.listy, T.bystro.listyValue[meta.figures] ?? ''],
             ] as const
-          ).map(([id, g, label, value]) => (
-            <li key={id}>
-              <button
-                type="button"
-                className={clsx('var-bystro__chip', `var-bystro__chip--${id}`)}
-                aria-haspopup="dialog"
-                onClick={() => nastroyki(g)}
-              >
-                <span className="var-bystro__label">{label}:</span>
-                <span className="var-bystro__value">
-                  {value}
-                  <span aria-hidden="true"> ›</span>
-                </span>
-              </button>
-            </li>
-          ))}
+          )
+            /* У базы один источник — банк, без уровня сложности. */
+            .filter(([id]) => !baza || (id !== 'source' && id !== 'level'))
+            .map(([id, g, label, value]) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  className={clsx('var-bystro__chip', `var-bystro__chip--${id}`)}
+                  aria-haspopup="dialog"
+                  onClick={() => nastroyki(g)}
+                >
+                  <span className="var-bystro__label">{label}:</span>
+                  <span className="var-bystro__value">
+                    {value}
+                    <span aria-hidden="true"> ›</span>
+                  </span>
+                </button>
+              </li>
+            ))}
         </ul>
         <button
           type="button"
@@ -557,21 +542,23 @@ export function VariantScreen({
       </div>
 
       {/* ── Бланки ЕГЭ: свёрнутая плашка, всё — в окне ─────────── */}
-      <button
-        type="button"
-        className="var-blanki"
-        aria-haspopup="dialog"
-        onClick={() => setOkno('blanki')}
-      >
-        <svg className="var-blanki__ik" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="5" y="3" width="14" height="18" rx="2" />
-          <path d="M9 8h6M9 12h6M9 16h4" />
-        </svg>
-        <span>{BLANKI_TEXT.title}</span>
-        <span aria-hidden="true" className="var-blanki__strelka">
-          ›
-        </span>
-      </button>
+      {baza ? null : (
+        <button
+          type="button"
+          className="var-blanki"
+          aria-haspopup="dialog"
+          onClick={() => setOkno('blanki')}
+        >
+          <svg className="var-blanki__ik" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="3" width="14" height="18" rx="2" />
+            <path d="M9 8h6M9 12h6M9 16h4" />
+          </svg>
+          <span>{BLANKI_TEXT.title}</span>
+          <span aria-hidden="true" className="var-blanki__strelka">
+            ›
+          </span>
+        </button>
+      )}
 
       {/* ── Статус ────────────────────────────────────────────── */}
       {busy ? (
@@ -636,7 +623,9 @@ export function VariantScreen({
       {set === null ? null : (
         <>
           <OnlinePanel set={set} meta={shown} stale={stale} busy={busy} onSeries={seriya} />
-          <VDomashkuVariant set={set} />
+          {/* Домашка кабинета проверяет ответы и ведёт журнал по разделам
+              профиля: вариант базы туда пока не выдаётся. */}
+          {baza ? null : <VDomashkuVariant set={set} />}
         </>
       )}
 
@@ -718,37 +707,41 @@ export function VariantScreen({
         }
       >
         <div className="var-nastroyki">
-          <div id="var-g-source">
-            <Segment
-              label={T.source}
-              options={T.sources}
-              value={config.source}
-              onPick={(id) => setConfig((c) => ({ ...c, source: id }))}
-            />
-          </div>
-          <div id="var-g-level" className="var-field">
-            <p className="var-field__label">{T.level}</p>
-            <div className="var-seg var-seg--stars" role="group" aria-label={T.level}>
-              {([1, 2, 3] as Stars[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={config.stars.includes(s)}
-                  aria-label={`${T.level}: ${s} из 3`}
-                  className={clsx(
-                    'var-seg__btn var-stars',
-                    config.stars.includes(s) && 'is-active',
-                  )}
-                  onClick={() => toggleStar(s)}
-                >
-                  {'★'.repeat(s)}
-                </button>
-              ))}
+          {baza ? null : (
+            <div id="var-g-source">
+              <Segment
+                label={T.source}
+                options={T.sources}
+                value={config.source}
+                onPick={(id) => setConfig((c) => ({ ...c, source: id }))}
+              />
             </div>
-            <p className="var-field__note">
-              {T.levelNote} ({sectionsNoLevel.map((n) => `№${podpis1(n)}`).join(', ')}).
-            </p>
-          </div>
+          )}
+          {baza ? null : (
+            <div id="var-g-level" className="var-field">
+              <p className="var-field__label">{T.level}</p>
+              <div className="var-seg var-seg--stars" role="group" aria-label={T.level}>
+                {([1, 2, 3] as Stars[]).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={config.stars.includes(s)}
+                    aria-label={`${T.level}: ${s} из 3`}
+                    className={clsx(
+                      'var-seg__btn var-stars',
+                      config.stars.includes(s) && 'is-active',
+                    )}
+                    onClick={() => toggleStar(s)}
+                  >
+                    {'★'.repeat(s)}
+                  </button>
+                ))}
+              </div>
+              <p className="var-field__note">
+                {T.levelNote} ({sectionsNoLevel.map((n) => `№${U.podpis(n)}`).join(', ')}).
+              </p>
+            </div>
+          )}
           <div id="var-g-count" className="var-field">
             <p className="var-field__label">{T.count}</p>
             <div className="var-count-row">
@@ -905,7 +898,7 @@ export function VariantScreen({
                   <textarea
                     className="var-textarea"
                     rows={3}
-                    value={instructionFor(meta)}
+                    value={instructionFor(meta, baza)}
                     maxLength={600}
                     aria-label={T.instruction}
                     onChange={(e) => {
@@ -914,7 +907,7 @@ export function VariantScreen({
                          следует за типом работы (с бланком № 1 или без). */
                       setMeta((m) => ({
                         ...m,
-                        instructionText: v.trim() === standardInstruction(m.kind) ? '' : v,
+                        instructionText: v.trim() === standardInstruction(m.kind, baza) ? '' : v,
                       }));
                     }}
                   />
@@ -938,14 +931,7 @@ export function VariantScreen({
       <Okno
         open={openInfo !== null}
         onClose={() => setOpen(null)}
-        title={
-          openInfo === null
-            ? ''
-            : T.podtipy.title(
-                podpis1(openInfo.egeNumber),
-                T.short[openInfo.egeNumber] ?? openInfo.title,
-              )
-        }
+        title={openInfo === null ? '' : T.podtipy.title(openInfo.podpis, openInfo.name)}
         subtitle={
           openInfo === null
             ? undefined
@@ -965,12 +951,10 @@ export function VariantScreen({
       >
         {openInfo === null ? null : (
           <div className="var-podtipy">
-            {openInfo.capabilities.difficulty && openInfo.capabilities.fipi ? null : (
+            {openInfo.difficulty && openInfo.fipi ? null : (
               <p className="var-podtipy__tegi">
-                {openInfo.capabilities.difficulty ? null : (
-                  <span className="var-tag">{T.noLevel}</span>
-                )}
-                {openInfo.capabilities.fipi ? null : <span className="var-tag">{T.noFipi}</span>}
+                {openInfo.difficulty ? null : <span className="var-tag">{T.noLevel}</span>}
+                {openInfo.fipi ? null : <span className="var-tag">{T.noFipi}</span>}
               </p>
             )}
             <ul className="var-podtipy__list">
@@ -987,13 +971,15 @@ export function VariantScreen({
                       title={poslednij ? T.podtipy.poslednij : undefined}
                       className={clsx('var-podtip', on && 'is-on')}
                       onClick={() => {
-                        if (!poslednij) toggleSubtype(openInfo.egeNumber, st.id);
+                        if (!poslednij) toggleSubtype(openInfo.n, st.id);
                       }}
                     >
                       {(() => {
-                        const z = znaki[`${openInfo.egeNumber}:${st.id}`];
+                        const z = znaki[`${openInfo.n}:${st.id}`];
                         return z === undefined ? (
-                          <Piktogramma ege={openInfo.egeNumber} id={st.id} />
+                          baza ? null : (
+                            <Piktogramma ege={openInfo.n} id={st.id} />
+                          )
                         ) : (
                           <Znak
                             html={z.html}
@@ -1021,7 +1007,7 @@ export function VariantScreen({
                 onClick={() =>
                   setConfig((c) => {
                     const subtypes = { ...c.subtypes };
-                    delete subtypes[openInfo.egeNumber];
+                    delete subtypes[openInfo.n];
                     return { ...c, subtypes };
                   })
                 }

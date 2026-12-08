@@ -16,7 +16,8 @@ import { scoreWork } from '@/lib/variant/online/proverka';
 import type { ResultData } from '@/lib/variant/online/resultCode';
 import type { VariantTask } from '@/lib/variant/types';
 import { dateText, secondsText } from './format';
-import { podpis1 } from '@/lib/variant/struktura';
+import { etoBaza, nomerZadaniya } from '@/lib/variant/nomer';
+import { BAZA_FORMAT, otmetkaZa } from '@/content/baza/shkala';
 
 export interface WorkResultProps {
   tasks: readonly VariantTask[];
@@ -73,10 +74,17 @@ export function WorkResult({
   const [open, setOpen] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const baza = etoBaza(tasks);
   const score = scoreWork(
     tasks.map((t) => t.egeNumber),
     rights,
+    baza,
   );
+  /* База: полный вариант — отметка по шкале (content/baza/shkala.ts). */
+  const otmetka =
+    baza && new Set(tasks.map((t) => t.nomer)).size === BAZA_FORMAT.zadaniy
+      ? otmetkaZa(score.primary)
+      : null;
   useEffect(() => {
     if (root.current !== null) upgrade(root.current, katex);
   });
@@ -95,8 +103,11 @@ export function WorkResult({
   const links = [
     ...new Map(
       wrong.map(({ t }) => {
-        const key = t.egeNumber === 12 ? `12:${t.subtype}` : String(t.egeNumber);
-        return [key, { no: t.egeNumber, ...sectionLinks(t.egeNumber, t.subtype) }] as const;
+        const key = !baza && t.egeNumber === 12 ? `12:${t.subtype}` : String(t.egeNumber);
+        return [
+          key,
+          { no: nomerZadaniya(t), ...sectionLinks(t.nomer ?? t.egeNumber, t.subtype, baza) },
+        ] as const;
       }),
     ).values(),
   ];
@@ -127,6 +138,12 @@ export function WorkResult({
               </span>
             </div>
           ) : null}
+          {otmetka === null ? null : (
+            <div className="vo-score__main" data-testid="vo-otmetka">
+              <span className="vo-score__label">{T.result.otmetka}</span>
+              <span className="vo-score__value">«{otmetka}»</span>
+            </div>
+          )}
           <div className="vo-score__item" data-testid="vo-primary">
             <span className="vo-score__label">{T.result.primary}</span>
             <span className="vo-score__num">
@@ -173,10 +190,10 @@ export function WorkResult({
                         type="button"
                         className="vo-table__no"
                         aria-expanded={open === i}
-                        aria-label={`${T.result.razbor}: №${t.egeNumber}`}
+                        aria-label={`${T.result.razbor}: №${nomerZadaniya(t)}`}
                         onClick={() => setOpen(open === i ? null : i)}
                       >
-                        {podpis1(t.egeNumber)}
+                        {nomerZadaniya(t)}
                       </button>
                     </th>
                     <td>
@@ -233,7 +250,7 @@ export function WorkResult({
           <ul>
             {links.map((l) => (
               <li key={l.opornye}>
-                <span className="vo-links__no">№{podpis1(l.no)}</span>
+                <span className="vo-links__no">№{l.no}</span>
                 <a href={l.opornye}>{T.result.opornye}</a>
                 <a href={l.trenazher}>{T.result.trenazher}</a>
               </li>

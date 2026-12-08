@@ -4,7 +4,13 @@
  * Общая для экрана /variant/ и страницы печати.
  */
 
-import { INSTRUCTION_BLANK, INSTRUCTION_LEGACY, INSTRUCTION_PLAIN } from '@/content/variant';
+import {
+  INSTRUCTION_BAZA_BLANK,
+  INSTRUCTION_BAZA_PLAIN,
+  INSTRUCTION_BLANK,
+  INSTRUCTION_LEGACY,
+  INSTRUCTION_PLAIN,
+} from '@/content/variant';
 import { generatorVersion } from '@/lib/komplekt';
 import { buildVariantSet } from './build';
 import { decodeCode, encodeCode, newSeed } from './code';
@@ -104,7 +110,15 @@ export function sanitizeMeta(raw: Partial<VariantMeta> | null): VariantMeta {
 /** Своя инструкция; стандартная (любого года) хранится пустой строкой. */
 function ownInstruction(text: string): string {
   const t = text.trim();
-  return [INSTRUCTION_BLANK, INSTRUCTION_PLAIN, INSTRUCTION_LEGACY].includes(t) ? '' : t;
+  return [
+    INSTRUCTION_BLANK,
+    INSTRUCTION_PLAIN,
+    INSTRUCTION_LEGACY,
+    INSTRUCTION_BAZA_BLANK,
+    INSTRUCTION_BAZA_PLAIN,
+  ].includes(t)
+    ? ''
+    : t;
 }
 
 export function currentVersion(): string {

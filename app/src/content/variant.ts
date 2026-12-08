@@ -46,8 +46,21 @@ export const INSTRUCTION_PLAIN =
 export const KINDS_WITH_BLANK: readonly string[] = ['ege', 'probnik'];
 
 /** Стандартная инструкция для типа работы. */
-export function standardInstruction(kind: string): string {
-  return KINDS_WITH_BLANK.includes(kind) ? INSTRUCTION_BLANK : INSTRUCTION_PLAIN;
+/* База: ответ — число или последовательность цифр (номера, соответствие). */
+export const INSTRUCTION_BAZA_BLANK =
+  'Ответом к каждому заданию является число или последовательность цифр. ' +
+  'Ответ запишите в поле ответа в тексте работы, затем перенесите в бланк ответов № 1 ' +
+  'справа от номера задания, начиная с первой клеточки. Каждую цифру, знак «минус» ' +
+  'и запятую пишите в отдельной клеточке. Единицы измерения писать не нужно.';
+
+export const INSTRUCTION_BAZA_PLAIN =
+  'Ответом к каждому заданию является число или последовательность цифр. ' +
+  'Ответ запишите в поле ответа после задания. Единицы измерения писать не нужно.';
+
+export function standardInstruction(kind: string, baza = false): string {
+  const blank = KINDS_WITH_BLANK.includes(kind);
+  if (baza) return blank ? INSTRUCTION_BAZA_BLANK : INSTRUCTION_BAZA_PLAIN;
+  return blank ? INSTRUCTION_BLANK : INSTRUCTION_PLAIN;
 }
 
 /** Прежняя стандартная инструкция: из сохранённых настроек она уходит. */
@@ -63,6 +76,14 @@ export const VARIANT_SHEET = {
     author: 'Багаева Н.В.',
     motto: 'Больше, чем подготовка',
   },
+  /** Шапка листа варианта базы. */
+  headBaza: {
+    course: 'Базовая математика',
+    author: 'Багаева Н.В.',
+    motto: 'Больше, чем подготовка',
+  },
+  /** Чип листа ученика у варианта базы. */
+  chipBaza: 'ЕГЭ · база',
   /** Вариант из двух частей (14–20 тоже на листе). */
   chipDvuh: 'ЕГЭ · части 1 и 2',
   chip: {
