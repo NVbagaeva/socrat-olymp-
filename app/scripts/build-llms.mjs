@@ -50,6 +50,7 @@ const GLAVNYE = [
   '/ustnyy-schet/',
   '/oge/',
   '/oge/prakticheskie-zadachi/',
+  '/oge/prakticheskie-zadachi/kvartira/',
   '/oge/prakticheskie-zadachi/listy-bumagi/',
   '/oge/prakticheskie-zadachi/pechi/',
   '/oge/prakticheskie-zadachi/tarify/',
