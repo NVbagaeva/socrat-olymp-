@@ -314,7 +314,8 @@
     "build:variant-images": "node scripts/build-variant-images.mjs",
     "test:verhnee-menu": "node scripts/check-verhnee-menu.mjs",
     "test:tema": "node scripts/check-tema.mjs",
-    "test:tsveta": "node scripts/check-tsveta.mjs"
+    "test:tsveta": "node scripts/check-tsveta.mjs",
+    "build:shapki-bazy": "node scripts/shapki-bazy.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

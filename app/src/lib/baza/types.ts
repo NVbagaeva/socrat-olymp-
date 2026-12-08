@@ -129,6 +129,8 @@ export interface MikroZadacha {
   id: string;
   uslovie: string;
   otvet: string;
+  /** Тип ответа; не задан — число. У «запишите номер» — nomera: без кнопки «−». */
+  tip?: TipOtveta;
   podskazka: string;
   razbor: string[];
   /** Независимый пересчёт ответа (pnpm test:baza). */

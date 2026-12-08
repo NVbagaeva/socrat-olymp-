@@ -4,8 +4,9 @@ import { useEffect } from 'react';
 
 /* Не трогаем: листы для печати (A4) — у них свои правила; выкладки
    разборов (.vykladka) — их строки по ширине рвёт VykladkaKlient,
-   он же меряет формулы в невидимых пробах. */
-const SVOI_PRAVILA = '#sheet-pages, .sheet-page, .spr1-pdf, .vykladka';
+   он же меряет формулы в невидимых пробах; значки групп (.stk-znak) —
+   формула в квадрате всегда в одну строку, её размер задаёт steklo.css. */
+const SVOI_PRAVILA = '#sheet-pages, .sheet-page, .spr1-pdf, .vykladka, .stk-znak';
 
 /** Ближайший предок-блок: внутри него формула должна поместиться. */
 function blok(el: HTMLElement): HTMLElement | null {

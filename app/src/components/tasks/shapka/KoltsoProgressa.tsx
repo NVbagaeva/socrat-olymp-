@@ -57,8 +57,6 @@ export function KoltsoProgressa({
   opornye,
   children,
 }: KoltsoProgressaProps) {
-  const id = useId().replace(/:/g, '');
-  const user = useSessionUser();
   const log = (logKey === null ? PUSTOY : zhurnal(logKey)).use();
   /* Счёт опорных задач — после первой отрисовки, отдельным куском. */
   const [opResheno, setOpResheno] = useState(0);
@@ -86,6 +84,35 @@ export function KoltsoProgressa({
     opornye === null || opornye.length === 0
       ? null
       : [Math.min(opResheno, opornye.length), opornye.length];
+  return (
+    <KoltsoVid op={op} tr={tr} videl={VIDEL(hranenie)}>
+      {Schyot === null || opornye === null ? null : (
+        <Schyot hranenie={hranenie} ids={opornye} soobshchit={setOpResheno} />
+      )}
+      {children}
+    </KoltsoVid>
+  );
+}
+
+export interface KoltsoVidProps {
+  /** Опорные задачи: [решено, всего]; null — их нет. */
+  op: [number, number] | null;
+  /** Типы тренажёра: [освоено, всего]; null — их нет. */
+  tr: [number, number] | null;
+  /** Ключ localStorage «вспышка при 100 % уже была». */
+  videl: string;
+  /** Картинка или живой чертёж внутри кольца. */
+  children: ReactNode;
+}
+
+/**
+ * Само кольцо: дорожка, дуга, подпись и разбивка. Счёт приносит
+ * вызывающий — разделы профиля (KoltsoProgressa) и задания базы
+ * (components/baza/KoltsoBazy) считают по своим хранилищам.
+ */
+export function KoltsoVid({ op, tr, videl, children }: KoltsoVidProps) {
+  const id = useId().replace(/:/g, '');
+  const user = useSessionUser();
   const n = (op?.[0] ?? 0) + (tr?.[0] ?? 0);
   const iz = (op?.[1] ?? 0) + (tr?.[1] ?? 0);
   const dolya = iz === 0 ? 0 : n / iz;
@@ -97,8 +124,8 @@ export function KoltsoProgressa({
   useEffect(() => {
     if (!gotovo) return;
     try {
-      if (window.localStorage.getItem(VIDEL(hranenie)) !== null) return;
-      window.localStorage.setItem(VIDEL(hranenie), '1');
+      if (window.localStorage.getItem(videl) !== null) return;
+      window.localStorage.setItem(videl, '1');
     } catch {
       return;
     }
@@ -108,7 +135,7 @@ export function KoltsoProgressa({
       window.cancelAnimationFrame(nachalo);
       window.clearTimeout(konec);
     };
-  }, [gotovo, hranenie]);
+  }, [gotovo, videl]);
 
   const [otkryto, setOtkryto] = useState(false);
   const razbivka = T.razbivka(op, tr);
@@ -124,9 +151,6 @@ export function KoltsoProgressa({
       )}
       style={{ '--koltso-p': dolya } as React.CSSProperties}
     >
-      {Schyot === null || opornye === null ? null : (
-        <Schyot hranenie={hranenie} ids={opornye} soobshchit={setOpResheno} />
-      )}
       <div className="koltso__krug">
         <div className="koltso__media">{children}</div>
         <svg className="koltso__svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
