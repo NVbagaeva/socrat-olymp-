@@ -59,6 +59,7 @@ const GLAVNYE = [
   '/oge/prakticheskie-zadachi/plan-mestnosti/',
   '/oge/vychisleniya/',
   '/oge/chislovaya-pryamaya/',
+  '/oge/stepeni-i-korni/',
   '/oge/varianty/',
   '/about/',
   '/tarify/',
