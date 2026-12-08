@@ -1,0 +1,126 @@
+/* ── План местности (KartaMestnosti) ──────────────────────────────
+   Как план квартиры (.oge-plan в oge.css): цвета — токены чертежей
+   банка ЕГЭ (--chertezh-*), номера и подписи — антиквой (--font-math).
+   Дороги — тёплым тоном, как на рисунке ФИПИ; вода — голубым. Тёмная
+   тема меняет сами токены, здесь ничего не нужно. */
+.pm-karta {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--chertezh-fon);
+  font-family: var(--font-math);
+}
+.oge-risunok .pm-karta {
+  min-width: 560px;
+  max-width: 900px;
+  margin-inline: auto;
+}
+.pm-karta__setka line {
+  stroke: var(--chertezh-setka);
+  stroke-width: 0.8;
+  opacity: 0.45;
+}
+.pm-karta__shosse {
+  stroke: var(--chertezh-akcent-tekst);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.pm-karta__prosyolok {
+  stroke: var(--chertezh-akcent-tekst);
+  stroke-width: 2.2;
+  stroke-dasharray: 7 5;
+}
+.pm-karta__mera {
+  stroke: var(--chertezh-akcent-tekst);
+  stroke-width: 3;
+}
+.pm-karta__reka path,
+path.pm-karta__reka {
+  fill: none;
+  stroke: var(--chertezh-goluboy);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.pm-karta__most polyline {
+  fill: none;
+  stroke: var(--chertezh-tekst);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.pm-karta__prud {
+  fill: var(--chertezh-goluboy-svet);
+  stroke: var(--chertezh-goluboy);
+  stroke-width: 1.4;
+}
+.pm-karta__les polygon {
+  fill: var(--chertezh-zalivka-siniy);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.pm-karta__les line {
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.4;
+}
+.pm-karta__pole rect {
+  fill: var(--chertezh-akcent-zalivka);
+  stroke: var(--chertezh-zoloto);
+  stroke-width: 1.2;
+}
+.pm-karta__pole line {
+  stroke: var(--chertezh-zoloto);
+  stroke-width: 1;
+}
+.pm-karta__zdanie polygon {
+  fill: var(--chertezh-fon);
+  stroke: var(--chertezh-tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.pm-karta__zdanie rect {
+  fill: var(--chertezh-tekst);
+}
+.pm-karta__punkty path {
+  fill: var(--chertezh-fon);
+  stroke: var(--chertezh-siniy);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.pm-karta__tochka {
+  fill: var(--chertezh-siniy);
+}
+.pm-karta__punkty text {
+  fill: var(--chertezh-tekst);
+  font-size: 17px;
+  font-weight: 600;
+}
+.pm-karta__sever line {
+  stroke: var(--chertezh-tekst);
+  stroke-width: 1.6;
+}
+.pm-karta__sever polygon {
+  fill: var(--chertezh-tekst);
+}
+.pm-karta__bukva {
+  fill: var(--chertezh-tekst);
+  font-size: 17px;
+  font-weight: 600;
+}
+.pm-karta__podpis {
+  fill: var(--chertezh-podpis);
+  font-size: 15px;
+}
+
+/* Разбор: подзаголовок каждой из двух задач ФИПИ. */
+.pm-zadacha {
+  margin-top: var(--space-8);
+}
+.pm-zadacha:first-of-type {
+  margin-top: 0;
+}
+.pm-zadacha__z {
+  margin: 0 0 var(--space-4);
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
