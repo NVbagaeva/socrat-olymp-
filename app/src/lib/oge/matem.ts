@@ -33,7 +33,14 @@ function vTex(s: string): string {
     .replace(/\u00A0/g, ' ');
 }
 
-/** Текст с выкладками → текст с формулами в долларах (для typeset). */
+/**
+ * Текст с выкладками → текст с формулами в долларах (для typeset).
+ * Готовые формулы в долларах («$\frac{2}{7}$», «$\sqrt{5}$») не трогаются:
+ * числа ищутся только в тексте между ними.
+ */
 export function matem(tekst: string): string {
-  return tekst.replace(VYKLADKA, (m) => `$${vTex(m)}$`);
+  return tekst
+    .split(/(\$[^$]*\$)/)
+    .map((kusok, i) => (i % 2 === 1 ? kusok : kusok.replace(VYKLADKA, (m) => `$${vTex(m)}$`)))
+    .join('');
 }
