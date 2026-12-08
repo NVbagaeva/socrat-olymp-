@@ -39,8 +39,13 @@
   outline: 3px solid var(--color-focus, var(--color-primary));
   outline-offset: 3px;
 }
-.lab-bkk__pingviny {
+/* Обёртка — в строке кнопки, перед текстом. Селектор двойной: общий
+   .pingviny (zima/pingviny.css) ставит обёртку абсолютно в левый верхний
+   угол, и если его файл загрузится позже, пингвин ложился на начало
+   надписи («…дача из банка» на iPhone). Так порядок файлов не важен. */
+.lab-bkk .lab-bkk__pingviny {
   position: static;
+  inset: auto;
   height: auto;
   display: inline-flex;
   flex: none;

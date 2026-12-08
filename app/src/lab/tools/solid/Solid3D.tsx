@@ -415,6 +415,7 @@ export function Solid3D({
     e.stopPropagation();
     palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
+    slushatOkno(true);
     const s = specRef.current;
     if (palcy.current.size === 2) {
       if (!drag.current) api.beginGesture();
@@ -447,7 +448,30 @@ export function Solid3D({
     drag.current = { kind: 'rotate', x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch, sdvig: false };
     api.beginGesture();
   };
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  /* Палец ушёл за край фигуры. Обычно события идут сюда и дальше —
+     захват указателя; но Safari на iPhone внутри foreignObject захват
+     теряет, и поворот обрывался на краю окна. Тогда ведём жест по
+     событиям окна (их цель — уже не тело). */
+  const vneTela = useRef<((e: PointerEvent) => void) | null>(null);
+  const slushatOkno = (da: boolean) => {
+    if (da && !vneTela.current) {
+      const f = (e: PointerEvent) => {
+        const el = host.current;
+        if (!el || !palcy.current.has(e.pointerId) || el.contains(e.target as Node)) return;
+        if (e.type === 'pointermove') onPointerMove(e, el);
+        else onPointerUp(e, el);
+      };
+      vneTela.current = f;
+      for (const t of ['pointermove', 'pointerup', 'pointercancel'] as const) window.addEventListener(t, f);
+    } else if (!da && vneTela.current) {
+      const f = vneTela.current;
+      vneTela.current = null;
+      for (const t of ['pointermove', 'pointerup', 'pointercancel'] as const) window.removeEventListener(t, f);
+    }
+  };
+  useEffect(() => () => slushatOkno(false), []);
+  type Ukaz = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId' | 'type' | 'stopPropagation'>;
+  const onPointerMove = (e: Ukaz, el: HTMLElement) => {
     if (palcy.current.has(e.pointerId)) palcy.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const d = drag.current;
     const c = ctx.current;
@@ -472,7 +496,7 @@ export function Solid3D({
       vKadr(povernut(d, e.clientX - d.x, e.clientY - d.y));
       return;
     }
-    const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
+    const { x: px, y: py } = tochkaVElemente(el, e.clientX, e.clientY);
     if (d.kind === 'tochka') {
       const t = s.tochki.find((q) => q.id === d.id);
       const gde = t ? sdvinut(t.gde, luchIz(c, px, py, w, h), s) : null;
@@ -504,8 +528,9 @@ export function Solid3D({
       update({ section: sec }, false);
     }
   };
-  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerUp = (e: Ukaz, el: HTMLElement) => {
     palcy.current.delete(e.pointerId);
+    if (palcy.current.size === 0) slushatOkno(false);
     const d = drag.current;
     if (!d) return;
     e.stopPropagation();
@@ -525,7 +550,7 @@ export function Solid3D({
     const st = stroykaRef.current;
     if (e.type !== 'pointerup' || !c || !st) return;
     if ((d.kind === 'rotate' || d.kind === 'tochka') && !d.sdvig) {
-      const { x: px, y: py } = tochkaVElemente(e.currentTarget, e.clientX, e.clientY);
+      const { x: px, y: py } = tochkaVElemente(el, e.clientX, e.clientY);
       st.onTap(popadanie(c, specRef.current, px, py, w, h, st.linii, st.ploskosti, st.izmereniya));
     }
   };
@@ -537,9 +562,9 @@ export function Solid3D({
       data-ink
       style={{ width: w, height: h }}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerMove={(e) => onPointerMove(e, e.currentTarget)}
+      onPointerUp={(e) => onPointerUp(e, e.currentTarget)}
+      onPointerCancel={(e) => onPointerUp(e, e.currentTarget)}
     >
       <div ref={labelsRef} className="lab-solid3d__labels" aria-hidden="true" />
       {!ready && !failed && <div className="lab-solid3d__msg">Загружаю 3D…</div>}

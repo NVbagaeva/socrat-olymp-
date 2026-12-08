@@ -200,6 +200,7 @@ const blokSravnenie: BlokOpornyh = {
     SRAVNENIE.map(([a, b, otvet, poyasnenie]) => ({
       uslovie: `Какое значение больше: 1) ${zapisTekst(a)} или 2) ${zapisTekst(b)}? В ответ запишите номер.`,
       otvet,
+      tip: 'nomera',
       podskazka: 'Переведи оба значения в одну единицу.',
       razbor: [poyasnenie, `Больше значение под номером $${otvet}$.`],
       proverka: () => (znachenie(a) > znachenie(b) ? '1' : '2'),
@@ -316,6 +317,7 @@ const blokPravdopodobno: BlokOpornyh = {
         .map((v, i) => `${i + 1}) ${zapisTekst(v)}`)
         .join('; ')}. В ответ запишите номер.`,
       otvet,
+      tip: 'nomera',
       podskazka: 'Представь предмет и сравни с тем, что знаешь.',
       razbor: [
         poyasnenie,

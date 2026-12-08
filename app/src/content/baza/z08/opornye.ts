@@ -206,6 +206,7 @@ const blokOcenki: BlokOpornyh = {
       return {
         uslovie: `${chto.charAt(0).toUpperCase() + chto.slice(1)}: наименьшее значение — ${sEd(lo, ed)}, наибольшее — ${sEd(hi, ed)}. Какое из утверждений верно: ${nomera(utv.map((o) => fraza(ed, o)))}? Запишите его номер.`,
         otvet: String(otvet),
+        tip: 'nomera' as const,
         podskazka:
           '«У всех» сравнивайте с крайним значением, «хотя бы у одного» — с противоположным крайним.',
         razbor: [
@@ -335,6 +336,7 @@ const blokEsliTo: BlokOpornyh = {
       return {
         uslovie: `${pravilo} Какое утверждение следует из этого правила: ${nomera(utv.map(([x, y]) => `если ${L[x]}, то ${L[y]}`))}? Запишите его номер.`,
         otvet: String(otvet),
+        tip: 'nomera' as const,
         podskazka: 'Ищите утверждение «если не следствие, то не причина».',
         razbor: [
           `Правило: если ${L.P}, то ${L.Q}. Следует только «если ${L['-Q']}, то ${L['-P']}».`,

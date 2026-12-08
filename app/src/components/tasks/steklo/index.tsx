@@ -19,6 +19,14 @@ export { Ikonka, type IkonkaName } from './Ikonka';
  * Значок группы в стеклянном квадрате: формула (готовый HTML KaTeX)
  * или фигура — маленький рисунок тела (стереометрия, планиметрия).
  */
+/**
+ * Формула из пяти знаков и больше («a > b > c», «m ≤ x ≤ M») в квадрат
+ * 56 px не входит: ей шрифт мельче, иначе она переносится на две строки.
+ */
+function dlinnayaFormula(html: string): boolean {
+  return (html.match(/class="m(?:ord|rel|bin|op)\b/g) ?? []).length >= 5;
+}
+
 export function Znak({
   html,
   figura,
@@ -50,7 +58,13 @@ export function Znak({
   }
   return (
     <span
-      className={clsx('stk-znak', `stk-ton--${ton}`, size === 'sm' && 'stk-znak--sm', className)}
+      className={clsx(
+        'stk-znak',
+        `stk-ton--${ton}`,
+        size === 'sm' && 'stk-znak--sm',
+        dlinnayaFormula(html) && 'stk-znak--dlinno',
+        className,
+      )}
       aria-hidden="true"
       dangerouslySetInnerHTML={{ __html: html }}
     />
