@@ -1,3 +1,4 @@
+import { Tekst, TablicaUsloviya, TekstVoprosa } from '@/components/oge/Razbor';
 import type { Plan } from '@/lib/oge/kvartira/tipy';
 import type { Nomera, Vopros } from '@/lib/oge/kvartira/zadachi';
 import { PlanKvartiry } from './PlanKvartiry';
@@ -12,82 +13,41 @@ export function tekstUsloviya(plan: Plan): string {
 /** План и текст условия — шапка пяти вопросов. */
 export function UslovieKvartiry({ plan, nomera }: { plan: Plan; nomera: Nomera }) {
   return (
-    <div className="kv-uslovie">
-      <div className="kv-uslovie__plan">
+    <div className="oge-uslovie stk-glass">
+      <figure className="oge-risunok">
         <PlanKvartiry plan={plan} nomera={nomera} podpis={`План квартиры: ${plan.imya}`} />
-      </div>
-      <p className="kv-uslovie__tekst">
-        {tekstUsloviya(plan)} {plan.opisanie}
+      </figure>
+      <p className="oge-uslovie__tekst">
+        <Tekst s={`${tekstUsloviya(plan)} ${plan.opisanie}`} />
       </p>
     </div>
   );
 }
 
-/** Текст вопроса с таблицей: объекты задания 1 или таблица задания 5. */
-export function TekstVoprosa({ v }: { v: Vopros }) {
+/** Вопрос «Квартиры»: текст и таблица (объекты задания 1 или таблица задания 5). */
+export function VoprosKvartiry({ v }: { v: Vopros }) {
   if (v.tablica5 !== undefined) {
     const t = v.tablica5;
     return (
       <>
-        <p className="kv-vopros__tekst">{t.uslovie}</p>
-        <div className="kv-tablica-obertka">
-          <table className="kv-tablica">
-            <thead>
-              <tr>
-                {t.kolonki.map((k) => (
-                  <th key={k} scope="col">
-                    {k}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {t.stroki.map((r) => (
-                <tr key={r[0]}>
-                  {r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i}>{c}</td>))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="kv-vopros__tekst">{v.tekst}</p>
+        <TekstVoprosa s={t.uslovie} />
+        <TablicaUsloviya kolonki={t.kolonki} stroki={t.stroki} />
+        <TekstVoprosa s={v.tekst} />
       </>
     );
   }
   return (
     <>
-      <p className="kv-vopros__tekst">{v.tekst}</p>
+      <TekstVoprosa s={v.tekst} />
       {v.obekty !== undefined ? (
-        <div className="kv-tablica-obertka">
-          <table className="kv-tablica kv-tablica--obekty">
-            <tbody>
-              <tr>
-                <th scope="row">Объекты</th>
-                {v.obekty.map((o) => (
-                  <td key={o}>{o}</td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row">Цифры</th>
-                {v.obekty.map((o) => (
-                  <td key={o} />
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <TablicaUsloviya
+          zapolnit
+          stroki={[
+            ['Объекты', ...v.obekty],
+            ['Цифры', ...v.obekty.map(() => '')],
+          ]}
+        />
       ) : null}
     </>
-  );
-}
-
-/** Разбор по шагам. */
-export function Reshenie({ shagi }: { shagi: readonly string[] }) {
-  return (
-    <ol className="kv-reshenie">
-      {shagi.map((s, i) => (
-        <li key={i}>{s}</li>
-      ))}
-    </ol>
   );
 }

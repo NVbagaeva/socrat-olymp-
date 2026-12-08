@@ -9,7 +9,7 @@
  */
 
 import type { Klyuch } from '@/lib/otvet/tipy';
-import { chislo, otvetBlanka, sluchay, type Sluchay } from './chisla';
+import { chislo, otvetBlanka, sluchay, type Sluchay } from '@/lib/oge/chisla';
 import { kletok, oknaPomeshcheniya, pomeshchenie } from './geometriya';
 import { sluchaynayaTablica, type Tablica5 } from './tablicy';
 import type { Plan, Pomeshchenie } from './tipy';
@@ -32,7 +32,8 @@ export interface Vopros {
 /** С заглавной: строка разбора начинается с названия помещения. */
 const zagl = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const m2 = (kl: number, plan: Plan) => kl * plan.kletka * plan.kletka;
-const sKletki = (plan: Plan) => `${chislo(plan.kletka)} · ${chislo(plan.kletka)} = ${chislo(plan.kletka ** 2)} м²`;
+const sKletki = (plan: Plan) =>
+  `${chislo(plan.kletka)} · ${chislo(plan.kletka)} = ${chislo(plan.kletka ** 2)} м²`;
 
 /* ── 1. Какими цифрами обозначены помещения ───────────────────── */
 
@@ -81,7 +82,12 @@ export function voprosLodzhiya(plan: Plan, nomera: Nomera, kakaya: 'menshey' | '
     .filter((p) => p.tip === 'lodzhiya')
     .sort((a, b) => kletok(a) - kletok(b));
   const p = kakaya === 'menshey' ? l[0]! : l[l.length - 1]!;
-  const v = voprosPloshchad(plan, nomera, p.id, `${kakaya === 'menshey' ? 'меньшей' : 'большей'} лоджии`);
+  const v = voprosPloshchad(
+    plan,
+    nomera,
+    p.id,
+    `${kakaya === 'menshey' ? 'меньшей' : 'большей'} лоджии`,
+  );
   return {
     ...v,
     reshenie: [
@@ -151,7 +157,12 @@ export interface Pokrytie {
   upakovka: number;
 }
 
-export function voprosPlitka(plan: Plan, nomera: Nomera, ids: readonly string[], p: Pokrytie): Vopros {
+export function voprosPlitka(
+  plan: Plan,
+  nomera: Nomera,
+  ids: readonly string[],
+  p: Pokrytie,
+): Vopros {
   const pom = ids.map((id) => pomeshchenie(plan, id));
   const kl = pom.reduce((s, x) => s + kletok(x), 0);
   const kuda =
@@ -214,8 +225,18 @@ function vopros2(plan: Plan, nomera: Nomera, r: Sluchay): Vopros {
     (p) => p.tip !== 'lodzhiya' && oknaPomeshcheniya(plan, p.id).length === 1,
   );
   const vidy: (() => Vopros)[] = [
-    () => voprosPloshchad(plan, nomera, r.iz(plan.pomeshcheniya.filter((p) => p.tip !== 'lodzhiya')).id),
-    () => voprosPloshchad(plan, nomera, r.iz(plan.pomeshcheniya.filter((p) => p.tip !== 'lodzhiya')).id),
+    () =>
+      voprosPloshchad(
+        plan,
+        nomera,
+        r.iz(plan.pomeshcheniya.filter((p) => p.tip !== 'lodzhiya')).id,
+      ),
+    () =>
+      voprosPloshchad(
+        plan,
+        nomera,
+        r.iz(plan.pomeshcheniya.filter((p) => p.tip !== 'lodzhiya')).id,
+      ),
   ];
   if (sOknom.length > 0) vidy.push(() => voprosOkno(plan, nomera, r.iz(sOknom).id));
   if (lodzhii.length === 2 && kletok(lodzhii[0]!) !== kletok(lodzhii[1]!)) {
@@ -227,7 +248,8 @@ function vopros2(plan: Plan, nomera: Nomera, r: Sluchay): Vopros {
 function vopros3(plan: Plan, nomera: Nomera, r: Sluchay): Vopros {
   const p = plan.pomeshcheniya;
   const pary: [string, string][] = [];
-  for (const a of p) for (const b of p) if (procentKonechnyy(kletok(a), kletok(b))) pary.push([a.id, b.id]);
+  for (const a of p)
+    for (const b of p) if (procentKonechnyy(kletok(a), kletok(b))) pary.push([a.id, b.id]);
   const [a, b] = r.iz(pary);
   return voprosProcent(plan, nomera, a, b);
 }
@@ -237,17 +259,29 @@ function vopros4(plan: Plan, nomera: Nomera, r: Sluchay): Vopros {
   const varianty: (() => Vopros)[] = [];
   for (const pok of POKRYTIYA_PLITKA) {
     for (const p of plan.pomeshcheniya.filter((x) => MOKRYE.has(x.tip))) {
-      varianty.push(() => voprosPlitka(plan, nomera, [p.id], { ...pok, upakovka: r.iz([6, 8, 10, 12, 16]) }));
+      varianty.push(() =>
+        voprosPlitka(plan, nomera, [p.id], { ...pok, upakovka: r.iz([6, 8, 10, 12, 16]) }),
+      );
     }
     if (lodzhii.length === 2) {
       varianty.push(() =>
-        voprosPlitka(plan, nomera, lodzhii.map((l) => l.id), { ...pok, upakovka: r.iz([8, 10, 12]) }),
+        voprosPlitka(
+          plan,
+          nomera,
+          lodzhii.map((l) => l.id),
+          { ...pok, upakovka: r.iz([8, 10, 12]) },
+        ),
       );
     }
   }
   for (const p of plan.pomeshcheniya.filter((x) => ZHILYE.has(x.tip))) {
     varianty.push(() =>
-      voprosPlitka(plan, nomera, [p.id], { vid: 'Паркетная доска', a: 20, b: 80, upakovka: r.iz([8, 12, 16]) }),
+      voprosPlitka(plan, nomera, [p.id], {
+        vid: 'Паркетная доска',
+        a: 20,
+        b: 80,
+        upakovka: r.iz([8, 12, 16]),
+      }),
     );
   }
   return r.iz(varianty)();
@@ -256,7 +290,8 @@ function vopros4(plan: Plan, nomera: Nomera, r: Sluchay): Vopros {
 /** Вариант по зерну: планировка, случайные номера помещений, пять вопросов. */
 export function variant(plany: readonly Plan[], zerno: number, planId?: string): Variant {
   const r = sluchay(zerno);
-  const plan = planId === undefined ? r.iz(plany) : (plany.find((p) => p.id === planId) ?? plany[0]!);
+  const plan =
+    planId === undefined ? r.iz(plany) : (plany.find((p) => p.id === planId) ?? plany[0]!);
   const cifry = r.peremeshat(plan.pomeshcheniya.map((_, i) => i + 1));
   const nomera: Record<string, number> = {};
   plan.pomeshcheniya.forEach((p, i) => (nomera[p.id] = cifry[i]!));
@@ -266,7 +301,11 @@ export function variant(plany: readonly Plan[], zerno: number, planId?: string):
     nomera,
     zerno,
     voprosy: [
-      voprosTablica(plan, nomera, vTablicu.map((p) => p.id)),
+      voprosTablica(
+        plan,
+        nomera,
+        vTablicu.map((p) => p.id),
+      ),
       vopros2(plan, nomera, r),
       vopros3(plan, nomera, r),
       vopros4(plan, nomera, r),

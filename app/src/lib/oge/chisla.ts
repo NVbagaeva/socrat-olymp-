@@ -48,3 +48,11 @@ export function sluchay(zerno: number): Sluchay {
   };
   return r;
 }
+
+/**
+ * Ответ из бланка — для показа в разборе: «20190» → «20 190» (узкий
+ * пробел, как в тексте), «23,04» и «4365» (цифры задания 1) — как есть.
+ */
+export function pokazOtveta(otvet: string, cifry = false): string {
+  return !cifry && /^\d{5,}$/.test(otvet) ? chislo(Number(otvet)) : otvet;
+}

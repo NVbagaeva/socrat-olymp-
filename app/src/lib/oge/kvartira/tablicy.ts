@@ -5,7 +5,7 @@
  * и для случайных (тренажёр).
  */
 
-import { chislo, type Sluchay } from './chisla';
+import { chislo, type Sluchay } from '@/lib/oge/chisla';
 
 export interface Tablica5 {
   /** Абзац условия до таблицы. */
@@ -41,9 +41,10 @@ const rub = (n: number) => chislo(n);
 const dost = (d: number | null) => (d === null ? 'бесплатно' : String(d));
 const stoimostDostavki = (tsena: number, d: number | null) => (d === null ? 0 : (tsena * d) / 100);
 
-function itog(
-  ryad: { model: string; tsena: number; podkl: number; dostavka: number | null }[],
-): { otvet: number; stroki: string[] } {
+function itog(ryad: { model: string; tsena: number; podkl: number; dostavka: number | null }[]): {
+  otvet: number;
+  stroki: string[];
+} {
   const stroki: string[] = [];
   let min = Infinity;
   for (const r of ryad) {
@@ -52,7 +53,9 @@ function itog(
     min = Math.min(min, s);
     stroki.push(
       `${r.model}: ${rub(r.tsena)} + ${rub(r.podkl)}${
-        d === 0 ? '' : ` + ${rub(r.tsena)} · ${chislo(r.dostavka! / 100)} = ${rub(r.tsena)} + ${rub(r.podkl)} + ${rub(d)}`
+        d === 0
+          ? ''
+          : ` + ${rub(r.tsena)} · ${chislo(r.dostavka! / 100)} = ${rub(r.tsena)} + ${rub(r.podkl)} + ${rub(d)}`
       } = ${rub(s)} руб.`,
     );
   }
@@ -198,7 +201,9 @@ export function zadachaInterneta(tarify: readonly Tarif[], trafik: number): Tabl
       t.vklyucheno === null
         ? `${rub(t.abon)} руб. за неограниченное количество Мб трафика`
         : `${rub(t.abon)} руб. за ${chislo(t.vklyucheno)} Мб трафика в месяц`,
-      t.vklyucheno === null ? '—' : `${chislo(t.sverkh!)} руб. за 1 Мб сверх ${chislo(t.vklyucheno)} Мб`,
+      t.vklyucheno === null
+        ? '—'
+        : `${chislo(t.sverkh!)} руб. за 1 Мб сверх ${chislo(t.vklyucheno)} Мб`,
     ]),
     vopros: `Сколько рублей нужно будет заплатить за интернет за месяц, если трафик действительно будет равен ${chislo(trafik)} Мб?`,
     otvet: min,
@@ -222,16 +227,96 @@ export const PLITY_FIPI: readonly Plita[] = [
 ];
 
 export const STIRALKI_FIPI: readonly Stiralka[] = [
-  { model: 'А', vmest: 5, tip: 'фронт.', tsena: 25000, podkl: 4500, dostavka: 10, gab: [85, 60, 40] },
-  { model: 'Б', vmest: 7, tip: 'верт.', tsena: 27000, podkl: 1700, dostavka: null, gab: [85, 60, 45] },
-  { model: 'В', vmest: 5, tip: 'фронт.', tsena: 25500, podkl: 5000, dostavka: 10, gab: [85, 60, 40] },
-  { model: 'Г', vmest: 6.5, tip: 'фронт.', tsena: 24000, podkl: 4500, dostavka: 10, gab: [85, 60, 44] },
-  { model: 'Д', vmest: 6, tip: 'фронт.', tsena: 29000, podkl: 1700, dostavka: null, gab: [85, 60, 45] },
-  { model: 'Е', vmest: 6, tip: 'верт.', tsena: 27800, podkl: 1900, dostavka: 10, gab: [89, 60, 40] },
-  { model: 'Ж', vmest: 6, tip: 'верт.', tsena: 26600, podkl: 2200, dostavka: null, gab: [89, 60, 40] },
-  { model: 'З', vmest: 6, tip: 'фронт.', tsena: 20200, podkl: 6300, dostavka: 15, gab: [85, 60, 42] },
-  { model: 'И', vmest: 5, tip: 'верт.', tsena: 27000, podkl: 1800, dostavka: null, gab: [85, 60, 40] },
-  { model: 'К', vmest: 5, tip: 'фронт.', tsena: 28000, podkl: 1800, dostavka: null, gab: [85, 60, 40] },
+  {
+    model: 'А',
+    vmest: 5,
+    tip: 'фронт.',
+    tsena: 25000,
+    podkl: 4500,
+    dostavka: 10,
+    gab: [85, 60, 40],
+  },
+  {
+    model: 'Б',
+    vmest: 7,
+    tip: 'верт.',
+    tsena: 27000,
+    podkl: 1700,
+    dostavka: null,
+    gab: [85, 60, 45],
+  },
+  {
+    model: 'В',
+    vmest: 5,
+    tip: 'фронт.',
+    tsena: 25500,
+    podkl: 5000,
+    dostavka: 10,
+    gab: [85, 60, 40],
+  },
+  {
+    model: 'Г',
+    vmest: 6.5,
+    tip: 'фронт.',
+    tsena: 24000,
+    podkl: 4500,
+    dostavka: 10,
+    gab: [85, 60, 44],
+  },
+  {
+    model: 'Д',
+    vmest: 6,
+    tip: 'фронт.',
+    tsena: 29000,
+    podkl: 1700,
+    dostavka: null,
+    gab: [85, 60, 45],
+  },
+  {
+    model: 'Е',
+    vmest: 6,
+    tip: 'верт.',
+    tsena: 27800,
+    podkl: 1900,
+    dostavka: 10,
+    gab: [89, 60, 40],
+  },
+  {
+    model: 'Ж',
+    vmest: 6,
+    tip: 'верт.',
+    tsena: 26600,
+    podkl: 2200,
+    dostavka: null,
+    gab: [89, 60, 40],
+  },
+  {
+    model: 'З',
+    vmest: 6,
+    tip: 'фронт.',
+    tsena: 20200,
+    podkl: 6300,
+    dostavka: 15,
+    gab: [85, 60, 42],
+  },
+  {
+    model: 'И',
+    vmest: 5,
+    tip: 'верт.',
+    tsena: 27000,
+    podkl: 1800,
+    dostavka: null,
+    gab: [85, 60, 40],
+  },
+  {
+    model: 'К',
+    vmest: 5,
+    tip: 'фронт.',
+    tsena: 28000,
+    podkl: 1800,
+    dostavka: null,
+    gab: [85, 60, 40],
+  },
 ];
 
 export const TARIFY_FIPI: readonly Tarif[] = [
@@ -307,14 +392,26 @@ function sluchaynyyInternet(r: Sluchay): Tablica5 {
     const a = r.iz([300, 400, 500, 600, 700]);
     const b = a + r.iz([200, 300, 500]);
     const tarify: Tarif[] = [
-      { nazvanie: `План «${a}»`, abon: r.ot(5, 7) * 100 + r.iz([0, 50]), vklyucheno: a, sverkh: r.iz([1.5, 2, 2.5]) },
-      { nazvanie: `План «${b}»`, abon: r.ot(7, 9) * 100 + r.iz([0, 20, 50]), vklyucheno: b, sverkh: r.iz([1, 1.5]) },
+      {
+        nazvanie: `План «${a}»`,
+        abon: r.ot(5, 7) * 100 + r.iz([0, 50]),
+        vklyucheno: a,
+        sverkh: r.iz([1.5, 2, 2.5]),
+      },
+      {
+        nazvanie: `План «${b}»`,
+        abon: r.ot(7, 9) * 100 + r.iz([0, 20, 50]),
+        vklyucheno: b,
+        sverkh: r.iz([1, 1.5]),
+      },
       { nazvanie: 'План «Безлимитный»', abon: r.ot(9, 11) * 100, vklyucheno: null, sverkh: null },
     ];
     const trafik = a + r.ot(1, Math.floor((b - a) / 50)) * 50;
     const t = zadachaInterneta(tarify, trafik);
     const summy = tarify.map((x) =>
-      x.vklyucheno === null ? x.abon : x.abon + Math.max(0, trafik - x.vklyucheno) * (x.sverkh ?? 0),
+      x.vklyucheno === null
+        ? x.abon
+        : x.abon + Math.max(0, trafik - x.vklyucheno) * (x.sverkh ?? 0),
     );
     /* Ответ — не самый дешёвый по абонентской плате: иначе задача решается не глядя. */
     if (khoroshiy(t, 3, summy) && t.otvet !== tarify[0]!.abon) return t;

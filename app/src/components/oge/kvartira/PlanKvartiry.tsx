@@ -46,9 +46,19 @@ export function PlanKvartiry({
     const dl = d.dl;
     const ugol = Math.PI / 6;
     if (d.os === 'h') {
-      return { x1: X(d.x), y1: Y(d.y), x2: X(d.x + dl * Math.cos(ugol)), y2: Y(d.y + s * dl * Math.sin(ugol)) };
+      return {
+        x1: X(d.x),
+        y1: Y(d.y),
+        x2: X(d.x + dl * Math.cos(ugol)),
+        y2: Y(d.y + s * dl * Math.sin(ugol)),
+      };
     }
-    return { x1: X(d.x), y1: Y(d.y), x2: X(d.x + s * dl * Math.sin(ugol)), y2: Y(d.y + dl * Math.cos(ugol)) };
+    return {
+      x1: X(d.x),
+      y1: Y(d.y),
+      x2: X(d.x + s * dl * Math.sin(ugol)),
+      y2: Y(d.y + dl * Math.cos(ugol)),
+    };
   }
 
   const setka: React.ReactNode[] = [];
@@ -126,7 +136,12 @@ export function PlanKvartiry({
       {/* Условные обозначения — как у ФИПИ, справа от плана. */}
       <g className="oge-plan__legenda">
         <g className="oge-plan__dveri">
-          <line x1={X(lx)} y1={Y(1)} x2={X(lx + 2 * Math.cos(Math.PI / 6))} y2={Y(1 - 2 * Math.sin(Math.PI / 6))} />
+          <line
+            x1={X(lx)}
+            y1={Y(1)}
+            x2={X(lx + 2 * Math.cos(Math.PI / 6))}
+            y2={Y(1 - 2 * Math.sin(Math.PI / 6))}
+          />
         </g>
         <g className="oge-plan__steny">
           <line x1={X(lx - 1)} y1={Y(1)} x2={X(lx)} y2={Y(1)} />
