@@ -28,7 +28,7 @@ export const f = (tex: string) => `$${tex}$`;
 export const vSkobkah = (n: number) => (n < 0 ? `(${n})` : String(n));
 
 /** Варианты A–D. */
-export const VARIANTY_ABCD = ['A', 'B', 'C', 'D'] as const;
+export const VARIANTY_ABCD = ['$A$', '$B$', '$C$', '$D$'] as const;
 
 /**
  * Повторять генерацию, пока данные не подойдут: задача без единственного

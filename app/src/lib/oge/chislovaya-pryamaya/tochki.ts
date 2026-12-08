@@ -94,10 +94,10 @@ export function sobratTochkaDrob(d: DannyeTochkaDrob): Zadacha {
   const lo = 2 * cel + (levaya ? 0 : 1);
   return {
     tip: 'tochka-drob',
-    tekst: 'На координатной прямой отмечены точки A, B, C и D.',
+    tekst: 'На координатной прямой отмечены точки $A$, $B$, $C$ и $D$.',
     risunok: risunokChetvertey(
       d.k,
-      `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; точки A, B, C, D — по одной в каждой половине деления.`,
+      `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; четыре отмеченные точки — по одной в каждой половине деления.`,
     ),
     vopros: `Одна из них соответствует числу ${f(texDrobi(d.x))}. Какая это точка?`,
     varianty: VARIANTY_ABCD,
@@ -107,7 +107,7 @@ export function sobratTochkaDrob(d: DannyeTochkaDrob): Zadacha {
       `Сравним дробную часть с половиной: ${f(`${texDrobi(ost)}${levaya ? '<' : '>'}\\frac{1}{2}`)}, ведь ${f(
         `2\\cdot${ost.p}${levaya ? '<' : '>'}${ost.q}`,
       )}. Значит, ${f(`${polovina(lo)}<${texDrobi(d.x)}<${polovina(lo + 1)}`)}.`,
-      `Между ${f(polovina(lo))} и ${f(polovina(lo + 1))} лежит точка ${BUKVY_TOCHEK[i]}.`,
+      `Между ${f(polovina(lo))} и ${f(polovina(lo + 1))} лежит точка ${f(BUKVY_TOCHEK[i]!)}.`,
     ],
   };
 }
@@ -152,10 +152,10 @@ export function sobratTochkaKoren(d: DannyeTochkaKoren): Zadacha {
   const lo = gr[i]!;
   return {
     tip: 'tochka-koren',
-    tekst: 'На координатной прямой отмечены точки A, B, C и D.',
+    tekst: 'На координатной прямой отмечены точки $A$, $B$, $C$ и $D$.',
     risunok: risunokChetvertey(
       d.k,
-      `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; точки A, B, C, D — по одной в каждой половине деления.`,
+      `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; четыре отмеченные точки — по одной в каждой половине деления.`,
     ),
     vopros: `Одна из них соответствует числу ${f(`\\sqrt{${d.n}}`)}. Какая это точка?`,
     varianty: VARIANTY_ABCD,
@@ -165,7 +165,7 @@ export function sobratTochkaKoren(d: DannyeTochkaKoren): Zadacha {
       `${f(`\\sqrt{${kvadratPoloviny(lo)}}<\\sqrt{${d.n}}<\\sqrt{${kvadratPoloviny(lo + 1)}}`)}, значит, ${f(
         `${polovina(lo)}<\\sqrt{${d.n}}<${polovina(lo + 1)}`,
       )}.`,
-      `На этом участке — точка ${BUKVY_TOCHEK[i]}.`,
+      `На этом участке — точка ${f(BUKVY_TOCHEK[i]!)}.`,
     ],
   };
 }
@@ -241,14 +241,14 @@ export function sobratChisloTochkiDrob(d: DannyeChisloTochkiDrob): Zadacha {
             podpis: podpisChisla(i === 0 ? '0' : i === 10 ? '1' : `0,${i}`),
           })),
           tochki: [tochkaABCD(naEkran(d.tochka), 'A')],
-          opisanie: `Отрезок от 0 до 1 с делениями через 0,1; точка A между ${desyataya(kl).replace('{,}', ',')} и ${desyataya(kl + 1).replace('{,}', ',')}.`,
+          opisanie: `Отрезок от 0 до 1 с делениями через 0,1; отмеченная точка между ${desyataya(kl).replace('{,}', ',')} и ${desyataya(kl + 1).replace('{,}', ',')}.`,
         }
       : {
           ot: -0.6,
           do: N + 0.9,
           shtrikhi: celyeShtrikhi(0, N, [0, 1]),
           tochki: [tochkaABCD(naEkran(d.tochka), 'A')],
-          opisanie: `Координатная прямая с делениями через единицу, подписаны 0 и 1; точка A между ${Math.floor(kl / 2)} и ${Math.floor(kl / 2) + 1}.`,
+          opisanie: `Координатная прямая с делениями через единицу, подписаны 0 и 1; отмеченная точка между ${Math.floor(kl / 2)} и ${Math.floor(kl / 2) + 1}.`,
         };
   const spisok = d.varianty.map((v) => f(texDrobi(v)));
   const gde = (v: Drob) => {
@@ -266,15 +266,15 @@ export function sobratChisloTochkiDrob(d: DannyeChisloTochkiDrob): Zadacha {
       : `между ${f(desyataya(kl))} и ${f(desyataya(kl + 1))}`;
   return {
     tip: 'chislo-tochki-drob',
-    tekst: `Одно из чисел ${spisok.join(', ')} отмечено на прямой точкой A.`,
+    tekst: `Одно из чисел ${spisok.join(', ')} отмечено на прямой точкой $A$.`,
     risunok,
     vopros: 'Какое это число?',
     varianty: spisok,
     klyuch: klyuchNomera(j),
     reshenie: [
       shkala === 'celye'
-        ? `Считаем деления от нуля: точка A лежит ${otrezokA} — в ${kl % 2 === 0 ? 'левой' : 'правой'} половине деления.`
-        : `Точка A лежит ${otrezokA}.`,
+        ? `Считаем деления от нуля: точка $A$ лежит ${otrezokA} — в ${kl % 2 === 0 ? 'левой' : 'правой'} половине деления.`
+        : `Точка $A$ лежит ${otrezokA}.`,
       shkala === 'celye'
         ? `Выделим целые части и сравним дробную часть с половиной: ${d.varianty.map(gde).join('; ')}.`
         : `Переведём дроби в десятичные (делим уголком): ${d.varianty.map(gde).join('; ')}.`,
@@ -361,18 +361,18 @@ export function sobratChisloTochkiKoren(d: DannyeChisloTochkiKoren): Zadacha {
     .filter((s): s is string => s !== null);
   return {
     tip: 'chislo-tochki-koren',
-    tekst: 'Одно из чисел отмечено на прямой точкой A. Какое это число?',
+    tekst: 'Одно из чисел отмечено на прямой точкой $A$. Какое это число?',
     risunok: {
       ot: d.k - 0.55,
       do: d.k + 2.7,
       shtrikhi: celyeShtrikhi(d.k, d.k + 2, 'vse'),
       tochki: [tochkaABCD(naEkran(d.tochka), 'A')],
-      opisanie: `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; точка A между ${polovina(lo).replace('{,}', ',')} и ${polovina(lo + 1).replace('{,}', ',')}.`,
+      opisanie: `Координатная прямая, подписаны ${d.k}, ${d.k + 1} и ${d.k + 2}; отмеченная точка между ${polovina(lo).replace('{,}', ',')} и ${polovina(lo + 1).replace('{,}', ',')}.`,
     },
     varianty: spisok,
     klyuch: klyuchNomera(j),
     reshenie: [
-      `Точка A лежит между ${f(polovina(lo))} и ${f(polovina(lo + 1))} (между штрихом и серединой деления).`,
+      `Точка $A$ лежит между ${f(polovina(lo))} и ${f(polovina(lo + 1))} (между штрихом и серединой деления).`,
       `Возведём границы в квадрат: ${f(`${polovina(lo)}=\\sqrt{${kvadratPoloviny(lo)}}`)}, ${f(
         `${polovina(lo + 1)}=\\sqrt{${kvadratPoloviny(lo + 1)}}`,
       )}. Под корнем должно быть число от ${f(kvadratPoloviny(lo))} до ${f(kvadratPoloviny(lo + 1))}.`,
@@ -444,10 +444,10 @@ export function sobratPoryadokDesyatichnyh(d: DannyePoryadokDesyatichnyh): Zadac
   };
   return {
     tip: 'poryadok-desyatichnyh',
-    tekst: `На координатной прямой точки A, B, C и D соответствуют числам ${d.chisla.map(tekstChisla).join('; ')}.`,
+    tekst: `На координатной прямой точки $A$, $B$, $C$ и $D$ соответствуют числам ${d.chisla.map(tekstChisla).join('; ')}.`,
     risunok: pryamayaBezShtrikhov(
       tochki,
-      'Координатная прямая без делений; точки A, B, C, D слева направо.',
+      'Координатная прямая без делений, на ней четыре отмеченные точки.',
     ),
     vopros: `Какой точке соответствует число ${tekstChisla(iskomoe)}?`,
     varianty: VARIANTY_ABCD,
@@ -455,7 +455,7 @@ export function sobratPoryadokDesyatichnyh(d: DannyePoryadokDesyatichnyh): Zadac
     reshenie: [
       `Допишем нули, чтобы знаков после запятой было поровну: ${d.chisla.map((s) => tekstChisla(dopisat(s))).join('; ')}.`,
       `Расставим по возрастанию (слева направо на прямой): ${f(poVozr.map((p) => texStroki(dopisat(p.s))).join('<'))}.`,
-      `Число ${tekstChisla(iskomoe)} — ${SLEVA_CHISLO[j]} слева, это точка ${BUKVY_TOCHEK[j]}.`,
+      `Число ${tekstChisla(iskomoe)} — ${SLEVA_CHISLO[j]} слева, это точка ${f(BUKVY_TOCHEK[j]!)}.`,
     ],
   };
 }
@@ -529,16 +529,16 @@ export function sobratPoryadokDrobey(d: DannyePoryadokDrobey): Zadacha {
     `Отрицательные числа меньше положительных. По возрастанию: ${f(poVozr.map((p) => texDrobi(p.z)).join('<'))}.`,
   );
   shagi.push(
-    `Число ${f(texDrobi(d.chisla[d.iskomoe]!))} — ${SLEVA_CHISLO[j]} слева, это точка ${BUKVY_TOCHEK[j]}.`,
+    `Число ${f(texDrobi(d.chisla[d.iskomoe]!))} — ${SLEVA_CHISLO[j]} слева, это точка ${f(BUKVY_TOCHEK[j]!)}.`,
   );
   return {
     tip: 'poryadok-drobey',
-    tekst: `На координатной прямой точки A, B, C и D соответствуют числам ${d.chisla
+    tekst: `На координатной прямой точки $A$, $B$, $C$ и $D$ соответствуют числам ${d.chisla
       .map((x) => f(texDrobi(x)))
       .join('; ')}. Какой точке соответствует число ${f(texDrobi(d.chisla[d.iskomoe]!))}?`,
     risunok: pryamayaBezShtrikhov(
       tochki,
-      'Координатная прямая без делений; точки A, B, C, D слева направо.',
+      'Координатная прямая без делений, на ней четыре отмеченные точки.',
     ),
     varianty: VARIANTY_ABCD,
     klyuch: klyuchNomera(j),
@@ -623,9 +623,9 @@ export function sobratTochkaSmeshannye(d: DannyeTochkaSmeshannye): Zadacha {
       : `На координатной прямой точками отмечены числа ${spisok.slice(0, -1).join(', ')} и ${spisok.at(-1)}.`,
     risunok: pryamayaBezShtrikhov(
       tochki,
-      'Координатная прямая без делений; точки A, B, C, D слева направо.',
+      'Координатная прямая без делений, на ней четыре отмеченные точки.',
     ),
-    vopros: `Какому числу соответствует точка ${bukva}?`,
+    vopros: `Какому числу соответствует точка ${f(bukva)}?`,
     ...(d.sVariantami ? { varianty: spisok } : {}),
     klyuch,
     reshenie: [
@@ -637,7 +637,7 @@ export function sobratTochkaSmeshannye(d: DannyeTochkaSmeshannye): Zadacha {
         )
         .join(', ')}.`,
       `Расставим числа по возрастанию: ${f(poVozr.map((p) => texZapisi(p.c)).join('<'))}.`,
-      `Точка ${bukva} — ${SLEVA[d.tochka]} слева: это ${f(texZapisi(nuzhnoe.c))}${
+      `Точка ${f(bukva)} — ${SLEVA[d.tochka]} слева: это ${f(texZapisi(nuzhnoe.c))}${
         d.sVariantami ? `, вариант ${nuzhnoe.i + 1}` : ''
       }.`,
     ],
@@ -723,7 +723,7 @@ export function sobratShkalaDrobey(d: DannyeShkalaDrobey): Zadacha {
       tochki: d.kletki.map((k, i) =>
         tochkaABCD((k + 0.5 + (i % 2 === 0 ? -0.08 : 0.08)) / m, BUKVY_TOCHEK[i]!),
       ),
-      opisanie: `Отрезок от 0 до 1 с делениями через 1/${m}; точки A, B, C, D — между делениями.`,
+      opisanie: `Отрезок от 0 до 1, разделённый на ${m} равных частей; четыре отмеченные точки — между делениями.`,
     },
     varianty: VARIANTY_ABCD,
     klyuch: klyuchNomera(j),
@@ -734,7 +734,7 @@ export function sobratShkalaDrobey(d: DannyeShkalaDrobey): Zadacha {
       `${f(`${v(kl, m)}<${v(x.p, x.q)}<${v(kl + 1, m)}`)}: число лежит между делениями ${f(texDeleniya(kl, m))} и ${f(
         texDeleniya(kl + 1, m),
       )}.`,
-      `Там отмечена точка ${BUKVY_TOCHEK[j]}.`,
+      `Там отмечена точка ${f(BUKVY_TOCHEK[j]!)}.`,
     ],
   };
 }

@@ -48,7 +48,7 @@ export function sobratChisloA(d: DannyeChisloA): Zadacha {
     do: N + 0.9,
     shtrikhi: celyeShtrikhi(0, N, [0, 1]),
     tochki: [bukva(naEkran(d.a), 'a')],
-    opisanie: `Координатная прямая с делениями через единицу, подписаны 0 и 1. Точка a — между ${k} и ${k + 1}.`,
+    opisanie: `Координатная прямая с делениями через единицу, подписаны 0 и 1. Отмеченное число — между ${k} и ${k + 1}.`,
   };
   return {
     tip: 'chislo-a',
@@ -164,15 +164,13 @@ function risunokDvuh(tochki: DannyeDvaChisla['tochki']): Pryamaya {
   const lo = Math.min(0, ...xs);
   const hi = Math.max(0, ...xs);
   const pole = (hi - lo) * 0.22 + 0.4;
-  const [u, v] = tochki;
   return {
     ot: lo - pole,
     do: hi + pole * 1.2,
     shtrikhi: [{ x: 0, podpis: { vid: 'chislo', s: '0' } }],
     tochki: tochki.map((t) => bukva(t.x, t.imya)),
-    opisanie: `Координатная прямая с отмеченным нулём и числами ${u.imya} и ${v.imya}: ${
-      u.x < 0 ? u.imya : v.imya
-    } левее нуля, ${u.x < 0 ? v.imya : u.imya} правее нуля.`,
+    opisanie:
+      'Координатная прямая с отмеченным нулём и двумя числами: одно левее нуля, другое правее.',
   };
 }
 
@@ -437,6 +435,14 @@ export interface DannyeStepeni {
 
 const texStepeni = (k: number) => (k === 1 ? 'a' : `a^${k}`);
 
+/** Положение числа словами — для подписи рисунка экранному чтецу. */
+const OBLAST_SLOVAMI: Record<string, string> = {
+  'a<-1': 'левее минус единицы',
+  '-1<a<0': 'между минус единицей и нулём',
+  '0<a<1': 'между нулём и единицей',
+  'a>1': 'правее единицы',
+};
+
 function oblastA(a: Drob): string {
   if (sravnit(a, drob(-1)) < 0) return 'a<-1';
   if (sravnit(a, drob(0)) < 0) return '-1<a<0';
@@ -468,7 +474,7 @@ export function sobratStepeni(d: DannyeStepeni): Zadacha {
       do: hi + 0.9,
       shtrikhi: celyeShtrikhi(shtr[0]!, shtr[1]!, 'vse'),
       tochki: [bukva(ax, 'a', 'verh')],
-      opisanie: `Координатная прямая, подписаны ${shtr.join(' и ').replace('-', 'минус ')}; число a: ${oblastA(a).replace(/</g, ' меньше ').replace(/>/g, ' больше ')}.`,
+      opisanie: `Координатная прямая, подписаны ${shtr.join(' и ').replace('-', 'минус ')}; отмеченное число ${OBLAST_SLOVAMI[oblastA(a)]}.`,
     },
     vopros: 'Какое из перечисленных чисел наименьшее?',
     varianty: [...d.pokazateli.map((k) => f(texStepeni(k))), 'нет данных'],
@@ -552,7 +558,7 @@ export function sobratObratnye(d: DannyeObratnye): Zadacha {
       do: hi + pole + 0.25,
       shtrikhi: celyeShtrikhi(0, 1, 'vse'),
       tochki: d.tochki.map((t) => bukva(naEkran(t.x), t.imya, 'verh')),
-      opisanie: `Координатная прямая с подписанными 0 и 1; ${cep.map((c) => c.t).join(' < ')}.`,
+      opisanie: 'Координатная прямая с подписанными 0 и 1 и двумя отмеченными числами.',
     },
     varianty: d.varianty.map((s) => f(s.map(tex).join(',\\ '))),
     klyuch: klyuchNomera(j),

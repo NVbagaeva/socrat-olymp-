@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { OgeStranica } from '@/components/oge/OgeStranica';
-import { KartochkaVoprosa, Reshenie } from '@/components/oge/Razbor';
+import { KartochkaVoprosa, Reshenie, Tekst } from '@/components/oge/Razbor';
 import { PryamayaTrenazher } from '@/components/oge/chislovaya-pryamaya/PryamayaTrenazher';
 import { UslovieZadachi } from '@/components/oge/chislovaya-pryamaya/Uslovie';
 import '@/components/oge/chislovaya-pryamaya/chislovaya-pryamaya.css';
@@ -27,33 +27,33 @@ export const metadata: Metadata = {
 const OSHIBKI: readonly { z: string; t: string }[] = [
   {
     z: 'Переворот знака при переносе',
-    t: '«5 − a < 0» значит a > 5. Переписывайте утверждение в виде «a больше / меньше числа» и только потом смотрите на рисунок.',
+    t: '$5-a<0$ значит $a>5$. Переписывайте утверждение в виде «$a$ больше или меньше числа» и только потом смотрите на рисунок.',
   },
   {
     z: '«Длиннее — значит больше»',
-    t: '0,0137 < 0,03: допишите нули до одинакового числа знаков (0,0137 и 0,0300) и сравнивайте поразрядно.',
+    t: '$0{,}0137<0{,}03$: допишите нули до одинакового числа знаков ($0{,}0137$ и $0{,}0300$) и сравнивайте поразрядно.',
   },
   {
     z: 'Корень сравнивают с числом под ним',
-    t: 'Между какими целыми √67? Не «66 и 68», а 8 и 9: сравнивают 67 с квадратами 64 и 81.',
+    t: 'Между какими целыми $\\sqrt{67}$? Не «66 и 68», а 8 и 9: сравнивают 67 с квадратами 64 и 81.',
   },
   {
     z: 'Минус у дроби',
-    t: '−128/13 = −9 11/13 лежит между −10 и −9. У отрицательных чисел больший модуль — левее на прямой.',
+    t: '$-\\frac{128}{13}=-9\\frac{11}{13}$ лежит между $-10$ и $-9$. У отрицательных чисел больший модуль — левее на прямой.',
   },
   {
     z: 'Деление на отрицательное',
-    t: 'Из x < y следует −x/4 > −y/4: при делении на отрицательное число знак неравенства меняется.',
+    t: 'Из $x<y$ следует $-\\frac{x}{4}>-\\frac{y}{4}$: при делении на отрицательное число знак неравенства меняется.',
   },
   {
     z: 'Обратные числа',
-    t: 'Для 0 < x < 1 обратное число 1/x больше единицы. Не угадывайте — подставьте x = 0,8 и посчитайте.',
+    t: 'Для $0<x<1$ обратное число $\\frac{1}{x}$ больше единицы. Не угадывайте — подставьте $x=0{,}8$ и посчитайте.',
   },
 ];
 
 /**
  * Задание 7 ОГЭ «Числа, координатная прямая»: все типы задач из
- * «Задачника ОГЭ 2026» Е. А. Ширяевой с примером и разбором (примеры
+ * стороннего задачника 2026 года с примером и разбором (примеры
  * собраны генератором по данным задачника), тренажёр и частые ошибки.
  */
 export default function ChislovayaPryamayaPage() {
@@ -108,13 +108,21 @@ export default function ChislovayaPryamayaPage() {
                     </h4>
                     <dl className="chp-tip__pasport">
                       <dt>Дано</dt>
-                      <dd>{t.dano}</dd>
+                      <dd>
+                        <Tekst s={t.dano} />
+                      </dd>
                       <dt>Спрашивают</dt>
-                      <dd>{t.sprosit}</dd>
+                      <dd>
+                        <Tekst s={t.sprosit} />
+                      </dd>
                       <dt>Ответ</dt>
-                      <dd>{t.format}</dd>
+                      <dd>
+                        <Tekst s={t.format} />
+                      </dd>
                       <dt>Ловушка</dt>
-                      <dd>{t.lovushka}</dd>
+                      <dd>
+                        <Tekst s={t.lovushka} />
+                      </dd>
                     </dl>
                     <div className="chp-tip__primer">
                       <p className="chp-tip__istochnik">Пример из задачника: {p.gde}</p>
@@ -155,16 +163,11 @@ export default function ChislovayaPryamayaPage() {
           {OSHIBKI.map((o) => (
             <li key={o.z} className="stk-glass">
               <strong>{o.z}</strong>
-              {o.t}
+              <Tekst s={o.t} />
             </li>
           ))}
         </ul>
       </section>
-
-      <p className="oge-istochnik">
-        Типы задач, примеры и разборы — по «Задачнику ОГЭ 2026» Е. А. Ширяевой. Задачи тренажёра
-        составлены генератором сайта по тем же образцам.
-      </p>
     </OgeStranica>
   );
 }
