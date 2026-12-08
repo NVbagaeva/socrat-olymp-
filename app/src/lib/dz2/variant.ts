@@ -11,6 +11,7 @@
 
 import { razdelNomera } from '@/content/struktura';
 import type { VariantSet } from '@/lib/variant/types';
+import { elementIzVariantaBazy } from './baza';
 import { DZ2_RAZDELY } from './config';
 import { normalnayaZapis, type ElementKorziny, type ZadachaDz } from './model';
 import { razborZadachi, sChertezhom } from './zadachi';
@@ -25,6 +26,7 @@ function hranenie(ege: number): number | null {
 
 /** Элемент корзины из варианта партии (номер с 1). Null — нечего выдать. */
 export function elementIzVarianta(set: VariantSet, nomer: number, nazvanie: string): ElementKorziny | null {
+  if (set.uroven === 'base') return elementIzVariantaBazy(set, nomer, nazvanie);
   const v = set.variants[nomer - 1];
   if (v === undefined) return null;
   const tasks: ZadachaDz[] = [];

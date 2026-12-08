@@ -237,6 +237,7 @@ const { napolnennyeRazdely } = requireSrc('lib/baza/razdely.ts');
 const { bankRazdela, lite, KLYUCH_BAZY } = requireSrc('lib/baza/bank.ts');
 const { prochitat, tipOtpechatka } = requireSrc('lib/baza/secret.ts');
 const { normalizeAnswer } = requireSrc('lib/otvet/index.ts');
+const { klyuchDz } = requireSrc('lib/dz2/model.ts');
 const { tex: texZapisi } = requireSrc('lib/baza/chisla.ts');
 const { shirinaGrafikaMm, MIN_PT_NA_LISTE } = requireSrc('lib/baza/sheetBazy.ts');
 const chitatJson = (f) => JSON.parse(fs.readFileSync(path.join(APP, f), 'utf8'));
@@ -277,6 +278,9 @@ for (const razdel of napolnennyeRazdely()) {
         eq(x > 0 && x < 1, true, `${gde}: вероятность ${r.otvet} строго между 0 и 1`);
       }
     }
+    /* Ключ годится для ДЗ кабинета (dz2_klyuch_ok): задача выдаётся. */
+    const kdz = klyuchDz({ tip: z.tip, otvet: r.otvet, ...(r.dopustimye ? { dopustimye: r.dopustimye } : {}) });
+    eq(kdz !== null, true, `${gde}: ключ для ДЗ («${r.otvet}», ${z.tip})`);
     /* Ответ есть в последнем шаге разбора. */
     const posledniy = r.etapy[r.etapy.length - 1].lines.join(' ');
     eq(posledniy.includes(texZapisi(r.otvet)), true, `${gde}: разбор заканчивается ответом`);

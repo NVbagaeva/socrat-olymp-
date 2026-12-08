@@ -83,14 +83,58 @@ export interface ZadachaDz {
    * ошибками» (dz2_voprosy). У разделов без своих подсказок их нет.
    */
   razbor?: { shagi: { chto: string; tex?: string }[]; voprosy?: HintStep[] };
+  /**
+   * Тип ответа задачи базы (lib/otvet/tipy.ts). Нет поля — число, как у
+   * всех задач профиля. cifry — цифры по порядку, nomera — номера по
+   * возрастанию, lyuboe — любой из dopustimye (answer — первый из них).
+   */
+  tip?: 'cifry' | 'nomera' | 'lyuboe';
+  dopustimye?: string[];
+}
+
+/**
+ * Ключ задачи базы для ДЗ: ответ в записи, которую сверяет база
+ * (dz2_klyuch_ok). null — ключ записан не так, задачу не выдать.
+ */
+export function klyuchDz(k: {
+  tip: 'chislo' | 'cifry' | 'nomera' | 'lyuboe';
+  otvet: string;
+  dopustimye?: readonly string[];
+}): Pick<ZadachaDz, 'answer' | 'tip' | 'dopustimye'> | null {
+  const bez = k.otvet.replace(/[\s\u00a0\u2009\u202f]+/g, '');
+  switch (k.tip) {
+    case 'chislo': {
+      const answer = normalnayaZapis(k.otvet);
+      return answer === null ? null : { answer };
+    }
+    case 'cifry':
+      return /^\d{1,20}$/.test(bez) ? { answer: bez, tip: 'cifry' } : null;
+    case 'nomera': {
+      const answer = [...bez].sort().join('');
+      return /^[1-9]{1,9}$/.test(answer) && new Set(answer).size === answer.length
+        ? { answer, tip: 'nomera' }
+        : null;
+    }
+    case 'lyuboe': {
+      const vse = (k.dopustimye ?? [k.otvet]).map(normalnayaZapis);
+      if (vse.length === 0 || vse.some((x) => x === null)) return null;
+      const dopustimye = [...new Set(vse as string[])];
+      return { answer: dopustimye[0] as string, tip: 'lyuboe', dopustimye };
+    }
+  }
 }
 
 export interface ElementKorziny {
   /** Ключ в корзине: повторное «В домашку» того же не дублирует. */
   key: string;
   vid: VidElementa;
-  /** Номер хранения раздела. */
+  /**
+   * Номер хранения раздела. У элемента базы — номер задания базы
+   * (у варианта базы — 0): в запрос он уходит как baza_no.
+   */
   task_no: number;
+  /** Элемент из базовой математики. Нет поля — профиль. */
+  uroven?: 'base';
   title: string;
   /** Что именно — для показа и для «Повторить ДЗ». */
   spec: Record<string, unknown>;
@@ -280,7 +324,8 @@ export function razobrat(raw: unknown): Korzina {
           typeof e.key === 'string' &&
           typeof e.title === 'string' &&
           typeof e.task_no === 'number' &&
-          ['opornye', 'trenazher', 'kartochki', 'variant', 'teoriya', 'ustnyy'].includes(e.vid),
+          ['opornye', 'trenazher', 'kartochki', 'variant', 'teoriya', 'ustnyy'].includes(e.vid) &&
+          (e.uroven === undefined || (e.uroven === 'base' && ['opornye', 'trenazher'].includes(e.vid))),
       )
       .map((e) =>
         e.vybrany === undefined || (Array.isArray(e.vybrany) && e.vybrany.every((r) => typeof r === 'string'))
@@ -449,7 +494,8 @@ export function zapros(
       return {
         position: i + 1,
         kind: e.vid,
-        task_no: e.vid === 'ustnyy' ? null : e.task_no,
+        task_no: e.vid === 'ustnyy' || e.uroven === 'base' ? null : e.task_no,
+        ...(e.uroven === 'base' ? { uroven: 'base', baza_no: e.task_no > 0 ? e.task_no : null } : {}),
         title: e.title,
         spec: e.vid === 'ustnyy' ? specUstnyyDlyaBazy(specUstnyy(e.spec)) : e.spec,
         goal_kind: e.vid === 'trenazher' ? (e.goal_kind ?? 'all') : 'all',

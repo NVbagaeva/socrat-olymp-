@@ -13,16 +13,17 @@ import { clsx } from 'clsx';
 import { DZ2 } from '@/content/dz2';
 import { AUTH_ENABLED } from '@/lib/auth/config';
 import { useSessionUser } from '@/lib/auth/session';
-import { dz2Razdel } from '@/lib/dz2/config';
+import { DZ2_ON, dz2Razdel } from '@/lib/dz2/config';
 import { zaregistrirovat } from '@/lib/dz2/aktivnyyBlok';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { DZ2_HREF } from '@/lib/dz2/links';
 import type { ElementKorziny } from '@/lib/dz2/model';
 import './dz2.css';
 
-export function useUchitelDz2(taskNo: number): boolean {
+/** Кнопка видна учителю: в разделе выдачи профиля или (baza) в задании базы. */
+export function useUchitelDz2(taskNo: number, baza = false): boolean {
   const user = useSessionUser();
-  return AUTH_ENABLED && user !== null && user.role === 'tutor' && dz2Razdel(taskNo);
+  return AUTH_ENABLED && user !== null && user.role === 'tutor' && (baza ? DZ2_ON : dz2Razdel(taskNo));
 }
 
 export function VDomashku({
@@ -31,8 +32,11 @@ export function VDomashku({
   element,
   className,
   disabled = false,
+  baza = false,
 }: {
   taskNo: number;
+  /** Задание базовой математики: taskNo — номер задания базы. */
+  baza?: boolean;
   /** Ключ элемента в корзине — по нему видно, что он уже там. */
   klyuch: string;
   /** Собрать элемент: опорные собирают задачи сразу. */
@@ -40,7 +44,7 @@ export function VDomashku({
   className?: string;
   disabled?: boolean;
 }) {
-  const vidno = useUchitelDz2(taskNo);
+  const vidno = useUchitelDz2(taskNo, baza);
   const k = useKorzina();
   const [idet, setIdet] = useState(false);
   const [oshibka, setOshibka] = useState(false);

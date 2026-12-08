@@ -30,7 +30,7 @@ export function VDomashkuVariant({ set }: { set: VariantSet }) {
   const uzhe = k.elementy.some((e) => e.key === `variant:${set.code}:${n}`);
 
   function dobavit() {
-    const e = elementIzVarianta(set, n, t.nazvanie(n, set.code));
+    const e = elementIzVarianta(set, n, t.nazvanie(n, set.code, set.uroven === 'base'));
     if (e === null) {
       setOshibka(true);
       return;

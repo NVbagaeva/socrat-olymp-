@@ -49,8 +49,12 @@ export function VDomashkuTrenazher({
   tipov,
   vse = false,
   katalog,
+  baza = false,
 }: {
+  /** Номер хранения раздела; у базы — номер задания базы. */
   taskNo: number;
+  /** Тренажёр базовой математики: tipy — прототипы банка базы. */
+  baza?: boolean;
   tipy: readonly string[];
   /** Сколько типов в названии, если tipy — прототипы адаптера (№3: тип → прототипы). */
   tipov?: number;
@@ -60,16 +64,22 @@ export function VDomashkuTrenazher({
   katalog?: readonly TipKataloga[];
 }) {
   const sorted = [...tipy].sort();
+  const klyuch = `trenazher:${baza ? 'baza' : ''}${taskNo}:${sorted.join(',')}`;
+  const tipovV = vse ? 0 : (tipov ?? sorted.length);
   return (
     <VDomashku
       taskNo={taskNo}
-      klyuch={`trenazher:${taskNo}:${sorted.join(',')}`}
+      baza={baza}
+      klyuch={klyuch}
       element={() => {
         const e = {
-          key: `trenazher:${taskNo}:${sorted.join(',')}`,
+          key: klyuch,
           vid: 'trenazher' as const,
           task_no: taskNo,
-          title: DZ2.elementy.trenazher(nomerEgeRazdela(taskNo), vse ? 0 : (tipov ?? sorted.length)),
+          ...(baza ? { uroven: 'base' as const } : {}),
+          title: baza
+            ? DZ2.elementy.trenazherBazy(taskNo, tipovV)
+            : DZ2.elementy.trenazher(nomerEgeRazdela(taskNo), tipovV),
           spec: { tipy: sorted },
           tipy: sorted,
           zapas: 10,

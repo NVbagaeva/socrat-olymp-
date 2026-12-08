@@ -156,6 +156,30 @@ export async function analogBazy(
   return zadacha({ z, proto, id });
 }
 
+/**
+ * Задача прототипа для запаса тренажёра в ДЗ: задание no, прототип
+ * protoId, задача по зерну и не из vzyato (ключи «slug:id»). null —
+ * прототипа нет или все его задачи уже взяты.
+ */
+export async function zadachaZapasaBazy(
+  no: number,
+  protoId: string,
+  zerno: string,
+  vzyato: ReadonlySet<string>,
+): Promise<VariantTask | null> {
+  const indeks = await zagruzitIndeks();
+  const z = indeks.zadaniya.find((x) => x.no === no);
+  const proto = z?.prototipy.find((p) => p.id === protoId);
+  if (z === undefined || proto === undefined) return null;
+  const svoi = `${z.slug}:`;
+  const uzhe = new Set(
+    [...vzyato].filter((t) => t.startsWith(svoi)).map((t) => t.slice(svoi.length)),
+  );
+  const id = zadachaPrototipa(proto, rngOf(`baza:dz|${zerno}|${no}|${protoId}`), uzhe);
+  if (uzhe.has(id)) return null;
+  return zadacha({ z, proto, id });
+}
+
 /** Партия вариантов базы. failed — задания, чьи задачи не загрузились. */
 export async function sobratVariantBazy(
   config: VariantConfig,

@@ -116,12 +116,13 @@ export function Vydacha() {
       if (e.vid === 'trenazher') {
         const tipy = e.tipy ?? [];
         const zapas = e.zapas ?? 10;
+        const baza = e.uroven === 'base';
         if (n.individual) {
           const po: Record<string, Awaited<ReturnType<typeof sobratZapas>>> = {};
-          for (const s of poluchateli()) po[s] = await sobratZapas(e.task_no, tipy, zapas, `${seed}|${s}`);
+          for (const s of poluchateli()) po[s] = await sobratZapas(e.task_no, tipy, zapas, `${seed}|${s}`, baza);
           out[e.key] = { poUchenikam: po };
         } else {
-          out[e.key] = { obshchie: await sobratZapas(e.task_no, tipy, zapas, seed) };
+          out[e.key] = { obshchie: await sobratZapas(e.task_no, tipy, zapas, seed, baza) };
         }
       }
     }
@@ -485,7 +486,10 @@ function VyborZadach({ e }: { e: ElementKorziny }) {
 function VyborTipov({ e }: { e: ElementKorziny }) {
   const katalog = e.katalog ?? [];
   const otmecheny = new Set(otmechennyeTipy(e));
-  const nazvanie = (n: number, vse: boolean) => DZ2.elementy.trenazher(nomerEgeRazdela(e.task_no), vse ? 0 : n);
+  const nazvanie = (n: number, vse: boolean) =>
+    e.uroven === 'base'
+      ? DZ2.elementy.trenazherBazy(e.task_no, vse ? 0 : n)
+      : DZ2.elementy.trenazher(nomerEgeRazdela(e.task_no), vse ? 0 : n);
   const vybrat = (ids: Iterable<string>) => korzina.vybratTipy(e.key, [...ids], nazvanie);
   const gruppy: { gruppa: string; tipy: typeof katalog }[] = [];
   for (const t of katalog) {

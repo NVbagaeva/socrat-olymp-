@@ -623,9 +623,8 @@ export function VariantScreen({
       {set === null ? null : (
         <>
           <OnlinePanel set={set} meta={shown} stale={stale} busy={busy} onSeries={seriya} />
-          {/* Домашка кабинета проверяет ответы и ведёт журнал по разделам
-              профиля: вариант базы туда пока не выдаётся. */}
-          {baza ? null : <VDomashkuVariant set={set} />}
+          {/* Вариант базы идёт в ДЗ с типами ответов (lib/dz2/baza.ts). */}
+          <VDomashkuVariant set={set} />
         </>
       )}
 
