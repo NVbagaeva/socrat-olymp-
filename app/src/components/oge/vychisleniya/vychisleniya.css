@@ -1,0 +1,184 @@
+/* Задание 6 ОГЭ «Дроби и степени»: выражение условия, каталог типов
+   по группам, свойства типа и памятка. Только токены сайта — тёмная
+   тема меняет их сама; формулы набирает KaTeX (шрифт формул банка). */
+
+/* ── Выражение условия: крупно, отдельной строкой ─────────────── */
+.vych-vyrazhenie {
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--color-border-info);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: 1.3rem;
+  line-height: 1.4;
+  text-align: center;
+  -webkit-overflow-scrolling: touch;
+}
+.vych-vyrazhenie .katex {
+  font-size: 1.1em;
+}
+
+/* Формулы разбора набраны в полный рост (\displaystyle): строкам
+   шага — больше воздуха, чтобы дроби соседних строк не слипались.
+   Только на этой странице: классы vych-razbor и vych-tren. */
+.vych-razbor .oge-razbor .stk-shag__chto,
+.vych-tren .oge-razbor .stk-shag__chto {
+  line-height: 2.3;
+}
+
+/* ── Каталог: типы по группам ─────────────────────────────────── */
+.vych-katalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+.vych-katalog__gruppa {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+.vych-katalog__z {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.vych-katalog__opisanie {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.vych-katalog__spisok {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.vych-katalog__ssylka {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.vych-katalog__ssylka:hover {
+  background: var(--color-surface-info);
+  color: var(--color-primary-text);
+}
+.vych-katalog__ssylka:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.vych-katalog__nomer {
+  flex: none;
+  min-width: 1.75rem;
+  color: var(--color-primary-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Группа типов на странице ─────────────────────────────────── */
+.vych-gruppa {
+  margin-top: var(--space-8);
+}
+.vych-gruppa__z {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.vych-gruppa__opisanie {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+/* ── Свойства типа: дано, спрашивают, ответ, ловушка ──────────── */
+.vych-tip {
+  scroll-margin-top: 88px;
+}
+.vych-svoystva {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  max-width: 72ch;
+  margin: 0;
+}
+.vych-svoystva dt {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding-top: 2px;
+}
+.vych-svoystva dd {
+  margin: 0;
+}
+.vych-svoystva__lovushka {
+  color: var(--color-accent-text);
+}
+.vych-primer {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+}
+.vych-primer__metka {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+
+/* ── Памятка: что запомнить, частые ошибки ────────────────────── */
+.vych-pamyatka {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-4);
+}
+.vych-pamyatka__blok {
+  padding: var(--space-5);
+}
+.vych-pamyatka__z {
+  margin: 0 0 var(--space-3);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.vych-pamyatka__spisok {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.9;
+}
+
+@media (max-width: 600px) {
+  .vych-vyrazhenie {
+    padding: var(--space-2) var(--space-3);
+    font-size: 1.15rem;
+  }
+  .vych-svoystva {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .vych-svoystva dd {
+    margin-bottom: var(--space-2);
+  }
+  .vych-pamyatka__blok {
+    padding: var(--space-4);
+  }
+}

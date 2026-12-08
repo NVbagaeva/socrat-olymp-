@@ -1,0 +1,171 @@
+/* Задание 7 ОГЭ «Числа, координатная прямая»: рисунок прямой
+   (KoordinatnayaPryamaya.tsx), варианты ответа, карточки типов.
+   Только токены сайта: чертёж — --chertezh-*, подписи — шрифтом формул
+   (--font-math), как у планов и чертежей банка ЕГЭ; тёмная тема меняет
+   сами токены. */
+
+/* ── Рисунок ──────────────────────────────────────────────────── */
+.chp-risunok {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-info);
+  border-radius: var(--radius-lg);
+  background: var(--chertezh-fon);
+}
+.chp-pr {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+  font-family: var(--font-math);
+}
+.chp-pr__os,
+.chp-pr__shtrikh {
+  stroke: var(--chertezh-liniya);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.chp-pr__strelka {
+  fill: var(--chertezh-liniya);
+}
+.chp-pr__chislo,
+.chp-pr__drob text {
+  fill: var(--chertezh-tekst);
+  font-size: 19px;
+  font-weight: 600;
+}
+.chp-pr__drob text {
+  font-size: 17px;
+}
+.chp-pr__drob line {
+  stroke: var(--chertezh-tekst);
+  stroke-width: 1.2;
+}
+.chp-pr__tochka {
+  fill: var(--chertezh-akcent);
+  stroke: var(--chertezh-fon);
+  stroke-width: 1.5;
+}
+.chp-pr__imya {
+  fill: var(--chertezh-akcent-tekst);
+  font-size: 22px;
+  font-weight: 700;
+}
+.chp-pr__imya--kursiv {
+  font-style: italic;
+}
+
+/* ── Варианты ответа «1) … 2) …» ─────────────────────────────── */
+.chp-varianty {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+.chp-varianty li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.chp-varianty__nomer {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Типы задач ───────────────────────────────────────────────── */
+.chp-gruppa {
+  margin-top: var(--space-8);
+}
+.chp-gruppa__z {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.chp-gruppa__lid {
+  max-width: 62ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+.chp-tip__z {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: 650;
+}
+.chp-tip__pasport {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.chp-tip__pasport dt {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+.chp-tip__pasport dd {
+  margin: 0;
+}
+.chp-tip__primer {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.chp-tip__istochnik {
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.chp-razbor > summary {
+  width: max-content;
+  cursor: pointer;
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+.chp-razbor > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 4px);
+}
+
+/* ── Частые ошибки ────────────────────────────────────────────── */
+.chp-oshibki {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chp-oshibki li {
+  padding: var(--space-4);
+  line-height: var(--lh-body);
+}
+.chp-oshibki strong {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+@media (max-width: 600px) {
+  .chp-risunok {
+    padding: var(--space-2);
+  }
+  .chp-tip__pasport {
+    grid-template-columns: 1fr;
+  }
+  .chp-tip__pasport dd + dt {
+    margin-top: var(--space-1);
+  }
+}
