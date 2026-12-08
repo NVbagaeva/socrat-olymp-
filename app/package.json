@@ -300,6 +300,7 @@
     "test:oge-pechi": "node scripts/check-oge-pechi.mjs",
     "test:oge-tarify": "node scripts/check-oge-tarify.mjs",
     "test:oge-uchastok": "node scripts/check-oge-uchastok.mjs",
+    "test:oge-shiny": "node scripts/check-oge-shiny.mjs",
     "test:dz2-oshibki": "node scripts/check-dz2-oshibki.mjs",
     "test:ustnyy-schet": "node scripts/check-ustnyy-schet.mjs",
     "test:ustnyy-schet-site": "node scripts/check-ustnyy-schet-site.mjs",
