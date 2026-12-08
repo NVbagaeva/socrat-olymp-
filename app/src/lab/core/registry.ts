@@ -3,6 +3,7 @@ import type { Category, CategoryId, ToolDef } from './types';
 
 export const CATEGORIES: Category[] = [
   { id: 'shapes', title: 'Фигуры', color: LC.teal },
+  { id: 'stickers', title: 'Стикеры', color: LC.red },
   { id: 'instruments', title: 'Чертёжные инструменты', color: LC.blue },
   { id: 'plane', title: 'Планиметрия', color: LC.green },
   { id: 'solid', title: 'Стереометрия', color: LC.violet },

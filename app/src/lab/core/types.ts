@@ -77,7 +77,8 @@ export type CategoryId =
   | 'fractions'
   | 'functions'
   | 'algebra'
-  | 'probability';
+  | 'probability'
+  | 'stickers';
 
 export interface Category {
   id: CategoryId;
