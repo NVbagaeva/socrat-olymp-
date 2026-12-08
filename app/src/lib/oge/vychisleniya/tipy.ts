@@ -66,7 +66,7 @@ export const GRUPPY: readonly Gruppa[] = [
   {
     kod: 'stepeni',
     nazvanie: 'Степени',
-    opisanie: 'Степени отрицательных чисел, числа вида a · 10ⁿ, нули в десятичных дробях',
+    opisanie: 'Степени отрицательных чисел, степени десятки, нули в десятичных дробях',
   },
 ];
 
@@ -180,7 +180,7 @@ export const TIPY: readonly TipZadachi[] = [
   {
     kod: 'drob-s-edinicey',
     gruppa: 'etazhi',
-    nazvanie: 'Десятичная дробь над 1 ± 1/n',
+    nazvanie: 'Десятичная дробь над суммой с единицей',
     vid: '$\\dfrac{3{,}4}{1-\\frac{1}{18}}$',
     dano: 'Десятичная дробь, делённая на $1+\\frac{1}{n}$ или $1-\\frac{1}{n}$.',
     sprosit: ZNACHENIE,
@@ -276,9 +276,9 @@ export const TIPY: readonly TipZadachi[] = [
   {
     kod: 'stepen-10',
     gruppa: 'stepeni',
-    nazvanie: 'Степень числа −10',
+    nazvanie: 'Степень минус десяти',
     vid: '$-0{,}4\\cdot(-10)^{2}+54$',
-    dano: 'Десятичная дробь, умноженная на квадрат или куб числа −10, и ещё одно слагаемое.',
+    dano: 'Десятичная дробь, умноженная на квадрат или куб числа $-10$, и ещё одно слагаемое.',
     sprosit: ZNACHENIE,
     otvet: CHISLO,
     lovushka:
@@ -300,7 +300,7 @@ export const TIPY: readonly TipZadachi[] = [
   {
     kod: 'standartnyy-vid',
     gruppa: 'stepeni',
-    nazvanie: 'Числа вида a · 10ⁿ',
+    nazvanie: 'Числа со степенью десятки',
     vid: '$(1{,}3\\cdot 10^{-2})\\cdot(6\\cdot 10^{-3})$',
     dano: 'Произведение чисел, записанных в виде $a\\cdot 10^{n}$, иногда со степенью скобки.',
     sprosit: ZNACHENIE,
