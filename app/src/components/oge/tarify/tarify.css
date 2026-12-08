@@ -1,0 +1,92 @@
+/* ── Сюжет «Тарифы» (components/oge/tarify) ─────────────────────────
+   Только своё: график расхода, список пакетов, таблица нового тарифа.
+   Остальное — общие кирпичи oge.css. Цвета и шрифт графика — как у
+   чертежей банка ЕГЭ (--chertezh-*, tokens.css): сетка, синяя сплошная
+   линия минут, оранжевая пунктирная гигабайт, подписи антиквой
+   (--font-math). Тёмная тема меняет сами токены. */
+
+.tarify-grafik {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  max-width: 760px;
+  height: auto;
+  margin-inline: auto;
+  background: var(--chertezh-fon);
+  font-family: var(--font-math);
+}
+.tarify-grafik__setka line {
+  stroke: var(--chertezh-setka);
+  stroke-width: 0.9;
+  opacity: 0.55;
+}
+.tarify-grafik__setka--melkaya line {
+  stroke-dasharray: 4 4;
+  opacity: 0.4;
+}
+.tarify-grafik__osi line {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 1.2;
+}
+.tarify-grafik__shkala text {
+  fill: var(--chertezh-podpis);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.tarify-grafik__os {
+  fill: var(--chertezh-tekst);
+  font-size: 16px;
+  font-style: italic;
+}
+.tarify-grafik__minuty,
+.tarify-grafik__gb {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tarify-grafik__minuty {
+  stroke: var(--chertezh-liniya);
+}
+.tarify-grafik__gb {
+  stroke: var(--chertezh-akcent);
+  stroke-dasharray: 8 6;
+}
+.tarify-grafik__tochki-minuty circle {
+  fill: var(--chertezh-liniya);
+  stroke: var(--chertezh-fon);
+  stroke-width: 1.5;
+}
+.tarify-grafik__tochki-gb circle {
+  fill: var(--chertezh-akcent);
+  stroke: var(--chertezh-fon);
+  stroke-width: 1.5;
+}
+
+/* Пакеты тарифа — список с маркерами, как в условии ФИПИ. */
+.tarify-pakety {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 72ch;
+  margin: calc(-1 * var(--space-3)) 0 0;
+  padding-left: 1.4em;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+.tarify-pakety li::marker {
+  color: var(--color-primary-text);
+}
+
+/* Условия нового тарифа: подзаголовки «В абонентскую плату включены…». */
+.tarify-tablica-razdely tbody th {
+  font-weight: 500;
+}
+.tarify-tablica-razdely td {
+  white-space: nowrap;
+}
+.tarify-tablica-razdely__razdel th {
+  padding-top: var(--space-3);
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: left;
+}

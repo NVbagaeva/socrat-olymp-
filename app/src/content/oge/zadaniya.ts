@@ -79,7 +79,7 @@ export const OGE_SYUZHETY: readonly OgeSyuzhet[] = [
   { kod: 'uchastok', nazvanie: 'Участок', opisanie: 'План дачного участка', gotovo: false },
   { kod: 'pechi', nazvanie: 'Печи для бани', opisanie: 'Выбор печи по объёму и цене', gotovo: false },
   { kod: 'shiny', nazvanie: 'Шины', opisanie: 'Маркировка и размеры колёс', gotovo: false },
-  { kod: 'tarify', nazvanie: 'Тарифы', opisanie: 'Мобильная связь и интернет', gotovo: false },
+  { kod: 'tarify', nazvanie: 'Тарифы', opisanie: 'Мобильная связь и интернет', gotovo: true },
   { kod: 'plan-mestnosti', nazvanie: 'План местности', opisanie: 'Деревни, дороги и маршруты', gotovo: false },
 ];
 
