@@ -1,0 +1,121 @@
+/* Сюжет «Шины» (ОГЭ, задания 1–5): рисунки колеса и таблица размеров.
+   Только токены сайта: чертёж — --chertezh-*, как планы «Квартиры» и
+   чертежи банка ЕГЭ; в тёмной теме токены меняются сами. */
+
+.shiny-risunki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-4) var(--space-6);
+}
+.shiny-risunki__ris {
+  flex: 1 1 240px;
+  max-width: 280px;
+  margin: 0;
+  text-align: center;
+}
+.shiny-risunki__ris figcaption {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+}
+
+.shiny-koleso {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--chertezh-fon);
+  font-family: var(--font-math);
+}
+.shiny-koleso__rezina {
+  fill: var(--chertezh-zalivka-siniy);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.shiny-koleso__protektor line {
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.2;
+}
+.shiny-koleso__bort {
+  fill: none;
+  stroke: var(--chertezh-liniya);
+  stroke-width: 0.8;
+}
+.shiny-koleso__disk {
+  fill: var(--chertezh-zalivka-svet);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.shiny-koleso__obod {
+  fill: none;
+  stroke: var(--chertezh-liniya);
+  stroke-width: 0.8;
+}
+.shiny-koleso__okno {
+  fill: var(--chertezh-fon);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.2;
+}
+.shiny-koleso__bolt {
+  fill: var(--chertezh-liniya);
+}
+.shiny-koleso__markirovka {
+  fill: var(--chertezh-tekst);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.shiny-koleso__os {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 1;
+  stroke-dasharray: 12 3 2 3;
+}
+.shiny-koleso__vynos line {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 0.8;
+}
+.shiny-koleso__razmer line {
+  stroke: var(--chertezh-akcent);
+  stroke-width: 1.2;
+}
+.shiny-koleso__razmer path {
+  fill: var(--chertezh-akcent);
+}
+.shiny-koleso__razmer text {
+  fill: var(--chertezh-akcent-tekst);
+  font-size: 19px;
+  font-style: italic;
+}
+
+/* Таблица разрешённых размеров: шапка в две строки, как у ФИПИ. */
+.shiny-tablica td {
+  white-space: nowrap;
+}
+.shiny-tablica .shiny-tablica__stolbec {
+  background: var(--chertezh-akcent-zalivka);
+}
+.shiny-uslovie__tablica {
+  display: grid;
+  gap: var(--space-3);
+}
+.shiny-koleso__protektor-lenta {
+  fill: var(--chertezh-zalivka-siniy);
+}
+.shiny-koleso__kanavki :is(polyline, path) {
+  fill: none;
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.1;
+  opacity: 0.55;
+}
+.shiny-koleso__kontur {
+  fill: none;
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+/* Выносные линии диска идут сквозь протектор — пунктиром. */
+.shiny-koleso__vynos .shiny-koleso__skvoz {
+  stroke-dasharray: 3 3;
+}
