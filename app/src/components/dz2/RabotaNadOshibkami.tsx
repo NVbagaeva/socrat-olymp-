@@ -11,8 +11,13 @@
  *      собирает браузер адаптером раздела (как тренажёр ДЗ), ответ
  *      сверяется здесь же; ошибся — подсказка-вопросы этой задачи.
  *
- * Решённые похожие пишутся в журнал (тренажёр, place_ref «oshibki:…»):
- * учитель видит работу над ошибками в статистике ученика. Что уже
+ * Задачи базовой математики: похожие — тот же прототип банка базы с
+ * другими числами (lib/variant/baza/sborka.ts), ответ — по типу ключа
+ * (цифры, номера, любое из списка).
+ *
+ * Решённые похожие профиля пишутся в журнал (тренажёр, place_ref
+ * «oshibki:…»): учитель видит работу над ошибками в статистике ученика.
+ * Журнал ведётся по разделам профиля, задачи базы туда не идут. Что уже
  * закреплено, помнит браузер — после перезагрузки не надо решать снова.
  */
 
@@ -33,7 +38,8 @@ import {
 } from '@/lib/dz2/oshibki';
 import type { DomashkaUchenika } from '@/lib/dz2/uchenik';
 import { sChertezhom, svgFigury } from '@/lib/dz2/zadachi';
-import { formatHint } from '@/lib/otvet';
+import { formatHint, fractionRightHint } from '@/lib/otvet';
+import { proverit as proveritTip } from '@/lib/otvet/tipy';
 import { verdictOf } from '@/lib/variant/online/proverka';
 import { loadAdapters } from '@/lib/variant/load';
 import type { EgeNo, HintStep, VariantTask } from '@/lib/variant/types';
@@ -132,7 +138,12 @@ function OshibkaKartochka({
 }) {
   const [voprosy, setVoprosy] = useState<HintStep[] | null | 'gruzim' | 'net'>(null);
   const [pohozhie, setPohozhie] = useState<VariantTask[] | 'gruzim' | 'oshibka' | null>(null);
-  const egeNomer = o.element.task_no === null ? nomer : nomerEgeRazdela(o.element.task_no);
+  const egeNomer =
+    o.baza === true
+      ? t.nomerBazy(o.razdel)
+      : o.element.task_no === null
+        ? nomer
+        : nomerEgeRazdela(o.element.task_no);
   const poslednyaya = o.zadacha.answers?.at(-1)?.a;
 
   const razobrat = async () => {
@@ -149,6 +160,10 @@ function OshibkaKartochka({
     if (o.prototip === null) return;
     setPohozhie('gruzim');
     try {
+      if (o.baza === true) {
+        setPohozhie(await pohozhieBazy(dz, o));
+        return;
+      }
       const no = o.razdel as EgeNo;
       const { adapters } = await loadAdapters([no]);
       const adapter = adapters.get(no);
@@ -222,7 +237,7 @@ function OshibkaKartochka({
                     k={i + 1}
                     n={pohozhie.length}
                     dzId={dz.id}
-                    razdel={o.razdel}
+                    razdel={o.baza === true ? null : o.razdel}
                     resheno={resheno.has(klyuch)}
                     onVerno={() => otmetit(klyuch)}
                   />
@@ -234,6 +249,21 @@ function OshibkaKartochka({
       )}
     </li>
   );
+}
+
+/** Похожие на ошибку в задаче базы: тот же прототип банка базы, не из ДЗ. */
+async function pohozhieBazy(dz: DomashkaUchenika, o: Oshibka): Promise<VariantTask[]> {
+  if (o.prototip === null) return [];
+  const { zadachaZapasaBazy } = await import('@/lib/variant/baza/sborka');
+  const uzhe = zadachiDz(dz);
+  const out: VariantTask[] = [];
+  for (let k = 1; k <= POHOZHIH_NA_OSHIBKU; k += 1) {
+    const z = await zadachaZapasaBazy(o.razdel, o.prototip, solPohozhey(dz.id, o, k), uzhe);
+    if (z === null) break;
+    uzhe.add(z.taskId);
+    out.push(z);
+  }
+  return out;
 }
 
 function Pohozhaya({
@@ -249,7 +279,8 @@ function Pohozhaya({
   k: number;
   n: number;
   dzId: string;
-  razdel: number;
+  /** Раздел профиля для журнала; null — задача базы, в журнал не пишется. */
+  razdel: number | null;
   resheno: boolean;
   onVerno: () => void;
 }) {
@@ -259,7 +290,7 @@ function Pohozhaya({
   const [podskazka, setPodskazka] = useState(false);
   const [reshenie, setReshenie] = useState(false);
   const zapis = useZapisZadachi(
-    resheno
+    resheno || razdel === null
       ? null
       : {
           id: `oshibki-${dzId}-${z.taskId}`.slice(0, 64),
@@ -277,13 +308,24 @@ function Pohozhaya({
   const hints = z.hints ?? [];
 
   const proverit = () => {
-    const v = verdictOf(value, z.answer);
-    if (v.kind === 'format') {
-      setFormat(formatHint(v.problem, null));
-      return;
+    let verno: boolean;
+    if (z.klyuch !== undefined) {
+      /* Задача базы: проверка по типу ответа, подсказка о записи — своя. */
+      const p = proveritTip(value, z.klyuch);
+      if (p.kind === 'format' || p.kind === 'fractionRight') {
+        setFormat(p.kind === 'format' ? p.hint : fractionRightHint(p.decimal));
+        return;
+      }
+      verno = p.kind === 'right';
+    } else {
+      const v = verdictOf(value, z.answer);
+      if (v.kind === 'format') {
+        setFormat(formatHint(v.problem, null));
+        return;
+      }
+      verno = v.kind === 'right';
     }
     setFormat(null);
-    const verno = v.kind === 'right';
     zapis?.popytka(value, verno);
     if (verno) {
       setItog('verno');
@@ -313,6 +355,7 @@ function Pohozhaya({
           <AnswerInput
             value={value}
             state={itog === 'neverno' ? 'error' : 'default'}
+            tip={z.klyuch?.tip ?? 'chislo'}
             aria-label={t.proverit}
             onChange={(next) => {
               setValue(next);

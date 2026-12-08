@@ -21,8 +21,13 @@ const S_ADAPTEROM: ReadonlySet<ElementUchenika['kind']> = new Set(['trenazher', 
 export interface Oshibka {
   element: ElementUchenika;
   zadacha: ZadachaUchenika;
-  /** Номер раздела для адаптера (номер хранения, как в sborka.ts). */
+  /**
+   * Номер раздела для адаптера (номер хранения, как в sborka.ts). У
+   * задачи базы — номер задания базы: похожие берутся из банка базы.
+   */
   razdel: number;
+  /** Задача базовой математики (lib/dz2/baza.ts). */
+  baza?: true;
   /** Прототип адаптера для похожих; null — похожих не будет. */
   prototip: string | null;
 }
@@ -38,10 +43,12 @@ export function oshibkiDz(dz: DomashkaUchenika): Oshibka[] {
   if (dz.kontrol) return [];
   const out: Oshibka[] = [];
   for (const element of [...dz.items].sort((a, b) => a.position - b.position)) {
-    if (!S_ADAPTEROM.has(element.kind) || element.task_no === null) continue;
+    const baza = element.uroven === 'base';
+    if (!S_ADAPTEROM.has(element.kind) || (element.task_no === null && !baza)) continue;
     for (const zadacha of [...(element.tasks ?? [])].sort((a, b) => a.position - b.position)) {
       if (zadacha.state !== 'wrong' && zadacha.state !== 'revealed') continue;
-      out.push({ element, zadacha, ...istochnik(element, zadacha) });
+      const ist = baza ? istochnikBazy(element, zadacha) : istochnik(element, zadacha);
+      if (ist !== null) out.push({ element, zadacha, ...ist });
     }
   }
   return out;
@@ -61,6 +68,20 @@ function istochnik(
   if (v !== null) return { razdel: Number(v[1]), prototip: z.kind };
   if (e.kind === 'trenazher') return { razdel: e.task_no as number, prototip: z.kind };
   return { razdel: e.task_no as number, prototip: null };
+}
+
+/**
+ * Задача базы: тренажёр — задание элемента (baza_no), вариант — номер
+ * из ссылки «v{вариант}.{номер}:…». Тип задачи — прототип банка базы,
+ * похожие есть у каждой. null — номер задания не найден.
+ */
+function istochnikBazy(
+  e: ElementUchenika,
+  z: ZadachaUchenika,
+): { razdel: number; prototip: string; baza: true } | null {
+  const v = IZ_VARIANTA.exec(z.task_ref);
+  const no = v !== null ? Number(v[1]) : (e.baza_no ?? null);
+  return no === null ? null : { razdel: no, prototip: z.kind, baza: true };
 }
 
 /** Соль похожей задачи: та же после перезагрузки, у разных ошибок разная. */

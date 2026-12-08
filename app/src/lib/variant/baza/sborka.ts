@@ -15,7 +15,7 @@ import { klyuchZadachi } from '@/lib/baza/bank';
 import { otvetBazy, razborBazy, uslovieSRisunkom } from '@/lib/baza/listBazy';
 import { dataUrl } from '@/lib/dataUrl';
 import { tipOtpechatka } from '@/lib/baza/secret';
-import { answerHtml } from '../adapters/common';
+import { answerHtml, hintSteps } from '../adapters/common';
 import type { EgeNo, Variant, VariantConfig, VariantSet, VariantTask } from '../types';
 import { VERSIYA_BAZY, zashifrovat } from './kod';
 import type { IndeksBazy, PrototipIndeksa, ZadanieIndeksa } from './tipy';
@@ -128,6 +128,8 @@ async function zadacha(p: Plan): Promise<VariantTask> {
     },
     solutionTeacher: razbor,
     solutionStudent: razbor,
+    /* Подсказки-вопросы тренажёра базы: онлайн-вариант, ДЗ и работа над ошибками. */
+    hints: hintSteps(r.hints),
     fallbacks: [],
     ref: { baza: p.z.slug, id: p.id },
   };
