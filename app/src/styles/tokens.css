@@ -342,6 +342,12 @@
   --color-metod-5: var(--violet-600);
   --color-metod-5-soft: var(--violet-50);
   --color-metod-5-border: color-mix(in srgb, var(--violet-600) 22%, var(--white));
+  /* Раздел ОГЭ: свой фиолетовый, чтобы отличался от синего ЕГЭ
+     (components/oge, кнопка на главной, пункт шапки). Смешан с
+     поверхностью — в тёмной теме подстраивается сам. */
+  --color-oge: var(--violet-600);
+  --color-oge-text: var(--violet-700);
+  --color-oge-soft: color-mix(in srgb, var(--violet-600) 12%, var(--color-surface));
   /* Плашки Callout (components/ui/Callout.tsx): «Важно», «Запомни»,
      «Лайфхак». Устройство одно — кремовая заливка, рамка 1px,
      полоска 3px слева, метка со значком; меняется только акцент.

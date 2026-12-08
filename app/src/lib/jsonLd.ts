@@ -102,3 +102,56 @@ export function uchitelyuJsonLd(d: {
     ],
   }).replace(/</g, '\\u003c');
 }
+
+/**
+ * Раздел ОГЭ: курс подготовки (Course), путь до страницы (BreadcrumbList)
+ * и, если передан, список заданий (ItemList). Вопросы-ответы (FAQPage)
+ * ставит сам текстовый блок — SeoTekstBlok.
+ */
+export function ogeJsonLd(d: {
+  name: string;
+  description: string;
+  url: string;
+  crumbs: readonly { name: string; url: string }[];
+  spisok?: readonly { name: string; url?: string }[];
+}): string {
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'Course',
+      name: d.name,
+      description: d.description,
+      url: `${SITE_URL}${d.url}`,
+      inLanguage: 'ru',
+      educationalLevel: '9 класс, ОГЭ',
+      about: 'ОГЭ по математике',
+      isAccessibleForFree: true,
+      provider: { '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/` },
+      author: { '@id': `${SITE_URL}/about/#person` },
+      hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: d.crumbs.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.name,
+        item: `${SITE_URL}${c.url}`,
+      })),
+    },
+  ];
+  if (d.spisok !== undefined) {
+    graph.push({
+      '@type': 'ItemList',
+      itemListElement: d.spisok.map((s, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: s.name,
+        ...(s.url === undefined ? {} : { url: `${SITE_URL}${s.url}` }),
+      })),
+    });
+  }
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
+    /</g,
+    '\\u003c',
+  );
+}

@@ -1,0 +1,154 @@
+/* ── Сюжет «Печь для бани» (ОГЭ, задания 1–5) ─────────────────────
+   Схема парилки (SkhemaParilki) и чертёж передней панели печи
+   (ChertezhPechi). Цвета и шрифт — как у чертежей банка ЕГЭ и плана
+   «Квартиры» (--chertezh-*, tokens.css): синие линии на светлом поле,
+   числа и буквы — антиквой (--font-math), радиус и треугольник
+   разбора — оранжевым акцентом. Тёмная тема меняет сами токены. */
+
+.pechi-chertezh {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  font-family: var(--font-math);
+}
+.pechi-chertezh--parilka {
+  max-width: 600px;
+}
+.pechi-chertezh--pech {
+  max-width: 440px;
+}
+.pechi-podpis-risunka {
+  margin-top: var(--space-2);
+  color: var(--color-text-tertiary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  text-align: center;
+}
+
+/* Парилка: грани, невидимые рёбра, дверь. */
+.pechi-grani polygon {
+  fill: var(--chertezh-zalivka-svet);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.pechi-grani .pechi-gran-bok {
+  fill: var(--chertezh-zalivka-siniy);
+}
+.pechi-nevidimye line {
+  stroke: var(--chertezh-setka);
+  stroke-width: 1.4;
+  stroke-dasharray: 6 5;
+}
+.pechi-dver rect {
+  fill: var(--chertezh-fon);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.6;
+}
+.pechi-dver circle {
+  fill: var(--chertezh-liniya);
+}
+
+/* Размеры: тонкая линия со стрелками, число на подложке цвета поля. */
+.pechi-razmer line {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 1.2;
+}
+.pechi-razmer polygon {
+  fill: var(--chertezh-podpis);
+}
+.pechi-chislo,
+.pechi-bukva,
+.pechi-r {
+  paint-order: stroke;
+  stroke: var(--chertezh-fon);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.pechi-chislo {
+  fill: var(--chertezh-siniy);
+  font-size: 18px;
+  font-weight: 600;
+}
+.pechi-chertezh--parilka .pechi-chislo {
+  font-size: 17px;
+}
+.pechi-vynosnye line {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 0.9;
+}
+
+/* Печь: панель, задвижка, дверца топки, арка. */
+.pechi-panel {
+  fill: var(--chertezh-zalivka-siniy);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 2;
+}
+.pechi-zadvizhka {
+  fill: none;
+  stroke: var(--chertezh-fon);
+  stroke-width: 1.6;
+}
+.pechi-dvertsa {
+  fill: var(--chertezh-zalivka-svet);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.6;
+}
+.pechi-duga {
+  fill: none;
+  stroke: var(--chertezh-liniya);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.pechi-radius {
+  stroke: var(--chertezh-akcent);
+  stroke-width: 2;
+}
+.pechi-vspom {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+.pechi-treugolnik {
+  fill: var(--chertezh-akcent-zalivka);
+  stroke: var(--chertezh-akcent);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.pechi-pryamoy {
+  fill: none;
+  stroke: var(--chertezh-akcent);
+  stroke-width: 1.4;
+}
+.pechi-tochka {
+  fill: var(--chertezh-akcent);
+}
+.pechi-r {
+  fill: var(--chertezh-akcent-tekst);
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 600;
+}
+.pechi-bukva {
+  fill: var(--chertezh-tekst);
+  font-size: 16px;
+  font-weight: 600;
+}
+.pechi-vynoska line {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 1.1;
+}
+.pechi-podpis {
+  fill: var(--chertezh-podpis);
+  font-size: 15px;
+  font-style: italic;
+}
+
+/* На телефоне схема парилки сжимается вдвое — числа крупнее, чтобы
+   читались (размеры рисунка от этого не меняются). */
+@media (max-width: 600px) {
+  .pechi-chertezh--parilka .pechi-chislo {
+    font-size: 24px;
+  }
+}

@@ -1,0 +1,202 @@
+/* Кнопка «ОГЭ 2027» на главной (OgeKnopka). Во всю ширину ряда кнопок. */
+.oge-knopka {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 84px;
+  padding: 16px 26px 16px 18px;
+  border-radius: 22px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--white) 7%, transparent) 1px, transparent 1px) 0 0 /
+      22px 22px,
+    linear-gradient(90deg, color-mix(in srgb, var(--white) 7%, transparent) 1px, transparent 1px) 0
+      0 / 22px 22px,
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--white) 18%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(
+      120deg,
+      var(--violet-700),
+      var(--violet-600) 50%,
+      color-mix(in srgb, var(--violet-600) 65%, var(--terracotta))
+    );
+  color: var(--white);
+  text-decoration: none;
+  box-shadow:
+    0 10px 30px color-mix(in srgb, var(--violet-600) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--white) 18%, transparent);
+  transition:
+    transform 220ms var(--ease, ease),
+    box-shadow 220ms var(--ease, ease);
+}
+/* Блик: светлая полоса проходит по кнопке при наведении. */
+.oge-knopka::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    color-mix(in srgb, var(--white) 28%, transparent) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  transition: transform 700ms var(--ease, ease);
+}
+.oge-knopka:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 40px color-mix(in srgb, var(--violet-600) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--white) 28%, transparent);
+}
+.oge-knopka:hover::before {
+  transform: translateX(100%);
+}
+.oge-knopka:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 3px;
+}
+.oge-knopka__znak {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--white) 32%, transparent),
+    color-mix(in srgb, var(--white) 8%, transparent)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--white) 45%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--white) 60%, transparent),
+    0 6px 16px color-mix(in srgb, var(--violet-700) 35%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.oge-knopka__znak .nav-ico {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.6;
+}
+/* Год — тонким начертанием: жирное «ОГЭ» и лёгкий «2027». */
+.oge-knopka__god {
+  font-weight: 300;
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+}
+/* Стрелка — в белом круге, по наведению круг чуть сдвигается. */
+.oge-knopka__krug {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--violet-700);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--violet-700) 40%, transparent);
+  transition: transform 220ms var(--ease, ease);
+}
+.oge-knopka:hover .oge-knopka__krug {
+  transform: translateX(4px);
+}
+.oge-knopka__tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.oge-knopka__z {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.oge-knopka__novoe {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--white) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 45%, transparent);
+  color: var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.oge-knopka__p {
+  font-size: 15px;
+  opacity: 0.92;
+}
+.oge-knopka__strelka {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 220ms var(--ease, ease);
+}
+
+@media (max-width: 600px) {
+  .oge-knopka {
+    min-height: 72px;
+    padding: 12px 16px 12px 12px;
+    gap: var(--space-3);
+  }
+  .oge-knopka__znak {
+    width: 44px;
+    height: 44px;
+  }
+  .oge-knopka__krug {
+    width: 38px;
+    height: 38px;
+  }
+  .oge-knopka__z {
+    font-size: 19px;
+  }
+  .oge-knopka__p {
+    font-size: 13px;
+  }
+  /* На телефоне подпись — в одну строку, без хвоста. */
+  .oge-knopka__hvost {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oge-knopka,
+  .oge-knopka::before,
+  .oge-knopka__krug {
+    transition: none;
+  }
+  .oge-knopka:hover {
+    transform: none;
+  }
+}
+:root[data-motion-level='reduce'] .oge-knopka,
+:root[data-motion-level='reduce'] .oge-knopka::before {
+  transition: none;
+}
+
+/* До 768 ряд кнопок главной — колонка (sumerki.css): там flex-basis —
+   высота, а не ширина. */
+@media (max-width: 767.98px) {
+  .oge-knopka {
+    flex: none;
+    width: 100%;
+  }
+}

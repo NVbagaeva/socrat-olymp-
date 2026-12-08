@@ -1,0 +1,484 @@
+/* Раздел ОГЭ: те же токены, что у всего сайта (синий --color-primary,
+   стекло, шкала шрифтов). Фиолетовый --color-oge — только у входа в
+   раздел: кнопка на главной и пункт меню. */
+
+.oge {
+  width: 100%;
+  max-width: var(--w-container, 1200px);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-6) var(--space-10);
+}
+@media (max-width: 600px) {
+  .oge {
+    padding-inline: var(--space-4);
+  }
+}
+.oge-geroy {
+  margin-block: var(--space-4) var(--space-6);
+}
+.oge-geroy__metka {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: 999px;
+  background: var(--color-surface-soft);
+  color: var(--color-primary-text);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+.oge-geroy__h1 {
+  margin-top: var(--space-2);
+}
+.oge-geroy__lead {
+  max-width: 62ch;
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+
+.oge-chast {
+  margin-block: var(--space-6);
+}
+.oge-chast__h2 {
+  margin-bottom: var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.oge-chast__h2 small {
+  margin-left: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.oge-setka {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3);
+}
+
+.oge-k {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 84px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+a.oge-k:hover {
+  border-color: var(--color-accent-soft);
+  box-shadow: var(--glass-shadow);
+  transform: translateY(-2px);
+}
+a.oge-k:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.oge-k--bolshaya {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--color-surface-info), var(--color-surface) 70%);
+  border-color: var(--color-border-info);
+}
+.oge-k--skoro {
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+}
+.oge-k__nomer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+  color: var(--color-primary-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+a.oge-k .oge-k__nomer,
+.oge-k--bolshaya .oge-k__nomer {
+  background: var(--gloss);
+  color: var(--color-text-inverse);
+}
+.oge-k__tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.oge-k__title {
+  font-weight: 650;
+}
+.oge-k__text {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.oge-k__skoro {
+  align-self: flex-start;
+  margin-top: var(--space-1, 4px);
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  border: 1px dashed var(--color-border);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oge-k {
+    transition: none;
+  }
+  a.oge-k:hover {
+    transform: none;
+  }
+}
+
+/* ── План квартиры (PlanKvartiry) ─────────────────────────────────
+   Цвета и шрифт — как у чертежей банка ЕГЭ (--chertezh-*, tokens.css):
+   синие стены и подписи на светлой сетке, номера и мерки — антиквой
+   (--font-math). Тёмная тема меняет сами токены, здесь ничего не нужно. */
+.oge-plan {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--chertezh-fon);
+  font-family: var(--font-math);
+}
+.oge-plan__setka line {
+  stroke: var(--chertezh-setka);
+  stroke-width: 0.8;
+  opacity: 0.45;
+}
+.oge-plan__steny line {
+  stroke: var(--chertezh-liniya);
+  stroke-width: 3;
+  stroke-linecap: square;
+}
+.oge-plan__dveri line {
+  stroke: var(--chertezh-liniya);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.oge-plan__okna rect {
+  fill: var(--chertezh-zalivka-svet);
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.2;
+}
+.oge-plan__podsvetka rect {
+  fill: var(--chertezh-akcent-zalivka);
+}
+.oge-plan__nomera circle {
+  fill: var(--chertezh-fon);
+  stroke: var(--chertezh-siniy);
+  stroke-width: 1.4;
+}
+.oge-plan__nomera text {
+  fill: var(--chertezh-tekst);
+  font-size: 19px;
+}
+.oge-plan__podpis {
+  fill: var(--chertezh-podpis);
+  font-size: 16px;
+}
+
+/* ── Общие кирпичи страниц ОГЭ (components/oge/Razbor.tsx,
+   OtvetForma.tsx): условие с рисунком, карточки вопросов, таблицы,
+   разбор по шагам, тренажёр. Карточки — стекло банка ЕГЭ (stk-glass),
+   шаги — stk-shagi (components/tasks/steklo/steklo.css), числа и
+   выкладки — KaTeX (lib/oge/matem.ts). */
+
+.oge-oglavlenie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-8);
+}
+
+.oge-razdel {
+  margin-block: var(--space-10) var(--space-8);
+  scroll-margin-top: 88px;
+}
+.oge-razdel__z {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+  line-height: 1.15;
+  font-weight: 620;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.oge-razdel__lid {
+  max-width: 62ch;
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+
+/* ── Условие: рисунок и текст ─────────────────────────────────── */
+.oge-uslovie {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+.oge-risunok {
+  margin: 0;
+  padding: var(--space-4);
+  overflow-x: auto;
+  border: 1px solid var(--color-border-info);
+  border-radius: var(--radius-lg);
+  background: var(--chertezh-fon);
+}
+.oge-risunok .oge-plan {
+  min-width: 560px;
+  max-width: 980px;
+  margin-inline: auto;
+}
+.oge-uslovie__tekst {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+
+/* ── Вопрос ───────────────────────────────────────────────────── */
+.oge-voprosy {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.oge-vopros {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  transition: box-shadow var(--dur-switch, 200ms) var(--ease, ease);
+}
+.oge-vopros[data-itog='right'] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-success),
+    var(--glass-hi),
+    var(--glass-shadow);
+}
+.oge-vopros[data-itog='wrong'] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--color-accent),
+    var(--glass-hi),
+    var(--glass-shadow);
+}
+.oge-vopros__shapka {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.oge-vopros__nomer {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--color-surface), var(--color-surface-soft));
+  box-shadow:
+    inset 0 0 0 1px var(--color-border-info),
+    var(--glass-hi);
+  color: var(--color-primary-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.oge-vopros__zadanie {
+  color: var(--color-primary-text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.oge-vopros__tekst {
+  max-width: 72ch;
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+
+/* Таблицы условия: как таблица «Что дано» в банке — линии по строкам. */
+.oge-tablica-obertka {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.oge-tablica {
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
+.oge-tablica :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: center;
+}
+.oge-tablica thead th {
+  border-bottom-color: var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+.oge-tablica tbody th {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  text-align: left;
+}
+.oge-tablica--zapolnit :is(th, td) {
+  border: 1px solid var(--color-border-info);
+}
+.oge-tablica--zapolnit th {
+  background: var(--color-surface-info);
+}
+.oge-tablica--zapolnit td {
+  min-width: 92px;
+  height: 40px;
+}
+
+/* ── Разбор ───────────────────────────────────────────────────── */
+.oge-razbor {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-info);
+}
+.oge-razbor .stk-shag::before,
+.oge-razbor .stk-shag:not(:last-child)::after {
+  background: var(--color-surface-soft);
+}
+.oge-razbor .stk-shag__chto {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.oge-razbor__otvet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-info);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.oge-razbor__otvet > span:first-child {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.oge-razbor__chislo {
+  color: var(--color-primary-text);
+  font-size: var(--fs-data-sm);
+  line-height: var(--lh-data-sm);
+}
+
+/* ── Тренажёр ─────────────────────────────────────────────────── */
+.oge-tren__panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.oge-tren__vybor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+.oge-tren__vybor .input {
+  width: auto;
+  min-width: 16rem;
+  color: var(--color-text);
+  font-weight: 500;
+}
+.oge-tren__schet {
+  margin: 0 0 0 auto;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.oge-otvet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-1);
+}
+.oge-otvet label {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+.oge-otvet .oge-otvet__pole {
+  width: 10rem;
+  font-variant-numeric: tabular-nums;
+}
+.oge-otvet__itog {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 600;
+}
+.oge-otvet__itog:empty {
+  display: none;
+}
+.oge-otvet__itog[data-itog='right'] {
+  color: var(--color-success);
+}
+.oge-otvet__itog[data-itog='wrong'] {
+  color: var(--color-accent-text);
+}
+
+.oge-istochnik {
+  margin-top: var(--space-8);
+  color: var(--color-text-tertiary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+
+@media (max-width: 600px) {
+  .oge-uslovie,
+  .oge-vopros {
+    padding: var(--space-4);
+  }
+  .oge-risunok {
+    padding: var(--space-2);
+  }
+  .oge-razbor {
+    padding: var(--space-3);
+  }
+  .oge-tren__vybor {
+    flex-wrap: wrap;
+  }
+  .oge-tren__vybor .input {
+    min-width: 0;
+    width: 100%;
+  }
+  .oge-tren__schet {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oge-vopros {
+    transition: none;
+  }
+}

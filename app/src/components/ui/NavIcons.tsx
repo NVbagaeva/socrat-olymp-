@@ -32,6 +32,7 @@ export type NavIconName =
   | 'povyshennye'
   | 'ezhemesyachnye'
   | 'cards'
+  | 'oge'
   | 'schet';
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
@@ -151,6 +152,14 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
       <path d="M8.5 3.5h8.2l3.3 3.3v10.7a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z" />
       <path d="M5.5 7v12.5a1 1 0 0 0 1 1h9" />
       <path d="M10.5 9.5h6M10.5 12.5h6M10.5 15.5h3.5" />
+    </>
+  ),
+  /* Шапочка выпускника: раздел ОГЭ (9 класс). */
+  oge: (
+    <>
+      <path d="m2.5 9.5 9.5-4.5 9.5 4.5-9.5 4.5z" />
+      <path d="M6.5 11.6v4.4c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3v-4.4" />
+      <path d="M21.5 9.5v5" />
     </>
   ),
   /* Две карточки внахлёст: проверка теории по карточкам. */

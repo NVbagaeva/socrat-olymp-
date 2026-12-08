@@ -90,11 +90,16 @@ const kb = (n) => Math.round(n / 1024);
    адреса вариантов месяца и повышенных переехали в lib/paths.ts, и тексты
    этих разделов ушли из шапки: 211 128 байт, порог прежний.
    Декабрь 2026 (#601: ДЗ в кабинете, сезонный попугайчик): сборка со
-   входом перешла 63 КБ — порог 64 КБ. */
+   входом перешла 63 КБ — порог 64 КБ.
+   209 КБ: раздел ОГЭ 2027 в шапке и бургере (пункт «ОГЭ», карточка ОГЭ
+   с «Вариантами ОГЭ», значок-шапочка, ogeHref в lib/paths.ts) — +971 байт
+   gz в сборке со входом без кнопки в шапке: main 212 320, ветка 213 291
+   при пороге 212 992. Код страниц ОГЭ и №12 в первую загрузку не
+   попадает — только строки меню и значок. */
 const BUDGET = [
-  { page: 'zadaniya/grafiki-funkciy/rational', htmlGz: 200 * 1024, scriptsGz: 208 * 1024 },
-  { page: 'zadaniya/grafiki-funkciy/quadratic', htmlGz: 260 * 1024, scriptsGz: 208 * 1024 },
-  { page: 'zadaniya/grafiki-funkciy/linear', htmlGz: 64 * 1024, scriptsGz: 208 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/rational', htmlGz: 200 * 1024, scriptsGz: 209 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/quadratic', htmlGz: 260 * 1024, scriptsGz: 209 * 1024 },
+  { page: 'zadaniya/grafiki-funkciy/linear', htmlGz: 64 * 1024, scriptsGz: 209 * 1024 },
   /* «Как пользоваться сайтом»: мини-задача (KaTeX, тренажёр), демо
      генератора и окно со снимком — отдельными кусками, при появлении. */
   { page: 'kak-polzovatsya', htmlGz: 40 * 1024, scriptsGz: 208 * 1024 },

@@ -16,7 +16,7 @@ import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import { TARIFY_HREF } from '@/lib/tarify/href';
 import type { NavIconName } from '@/components/ui/NavIcons';
 import { nomeraChasti } from '@/content/struktura';
-import { EZH_HREF, href, LAB, POV_HREF, USTNYY, VARIANTY_HREF } from '@/lib/paths';
+import { EZH_HREF, href, LAB, ogeHref, OGE_TAIL, POV_HREF, USTNYY, VARIANTY_HREF } from '@/lib/paths';
 
 export interface SiteLink {
   /**
@@ -144,6 +144,22 @@ export const LINKS = {
     href: VARIANTY_HREF,
     icon: 'variant',
   },
+  /* Раздел ОГЭ 2027 — отдельный экзамен (content/oge/zadaniya.ts). В шапке
+     и в бургере выделен: зовём туда девятиклассников. */
+  oge: {
+    id: 'oge',
+    label: 'ОГЭ 2027',
+    hint: 'Все 25 заданий для 9 класса',
+    href: ogeHref(),
+    icon: 'oge',
+  },
+  ogeVarianty: {
+    id: 'oge-varianty',
+    label: 'Варианты ОГЭ',
+    hint: 'Тренировочные варианты целиком',
+    href: ogeHref(OGE_TAIL.varianty),
+    icon: 'variant',
+  },
   howto: {
     id: 'help',
     label: 'Как пользоваться',
@@ -207,6 +223,9 @@ export const site = {
    * на 1024 px иначе не помещалась.
    */
   nav: [
+    /* ОГЭ — первым и коротко: отдельный экзамен, своя кнопка-плашка
+       (verh-menu.css, .is-oge). */
+    { ...LINKS.oge, label: 'ОГЭ' },
     LINKS.bank,
     LINKS.ustnyy,
     /* В строке шапки — короткое название: полное не помещается (docs/math-lab/DECISIONS.md, D10). */
@@ -237,6 +256,9 @@ export const site = {
    */
   menu: {
     glavnoe: LINKS.onlayn as MenuLink,
+    /* Карточка ОГЭ — сразу под главной, своим цветом. */
+    oge: LINKS.oge as MenuLink,
+    ogeVarianty: LINKS.ogeVarianty as MenuLink,
     groups: [
       { label: 'Практика', items: [LINKS.bank, LINKS.ustnyy, LINKS.lab, LINKS.sobrat, LINKS.baza] },
       { label: 'Готовые варианты', items: [LINKS.mesyaca, LINKS.slozhnye, LINKS.varianty] },

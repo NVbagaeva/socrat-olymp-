@@ -21,6 +21,8 @@ export interface VerhneeMenuProps {
 const SKRYTIE: Record<string, string> = {
   uchitelyam: 'verh-menu__p--1',
   help: 'verh-menu__p--2',
+  /* «Тарифы»: в сборке со входом на 1024–1279 — только в бургере, verh-menu.css. */
+  tarify: 'verh-menu__p--3',
   /* Лаборатория: когда тесно — только в бургере (там она есть всегда), verh-menu.css. */
   lab: 'verh-menu__p--lab',
 };
@@ -64,6 +66,7 @@ export function VerhneeMenu({ current, level = 'profile' }: VerhneeMenuProps) {
             className: clsx(
               'verh-menu__p',
               item.akcent === true && 'is-akcent',
+              item.id === 'oge' && 'is-oge',
               item.id !== undefined && SKRYTIE[item.id],
             ),
             'aria-current': item.id === current ? ('page' as const) : undefined,

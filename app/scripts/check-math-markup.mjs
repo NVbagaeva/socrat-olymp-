@@ -48,7 +48,10 @@ const SKIP_FILES = [
     re: /^lab\/(?:math|core|ui|tools|bank)\//,
     why: 'математическая лаборатория: подписи холста рисуются SVG-текстом (KaTeX туда не встаёт), остальное — код и тесты; тексты заданий (lab/tasks/list.ts) проверяются',
   },
-  { re: /^lab\/tasks\/(?:check\.ts|tasks\.test\.ts)$/, why: 'код проверки и тесты заданий лаборатории' },
+  {
+    re: /^lab\/tasks\/(?:check\.ts|tasks\.test\.ts)$/,
+    why: 'код проверки и тесты заданий лаборатории',
+  },
   { re: /^app\/styleguide\//, why: 'служебная витрина компонентов, ученик её не видит' },
   {
     re: /^content\/perenos-iz-04-v-05\.ts$/,
@@ -112,7 +115,10 @@ const SKIP_FILES = [
 
 const SKIP_PAGES = [
   { re: /^styleguide\//, why: 'служебная витрина компонентов' },
-  { re: /^diagnostika\//, why: 'техническая диагностика устройства: имена API и пути модулей, математики нет' },
+  {
+    re: /^diagnostika\//,
+    why: 'техническая диагностика устройства: имена API и пути модулей, математики нет',
+  },
 ];
 
 /* Тексты страницы, которые математикой не являются. */
@@ -137,6 +143,21 @@ const SITE_HIT_OK = [
     why: 'счётчик «решено / всего», «вопрос 1 / 3», номер страницы листа: целые через « / »',
   },
 ];
+
+/* ── Исключения: и исходники, и сайт ──────────────────────────── */
+
+/* Обозначения, похожие на формулу, но не математика: вырезаются из
+   текста перед поиском. Только узкие шаблоны. */
+const NE_FORMULA = [
+  {
+    re: /\b\d{3}\/\d{2} R\d{2}\b/g,
+    why: 'маркировка шины «195/60 R16» (ширина/профиль, R — радиальная, диаметр диска) в SEO-текстах ОГЭ «Шины»: обозначение размера, а не дробь; в условиях задач она набрана KaTeX',
+  },
+];
+
+function bezNeFormul(text) {
+  return NE_FORMULA.reduce((t, item) => t.replace(item.re, ' '), text);
+}
 
 /* ── Проверка ──────────────────────────────────────────────────── */
 
@@ -181,7 +202,7 @@ function checkSources() {
   for (const file of files) {
     const items = file.endsWith('.json') ? jsonTexts(file) : codeTexts(file);
     for (const item of items) {
-      const hits = findPlainMath(stripDollarMath(item.text));
+      const hits = findPlainMath(bezNeFormul(stripDollarMath(item.text)));
       if (hits.length > 0) {
         problems.push(
           `${path.relative(app, file)}:${item.line} — ${describe(hits)} — «${short(item.text)}»`,
@@ -236,7 +257,7 @@ function checkSite() {
       if (SITE_TEXT_OK.some((item) => item.re.test(text))) {
         continue;
       }
-      const hits = findPlainMath(text).filter(
+      const hits = findPlainMath(bezNeFormul(text)).filter(
         (hit) => !SITE_HIT_OK.some((ok) => ok.rule === hit.rule && ok.re.test(hit.match)),
       );
       if (hits.length > 0) {

@@ -1,0 +1,50 @@
+/* Сюжет «Листы бумаги» (ОГЭ, задания 1–5): рисунок листа А0 с
+   разрезами (ListA0.tsx). Только токены чертежей — в тёмной теме они
+   меняются сами; подписи — шрифтом формул, как в банке ЕГЭ. */
+
+.oge-listy {
+  display: block;
+  width: 100%;
+  min-width: 300px;
+  max-width: 760px;
+  height: auto;
+  margin-inline: auto;
+  font-family: var(--font-math);
+}
+.oge-listy__list {
+  fill: var(--chertezh-zalivka-svet);
+}
+.oge-listy__kontur {
+  fill: none;
+  stroke: var(--chertezh-liniya);
+  stroke-width: 2.6;
+}
+.oge-listy__razrezy line {
+  stroke: var(--chertezh-liniya);
+  stroke-width: 1.6;
+  stroke-dasharray: 7 5;
+}
+.oge-listy__formaty text {
+  fill: var(--chertezh-siniy);
+}
+.oge-listy__nozhnicy circle {
+  fill: none;
+  stroke: var(--chertezh-akcent);
+  stroke-width: 2.2;
+}
+.oge-listy__nozhnicy line {
+  stroke: var(--chertezh-podpis);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.oge-listy__a0 text {
+  fill: var(--chertezh-siniy);
+  font-size: 64px;
+}
+.oge-listy__a0 line {
+  stroke: var(--chertezh-akcent);
+  stroke-width: 1.8;
+}
+.oge-listy__nakonechnik {
+  fill: var(--chertezh-akcent);
+}

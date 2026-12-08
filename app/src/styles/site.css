@@ -457,6 +457,7 @@ body:has(.site-menu) .help-fab {
 
 /* Каскад: блоки выходят снизу вверх вслед за панелью. */
 .site-menu[data-state='open'] .site-menu__hero,
+.site-menu[data-state='open'] .site-menu__oge,
 .site-menu[data-state='open'] .site-menu__group {
   animation: menu-item-in var(--dur-menu) var(--ease) both;
   animation-delay: calc(var(--dur-menu) + var(--i) * var(--dur-menu-stagger));
@@ -753,4 +754,63 @@ html[data-cookie='ok'] .cookie-notice {
   .site-head .site-head__in > .logo {
     display: none;
   }
+}
+
+/* Бургер: карточка ОГЭ под главной — фиолетовая, с подпунктом «Варианты». */
+.site-menu__oge {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-oge-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-oge) 30%, transparent);
+}
+.site-menu__oge-glav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-oge);
+  color: var(--color-text-inverse);
+  text-decoration: none;
+}
+.site-menu__oge-glav:hover {
+  background: var(--color-oge-text);
+}
+.site-menu__oge-glav .site-menu__ico {
+  background: color-mix(in srgb, var(--white) 18%, transparent);
+  color: var(--color-text-inverse);
+}
+.site-menu__oge-glav .site-menu__label {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--color-text-inverse);
+}
+.site-menu__oge-glav .site-menu__chev {
+  color: var(--color-text-inverse);
+}
+.site-menu__oge-pod .site-menu__chev {
+  color: var(--color-oge-text);
+}
+.site-menu__oge-glav .site-menu__hint {
+  color: inherit;
+  opacity: 0.85;
+}
+.site-menu__oge-pod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-oge-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.site-menu__oge-pod:hover {
+  background: color-mix(in srgb, var(--color-oge) 10%, transparent);
+}
+.site-menu__oge-glav:focus-visible,
+.site-menu__oge-pod:focus-visible {
+  outline: 2px solid var(--color-oge);
+  outline-offset: -2px;
 }
