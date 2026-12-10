@@ -311,6 +311,8 @@ export interface SheetTask9 {
   /** Лист учителя: задача кусками потока — условие с рисунком и этапы разбора. */
   kuski?: string[];
   answer: string;
+  /** Ответ числом движка — для ДЗ (GenTask.klyuch); только с ответами. */
+  otvet?: number;
   answerHtml: null;
   solutionHtml: string | null;
 }
@@ -643,6 +645,7 @@ function sheetTask(
         : { figureWidth: shown.width(CELL[layout]) }),
     figureCondition: condition === null ? null : condition.svg,
     answer: withAnswers ? answerText : '',
+    ...(withAnswers ? { otvet: task.otvet } : {}),
     answerHtml: null,
     solutionHtml: withAnswers ? razborHtml(task, answerText) : null,
     ...(withAnswers ? { kuski: kuskiZadachi(task, no, id) } : {}),

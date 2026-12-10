@@ -12,6 +12,7 @@ import { typeset } from '@/lib/tex';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
 import { parseZapros, parseZaprosKlyuchi, sobratList, sobratListKlyuchi } from './sborka';
 import { etapy10, otvetText10, ramkiTeorii10, razbor10, uslovie10, type Sborka10 } from './sheet10';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 /** Откуда брать банк: в браузере — файлы public/data, в проверке — с диска. */
 export interface Dannye10 {
@@ -43,8 +44,8 @@ export function sobratList10(
     const protos = [...new Set(indeks.filter((x) => ids.includes(x.id)).map((x) => x.p))];
     const [zadachi, mod] = await Promise.all([dannye.zadachi(protos), import('./prototypes')]);
     const o: Sborka10 = { model, zadachi, proto: mod.prototype, ill, kartinki: model.kartinki };
-    const otvet = (x: ZadachaLite) =>
-      typeset(otvetText10(mod.prototype(x.prototypeId).solve(x.params).answer));
+    const chislo = (x: ZadachaLite) => mod.prototype(x.prototypeId).solve(x.params).answer;
+    const otvet = (x: ZadachaLite) => typeset(otvetText10(chislo(x)));
     const l: ListHtml = {
       bloki: model.bloki,
       zadacha(id) {
@@ -55,6 +56,7 @@ export function sobratList10(
           answer: otvet(x),
           solution: razbor10(o, x).join(''),
           shagi: etapy10(o, x),
+          klyuch: klyuchChisla(chislo(x)),
           analog: x.source === 'analog',
         };
       },

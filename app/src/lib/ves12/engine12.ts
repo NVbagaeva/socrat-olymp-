@@ -24,6 +24,7 @@ import type {
   Level,
 } from '@/lib/generator/obshchiy/types';
 import { parseSheetQuery, sheetQuery, subtitleOf, type SheetParams } from '@/lib/generatorQuery';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 function urovenLista(levels: readonly Level[]): string | null {
   if (levels.length !== 1) return null;
@@ -171,6 +172,10 @@ export function engine12(config: GenConfig, base: string, link: (q: string) => s
                 fromBank: false,
                 figureSvg: t.figureSvg,
                 figureTeacherSvg: t.solutionFigure?.svg ?? t.figureSvg,
+                /* С выбором формулы (12Q.A, 12Q.G) ответ — номер варианта: в ДЗ не идёт. */
+                ...(t.options === null || t.options === undefined
+                  ? { klyuch: klyuchChisla(t.answer) }
+                  : { bezKlyucha: 'vybor' as const }),
                 ...(lead === '' ? {} : { lead }),
                 ...(sh === undefined ? {} : { shagi: sh }),
               };
