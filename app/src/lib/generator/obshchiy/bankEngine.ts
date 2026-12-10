@@ -16,8 +16,10 @@ import { defaultExtras, vidRabotyIz, vidRabotyText } from './state';
 import type { BlokBanka, IstochnikBanka, ZaprosBanka } from './bank';
 import { zaprosBankaQuery } from './bank';
 import type {
+  GenBezKlyucha,
   GenConfig,
   GenEngine,
+  GenKlyuch,
   GenExtras,
   GenShag,
   GenSheet,
@@ -44,6 +46,10 @@ export interface ZadachaHtml {
   analog: boolean;
   /** Этапы решения для доски (GenTask.shagi); нет — решение целиком. */
   shagi?: GenShag[];
+  /** Ответ для ДЗ (GenTask.klyuch) и подсказки-вопросы раздела. */
+  klyuch?: GenKlyuch;
+  bezKlyucha?: GenBezKlyucha;
+  voprosy?: GenTask['voprosy'];
 }
 
 /** Собранный лист: блоки модели и HTML задач, памятки и примеров. */
@@ -149,6 +155,9 @@ function zadachiIzBlokov(l: ListHtml, legacy: boolean): GenTask[][] {
           solutionHtml: z.solution,
           fromBank: !z.analog,
           ...(z.shagi === undefined || z.shagi.length === 0 ? {} : { shagi: z.shagi }),
+          ...(z.klyuch === undefined ? {} : { klyuch: z.klyuch }),
+          ...(z.bezKlyucha === undefined ? {} : { bezKlyucha: z.bezKlyucha }),
+          ...(z.voprosy === undefined || z.voprosy.length === 0 ? {} : { voprosy: z.voprosy }),
           ...(i === 0 && lead !== '' ? { lead } : {}),
         },
       ];

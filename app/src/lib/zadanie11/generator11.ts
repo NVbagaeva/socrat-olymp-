@@ -197,6 +197,8 @@ export function engine11(
               solutionHtml: z.solutionHtml,
               fromBank: z.poz.vid === 'bank',
               ...(z.shagi === undefined || z.shagi.length === 0 ? {} : { shagi: z.shagi }),
+              ...(z.klyuch === undefined ? {} : { klyuch: z.klyuch }),
+              ...(z.bezKlyucha === undefined ? {} : { bezKlyucha: z.bezKlyucha }),
               ...(x === undefined ? {} : { lead: leadHtml(x) }),
             };
           });

@@ -38,7 +38,8 @@ import {
   sostavStroka,
   ZADACH_NA_LIST_MAX,
 } from '@/lib/generator/obshchiy/klyuchi';
-import type { GenShag } from '@/lib/generator/obshchiy/types';
+import type { GenKlyuch, GenShag } from '@/lib/generator/obshchiy/types';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 import answers from '@/lib/sheet/answers.js';
 import sheet from '@/lib/sheet/sheet.js';
 import { typesetKrupno as typeset } from '../tex';
@@ -454,6 +455,8 @@ export interface ListZadacha {
   shagi: GenShag[];
   /** Ключевой шаг решения одной строкой — таблица ответов учителя. */
   klyuchShagHtml: string;
+  /** Ответ для ДЗ — число движка. */
+  klyuch: GenKlyuch;
 }
 
 /** Ответ строкой для таблицы ответов: 4.5 → «4,5». */
@@ -511,6 +514,7 @@ export function sobratList(p: SheetParams1, bank: readonly UslovieBanka[]): Sobr
             .filter((l) => !OTVET.test(l))
             .map((l) => ({ zagolovok: '', html: typeset(l) })),
           klyuchShagHtml: typeset(z.razbor[z.razbor.length - 1] ?? ''),
+          klyuch: klyuchChisla(z.otvet),
         };
       }
       const r = razreshit(poz, bank);
@@ -531,6 +535,7 @@ export function sobratList(p: SheetParams1, bank: readonly UslovieBanka[]): Sobr
         solutionHtml: s.reshenieLista,
         shagi: s.shagiLista,
         klyuchShagHtml: s.klyuchShag,
+        klyuch: klyuchChisla(s.otvet),
       };
     }),
   );

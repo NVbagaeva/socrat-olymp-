@@ -33,6 +33,7 @@ import { prototypeById } from './prototypes';
 import { LEVELS, SKILLS } from './skills';
 import { parseSheetQuery8, sheetQuery8, subtitleOf8, type SheetParams8 } from './sheet8';
 import type { Level } from './types';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 const VIDY = GEN_UI.vidyRaboty as Record<string, string>;
 
@@ -184,6 +185,7 @@ export function engine8(config: GenConfig, base: string): GenEngine {
               /* Строка ответа — у предпросмотра своя, из листа её не берём. */
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
+              ...(t.otvet === undefined ? {} : { klyuch: klyuchChisla(t.otvet) }),
               ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),
             })),
         ),

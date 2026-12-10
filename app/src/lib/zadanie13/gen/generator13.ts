@@ -50,6 +50,7 @@ import {
   type GenParams13,
 } from './params';
 import { nomerRazdela } from '@/content/struktura';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 const VIDY = GEN_UI.vidyRaboty as Record<string, string>;
 
@@ -257,6 +258,9 @@ export function engine13(config: GenConfig): GenEngine {
                 ? {}
                 : { shagi: (p.uchitel === 'polno' ? z.polno : z.kratko).map((html) => ({ zagolovok: '', html })) }),
               fromBank: false,
+              ...(z.vid === 'T'
+                ? { bezKlyucha: 'tip' as const }
+                : { klyuch: klyuchChisla(z.task.answer) }),
             };
           }),
         ),

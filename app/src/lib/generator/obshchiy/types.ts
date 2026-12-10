@@ -10,6 +10,7 @@
  */
 
 import type { KitScope } from '@/lib/komplekt';
+import type { HintStep } from '@/lib/variant/types';
 
 /** ★, ★★, ★★★. */
 export type Level = 1 | 2 | 3;
@@ -230,6 +231,24 @@ export interface GenShag {
   html: string;
 }
 
+/**
+ * Ответ задачи, который сверяет база ДЗ (dz2_save, docs/kabinet-dz2.md):
+ * строкой или числом, как его знает движок, — не из HTML ответа. У
+ * профиля — только число (нормальная запись ЕГЭ); у базы — по типу
+ * ответа (lib/otvet/tipy.ts).
+ */
+export interface GenKlyuch {
+  tip: 'chislo' | 'cifry' | 'nomera' | 'lyuboe';
+  otvet: string;
+  dopustimye?: readonly string[];
+}
+
+/**
+ * Почему у задачи нет ключа для ДЗ: vybor — выбор варианта ответа, tip —
+ * «Определи тип» (№13). Нет ни ключа, ни причины — ответ движок не отдаёт.
+ */
+export type GenBezKlyucha = 'vybor' | 'tip';
+
 /** Задача листа для предпросмотра. */
 export interface GenTask {
   /** «вариант.ключ позиции»: ключ замены. */
@@ -256,6 +275,11 @@ export interface GenTask {
    * Нет — у раздела этапов нет, решение показывается целиком.
    */
   shagi?: GenShag[];
+  /** Ответ для ДЗ (кнопка «В домашку»); в разметку листов не идёт. */
+  klyuch?: GenKlyuch;
+  bezKlyucha?: GenBezKlyucha;
+  /** Подсказки-вопросы раздела (база): «Работа над ошибками» в ДЗ. */
+  voprosy?: readonly HintStep[];
 }
 
 export interface GenSheet {

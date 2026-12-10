@@ -1553,3 +1553,12 @@ button.dz2-vybor__plashka {
     padding: var(--space-4);
   }
 }
+
+/* «Задать лист как домашку» под панелью предпросмотра генератора. */
+.dz2-gen {
+  margin: var(--space-3) 0;
+}
+.dz2-gen__vypali {
+  color: var(--color-text);
+  font-weight: 550;
+}

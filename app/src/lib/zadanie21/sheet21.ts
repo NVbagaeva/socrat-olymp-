@@ -109,6 +109,8 @@ export interface SheetTask21 {
   options: null;
   figureSvg: null;
   answer: string;
+  /** Ответ числом движка — для ДЗ (GenTask.klyuch); только с ответами. */
+  otvet?: number;
   answerHtml: null;
   solutionHtml: string | null;
   /** Этапы разбора по одному — для доски; только у листа учителя. */
@@ -189,6 +191,7 @@ function sheetTask(
     options: null,
     figureSvg: null,
     answer: withAnswers ? otvet : '',
+    ...(withAnswers ? { otvet: z.solved.answer } : {}),
     answerHtml: null,
     solutionHtml: withAnswers
       ? `${spisokShagov(shagi)}<p class="sheet-task-answer">Ответ: <b>${otvet}</b></p>`
