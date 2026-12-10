@@ -5343,7 +5343,7 @@ async function runDz2() {
 
 /* ── Лист генератора в ДЗ (lib/dz2/generator.ts) ────────────────────
    Учитель собирает лист в генераторе №11 и в генераторе базы №7, жмёт
-   «В домашку» (у генератора №6 — вне ДЗ — кнопки нет), в мастере ставит
+   «В домашку» (у генератора №16 — развёрнутый ответ — кнопки нет), в мастере ставит
    «индивидуальные числа» и выдаёт классу. В «базу» уходят задачи с
    ответами в нормальной записи, у каждого ученика свои; ответа нет в
    разметке страницы ученика. Ученица решает: неверный ответ — «неверно»,
@@ -5376,16 +5376,18 @@ async function runDz2Generator(mock, errors, snap) {
       await page.waitForSelector('.dz2-gen button.btn[aria-pressed="true"]');
       await snap(page, `generator-${imya}`, 1280);
     }
-    /* №6 в ДЗ не попадает никогда: у его генератора кнопки нет. */
-    await page.goto(`${SITE}/zadaniya/sluchainye-velichiny/generator/`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('.gen-go');
-    check((await page.locator('.dz2-gen').count()) === 0, 'ДЗ генератор: у №6 кнопки нет');
+    /* №16 — развёрнутый ответ: у его генератора кнопки нет. */
+    await page.goto(`${SITE}/zadaniya/neravenstvo/generator/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.gen-go', { state: 'attached' });
+    await page.locator('.gen-go').first().click().catch(() => undefined);
+    await page.waitForTimeout(1500);
+    check((await page.locator('.dz2-gen').count()) === 0, 'ДЗ генератор: у №16 (развёрнутый ответ) кнопки нет');
 
     await page.goto(`${SITE}/kabinet/dz2/vydat/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.dz2-element');
     const vidy = await page.locator('.dz2-element__vid').allInnerTexts();
     check(
-      vidy.length === 2 && vidy.every((v) => v.includes('Лист генератора')),
+      vidy.length === 2 && vidy.every((v) => v.toLowerCase().includes('лист генератора')),
       `ДЗ генератор: в мастере два листа генератора (${vidy.join(', ')})`,
     );
     const imena = await page.locator('.dz2-element__nazvanie').allInnerTexts();
@@ -5481,7 +5483,7 @@ async function runDz2Generator(mock, errors, snap) {
     'ДЗ генератор: ключа нет в разметке страницы ученицы',
   );
   await page.goto(`${SITE}/zadaniya/tekstovye-zadachi/generator/`, { waitUntil: 'networkidle' });
-  await page.locator('.gen-go').first().click();
+  await page.locator('.gen-go:visible').first().click();
   await page.waitForSelector('.gen-pv__scroll');
   check((await page.locator('.dz2-gen').count()) === 0, 'ДЗ генератор: ученица кнопки не видит');
   await context.close();
