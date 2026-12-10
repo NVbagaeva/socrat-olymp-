@@ -35,7 +35,8 @@ import {
   sostavStroka,
   type Slot,
 } from '@/lib/generator/obshchiy/klyuchi';
-import type { GenShag } from '@/lib/generator/obshchiy/types';
+import type { GenBezKlyucha, GenKlyuch, GenShag } from '@/lib/generator/obshchiy/types';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 import { typesetKrupno as typeset } from '../tex';
 import { rngOf } from '../vychisleniya/rng';
 import { generateBez, paramsKey, pohozhaNa, type Pohozha } from './gen/core';
@@ -438,6 +439,9 @@ export interface ListZadacha {
   solutionHtml: string;
   /** Те же этапы по одному — для доски; у микрозадач маршрута их нет. */
   shagi?: GenShag[];
+  /** Ответ для ДЗ: число; у задач с выбором — причина, почему его нет. */
+  klyuch?: GenKlyuch;
+  bezKlyucha?: GenBezKlyucha;
 }
 
 /** Таблица модели для листа: та же методика, что на сайте. */
@@ -630,6 +634,9 @@ export function sobratList(p: SheetParams11, bank: readonly UslovieBanka[]): Sob
             z.answerType === 'number'
               ? typeset(`$${d(z.otvet as number)}$`)
               : `${String(z.otvet)}) ${typeset(otvet)}`,
+          ...(z.answerType === 'number'
+            ? { klyuch: klyuchChisla(z.otvet as number) }
+            : { bezKlyucha: 'vybor' as const }),
           solutionHtml:
             (z.razborTablitsa === undefined ? '' : tablitsaHtml(z.razborTablitsa)) +
             `<ol class="sheet-steps z11-sheet-steps">${z.razbor
@@ -658,6 +665,7 @@ export function sobratList(p: SheetParams11, bank: readonly UslovieBanka[]): Sob
         answerHtml: otvetVybor === null ? typeset(`$${d(s.answer)}$`) : typeset(otvetVybor),
         solutionHtml: reshenie.html,
         shagi: reshenie.shagi,
+        ...(otvetVybor === null ? { klyuch: klyuchChisla(s.answer) } : { bezKlyucha: 'vybor' as const }),
       };
     }
   });

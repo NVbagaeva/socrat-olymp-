@@ -222,3 +222,26 @@ export function razborZadachi(
     },
   };
 }
+
+/**
+ * Разбор задачи листа генератора: этапы движка (GenTask.shagi) — шагами
+ * подсказки и решения, по одному; нет этапов — решение листа одним шагом.
+ * Подсказки-вопросы раздела (база) — для «Работы над ошибками».
+ */
+export function razborIzShagov(
+  shagi: readonly { zagolovok: string; html: string }[] | undefined,
+  reshenie: string,
+  hints: readonly HintStep[] | undefined,
+): Pick<ZadachaDz, 'razbor'> {
+  const etapy = (shagi ?? []).filter((s) => s.html.trim() !== '');
+  if (etapy.length === 0) return razborZadachi(reshenie.trim() === '' ? null : reshenie, hints);
+  const { razbor } = razborZadachi(null, hints);
+  return {
+    razbor: {
+      shagi: etapy.map((s) => ({
+        chto: s.zagolovok.trim() === '' ? s.html : `<p><b>${s.zagolovok}.</b></p>${s.html}`,
+      })),
+      ...(razbor?.voprosy === undefined ? {} : { voprosy: razbor.voprosy }),
+    },
+  };
+}

@@ -40,6 +40,7 @@ import {
 } from './sheet9';
 import { GRUPPY } from './skills';
 import type { Gruppa } from './types';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 const VIDY = GEN_UI.vidyRaboty as Record<string, string>;
 
@@ -216,6 +217,7 @@ export function engine9(config: GenConfig, base: string): GenEngine {
                   (t.solutionHtml ?? '').replace(BEZ_OTVETA, '').replace(/ z9-razbor/g, ''),
                 ),
                 fromBank: false,
+                ...(t.otvet === undefined ? {} : { klyuch: klyuchChisla(t.otvet) }),
                 ...(etapy.length === 0 ? {} : { shagi: etapy }),
                 figureSvg: t.figureCondition,
                 figureTeacherSvg: t.figureSvg,

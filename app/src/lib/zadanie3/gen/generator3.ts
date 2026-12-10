@@ -35,6 +35,7 @@ import {
   type SheetParams3,
   type VidRaboty3,
 } from './params3';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 export function config3(razdely: readonly Razdel3[], slot: string): GenConfig {
   return {
@@ -147,6 +148,7 @@ export function engine3(
             fromBank: z.fromBank,
             figureSvg: z.figureSvg,
             figureTeacherSvg: z.figureUchitelSvg,
+            klyuch: klyuchChisla(z.answer),
             ...(z.shagi.length === 0 ? {} : { shagi: z.shagi }),
             ...(z.zhivoy === undefined ? {} : { figureZhivoy: z.zhivoy }),
             ...(z.zhivoyUchitel === undefined ? {} : { figureTeacherZhivoy: z.zhivoyUchitel }),

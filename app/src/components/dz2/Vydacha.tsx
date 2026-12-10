@@ -21,6 +21,7 @@ import { kodOshibki, prichinaOshibki } from '@/lib/dz2/oshibka';
 import { sanitizeHtml } from '@/lib/dz/sanitize';
 import { useSessionUser } from '@/lib/auth/session';
 import type { TutorClass } from '@/lib/dz/api';
+import { specIzElementa } from '@/lib/dz2/generator';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
 import { DZ2_HREF } from '@/lib/dz2/links';
 import { VyborVKabinete, type RezhimVybora } from './VyborVKabinete';
@@ -112,6 +113,13 @@ export function Vydacha() {
     const { sobratZapas } = await import('@/lib/dz2/sborka');
     const seed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     for (const e of k.elementy) {
+      if (e.vid === 'opornye' && specIzElementa(e) !== null) {
+        /* Лист генератора — заново из spec: тот же лист, у ученика свой
+           вариант или свои числа (lib/dz2/generatorSborka.ts). */
+        const { zadachiGeneratora } = await import('@/lib/dz2/generatorSborka');
+        out[e.key] = await zadachiGeneratora(e, { individual: n.individual, poluchateli: poluchateli(), seed });
+        continue;
+      }
       if (e.vid === 'opornye' && e.tasks !== undefined) out[e.key] = { obshchie: vybrannye(e) };
       if (e.vid === 'trenazher') {
         const tipy = e.tipy ?? [];
@@ -539,7 +547,13 @@ function Element({ e, pervyy, posledniy }: { e: ElementKorziny; pervyy: boolean;
   return (
     <li className="dz2-element">
       <div className="dz2-element__verh">
-        <span className="dz2-element__vid">{typeof e.spec.variant === 'string' ? DZ2.vidy.variant : (DZ2.vidy[e.vid] ?? e.vid)}</span>
+        <span className="dz2-element__vid">
+          {typeof e.spec.variant === 'string'
+            ? DZ2.vidy.variant
+            : specIzElementa(e) !== null
+              ? DZ2.vidy.generator
+              : (DZ2.vidy[e.vid] ?? e.vid)}
+        </span>
         <span className="dz2-element__nazvanie">{e.title}</span>
         {e.vid === 'ustnyy' ? <span className="t-caption">{kratkoUstnyy(e)}</span> : null}
         {e.tasks === undefined ? null : (

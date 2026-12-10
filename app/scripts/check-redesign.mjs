@@ -336,30 +336,10 @@ const ODOBRENO = {
      доски (GenTask.shagi, docs/math-lab/BANK-NA-DOSKE.md, п. 2). Листы
      учителя собираются тем же HTML (check-generator), рядом добавлено
      поле с этапами. Разделы №1, №8, №10, №11, №16 и общий тип задачи. */
-  'app/src/lib/planimetriya/generator1.ts':
-    '825370b0fb3167d719e96cc44b2544e9cdd04a5a0d50ecfdb25fba1da854041b',
-  'app/src/lib/planimetriya/sheet1.ts':
-    'cf02476072b595ffe0bb937bd23536e1f780923dd962c6df9098e21575cd204f',
   'app/src/lib/planimetriya/trenazher/zadacha.ts':
     '655cb86ccc2ece0177f3e50bcbf923fa14afcb048319bc5ddd43106034f52d5e',
-  'app/src/lib/proizvodnaya/generator9.ts':
-    'f817fd24a025dda54fbb08c4eedbf82ad136b2caa7b78905a394c73312eb0be1',
-  'app/src/lib/proizvodnaya/sheet9.ts':
-    'd068f174bc8f599c10593e059d92f8709972dbef642598f0661366a46cff65cd',
-  'app/src/lib/zadanie11/generator11.ts':
-    'd80f450057c11250b8e19a7f48ac50d14e2c504724b8bf2d7bc90dc14b63694c',
-  'app/src/lib/zadanie11/sheet11.ts':
-    '11faacc6ee886d262d8d01cd06283815eabc143709617c52bc483520aca911e0',
-  'app/src/lib/generator/obshchiy/bankEngine.ts':
-    '33f19a32636c9a9aa5d64720bdc1b8811555f52501de568919ccba81390ed631',
-  'app/src/lib/generator/obshchiy/types.ts':
-    'd59b4928162d18c9a96c509cf0f2513767127908035c2c1b48a6600c9ec3753b',
   'app/src/lib/ves12/build.ts':
     'c0d2904de3220c63cddf2c52a446d17228b49ae5b7034bab751d4546dd762350',
-  'app/src/lib/ves12/engine12.ts':
-    '25fcbde2ab897d8a33d90a9ed8cdca6f19883e71689f9af30c8a062e5c73e30a',
-  'app/src/lib/zadanie13/gen/generator13.ts':
-    '8bcb806d1aef26ccb75020e8b0c3c0f0106e32f2f3847a6e06789b290a8bdd49',
   /* №11, одобрено владельцем 24.11.2026: «экскурсии» живых графиков —
      кнопка «Показать» проходит ключевые случаи. Зафиксированы версии
      четырёх файлов; последующие изменения снова проверяются. */
@@ -580,6 +560,32 @@ const ODOBRENO = {
     'f790fc3f3bd178d23f56bae28d83a187089d76a5f7722b89ff66d24ac284470d',
   'app/src/lib/zadanie11/types.ts':
     '9fb2ff443383f90461d50b22c9d125fdf9f2a9bb88e3982aea462e49f9064349',
+  /* Генератор → ДЗ, одобрено владельцем 10.12.2026 (PR #668): ключ ответа
+     задачи листа для новой выдачи ДЗ (GenTask.klyuch, bezKlyucha, voprosy;
+     у листов №2, 8, 9, 21 — поле otvet с числом движка). Условия, числа и
+     ответы задач не меняются (test:generator). */
+  'app/src/lib/generator/obshchiy/klyuchDz.ts':
+    '7cf9b268aa9393f3747fdee8d2c55bc9ca55f5d4510e4c83d4cc42948bbec766',
+  'app/src/lib/generator/obshchiy/bankEngine.ts':
+    '1347a290ae7aca6c4ebe159e652cf9711c27376c2c980e69805533de54dce396',
+  'app/src/lib/generator/obshchiy/types.ts':
+    '887896dc09e61f94a24fa0acf77f9840debb9b8b6e7abf465f00b12de44d711a',
+  'app/src/lib/planimetriya/generator1.ts':
+    '589d6170a7912f5735b82f1df474ef759678f03a376a766671637534ffdc0f53',
+  'app/src/lib/planimetriya/sheet1.ts':
+    '048b43e8952bcc0c06a85c95b83d3ff618c0787b6d13aa8b58a37b6912063d85',
+  'app/src/lib/proizvodnaya/generator9.ts':
+    '29a28af5c885adb1741de698a07561bfd41f17f726a6ff020eec26d3e8801e46',
+  'app/src/lib/proizvodnaya/sheet9.ts':
+    '95e03348e3fa5e33ad827f9b163ac439771ab3c945dcd7c9523d178410fed162',
+  'app/src/lib/ves12/engine12.ts':
+    '76553f5834d4d4f2ba13dbc6e881a398edbad3d00a135071026e5ff34b28827c',
+  'app/src/lib/zadanie11/generator11.ts':
+    '828ecad2e789bc132d976a7bd5ca79a490230a7e84e6500f44ca6abc7fd6fedc',
+  'app/src/lib/zadanie11/sheet11.ts':
+    '55d1a403c6c940efdc9a84e1b1a6c543d2db9979843c160406bbace693e7d452',
+  'app/src/lib/zadanie13/gen/generator13.ts':
+    '0e926decb2f911ceac10c880f41610c618749f1cba06b37b682618992d4fc543',
 };
 
 /** Какие картинки реестра принадлежат разделу. */
