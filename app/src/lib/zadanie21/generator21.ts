@@ -11,6 +11,7 @@ import { GEN_UI } from '@/content/generatorUi';
 import { SHEET_21 } from '@/content/sheet21';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, vidRabotyIz, vidRabotyText } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -105,6 +106,8 @@ export function engine21(config: GenConfig, base: string): GenEngine {
               no: t.no,
               questionHtml: t.questionHtml,
               answerHtml: t.answer,
+              /* Ответ №21 — число задачи (chislo(z.solved.answer) в sheet21.ts). */
+              klyuch: klyuchChisla(t.answer),
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
               ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),

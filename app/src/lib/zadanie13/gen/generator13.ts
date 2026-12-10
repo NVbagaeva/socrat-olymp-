@@ -27,6 +27,7 @@ import {
 } from '@/content/generator13';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, vidRabotyIz, vidRabotyText } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla, voprosyIz } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -249,6 +250,10 @@ export function engine13(config: GenConfig): GenEngine {
               no: z.no,
               questionHtml: `<p>${z.questionHtml}</p>${tablitsaUsloviya13(z)}`,
               answerHtml: escapeHtml(z.answer),
+              /* Ответ листа — число с единицами («600 000 рублей»); ключ — само число.
+                 «Определи тип» отвечает названием схемы. */
+              klyuch: z.vid === 'T' ? 'tip' : klyuchChisla(z.task.answer),
+              ...(z.vid === 'T' ? {} : voprosyIz(z.task.hints)),
               solutionHtml:
                 p.uchitel === 'otvety' ? '' : p.uchitel === 'polno' ? z.polnoHtml : z.kratkoHtml,
               /* Шаги для доски — те же части решения (подпись шага внутри,

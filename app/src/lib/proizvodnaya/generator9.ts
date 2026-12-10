@@ -19,6 +19,7 @@ import contentSheet9 from '@/content/sheet9.js';
 import { nabratFormuly } from '@/lib/generator/nabrat';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, vidRabotyIz, vidRabotyText } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -211,6 +212,8 @@ export function engine9(config: GenConfig, base: string): GenEngine {
                 no: t.no,
                 questionHtml: nabrat(t.questionHtml),
                 answerHtml: nabrat(answerHtml(t.answer)),
+                /* Ответ №9 — число задачи (ru(task.otvet) в sheet9.ts). */
+                klyuch: klyuchChisla(t.answer),
                 /* Класс z9-razbor листа на сайте занят карточкой разбора тренажёра. */
                 solutionHtml: nabrat(
                   (t.solutionHtml ?? '').replace(BEZ_OTVETA, '').replace(/ z9-razbor/g, ''),

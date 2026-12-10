@@ -15,6 +15,7 @@ import { SHEET_2 } from '@/content/sheet2';
 import { O_ZADANII } from '@/content/vektory';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, vidRabotyIz, vidRabotyText } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -138,6 +139,8 @@ export function engine2(config: GenConfig, base: string): GenEngine {
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
               figureSvg: t.figureSvg,
+              /* Ответ №2 — число задачи (ru(task.otvet) в sheet2.ts). */
+              klyuch: klyuchChisla(t.answer),
               ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),
             })),
         ),

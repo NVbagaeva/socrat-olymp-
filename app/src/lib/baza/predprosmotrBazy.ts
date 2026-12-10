@@ -6,6 +6,8 @@
  */
 
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
+import { voprosyIz } from '@/lib/generator/obshchiy/dz';
+import { tipOtpechatka } from './secret';
 import type { GenConfig } from '@/lib/generator/obshchiy/types';
 import { modelListaBazy, parseZaprosBazy, prototipyLista } from './generatorBazy';
 import { otvetBazy, razborBazy, shagiBazy, uslovieSRisunkom } from './listBazy';
@@ -54,6 +56,13 @@ export function sobratListBazy(config: GenConfig, dannye: DannyeBazy): SobratLis
           solution: razborBazy(r.etapy),
           analog: true,
           shagi: shagiBazy(r.etapy),
+          /* Ключ — как у варианта базы (lib/variant/baza/sborka.ts): тип ответа из отпечатка. */
+          klyuch: {
+            tip: tipOtpechatka(x.seal),
+            otvet: r.otvet,
+            ...(r.dopustimye === undefined ? {} : { dopustimye: r.dopustimye }),
+          },
+          ...voprosyIz(r.hints),
         };
       },
       pamyatka: () => '',

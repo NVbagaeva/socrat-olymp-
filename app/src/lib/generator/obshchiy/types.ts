@@ -230,6 +230,32 @@ export interface GenShag {
   html: string;
 }
 
+/**
+ * Ответ задачи для ДЗ (lib/dz2/generator.ts): то, что сверяет база.
+ * Движок кладёт его рядом с answerHtml из того же значения, из которого
+ * набирает ответ листа, — HTML ответа никто не разбирает. tip — как у
+ * ключа задачи базы (lib/dz2/model.ts, klyuchDz): у профиля только число.
+ */
+export interface GenKlyuch {
+  tip: 'chislo' | 'cifry' | 'nomera' | 'lyuboe';
+  otvet: string;
+  dopustimye?: readonly string[];
+}
+
+/**
+ * Почему у задачи нет ключа для ДЗ: выбор варианта ответа, ответ не
+ * числом (выражение, промежуток, название), «Определи тип».
+ */
+export type GenBezKlyucha = 'vybor' | 'ne_chislo' | 'tip';
+
+/** Подсказка-вопрос раздела (lib/variant/types.ts, HintStep), TeX ещё не набран. */
+export interface GenVopros {
+  question: string;
+  options: readonly string[];
+  correct: number;
+  comment?: string;
+}
+
 /** Задача листа для предпросмотра. */
 export interface GenTask {
   /** «вариант.ключ позиции»: ключ замены. */
@@ -256,6 +282,13 @@ export interface GenTask {
    * Нет — у раздела этапов нет, решение показывается целиком.
    */
   shagi?: GenShag[];
+  /**
+   * Для «В домашку» (lib/dz2/generator.ts): ключ ответа или причина, по
+   * которой задача в ДЗ не идёт. Нет поля — раздел к ДЗ не подключён.
+   */
+  klyuch?: GenKlyuch | GenBezKlyucha;
+  /** Подсказки-вопросы раздела: в ДЗ — «Работа над ошибками». */
+  voprosy?: readonly GenVopros[];
 }
 
 export interface GenSheet {

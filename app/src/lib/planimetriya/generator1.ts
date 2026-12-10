@@ -18,6 +18,7 @@ import {
 import { SHEET_1 } from '@/content/repetitory1';
 import { sostavIzSlotov, slotySostava } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, SVOY_VID } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -213,6 +214,8 @@ export function engine1(
               solutionHtml: z.solutionHtml,
               fromBank: z.poz.vid === 'bank',
               figureSvg: z.figureSvg,
+              /* Ответ №1 — всегда число (chisloOtveta в sheet1.ts). */
+              klyuch: klyuchChisla(z.answer),
               figureTeacherSvg: z.figureUchitelSvg,
               ...(z.shagi.length === 0 ? {} : { shagi: z.shagi }),
               ...(r === undefined ? {} : { lead: leadHtml(r) }),

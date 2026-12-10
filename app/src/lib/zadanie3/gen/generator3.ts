@@ -17,6 +17,7 @@ import {
 } from '@/content/generator3';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, SVOY_VID } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -147,6 +148,8 @@ export function engine3(
             fromBank: z.fromBank,
             figureSvg: z.figureSvg,
             figureTeacherSvg: z.figureUchitelSvg,
+            /* Ответ банка строкой «1,5»; не число — в ДЗ не пойдёт (lib/dz2/generator.ts). */
+            klyuch: klyuchChisla(z.answer),
             ...(z.shagi.length === 0 ? {} : { shagi: z.shagi }),
             ...(z.zhivoy === undefined ? {} : { figureZhivoy: z.zhivoy }),
             ...(z.zhivoyUchitel === undefined ? {} : { figureTeacherZhivoy: z.zhivoyUchitel }),

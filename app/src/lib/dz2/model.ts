@@ -124,6 +124,35 @@ export function klyuchDz(k: {
   }
 }
 
+/* ── Лист генератора (lib/dz2/generator.ts) ───────────────────── */
+
+/** Что хранит элемент генератора в spec. */
+export interface SpecGeneratora {
+  /** Источник движка (lab/bank/istochniki.ts). */
+  generator: string;
+  /** Ссылка на набор без адреса: строка параметров hrefs.link. */
+  nabor: string;
+  /** Код набора — тот же, что в nabor. */
+  seed: string;
+  /** Вариант листа с 1; 0 — каждому ученику свой вариант (по очереди). */
+  nomer: number;
+  /** Вариантов на листе. */
+  variantov: number;
+}
+
+/** spec элемента генератора; null — элемент не из генератора. */
+export function specGeneratora(spec: Record<string, unknown>): SpecGeneratora | null {
+  const { generator, nabor, seed, nomer, variantov } = spec;
+  if (typeof generator !== 'string' || typeof nabor !== 'string' || typeof seed !== 'string') return null;
+  if (typeof nomer !== 'number' || typeof variantov !== 'number' || !Number.isInteger(nomer) || nomer < 0) return null;
+  if (!Number.isInteger(variantov) || variantov < 1 || nomer > variantov) return null;
+  return { generator, nabor, seed, nomer, variantov };
+}
+
+export function izGeneratora(e: ElementKorziny): boolean {
+  return e.vid === 'opornye' && specGeneratora(e.spec) !== null;
+}
+
 export interface ElementKorziny {
   /** Ключ в корзине: повторное «В домашку» того же не дублирует. */
   key: string;
@@ -429,7 +458,8 @@ export type OshibkaVydachi =
   | 'cel_bolshe_zapasa'
   | 'net_vybrannyh_zadach'
   | 'net_tipov'
-  | 'net_priyomov';
+  | 'net_priyomov'
+  | 'kazhdomu_bez_individualnyh';
 
 /** Что мешает выдать. Пусто — можно. */
 export function proverit(k: Korzina, n: Nastroyki, now = Date.now()): OshibkaVydachi[] {
@@ -448,6 +478,12 @@ export function proverit(k: Korzina, n: Nastroyki, now = Date.now()): OshibkaVyd
     out.push('net_tipov');
   }
   if (k.elementy.some((e) => e.vid === 'ustnyy' && specUstnyy(e.spec).priyomy.length === 0)) out.push('net_priyomov');
+  /* Лист генератора «каждому свой вариант» (lib/dz2/generator.ts): у
+     каждого ученика свои задачи — база показывает их только при
+     индивидуальных числах. */
+  if (!n.individual && k.elementy.some((e) => izGeneratora(e) && specGeneratora(e.spec)?.nomer === 0)) {
+    out.push('kazhdomu_bez_individualnyh');
+  }
   return out;
 }
 

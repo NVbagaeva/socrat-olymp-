@@ -968,6 +968,16 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* «Задать лист как домашку» над листом генератора: что не пойдёт в ДЗ — строкой ниже. */
+.dz2-generator {
+  margin: var(--space-3) 0;
+}
+.dz2-generator__note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
 .dz2-select {
   min-height: 36px;
   padding: 0 10px;

@@ -35,7 +35,13 @@ import {
   sostavStroka,
   type Slot,
 } from '@/lib/generator/obshchiy/klyuchi';
-import type { GenShag } from '@/lib/generator/obshchiy/types';
+import { klyuchChisla, voprosyIz } from '@/lib/generator/obshchiy/dz';
+import type {
+  GenBezKlyucha,
+  GenKlyuch,
+  GenShag,
+  GenVopros,
+} from '@/lib/generator/obshchiy/types';
 import { typesetKrupno as typeset } from '../tex';
 import { rngOf } from '../vychisleniya/rng';
 import { generateBez, paramsKey, pohozhaNa, type Pohozha } from './gen/core';
@@ -438,6 +444,10 @@ export interface ListZadacha {
   solutionHtml: string;
   /** Те же этапы по одному — для доски; у микрозадач маршрута их нет. */
   shagi?: GenShag[];
+  /** Ответ для ДЗ (GenTask.klyuch): число — ключ, выбор варианта — не идёт. */
+  klyuch: GenKlyuch | GenBezKlyucha;
+  /** Подсказки-вопросы банка (GenTask.voprosy); у микрозадач их нет. */
+  voprosy?: GenVopros[];
 }
 
 /** Таблица модели для листа: та же методика, что на сайте. */
@@ -626,6 +636,7 @@ export function sobratList(p: SheetParams11, bank: readonly UslovieBanka[]): Sob
             (z.tablitsa === undefined ? '' : tablitsaHtml(z.tablitsa, true)) +
             vybory,
           answer: z.answerType === 'number' ? otvet : `№${String(z.otvet)}`,
+          klyuch: z.answerType === 'number' ? klyuchChisla(z.otvet as number) : 'vybor',
           answerHtml:
             z.answerType === 'number'
               ? typeset(`$${d(z.otvet as number)}$`)
@@ -655,6 +666,8 @@ export function sobratList(p: SheetParams11, bank: readonly UslovieBanka[]): Sob
             s.uslovie,
         ),
         answer: otvetVybor === null ? chislo(s.answer) : otvetVybor.replace(/\$/g, ''),
+        klyuch: otvetVybor === null ? klyuchChisla(s.answer) : 'vybor',
+        ...voprosyIz(s.hints),
         answerHtml: otvetVybor === null ? typeset(`$${d(s.answer)}$`) : typeset(otvetVybor),
         solutionHtml: reshenie.html,
         shagi: reshenie.shagi,

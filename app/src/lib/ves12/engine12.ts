@@ -13,6 +13,7 @@ import content from '@/content/sheet12.js';
 import { nabratFormuly } from '@/lib/generator/nabrat';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, vidRabotyIz, vidRabotyText } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -167,6 +168,8 @@ export function engine12(config: GenConfig, base: string, link: (q: string) => s
                 no: t.no,
                 questionHtml: voprosPredprosmotra(t),
                 answerHtml: nabratFormuly(t.answerHtml ?? t.answer),
+                /* С вариантами ответа (options) — выбор: в ДЗ не идёт. */
+                klyuch: t.options === null || t.options === undefined ? klyuchChisla(t.answer) : 'vybor',
                 solutionHtml: '',
                 fromBank: false,
                 figureSvg: t.figureSvg,

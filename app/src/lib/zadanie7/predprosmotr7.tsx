@@ -10,6 +10,7 @@ import { Razbor7 } from '@/components/tasks/zadanie7/Razbor7';
 import { GEN_UI } from '@/content/generatorUi';
 import { TEORIYA_7_DLYA_PROTOTIPA } from '@/content/teoriya7';
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
+import { klyuchChisla, voprosyIz } from '@/lib/generator/obshchiy/dz';
 import { typeset } from '@/lib/tex';
 import { razbor7Shagi } from '@/lib/variant/adapters/z07/razbor';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
@@ -52,6 +53,8 @@ export function sobratList7(dannye: Dannye7 = BRAUZER): SobratListHtml {
           solution: renderToStaticMarkup(<Razbor7 s={s} />),
           shagi: razbor7Shagi(s),
           analog: x.source === 'analog',
+          klyuch: klyuchChisla(s.answer),
+          ...voprosyIz(s.hints),
         };
       },
       pamyatka: (p) =>

@@ -8,6 +8,7 @@
 import type { IllInfo } from '@/components/tasks/zadanie10/Kartinka10';
 import { GEN_UI } from '@/content/generatorUi';
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
+import { klyuchChisla, voprosyIz } from '@/lib/generator/obshchiy/dz';
 import { typeset } from '@/lib/tex';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
 import { parseZapros, parseZaprosKlyuchi, sobratList, sobratListKlyuchi } from './sborka';
@@ -50,12 +51,15 @@ export function sobratList10(
       zadacha(id) {
         const x = zadachi.get(id);
         if (x === undefined) return null;
+        const s = mod.prototype(x.prototypeId).solve(x.params);
         return {
           question: vopros10(o, x),
           answer: otvet(x),
           solution: razbor10(o, x).join(''),
           shagi: etapy10(o, x),
           analog: x.source === 'analog',
+          klyuch: klyuchChisla(s.answer),
+          ...voprosyIz(s.hints),
         };
       },
       pamyatka: (p) =>

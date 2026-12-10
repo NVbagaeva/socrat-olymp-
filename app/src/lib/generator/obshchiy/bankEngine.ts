@@ -44,6 +44,10 @@ export interface ZadachaHtml {
   analog: boolean;
   /** Этапы решения для доски (GenTask.shagi); нет — решение целиком. */
   shagi?: GenShag[];
+  /** Ответ для ДЗ (GenTask.klyuch); нет — раздел к ДЗ не подключён. */
+  klyuch?: GenTask['klyuch'];
+  /** Подсказки-вопросы раздела (GenTask.voprosy). */
+  voprosy?: GenTask['voprosy'];
 }
 
 /** Собранный лист: блоки модели и HTML задач, памятки и примеров. */
@@ -149,6 +153,8 @@ function zadachiIzBlokov(l: ListHtml, legacy: boolean): GenTask[][] {
           solutionHtml: z.solution,
           fromBank: !z.analog,
           ...(z.shagi === undefined || z.shagi.length === 0 ? {} : { shagi: z.shagi }),
+          ...(z.klyuch === undefined ? {} : { klyuch: z.klyuch }),
+          ...(z.voprosy === undefined ? {} : { voprosy: z.voprosy }),
           ...(i === 0 && lead !== '' ? { lead } : {}),
         },
       ];

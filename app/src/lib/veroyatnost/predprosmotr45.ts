@@ -8,6 +8,7 @@
  */
 
 import { nabratFormuly } from '@/lib/generator/nabrat';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type { ListHtml, SobratListHtml } from '@/lib/generator/obshchiy/bankEngine';
 import { dataUrl } from '@/lib/dataUrl';
 import typo from '@/lib/sheet/typography.js';
@@ -75,6 +76,7 @@ export function sobratList45(zadanie: 4 | 5, zagruzka?: Zagruzka45): SobratListH
             html: nabratFormuly(s.html),
           })),
           analog: false,
+          klyuch: klyuchChisla(r.otvet),
         };
       },
       pamyatka: () => '',

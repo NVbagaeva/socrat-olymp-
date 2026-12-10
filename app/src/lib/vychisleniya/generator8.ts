@@ -18,6 +18,7 @@ import { GEN_UI } from '@/content/generatorUi';
 import contentSheet8 from '@/content/sheet8.js';
 import { slotySostava, sostavIzSlotov } from '@/lib/generator/obshchiy/klyuchi';
 import { defaultExtras, vidRabotyIz, vidRabotyText } from '@/lib/generator/obshchiy/state';
+import { klyuchChisla } from '@/lib/generator/obshchiy/dz';
 import type {
   GenConfig,
   GenEngine,
@@ -181,6 +182,8 @@ export function engine8(config: GenConfig, base: string): GenEngine {
               no: t.no,
               questionHtml: t.questionHtml,
               answerHtml: t.answer,
+              /* Ответ №8 — число задачи (ru(task.otvet) в sheet8.ts). */
+              klyuch: klyuchChisla(t.answer),
               /* Строка ответа — у предпросмотра своя, из листа её не берём. */
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,

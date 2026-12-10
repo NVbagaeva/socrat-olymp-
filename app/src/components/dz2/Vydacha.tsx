@@ -27,6 +27,7 @@ import { VyborVKabinete, type RezhimVybora } from './VyborVKabinete';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import {
   NASTROYKI_PO_UMOLCHANIYU,
+  izGeneratora,
   kontrolnaya,
   proverit,
   razobrat,
@@ -112,7 +113,17 @@ export function Vydacha() {
     const { sobratZapas } = await import('@/lib/dz2/sborka');
     const seed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     for (const e of k.elementy) {
-      if (e.vid === 'opornye' && e.tasks !== undefined) out[e.key] = { obshchie: vybrannye(e) };
+      if (e.vid === 'opornye' && izGeneratora(e)) {
+        /* Лист генератора — заново из spec: тот же набор или свой у каждого ученика. */
+        const { sobratGenerator } = await import('@/lib/dz2/sborkaGeneratora');
+        out[e.key] = await sobratGenerator(e, n.individual, poluchateli());
+      } else if (e.vid === 'opornye' && e.tasks !== undefined) {
+        /* При индивидуальных числах база показывает ученику только его задачи:
+           общие задачи блока — каждому (dz2_publish иначе отвечает no_tasks). */
+        out[e.key] = n.individual
+          ? { poUchenikam: Object.fromEntries(poluchateli().map((s) => [s, vybrannye(e)])) }
+          : { obshchie: vybrannye(e) };
+      }
       if (e.vid === 'trenazher') {
         const tipy = e.tipy ?? [];
         const zapas = e.zapas ?? 10;
@@ -539,7 +550,13 @@ function Element({ e, pervyy, posledniy }: { e: ElementKorziny; pervyy: boolean;
   return (
     <li className="dz2-element">
       <div className="dz2-element__verh">
-        <span className="dz2-element__vid">{typeof e.spec.variant === 'string' ? DZ2.vidy.variant : (DZ2.vidy[e.vid] ?? e.vid)}</span>
+        <span className="dz2-element__vid">
+          {typeof e.spec.variant === 'string'
+            ? DZ2.vidy.variant
+            : izGeneratora(e)
+              ? DZ2.generator.vidElementa
+              : (DZ2.vidy[e.vid] ?? e.vid)}
+        </span>
         <span className="dz2-element__nazvanie">{e.title}</span>
         {e.vid === 'ustnyy' ? <span className="t-caption">{kratkoUstnyy(e)}</span> : null}
         {e.tasks === undefined ? null : (

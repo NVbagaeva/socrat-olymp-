@@ -196,6 +196,8 @@ export function engine11(
               answerHtml: z.answerHtml,
               solutionHtml: z.solutionHtml,
               fromBank: z.poz.vid === 'bank',
+              klyuch: z.klyuch,
+              ...(z.voprosy === undefined ? {} : { voprosy: z.voprosy }),
               ...(z.shagi === undefined || z.shagi.length === 0 ? {} : { shagi: z.shagi }),
               ...(x === undefined ? {} : { lead: leadHtml(x) }),
             };
