@@ -215,6 +215,7 @@ export function engine1(
               figureSvg: z.figureSvg,
               figureTeacherSvg: z.figureUchitelSvg,
               ...(z.shagi.length === 0 ? {} : { shagi: z.shagi }),
+              klyuch: z.klyuch,
               ...(r === undefined ? {} : { lead: leadHtml(r) }),
             };
           });
