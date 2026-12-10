@@ -1201,6 +1201,16 @@ function makeMock() {
             if (t.student_id) ids.add(t.student_id);
           }
           if (ids.size === 0) return pg('P0001', 'no_recipients');
+          /* Как в базе: у элементов с задачами — общие задачи или, с
+             индивидуальными числами, свои у каждого получателя. */
+          for (const it of d.p.items ?? []) {
+            if (!['opornye', 'trenazher'].includes(it.kind)) continue;
+            const tasks = it.tasks ?? [];
+            const est = d.p.individual
+              ? [...ids].every((id) => tasks.some((t) => t.student_id === id))
+              : tasks.some((t) => t.student_id == null);
+            if (!est) return pg('23514', 'no_tasks');
+          }
           d.status = 'published';
           d.recipients = [...ids];
           for (const id of ids) uvedDobavit(id, 'dz_novoe', d.id);
@@ -5334,10 +5344,189 @@ async function runDz2() {
   await runDz2Ustnyy(mock, errors, snap);
   await runDz2Itogi(mock, errors, snap);
   if (DZ2_RAZDELY.includes(4) && DZ2_RAZDELY.includes(9)) await runDz2Etap4(mock, errors, snap);
+  if (DZ2_RAZDELY.includes(11)) await runDz2Generator(mock, errors, snap);
   check(
     errors.length === 0,
     `ДЗ: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`,
   );
+}
+
+/* ── Лист генератора в ДЗ ────────────────────────────────────────────
+   Учитель собирает лист в генераторе №11 («каждому ученику свой
+   вариант») и в генераторе базы №1 (вариант 1), жмёт «В домашку» у
+   каждого и выдаёт классу: без индивидуальных чисел мастер не пускает,
+   с ними у каждого ученика свои задачи. Ученик решает: неверный ответ
+   не засчитан, верный — засчитан. */
+async function runDz2Generator(mock, errors, snap) {
+  const NORM = /^-?[0-9]+(\.[0-9]+)?$/;
+  const { context, page } = await newPage(mock, 1280, errors);
+  await welcomeSeen(context);
+  await login(page, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2');
+
+  const vListe = async (url, nomer, imya) => {
+    await page.goto(`${SITE}${url}`, { waitUntil: 'networkidle' });
+    const blok = page.locator('.dz2-generator');
+    await blok.waitFor();
+    await page.locator('.gen-go').click();
+    const knopka = blok.locator('.dz2-variant__deystviya button.btn');
+    await page.waitForFunction(
+      () => {
+        const b = document.querySelector('.dz2-generator .dz2-variant__deystviya button.btn');
+        return b !== null && !b.disabled;
+      },
+      null,
+      { timeout: 30000 },
+    );
+    if (nomer !== null) await blok.locator('select').selectOption(String(nomer));
+    await knopka.click();
+    await blok.locator('button[aria-pressed="true"]').waitFor();
+    check(
+      (await blok.locator('.dz2-knopka__korzina').textContent()).includes('('),
+      `ДЗ генератор ${imya}: лист в корзине`,
+    );
+    await snap(page, `generator-${imya}`, 1280);
+  };
+  await vListe('/zadaniya/tekstovye-zadachi/generator/', 0, '11');
+  await vListe('/baza/zadaniya/1/generator/', 1, 'baza1');
+
+  /* Ученик кнопки не видит — проверяется ниже, в его сеансе. */
+  await page.goto(`${SITE}/kabinet/dz2/vydat/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.dz2-element');
+  check((await page.locator('.dz2-element').count()) === 2, 'ДЗ генератор: в мастере два листа');
+  await page.locator('input[placeholder="ДЗ к пятнице"]').fill('ДЗ из генератора');
+  await page.locator('label:has-text("11 «А» (2)")').click();
+  await page.locator('.dz2-deystviya button:has-text("Выдать")').click();
+  await page.locator('.dz2-oshibki').waitFor();
+  check(
+    (await page.locator('.dz2-oshibki').textContent()).includes('индивидуальными числами'),
+    'ДЗ генератор: «каждому свой вариант» без индивидуальных чисел — подсказка в мастере',
+  );
+  check(
+    mock.dz2.every((x) => x.p.title !== 'ДЗ из генератора' || x.status === 'draft'),
+    'ДЗ генератор: без индивидуальных чисел не выдано',
+  );
+  await page.locator('label:has-text("Индивидуальные числа")').click();
+  await page.locator('.dz2-deystviya button:has-text("Выдать")').click();
+  await page.waitForSelector('.dz2-uspeh', { timeout: 30000 });
+  check(
+    (await page.locator('.dz2-uspeh').textContent()).includes('учеников — 2'),
+    'ДЗ генератор: выдано двоим',
+  );
+  await context.close();
+
+  const d = mock.dz2.find((x) => x.p.title === 'ДЗ из генератора' && x.status === 'published');
+  check(d !== undefined, 'ДЗ генератор: опубликовано');
+  if (d === undefined) return;
+  const [g11, gb] = d.p.items;
+  const ucheniki = d.recipients;
+  const svoi = (it, uid) =>
+    (it.tasks ?? []).filter((t) => t.student_id === uid).sort((a, b) => a.position - b.position);
+  check(d.p.individual === true, 'ДЗ генератор: индивидуальные числа');
+  check(
+    g11.kind === 'opornye' &&
+      g11.task_no === 11 &&
+      g11.spec?.generator === 'p11' &&
+      g11.spec?.nomer === 0 &&
+      g11.title.startsWith('Генератор №11') &&
+      g11.title.includes('каждому свой вариант'),
+    `ДЗ генератор: элемент №11 — лист «каждому свой вариант» (${g11.title})`,
+  );
+  check(
+    gb.kind === 'opornye' &&
+      gb.uroven === 'base' &&
+      gb.baza_no === 1 &&
+      gb.spec?.generator === 'b-1' &&
+      gb.spec?.nomer === 1 &&
+      gb.title.startsWith('Генератор базы №1'),
+    `ДЗ генератор: элемент базы №1 — вариант 1 (${gb.title}, baza_no ${gb.baza_no})`,
+  );
+  for (const it of [g11, gb]) {
+    const nazv = it === g11 ? '№11' : 'база №1';
+    check(
+      ucheniki.every((u) => svoi(it, u).length > 0) && it.tasks.every((t) => t.student_id),
+      `ДЗ генератор ${nazv}: у каждого ученика свои задачи`,
+    );
+    check(
+      it.tasks.every(
+        (t) =>
+          NORM.test(t.answer) &&
+          t.question_html.length > 0 &&
+          !/gen-recap|gen-example/.test(t.question_html) &&
+          !t.question_html.includes(`>${t.answer}<`),
+      ),
+      `ДЗ генератор ${nazv}: ответы в записи базы, в условии нет теории и ответа`,
+    );
+    const [a, b] = ucheniki.map((u) =>
+      svoi(it, u)
+        .map((t) => t.question_html)
+        .join('|'),
+    );
+    check(a !== b, `ДЗ генератор ${nazv}: у учеников разные задачи`);
+  }
+
+  for (const [n, email] of [
+    [0, 'zhurnal@yandex.ru'],
+    [1, 'zhurnal2@yandex.ru'],
+  ]) {
+    const s = await newPage(mock, n === 0 ? 375 : 1280, errors);
+    await welcomeSeen(s.context);
+    await login(s.page, email, 'zhurnal-parol-1');
+    const uid = mock.users.get(email).id;
+    if (n === 0) {
+      await s.page.goto(`${SITE}/zadaniya/tekstovye-zadachi/generator/`, {
+        waitUntil: 'networkidle',
+      });
+      await s.page.locator('.gen-go').click();
+      await s.page.waitForTimeout(500);
+      check(
+        (await s.page.locator('.dz2-generator').count()) === 0,
+        'ДЗ генератор: ученик не видит «В домашку»',
+      );
+    }
+    await s.page.goto(`${SITE}/kabinet/domashki/reshat/?id=${d.id}`, { waitUntil: 'networkidle' });
+    await s.page.waitForSelector('[data-page="reshat-dz2"]');
+    for (const [i, it] of [g11, gb].entries()) {
+      const nazv = `${it === g11 ? '№11' : 'база №1'} ученик ${n + 1}`;
+      const z = svoi(it, uid)[0];
+      const el = s.page.locator('.dz2-u-element').nth(i);
+      if (
+        !(await el
+          .locator('.dz2-u-otvet input')
+          .first()
+          .isVisible()
+          .catch(() => false))
+      ) {
+        await el.locator('.dz2-u-element__verh').click();
+      }
+      await el.locator('.dz2-u-otvet input').first().waitFor();
+      const tekst = await s.page.evaluate((h) => {
+        const div = document.createElement('div');
+        div.innerHTML = h;
+        return div.textContent.replace(/\s+/g, '');
+      }, z.question_html);
+      const pokaz = (await el.locator('.dz2-u-zadacha').first().textContent()).replace(/\s+/g, '');
+      check(
+        tekst.length > 10 && pokaz.includes(tekst.slice(0, 60)),
+        `ДЗ генератор ${nazv}: показана своя задача`,
+      );
+      const wrong = String(Number(z.answer) + 1).replace('.', ',');
+      await el.locator('.dz2-u-otvet input').first().fill(wrong);
+      await el.locator('.dz2-u-otvet button[type="submit"]').first().click();
+      await el.locator('.dz2-u-verdikt--net').first().waitFor();
+      await el.locator('.dz2-u-otvet input').first().fill(z.answer.replace('.', ','));
+      await el.locator('.dz2-u-otvet button[type="submit"]').first().click();
+      await el.locator('.dz2-u-verdikt--da').first().waitFor();
+      const a = d.u.otvety.get(`${uid}|${z.id}`);
+      check(
+        a?.state === 'right' &&
+          a.attempts === 2 &&
+          a.entries.map((e) => e.ok).join() === 'false,true',
+        `ДЗ генератор ${nazv}: неверный не засчитан, верный засчитан`,
+      );
+    }
+    if (n === 1) await snap(s.page, 'generator-uchenik', 1280);
+    await s.context.close();
+  }
 }
 
 /* ── Этап 4а: опорные №4 и «В домашку» у глав теории ────────────────
