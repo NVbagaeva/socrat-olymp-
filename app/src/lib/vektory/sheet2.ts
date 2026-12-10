@@ -197,6 +197,8 @@ export interface SheetTask2 {
   options: null;
   figureSvg: string | null;
   answer: string;
+  /** Ответ числом движка — для ДЗ (GenTask.klyuch); только с ответами. */
+  otvet?: number;
   answerHtml: null;
   solutionHtml: string | null;
   /** Шаги того же разбора для доски (GenTask.shagi): только у листа учителя. */
@@ -289,6 +291,7 @@ function sheetTask(task: Generated, no: number, withAnswers: boolean): SheetTask
     options: null,
     figureSvg: condition,
     answer: withAnswers ? answerText : '',
+    ...(withAnswers ? { otvet: task.otvet } : {}),
     answerHtml: null,
     solutionHtml: withAnswers
       ? (risunok === null || condition === null ? '' : solutionFigureHtml(risunok, condition)) +

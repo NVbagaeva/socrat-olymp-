@@ -15,7 +15,11 @@
      • задачи на настоящих генераторах: запас тренажёра №5 и №8 по
        выбранным типам — без повторов, ответы в нормальной записи;
        каждый тип тренажёра №5 и №8 есть у генератора; блоки опорных
-       №8 и №5 собираются целиком (кроме задач с выбором варианта). */
+       №8 и №5 собираются целиком (кроме задач с выбором варианта);
+     • лист генератора в ДЗ (lib/dz2/generator.ts): у каждого генератора
+       с кнопкой лист с фиксированным seed → элемент; ключи в записи базы,
+       условие без ответа, сборка из spec — те же задачи, другой seed —
+       другие числа, выбор задач и «каждому свой вариант». */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -234,7 +238,7 @@ function vneDopuska(svg) {
     if (!SAN.TAGS.has(tag)) out.push(`<${tag}>`);
     for (const at of m[2].matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) {
       const name = at[1].toLowerCase();
-      if (!(SAN.ATTRS.has(name) || (name === 'id' && tag === 'pattern') || name.startsWith('data-'))) {
+      if (!(SAN.ATTRS.has(name) || (name === 'id' && SAN.TAGS_S_ID.has(tag)) || name.startsWith('data-'))) {
         out.push(`${tag}@${name}`);
       }
       for (const u of at[2].match(/url\s*\([^)]*\)/gi) ?? []) {
@@ -567,6 +571,104 @@ const chertezhiRazdelov = [];
     check(d.question_html.includes('&lt;b&gt;') && d.question_html.includes('katex'),
       'опорные №5: текст условия экранирован, формула набрана');
   }
+}
+
+/* ── Лист генератора в ДЗ (lib/dz2/generator.ts) ────────────────────
+   Для каждого генератора с кнопкой «В домашку»: лист с фиксированным
+   seed → элемент корзины; у каждой задачи ключ проходит нормальную
+   запись (у базы — klyuchDz по типу); условие — без ответа, чертёж
+   проходит очистку; сборка из spec даёт те же задачи; другой seed — другие
+   числа того же состава; выбор задач и «каждому свой вариант». */
+{
+  const GD = requireSrc('lib/dz2/generator.ts');
+  const ST = requireSrc('lib/generator/obshchiy/state.ts');
+  const { generator, razdelyBazy } = await import('./lib/generatory.mjs');
+  const scopes = [...GD.GENERATORY_PROFILYA_DZ.map(String), ...razdelyBazy().map((s) => `baza-${s}`)];
+  check(GD.razdelGeneratora('6') === null && GD.razdelGeneratora('14') === null && GD.razdelGeneratora('18') === null,
+    'генератор: у №6 и развёрнутой второй части кнопки нет');
+  check(GD.razdelGeneratora('13')?.taskNo === 13 && GD.razdelGeneratora('baza-7')?.baza === true,
+    'генератор: №13 (числовой ответ) и база — с кнопкой');
+  const sigs = (zs) => zs.map((z) => `${z.task_ref}=${z.answer}`).join('|');
+  const vypalo = {};
+  for (const scope of scopes) {
+    const g = generator(scope);
+    if (g === null) {
+      check(false, `генератор ${scope}: не собирается для проверки`);
+      continue;
+    }
+    const { config, engine } = g;
+    const r = GD.razdelGeneratora(scope);
+    const baza = r.baza;
+    for (const preset of config.presets) {
+      const st = {
+        ...ST.stateFromPreset(config, preset, config.sources[0]?.id ?? 'mix'),
+        variants: Math.min(2, config.limits.variantsMax),
+        seed: 'K7Q2',
+      };
+      const sheet = await engine.build(st);
+      const link = engine.hrefs(st).link;
+      const nazvanie = (n) => `Генератор ${scope}: ${n}`;
+      const e = GD.elementIzLista({ config, state: st, link, variants: sheet.variants, variant: 1, nazvanie });
+      const imya = `генератор ${scope} «${preset.id}»`;
+      const { vypali } = GD.zadachiVarianta(sheet.variants[0] ?? [], { config, ...r, seed: st.seed });
+      for (const [k, n] of Object.entries(vypali)) vypalo[`${scope}:${k}`] = (vypalo[`${scope}:${k}`] ?? 0) + n;
+      check(e !== null && e.tasks.length > 0, `${imya}: элемент с задачами`);
+      if (e === null) continue;
+      check(e.vid === 'opornye' && e.task_no === r.taskNo && (e.uroven === 'base') === baza, `${imya}: вид и раздел элемента`);
+      check(JSON.stringify(e.spec).length < 20000, `${imya}: spec в пределах базы`);
+      const plohie = e.tasks.filter((z) =>
+        baza
+          ? M.klyuchDz({ tip: z.tip ?? 'chislo', otvet: z.answer, ...(z.dopustimye ? { dopustimye: z.dopustimye } : {}) }) === null
+          : M.normalnayaZapis(z.answer) !== z.answer || z.tip !== undefined,
+      );
+      check(plohie.length === 0, `${imya}: ключи в записи базы (${plohie.map((z) => z.answer).slice(0, 3)})`);
+      check(e.tasks.every((z) => z.kind.length <= 40 && z.task_ref.length <= 160 && z.question_html.length <= 200000),
+        `${imya}: поля задач в пределах базы`);
+      check(e.tasks.every((z) => !/sheet-task-answer|gen-example|gen-recap/.test(z.question_html)),
+        `${imya}: в условии нет ответа, рамки теории и примеров`);
+      const svgs = e.tasks.flatMap((z) => z.question_html.match(/<svg[\s\S]*?<\/svg>/g) ?? []);
+      const vne = [...new Set(svgs.flatMap(vneDopuska))];
+      check(vne.length === 0, `${imya}: чертёж проходит очистку ДЗ (${vne.slice(0, 4)})`);
+      check(e.tasks.every((z) => z.razbor === undefined || z.razbor.shagi.length > 0 || (z.razbor.voprosy ?? []).length > 0),
+        `${imya}: разбор — шаги или подсказки-вопросы`);
+      const spec = GD.specIzElementa(e);
+      check(spec !== null && spec.seed === 'K7Q2' && spec.variantLista === 1 && spec.plan.length === st.plan.length,
+        `${imya}: spec хранит набор`);
+      const iz = await GD.zadachiIzSpec({ config, engine }, spec, { nomer: 1 });
+      check(sigs(iz) === sigs(e.tasks) && iz.map((z) => z.question_html).join() === e.tasks.map((z) => z.question_html).join(),
+        `${imya}: сборка из spec — те же задачи`);
+      const svoy = await GD.zadachiIzSpec({ config, engine }, spec, { nomer: 1, seed: GD.seedUchenika('vydacha', 'uchenik-1') });
+      const odinakovo = svoy.filter((z, i) => z.question_html === e.tasks[i]?.question_html).length;
+      /* Банк конечен (№7, 10, база): у редкой позиции другой задачи может не найтись — нужна разница в целом. */
+      check(svoy.length > 0 && odinakovo < svoy.length, `${imya}: другой seed — другие числа (${odinakovo} из ${svoy.length} совпали)`);
+      check(svoy.every((z) => GD.poziciyaZadachi(z.task_ref) !== ''), `${imya}: у задачи ученика есть позиция`);
+      if (e.tasks.length > 1) {
+        let k = M.dobavit(M.PUSTAYA_KORZINA, e);
+        k = M.otmetit(k, e.key, e.tasks[0].task_ref, false);
+        const vybr = await GD.zadachiIzSpec({ config, engine }, spec, { nomer: 1, vybrany: k.elementy[0].vybrany });
+        check(vybr.length === e.tasks.length - 1 && !vybr.some((z) => z.task_ref === e.tasks[0].task_ref),
+          `${imya}: снятая учителем задача не идёт и при пересборке`);
+      }
+      if (st.variants > 1) {
+        const v2 = await GD.zadachiIzSpec({ config, engine }, { ...spec, variantLista: 0 }, { nomer: GD.variantUchenika({ ...spec, variantLista: 0 }, 1) });
+        check(GD.variantUchenika({ ...spec, variantLista: 0 }, 0) === 1 && GD.variantUchenika({ ...spec, variantLista: 0 }, 1) === 2,
+          `${imya}: «каждому свой вариант» — варианты по кругу`);
+        check(sigs(v2) !== sigs(e.tasks), `${imya}: второй вариант — свои задачи`);
+      }
+      /* В запрос dz2_save элемент уходит как вариант: opornye с задачами. */
+      const nast = { ...M.NASTROYKI_PO_UMOLCHANIYU, title: 'ДЗ', ucheniki: ['s'] };
+      const it = M.zapros(M.dobavit(M.PUSTAYA_KORZINA, e), nast, { [e.key]: { obshchie: M.vybrannye(e) } }, 'draft').items[0];
+      check(it.kind === 'opornye' && it.spec.variant === undefined && it.tasks.length === e.tasks.length &&
+        (baza ? it.baza_no === r.taskNo && it.task_no === null : it.task_no === r.taskNo),
+        `${imya}: запрос dz2_save (и не в папке «Варианты»)`);
+    }
+  }
+  check((vypalo['12:vybor'] ?? 0) > 0, '№12: задачи с выбором формулы помечены и не идут');
+  check((vypalo['13:tip'] ?? 0) > 0, '№13: «Определи тип» помечено и не идёт');
+  check(Object.keys(vypalo).every((k) => /:(vybor|tip)$/.test(k)), `генератор: других выпавших нет (${Object.keys(vypalo)})`);
+  check(GD.seedUchenika('a', 's1') === GD.seedUchenika('a', 's1') && GD.seedUchenika('a', 's1') !== GD.seedUchenika('a', 's2') &&
+    /^[0-9A-Z]{4}$/.test(GD.seedUchenika('a', 's1')), 'генератор: seed ученика — свой и повторяемый, формата кода набора');
+  check(GD.specIzElementa({ spec: { variant: 'ABC', nomer: 1 } }) === null, 'генератор: вариант «Собрать вариант» — не лист генератора');
 }
 
 /* ── Ученик (PR 2в): «Мои домашки» и экран решения ────────────── */

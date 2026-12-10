@@ -1719,3 +1719,12 @@ button.dz2-vybor__plashka {
 .dz2-otchet__primer-meta {
   flex-basis: 100%;
 }
+
+/* «Задать лист как домашку» под панелью предпросмотра генератора. */
+.dz2-gen {
+  margin: var(--space-3) 0;
+}
+.dz2-gen__vypali {
+  color: var(--color-text);
+  font-weight: 550;
+}

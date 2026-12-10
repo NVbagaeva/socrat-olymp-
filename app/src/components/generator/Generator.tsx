@@ -79,6 +79,7 @@ import {
 } from '@/lib/tarify/dostup';
 import { nomerDlyaPodpisi } from '@/lib/tarify/config';
 import { VodyanoyPlashka } from '@/components/vodyanoy/VodyanoyPlashka';
+import { VDomashkuGeneratora } from '@/components/dz2/VDomashkuGeneratora';
 import { GenIcon } from './GenIcons';
 import { GenKits } from './GenKits';
 import { GenToast, GenSheet as GenWindow } from './GenOverlay';
@@ -1329,6 +1330,16 @@ function GeneratorEkran({
               </>
             )}
           </div>
+          {/* «В домашку»: лист — задачами с ответами в корзину ДЗ (только учителю). */}
+          {hrefs !== null && st.seed !== null ? (
+            <VDomashkuGeneratora
+              config={config}
+              engine={engine}
+              state={{ ...st, seed: st.seed }}
+              link={hrefs.link}
+              sheet={sheet}
+            />
+          ) : null}
           {generated && vodyanoy ? <VodyanoyPlashka /> : null}
           {generated && sheet?.note ? (
             <p className="gen-pv__note" role="status">

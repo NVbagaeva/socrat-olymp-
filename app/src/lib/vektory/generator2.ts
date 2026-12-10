@@ -26,6 +26,7 @@ import type {
 import { typeset } from '../tex';
 import { PROTOTYPES } from './prototypes';
 import { parseSheetQuery2, sheetQuery2, subtitleOf2, type SheetParams2 } from './sheet2';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 const VIDY = GEN_UI.vidyRaboty as Record<string, string>;
 
@@ -138,6 +139,7 @@ export function engine2(config: GenConfig, base: string): GenEngine {
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
               figureSvg: t.figureSvg,
+              ...(t.otvet === undefined ? {} : { klyuch: klyuchChisla(t.otvet) }),
               ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),
             })),
         ),

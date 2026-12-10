@@ -10,6 +10,8 @@ import type { GenConfig } from '@/lib/generator/obshchiy/types';
 import { modelListaBazy, parseZaprosBazy, prototipyLista } from './generatorBazy';
 import { otvetBazy, razborBazy, shagiBazy, uslovieSRisunkom } from './listBazy';
 import type { Resheno, ZadachaLite } from './types';
+import { tipOtpechatka } from './secret';
+import { hintSteps } from '@/lib/variant/adapters/common';
 
 /** Задачи листа и решатель: в браузере — файлы раздела, в проверке — с диска. */
 export interface ZadachiBazy {
@@ -54,6 +56,14 @@ export function sobratListBazy(config: GenConfig, dannye: DannyeBazy): SobratLis
           solution: razborBazy(r.etapy),
           analog: true,
           shagi: shagiBazy(r.etapy),
+          /* Ключ с типом ответа — как у варианта и тренажёра базы
+             (lib/variant/baza/sborka.ts): база ДЗ сверяет по нему. */
+          klyuch: {
+            tip: tipOtpechatka(x.seal),
+            otvet: r.otvet,
+            ...(r.dopustimye === undefined ? {} : { dopustimye: r.dopustimye }),
+          },
+          voprosy: hintSteps(r.hints),
         };
       },
       pamyatka: () => '',

@@ -10,8 +10,9 @@
  * Чертежи движков сайта (планиметрия, векторы, графики, мосты №10 и др.)
  * и таблицы условия (график долга, модель задачи) идут в условии ДЗ
  * готовой вёрсткой. В SVG — фигуры, подписи <text>, штриховка
- * <pattern>. Ссылка на штриховку — только своя, url(#id); id — только у
- * <pattern>. Ссылок href и <image> нет.
+ * <pattern> и обрезка <clipPath> (графики базы). Ссылка на них — только
+ * своя, url(#id); id — только у <pattern> и <clipPath>. Ссылок href и
+ * <image> нет.
  */
 
 export const TAGS = new Set([
@@ -83,8 +84,12 @@ export const TAGS = new Set([
   'tspan',
   'defs',
   'pattern',
+  'clippath',
   'title',
 ]);
+
+/** Теги, у которых может быть id: на них ссылаются url(#id) — штриховка и обрезка. */
+export const TAGS_S_ID: ReadonlySet<string> = new Set(['pattern', 'clippath']);
 
 export const ATTRS = new Set([
   'class',
@@ -159,6 +164,10 @@ export const ATTRS = new Set([
   'aria-label',
   'patternunits',
   'patterntransform',
+  'clip-path',
+  'clippathunits',
+  'clip-rule',
+  'fill-rule',
 ]);
 
 /** Ссылка в значении атрибута — только на свою штриховку: url(#id). */
@@ -184,8 +193,8 @@ function clean(node: Element): void {
     }
     for (const attr of Array.from(child.attributes)) {
       const name = attr.name.toLowerCase();
-      /* id — только у штриховки: на неё ссылается fill="url(#id)". */
-      const razreshyon = ATTRS.has(name) || (name === 'id' && tag === 'pattern');
+      /* id — только у штриховки и обрезки: на них ссылается url(#id). */
+      const razreshyon = ATTRS.has(name) || (name === 'id' && TAGS_S_ID.has(tag));
       if (!razreshyon || (name === 'style' && !safeStyle(attr.value)) || !safeValue(attr.value)) {
         child.removeAttribute(attr.name);
       }
