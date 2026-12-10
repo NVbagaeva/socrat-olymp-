@@ -5367,7 +5367,7 @@ async function runDz2Generator(mock, errors, snap) {
     await page.goto(`${SITE}${url}`, { waitUntil: 'networkidle' });
     const blok = page.locator('.dz2-generator');
     await blok.waitFor();
-    await page.locator('.gen-go').click();
+    await page.locator('.gen-go:visible').first().click();
     const knopka = blok.locator('.dz2-variant__deystviya button.btn');
     await page.waitForFunction(
       () => {
@@ -5377,7 +5377,9 @@ async function runDz2Generator(mock, errors, snap) {
       null,
       { timeout: 30000 },
     );
-    if (nomer !== null) await blok.locator('select').selectOption(String(nomer));
+    /* Один вариант на листе — выбора нет, кладётся он. */
+    if (nomer !== null && (await blok.locator('select').count()) > 0)
+      await blok.locator('select').selectOption(String(nomer));
     await knopka.click();
     await blok.locator('button[aria-pressed="true"]').waitFor();
     check(
@@ -5476,7 +5478,7 @@ async function runDz2Generator(mock, errors, snap) {
       await s.page.goto(`${SITE}/zadaniya/tekstovye-zadachi/generator/`, {
         waitUntil: 'networkidle',
       });
-      await s.page.locator('.gen-go').click();
+      await s.page.locator('.gen-go:visible').first().click();
       await s.page.waitForTimeout(500);
       check(
         (await s.page.locator('.dz2-generator').count()) === 0,
