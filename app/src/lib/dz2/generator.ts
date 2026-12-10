@@ -19,6 +19,8 @@ import type {
   GenState,
   GenTask,
 } from '@/lib/generator/obshchiy/types';
+import { newKitId } from '@/lib/komplekt';
+import { zerno } from '@/lib/vychisleniya/rng';
 import { urovenZadachi } from '@/lib/zhurnal/uroven';
 import { klyuchDz, normalnayaZapis, type ElementKorziny, type ZadachaDz } from './model';
 import { razborIzShagov, sChertezhom } from './zadachi';
@@ -51,8 +53,11 @@ export interface SpecGeneratora {
   generator: string;
   /** Строка параметров ссылки на набор (hrefs.link): по ней engine.parse собирает тот же лист. */
   nabor: string;
-  /** Вариант листа с 1; 0 — каждому ученику свой (по кругу). */
-  variant: number;
+  /**
+   * Вариант листа с 1; 0 — каждому ученику свой (по кругу). Не «variant»:
+   * это поле у spec значит вариант «Собрать вариант» (папка «Варианты»).
+   */
+  variantLista: number;
   variantov: number;
   /* Для чтения и «Моих ДЗ» — то же, что в наборе. */
   seed: string;
@@ -72,7 +77,7 @@ export function specGeneratora(
   return {
     generator: scope,
     nabor: link.split('?')[1] ?? '',
-    variant,
+    variantLista: variant,
     variantov: st.variants,
     seed: st.seed,
     plan: st.plan.map((s) => `${s.id}_${s.k}`),
@@ -88,7 +93,7 @@ export function specIzElementa(e: Pick<ElementKorziny, 'spec'>): SpecGeneratora 
   const s = e.spec;
   return typeof s.generator === 'string' &&
     typeof s.nabor === 'string' &&
-    typeof s.variant === 'number' &&
+    typeof s.variantLista === 'number' &&
     typeof s.variantov === 'number' &&
     typeof s.seed === 'string'
     ? (s as unknown as SpecGeneratora)
@@ -252,5 +257,18 @@ export function poziciyaZadachi(taskRef: string): string {
 
 /** Вариант ученика: при «каждому свой» — по кругу в порядке получателей; иначе — выбранный. */
 export function variantUchenika(spec: SpecGeneratora, i: number): number {
-  return spec.variant > 0 ? spec.variant : (i % Math.max(1, spec.variantov)) + 1;
+  return spec.variantLista > 0 ? spec.variantLista : (i % Math.max(1, spec.variantov)) + 1;
+}
+
+/**
+ * Seed листа ученика при «индивидуальных числах»: свой у каждого ученика,
+ * в формате кода набора (четыре знака), от seed выдачи — повторная
+ * сборка той же выдачи даёт те же числа.
+ */
+export function seedUchenika(vydacha: string, uchenik: string): string {
+  let h = zerno(`${vydacha}|${uchenik}`);
+  return newKitId(() => {
+    h = (Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0;
+    return h / 2 ** 32;
+  });
 }
