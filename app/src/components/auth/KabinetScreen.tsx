@@ -31,6 +31,7 @@ import { PAYMENTS_ENABLED } from '@/lib/tarify/config';
 import type { AccountConsents, AccountRole, Profile } from '@/lib/auth/profile';
 import { currentUser, useSessionUser } from '@/lib/auth/session';
 import { KartaUchenika } from '@/components/karta/KartaUchenika';
+import { DZ } from '@/content/dz';
 import { DZ2 } from '@/content/dz2';
 import { DZ2_ON } from '@/lib/dz2/config';
 import { UchitelPult } from './UchitelPult';
@@ -331,8 +332,28 @@ function StudentHome({ klassy, onJoined }: { klassy: KlassView[] | null; onJoine
   const [vstupil, setVstupil] = useState(false);
   const pokazatVstuplenie =
     initialCode !== '' || vstupil || (klassy !== null && klassy.length === 0);
+  /* Пришёл по ссылке-приглашению — «Вступить в класс» первым на странице. */
+  const poSsylke = initialCode !== '';
+  const vstuplenie = (
+    <Card
+      className="kabinet__card"
+      title={poSsylke ? DZ.join.pageTitle : t.classes.title}
+      data-section="join"
+    >
+      <p className="auth-form__text">{poSsylke ? DZ.join.pageText : t.classes.none}</p>
+      <JoinClassForm
+        initial={initialCode}
+        fromLink={poSsylke}
+        onJoined={() => {
+          setVstupil(true);
+          onJoined();
+        }}
+      />
+    </Card>
+  );
   return (
     <>
+      {poSsylke ? vstuplenie : null}
       <div className="kabinet__karta" data-section="karta">
         <KartaUchenika />
       </div>
@@ -344,18 +365,7 @@ function StudentHome({ klassy, onJoined }: { klassy: KlassView[] | null; onJoine
       ) : null}
       {/* «Мои домашки» новой выдачи ДЗ (docs/kabinet-dz2.md) — за флагом. */}
       {DZ2_ON ? <MoiDomashkiKartochka /> : null}
-      {pokazatVstuplenie ? (
-        <Card className="kabinet__card" title={t.classes.title} data-section="join">
-          <p className="auth-form__text">{t.classes.none}</p>
-          <JoinClassForm
-            initial={initialCode}
-            onJoined={() => {
-              setVstupil(true);
-              onJoined();
-            }}
-          />
-        </Card>
-      ) : null}
+      {pokazatVstuplenie && !poSsylke ? vstuplenie : null}
     </>
   );
 }
