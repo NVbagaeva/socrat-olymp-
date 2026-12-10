@@ -14,6 +14,7 @@ import { typeset } from '@/lib/tex';
 import { razbor7Shagi } from '@/lib/variant/adapters/z07/razbor';
 import { zagruzitIndeks, zagruzitZadachi, type IndeksZadachi, type ZadachaLite } from './dannye';
 import { parseZapros, parseZaprosKlyuchi, sobratList, sobratListKlyuchi } from './sborka';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 /** Откуда брать банк: в браузере — файлы public/data, в проверке — с диска. */
 export interface Dannye7 {
@@ -51,6 +52,7 @@ export function sobratList7(dannye: Dannye7 = BRAUZER): SobratListHtml {
           answer: typeset(otvetText(s.answer)),
           solution: renderToStaticMarkup(<Razbor7 s={s} />),
           shagi: razbor7Shagi(s),
+          klyuch: klyuchChisla(s.answer),
           analog: x.source === 'analog',
         };
       },

@@ -21,6 +21,7 @@ import type {
 import { texPlain, typeset } from '../tex';
 import { GRUPPY21, prototypesOfGruppa } from './gruppy';
 import { parseSheetQuery21, sheetQuery21, subtitleOf21, type SheetParams21 } from './sheet21';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 const VIDY = GEN_UI.vidyRaboty as Record<string, string>;
 
@@ -107,6 +108,7 @@ export function engine21(config: GenConfig, base: string): GenEngine {
               answerHtml: t.answer,
               solutionHtml: (t.solutionHtml ?? '').replace(BEZ_OTVETA, ''),
               fromBank: false,
+              ...(t.otvet === undefined ? {} : { klyuch: klyuchChisla(t.otvet) }),
               ...(t.shagi === undefined || t.shagi.length === 0 ? {} : { shagi: t.shagi }),
               figureSvg: null,
             })),

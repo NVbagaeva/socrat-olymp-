@@ -186,6 +186,8 @@ interface SheetTask8 {
   options: null;
   figureSvg: null;
   answer: string;
+  /** Ответ числом движка — для ДЗ (GenTask.klyuch); только с ответами. */
+  otvet?: number;
   answerHtml: null;
   solutionHtml: string | null;
   /** Шаги того же разбора для доски (GenTask.shagi): только у листа учителя. */
@@ -251,6 +253,7 @@ function tasksForSkill(
         options: null,
         figureSvg: null,
         answer: answerText,
+        ...(withAnswers ? { otvet: task.otvet } : {}),
         answerHtml: null,
         solutionHtml: withAnswers ? razborSheetHtml(task.razbor, answerText, task.delimost) : null,
         ...(withAnswers ? { shagi: razborShagi(task.razbor, task.delimost) } : {}),
@@ -332,6 +335,7 @@ function blokiPoKlyucham(params: SheetParams8, withAnswers: boolean, variant: nu
       options: null,
       figureSvg: null,
       answer: answerText,
+      ...(withAnswers ? { otvet: task.otvet } : {}),
       answerHtml: null,
       solutionHtml: withAnswers ? razborSheetHtml(task.razbor, answerText, task.delimost) : null,
       ...(withAnswers ? { shagi: razborShagi(task.razbor, task.delimost) } : {}),

@@ -20,6 +20,7 @@ import {
 } from '@/lib/variant/adapters/z04/veroyatnost';
 import { openText } from './secret';
 import { idsLista45, idZadachi45 } from './sheet4';
+import { klyuchChisla } from '@/lib/generator/obshchiy/klyuchDz';
 
 /** Данные задания: в браузере — маршрут, в проверке — с сервера. */
 export type Zagruzka45 = () => Promise<Dannye45>;
@@ -74,6 +75,7 @@ export function sobratList45(zadanie: 4 | 5, zagruzka?: Zagruzka45): SobratListH
             zagolovok: s.zagolovok,
             html: nabratFormuly(s.html),
           })),
+          klyuch: klyuchChisla(r.otvet),
           analog: false,
         };
       },
