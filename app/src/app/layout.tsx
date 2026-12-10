@@ -5,6 +5,7 @@ import { V_KABINETE_SCRIPT } from '@/lib/dz2/vKabinete';
 import { SEZON_SCRIPT } from '@/config/sezon';
 import { YandexMetrika } from '@/components/YandexMetrika';
 import { Voronka } from '@/components/Voronka';
+import { PosledniyZahod } from '@/components/PosledniyZahod';
 import { FormulyPoShirine } from '@/components/FormulyPoShirine';
 import { MotionLevel } from '@/components/MotionLevel';
 import { NavigationGuard } from '@/components/NavigationGuard';
@@ -94,6 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Яндекс Метрика — только с согласия в баннере cookie. */}
         <YandexMetrika />
         <Voronka />
+        <PosledniyZahod />
         <OnboardingLazy />
       </body>
     </html>
