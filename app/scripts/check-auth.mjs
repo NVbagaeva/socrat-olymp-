@@ -6000,10 +6000,17 @@ async function runDz2Uchenik(mock, errors, snap) {
     await el1.locator('.dz2-u-otvet input').fill(wrong);
     await el1.locator('.dz2-u-otvet button[type="submit"]').click();
     await el1.locator('.dz2-u-verdikt--net').waitFor();
+    /* Лента перерисовывается чуть позже вердикта: ждём класс, а не читаем сразу. */
     check(
-      (await el1.locator('.dz2-u-lenta__nomer').first().getAttribute('class')).includes(
-        'is-probuet',
-      ),
+      await el1
+        .locator('.dz2-u-lenta__nomer')
+        .first()
+        .and(page.locator('.is-probuet'))
+        .waitFor({ timeout: 5000 })
+        .then(
+          () => true,
+          () => false,
+        ),
       `ДЗ ученик ${width}: после неверного ответа задача «пробует»`,
     );
     check(
