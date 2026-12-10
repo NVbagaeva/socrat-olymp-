@@ -6,6 +6,8 @@
  * раздела. Вкладка «Карточки» засчитывает каждую пройденную карточку:
  * база получает число разных пройденных карточек (dz2_mark). Запись —
  * в localStorage, на 14 дней; чужому ученику база всё равно откажет.
+ * Каждый ответ «знаю / не знаю» уходит в базу (dz2_kartochka) — его
+ * видит учитель в подробном отчёте по ДЗ.
  */
 
 import { useSyncExternalStore } from 'react';
@@ -80,16 +82,26 @@ export function nachatOtmetku(taskNo: number, o: Omit<OtmetkaKartochek, 'ids' | 
 }
 
 /**
- * Вкладка «Карточки»: карточка пройдена. Новая — база узнаёт, сколько
- * разных пройдено. Ошибка базы не мешает карточкам.
+ * Вкладка «Карточки»: ответ на карточку (знаю / не знаю). База узнаёт
+ * каждый ответ (dz2_kartochka) — для отчёта учителю; засчитываются
+ * разные карточки. Ошибка базы не мешает карточкам.
  */
-export function otmetitKartochku(taskNo: number, id: string): void {
+export function otmetitKartochku(taskNo: number, id: string, znayu: boolean): void {
   const o = prochestOtmetku(taskNo);
-  if (o === null || o.ids.includes(id)) return;
-  const dalshe = { ...o, ids: [...o.ids, id], at: Date.now() };
-  zapisat(taskNo, dalshe);
+  if (o === null) return;
+  const dalshe = o.ids.includes(id) ? o : { ...o, ids: [...o.ids, id], at: Date.now() };
+  if (dalshe !== o) zapisat(taskNo, dalshe);
   void import('./api')
-    .then(({ dz2Mark }) => dz2Mark(dalshe.item, dalshe.ids.length))
+    .then(({ dz2Kartochka, dz2Mark }) =>
+      dz2Kartochka(dalshe.item, id, znayu).catch((e: unknown) => {
+        /* База ещё без dz2_kartochka (миграция не применена) — как раньше, числом. */
+        const m = e instanceof Error ? e.message : '';
+        if (m.includes('PGRST202') || m.includes('Could not find the function')) {
+          return dz2Mark(dalshe.item, dalshe.ids.length);
+        }
+        throw e;
+      }),
+    )
     .catch(() => undefined);
 }
 

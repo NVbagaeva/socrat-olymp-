@@ -315,6 +315,7 @@
     "test:zhurnal": "node scripts/check-zhurnal.mjs",
     "test:zhurnal-pokaz": "node scripts/check-zhurnal-pokaz.mjs",
     "test:dz2": "node scripts/check-dz2.mjs",
+    "test:dz2-otchet-site": "node scripts/check-dz2-otchet-site.mjs",
     "test:uvedomleniya": "node scripts/check-uvedomleniya.mjs",
     "test:progress-perevod": "node scripts/check-progress-perevod.mjs",
     "test:progress-perevod-site": "node scripts/check-progress-perevod-site.mjs",

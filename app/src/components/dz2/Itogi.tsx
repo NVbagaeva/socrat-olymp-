@@ -29,7 +29,7 @@ import {
   type OtvetUchenika,
   type UchenikItogov,
 } from '@/lib/dz2/itogi';
-import { DZ2_HREF } from '@/lib/dz2/links';
+import { DZ2_HREF, dz2OtchetHref } from '@/lib/dz2/links';
 import { risunokSrc } from '@/lib/dz2/uchenik';
 import { displayAnswer, normalizeAnswer } from '@/lib/otvet';
 import { dataRu } from '@/lib/zhurnal/vid';
@@ -302,6 +302,9 @@ function OtvetyUchenika({
         <div className="dz2-otvety__verh">
           <h2 className="t-h3 dz2-otvety__zag">{t.otvetyZag(imya)}</h2>
           <Badge tone={tonStatusa(u.status)}>{t.statusy[u.status]}</Badge>
+          <Link className="btn btn--secondary btn--sm" href={dz2OtchetHref(it.id, u.id)}>
+            {DZ2.otchet.podrobnee}
+          </Link>
           <Button size="sm" variant="ghost" onClick={onClose}>
             {t.zakryt}
           </Button>

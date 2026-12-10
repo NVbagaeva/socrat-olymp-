@@ -167,6 +167,40 @@ function formatyCasesSql() {
   );
 }
 
+/* Примеры устного счёта в ДЗ — из генераторов сайта (lib/ustnyySchet):
+   база должна посчитать тот же ответ по выражению (dz2_ustnyy_otvet) и
+   принять ответ ученика в том виде, в каком его шлёт браузер. */
+async function ustnyyDzCasesSql() {
+  const { requireSrc } = await import('./lib/load-ts.mjs');
+  const { VSE } = requireSrc('lib/ustnyySchet/registry.ts');
+  const { createRng } = requireSrc('lib/ustnyySchet/rng.ts');
+  const lit = (v) =>
+    v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`;
+  const rows = [];
+  for (const p of VSE) {
+    for (const uroven of [1, 2, 3]) {
+      for (const ege of [undefined, 'men', 'bol']) {
+        if (ege !== undefined && !p.id.startsWith('vieta-')) continue;
+        const rng = createRng(`dz2-otchet|${p.id}|${uroven}|${ege ?? ''}`);
+        for (let i = 0; i < 40; i += 1) {
+          const x = p.sozdat(rng, { uroven, desyatichnye: true, otricatelnye: true, ege });
+          if (x === null) break;
+          /* Ученик вводит корни в любом порядке: обратный порядок. */
+          const vvod = x.otvety === undefined ? x.otvet : [...x.otvety].reverse().join(';');
+          const otvet = x.otvety === undefined ? x.otvet : x.otvety.join(';');
+          rows.push(
+            `(${lit(x.priyom)}, array[${x.d.map(lit).join(', ')}]::text[], ${lit(x.v)}, ${lit(x.expr)}, ${lit(otvet)}, ${lit(vvod)})`,
+          );
+        }
+      }
+    }
+  }
+  return (
+    'create temp table ustnyy_dz_cases (priyom text, d text[], v text, expr text, otvet text, vvod text);\n' +
+    `insert into ustnyy_dz_cases values\n${rows.join(',\n')};\n`
+  );
+}
+
 const SUITES = [
   {
     name: 'Согласия',
@@ -302,6 +336,23 @@ const SUITES = [
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['dz2.test.sql', path.join(SUPA, 'tests', 'dz2.test.sql')],
+    ],
+  },
+  {
+    /* Подробный отчёт по ДЗ: подход устного счёта целиком, верность
+       считает база (сверка с генераторами сайта), повтор подхода не
+       удваивает счёт, карточки «знаю / не знаю», отчёт учителю и ученику
+       после сдачи; чужой учитель и чужой ученик отчёт не получают. */
+    name: 'Отчёт по ДЗ',
+    db: 'dz2otchet',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['dz2-otchet.test.sql', path.join(SUPA, 'tests', 'dz2-otchet.test.sql'), ustnyyDzCasesSql],
     ],
   },
   {
@@ -528,7 +579,7 @@ for (const suite of SUITES) {
   for (const [name, src, prefix] of suite.files) {
     // Файлы читает пользователь postgres — копируем во временную папку.
     const copy = path.join(dir, name);
-    fs.writeFileSync(copy, (prefix?.() ?? '') + fs.readFileSync(src, 'utf8'));
+    fs.writeFileSync(copy, ((await prefix?.()) ?? '') + fs.readFileSync(src, 'utf8'));
     if (asRoot) execFileSync('chown', ['postgres', copy]);
     const res = psql(copy, suite.db);
     const notices = `${res.stderr}`
@@ -553,5 +604,5 @@ for (const suite of SUITES) {
 stop();
 if (failed) process.exit(1);
 console.log(
-  '\nСогласия, кабинет, правила доступа, онлайн-вариант, ДЗ №8, журнал, новая выдача ДЗ, уведомления (колокольчик, почта, push), почтовые домены и устный счёт в базе: все проверки прошли.',
+  '\nСогласия, кабинет, правила доступа, онлайн-вариант, ДЗ №8, журнал, новая выдача ДЗ, отчёт по ДЗ, уведомления (колокольчик, почта, push), почтовые домены и устный счёт в базе: все проверки прошли.',
 );

@@ -873,6 +873,86 @@ const chertezhiRazdelov = [];
   check(uzhe.has('8:P03-05') && uzhe.has('17:P01-04'), 'база: похожая не совпадёт с задачами ДЗ (ключи банка базы)');
 }
 
+/* ── Подробный отчёт по ДЗ и подходы устного счёта ─────────────── */
+{
+  const R = requireSrc('lib/dz2/otchet.ts');
+  const P = requireSrc('lib/dz2/ustnyyPodhody.ts');
+  const z = (position, state, attempts, extra = {}) => ({
+    id: `t${position}`, position, kind: '8.A', task_ref: 'x', question_html: '<p>x</p>', state, attempts,
+    hint_steps: 0, seconds: 30, ...extra,
+  });
+  check(R.isxod(z(1, 'right', 1)) === 'verno', 'отчёт: верно с первой');
+  check(R.isxod(z(1, 'right', 2)) === 'verno-ne-srazu', 'отчёт: верно не сразу');
+  check(R.isxod(z(1, 'wrong', 3)) === 'neverno', 'отчёт: неверно');
+  check(R.isxod(z(1, 'revealed', 0)) === 'pokazano', 'отчёт: показан ответ');
+  check(R.isxod(z(1, 'open', 1)) === 'v-rabote', 'отчёт: начата');
+  check(R.isxod(z(1, 'open', 0)) === 'ne-reshal', 'отчёт: не решал');
+  check(R.isxod(z(1, 'open', 0, { hint_steps: 1 })) === 'v-rabote', 'отчёт: только подсказка — начата');
+  const otchet = {
+    id: 'h', title: 'ДЗ', rol: 'uchitel', kontrol: false, hints_allowed: true, solutions_when: 'instant',
+    status: 'submitted', uchenik: { id: 's' },
+    items: [
+      { id: 'a', position: 2, kind: 'opornye', task_no: 8, title: 'О', goal_kind: 'all',
+        progress: { done: 3, need: 4, completed: false },
+        tasks: [z(1, 'right', 1), z(2, 'wrong', 2, { hint_steps: 1 }), z(3, 'right', 2), z(4, 'open', 0)] },
+      { id: 'b', position: 3, kind: 'variant', task_no: null, title: 'В', goal_kind: 'all',
+        progress: { done: 1, need: 1, completed: true },
+        variant: [
+          { id: 'p1', variant: 1, started_at: '2026-12-01T10:00:00Z', late: false },
+          { id: 'p2', variant: 1, started_at: '2026-12-02T10:00:00Z', finished_at: '2026-12-02T11:00:00Z', late: false,
+            tasks: [
+              { position: 1, ege_no: 1, points: 1, statement: 's', answer: '5', right: true, hinted: false, seconds: 10, key: '5' },
+              { position: 2, ege_no: 2, points: 1, statement: 's', answer: '4', right: false, second: '6', second_right: false, hinted: true, seconds: 20, key: '7' },
+            ] },
+        ] },
+      { id: 'c', position: 4, kind: 'teoriya', task_no: 8, title: 'Т', goal_kind: 'all',
+        progress: { done: 1, need: 1, completed: true } },
+      { id: 'd', position: 5, kind: 'ustnyy', task_no: null, title: 'У', goal_kind: 'all',
+        progress: { done: 5, need: 10, completed: false, cel: 'verno' },
+        ustnyy: { podhody: [{ id: 'u', created_at: 'x', rezhim: 'seriya', uroven: 1, sek: 60, verno: 5, vsego: 6 }],
+                  priyomy: [], bez_podrobnostey: 0 } },
+    ],
+  };
+  const sv = R.svodka(otchet);
+  check(sv.vsego === 6 && sv.verno === 3, `отчёт: сводка «верно из» ${sv.verno}/${sv.vsego}`);
+  check(sv.oshibki.map((x) => x.nomer).join() === '2.2,3.2', `отчёт: номера ошибок ${sv.oshibki.map((x) => x.nomer)}`);
+  check(sv.oshibki[0].yakor === 'z-2-2', 'отчёт: якорь ошибки');
+  check(sv.neReshal === 1 && sv.sPodskazkoy === 2, 'отчёт: не решал и с подсказкой');
+  check(sv.sekund === 4 * 30 + 30 + 60, `отчёт: время ${sv.sekund}`);
+  check(R.estOshibki(otchet.items[0]) && R.estOshibki(otchet.items[1]) && !R.estOshibki(otchet.items[2])
+        && R.estOshibki(otchet.items[3]), 'отчёт: фильтр «только ошибки» по элементам');
+  check(R.poslednyayaPopytka(otchet.items[1].variant).id === 'p2', 'отчёт: сводка варианта — по завершённой попытке');
+  const pr = Array.from({ length: 250 }, (_, i) => ({ pos: i + 1, priyom: 'na-11', d: ['1'], expr: '1', vvod: '1', verno: i % 50 !== 0, ms: 1 }));
+  const a = R.primeryDlyaPokaza(pr, false, false);
+  check(a.pokazat.length === 100 && a.skryto === 150, 'отчёт: длинный подход — сначала 100');
+  check(R.primeryDlyaPokaza(pr, false, true).pokazat.length === 250, 'отчёт: «показать все»');
+  check(R.primeryDlyaPokaza(pr, true, false).pokazat.length === 5, 'отчёт: только ошибки подхода');
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  check(!R.otchetUchenikuOtkryt({ status: 'in_progress', kontrol: false }, now), 'отчёт ученику: до сдачи закрыт');
+  check(R.otchetUchenikuOtkryt({ status: 'late', kontrol: false }, now), 'отчёт ученику: после сдачи открыт');
+  check(!R.otchetUchenikuOtkryt({ status: 'submitted', kontrol: true, due_at: '2026-12-11T00:00:00Z' }, now), 'отчёт ученику: контрольная до срока');
+  check(R.otchetUchenikuOtkryt({ status: 'submitted', kontrol: true, due_at: '2026-12-09T00:00:00Z' }, now), 'отчёт ученику: контрольная после срока');
+
+  /* Подход для базы из ходов тренировки. */
+  const primer = (priyom, d, expr, v) => ({ priyom, d, expr, ...(v === undefined ? {} : { v }), key: 'k', uroven: 1, deystvie: 'kvadraty', tex: '', text: '', otvet: '' });
+  const hody = [
+    { primer: primer('kvadraty-11-30', ['12'], '12^2'), vvod: '144', verno: true, ms: 1234.6 },
+    { primer: primer('vieta-privedennoe', ['1', '1', '-6'], '(-1+sqrt(25))/2'), vvod: '2;-3', vvody: ['2', '-3'], verno: true, ms: 9e9 },
+    { primer: primer('na-11', ['12'], '12*11', 'x'), vvod: '1'.repeat(60), verno: false, ms: -5 },
+  ];
+  const ph = P.sobratPodhod('item', { tip: 'vremya', sek: 60 }, 99999, hody, 'id-1', 5);
+  check(ph.id === 'id-1' && ph.item === 'item' && ph.rezhim === 'vremya' && ph.sek === 3600 && ph.verno === 2, 'подход: шапка и пределы');
+  check(ph.primery[0].ms === 1235 && ph.primery[1].ms === 600000 && ph.primery[2].ms === 0, 'подход: время примера в пределах базы');
+  check(ph.primery[2].vvod.length === 40 && ph.primery[2].v === 'x' && !('v' in ph.primery[0]), 'подход: ввод и вариант записи');
+  check(ph.primery[1].vvod === '2;-3' && ph.primery[1].d.join() === '1,1,-6', 'подход: корни');
+  const mnogo = Array.from({ length: 600 }, () => hody[0]);
+  check(P.sobratPodhod('i', { tip: 'seriya', n: 10 }, 1, mnogo).primery.length === 500, 'подход: не больше 500 примеров');
+  check(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(P.sobratPodhod('i', { tip: 'seriya', n: 1 }, 1, []).id), 'подход: id — uuid');
+  const och = JSON.stringify([ph, { id: 'x' }, { ...ph, id: 'old', at: 5 - 15 * 24 * 3600 * 1000 }]);
+  check(P.razobratOchered(och, 10).map((x) => x.id).join() === 'id-1', 'очередь: битое и старое выбрасывается');
+  check(P.razobratOchered('{', 10).length === 0 && P.razobratOchered(null, 10).length === 0, 'очередь: пустая и битая');
+}
+
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
 if (failures.length > 0) {
   for (const f of failures) console.error(`  НЕТ ${f}`);
