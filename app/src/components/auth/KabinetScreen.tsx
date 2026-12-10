@@ -24,6 +24,7 @@ import { AUTH_ERRORS, describeAuthError } from '@/lib/auth/errors';
 import type { SavedKit } from '@/lib/auth/kits';
 import type { KlassView } from '@/lib/auth/klassy';
 import { PasswordCard } from './PasswordCard';
+import { KlassReyting } from './KlassReyting';
 import { StatistikaUchenikov } from '@/components/progressUchitel/StatistikaUchenikov';
 import { MoyTarif } from '@/components/tarify/MoyTarif';
 import { PAYMENTS_ENABLED } from '@/lib/tarify/config';
@@ -384,12 +385,13 @@ function StudentClasses({
               {klass.tutorName !== null ? (
                 <span className="klass-list__meta">{t.classes.tutor(klass.tutorName)}</span>
               ) : null}
+              <KlassReyting classId={klass.id} />
             </li>
           ))}
         </ul>
       )}
       {/* Вступить в класс по коду от репетитора. */}
-      <JoinClassForm initial={initialCode} onJoined={onJoined} />
+      <JoinClassForm initial={initialCode} fromLink={initialCode !== ''} onJoined={onJoined} />
     </Card>
   );
 }
