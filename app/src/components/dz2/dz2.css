@@ -1553,3 +1553,169 @@ button.dz2-vybor__plashka {
     padding: var(--space-4);
   }
 }
+
+/* ── Подробный отчёт по ДЗ (OtchetDz.tsx) ───────────────────────── */
+.dz2-otchet {
+  display: grid;
+  gap: var(--space-4);
+}
+.dz2-otchet__svodka {
+  display: grid;
+  gap: var(--space-2);
+}
+.dz2-otchet__svodka-glavnoe,
+.dz2-otchet__svodka-meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__oshibka-ssylka {
+  color: var(--color-error);
+  font-weight: 600;
+}
+.dz2-otchet__elementy {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.dz2-otchet__element .card {
+  display: grid;
+  gap: var(--space-3);
+}
+.dz2-otchet__zadacha {
+  scroll-margin-top: 80px;
+  border-left: 4px solid transparent;
+}
+.dz2-otchet__zadacha.is-oshibka {
+  border-left-color: var(--color-error);
+}
+.dz2-otchet__zadacha-verh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-1);
+}
+.dz2-otchet__popytki {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.dz2-otchet__popytka {
+  padding: 0 var(--space-2);
+  border-radius: 6px;
+}
+.dz2-otchet__popytka.is-da {
+  background: var(--color-success-soft);
+}
+.dz2-otchet__popytka.is-net {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+.dz2-otchet__popytka.is-format {
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+}
+.dz2-otchet__popytka-n {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.dz2-otchet__uslovie > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+.dz2-otchet__varianty {
+  display: grid;
+  gap: var(--space-3);
+}
+.dz2-otchet__variant-zag,
+.dz2-otchet__podzag {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__podzag {
+  font-weight: 600;
+}
+.dz2-otchet__kartochki,
+.dz2-otchet__podhody,
+.dz2-otchet__priyomy ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.dz2-otchet__kartochka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-surface-soft);
+  border-left: 4px solid transparent;
+}
+.dz2-otchet__kartochka-lico {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__kartochka.is-oshibka,
+.dz2-otchet__podhod.is-oshibka {
+  border-left-color: var(--color-error);
+}
+.dz2-otchet__priyomy li.is-oshibka > span:first-child {
+  color: var(--color-error);
+}
+.dz2-otchet__podhod {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-surface-soft);
+  border-left: 4px solid transparent;
+}
+.dz2-otchet__podhod summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.dz2-otchet__primery {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.dz2-otchet__primer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 6px;
+  border-left: 3px solid transparent;
+}
+.dz2-otchet__primer.is-oshibka {
+  background: var(--color-error-soft);
+  border-left-color: var(--color-error);
+}
+.dz2-otchet__primer-n {
+  min-width: 2.5ch;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.dz2-otchet__primer-o.is-net {
+  color: var(--color-error);
+  text-decoration: line-through;
+}
+.dz2-otchet__primer-meta {
+  flex-basis: 100%;
+}

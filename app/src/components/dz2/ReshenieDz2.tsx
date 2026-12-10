@@ -20,7 +20,8 @@ import { DZ2 } from '@/content/dz2';
 import { kodOshibki } from '@/lib/dz2/oshibka';
 import { useSessionUser } from '@/lib/auth/session';
 import { sanitizeHtml } from '@/lib/dz/sanitize';
-import { DZ2_HREF, dz2KartochkiHref, dz2TeoriyaHref } from '@/lib/dz2/links';
+import { DZ2_HREF, dz2KartochkiHref, dz2MoyOtchetHref, dz2TeoriyaHref } from '@/lib/dz2/links';
+import { otchetUchenikuOtkryt } from '@/lib/dz2/otchet';
 import { nachatOtmetku } from '@/lib/dz2/otmetka';
 import {
   cel,
@@ -225,6 +226,14 @@ function Domashka({
       ) : seychas > 0 && srokProshel(dz, seychas) ? (
         <p className="dz2-u-banner dz2-u-banner--warn" role="status" data-banner="late">
           {t.pozdno}
+        </p>
+      ) : null}
+
+      {seychas > 0 && otchetUchenikuOtkryt(dz, seychas) ? (
+        <p>
+          <Link className="btn btn--secondary btn--sm" href={dz2MoyOtchetHref(dz.id)}>
+            {DZ2.otchet.podrobnee}
+          </Link>
         </p>
       ) : null}
 

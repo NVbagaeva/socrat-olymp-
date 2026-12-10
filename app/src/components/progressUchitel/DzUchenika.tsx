@@ -3,7 +3,8 @@
 /**
  * Вкладка «ДЗ» карточки ученика: домашние задания этого учителя,
  * выданные ученику, — статус, срок, выполнено элементов, ответы и верные,
- * время. Каждое ДЗ ведёт в его итоги. Данные — uchitel_uchenik_dz.
+ * время. Каждое ДЗ ведёт в его итоги, «Посмотреть подробнее» — в
+ * подробный отчёт по этому ученику (dz2_otchet). Данные — uchitel_uchenik_dz.
  */
 
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import { clsx } from 'clsx';
 import { Badge } from '@/components/ui';
 import { DZ2 } from '@/content/dz2';
 import { PROGRESS } from '@/content/progressUchitel';
-import { dz2ItogiHref } from '@/lib/dz2/links';
+import { dz2ItogiHref, dz2OtchetHref } from '@/lib/dz2/links';
 import type { DzUchenika as Dz } from '@/lib/zhurnal/api';
 import { dataRu, stupen, vremya } from '@/lib/zhurnal/vid';
 
@@ -26,7 +27,7 @@ const TON: Record<string, 'success' | 'warning' | 'error' | 'neutral' | 'info'> 
   not_started: 'neutral',
 };
 
-export function DzUchenika({ spisok }: { spisok: readonly Dz[] }) {
+export function DzUchenika({ spisok, uchenik }: { spisok: readonly Dz[]; uchenik: string }) {
   if (spisok.length === 0)
     return (
       <>
@@ -71,6 +72,11 @@ export function DzUchenika({ spisok }: { spisok: readonly Dz[] }) {
                 )}
                 {d.seconds === 0 ? null : <span>{vremya(d.seconds * 1000)}</span>}
               </p>
+              {uchenik === '' ? null : (
+                <Link className="btn btn--secondary btn--sm pu-dz__podrobnee" href={dz2OtchetHref(d.id, uchenik)}>
+                  {t.podrobnee}
+                </Link>
+              )}
             </li>
           );
         })}
