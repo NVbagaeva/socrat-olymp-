@@ -3639,8 +3639,9 @@ async function runEnabled() {
     await st2.page.waitForSelector('[data-form="join"] .dz-ok');
     check(true, 'ДЗ: код строчными и с дефисом тоже подходит');
 
-    /* Рейтинг класса: двое, аватарки, ни одного имени. */
-    await st2.page.reload({ waitUntil: 'networkidle' });
+    /* Рейтинг класса (вкладка «Профиль»): двое, аватарки, ни одного имени. */
+    await st2.page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
+    await openProfile(st2.page);
     await st2.page.waitForSelector('[data-section="klass-reyting"] .klass-reyting__row');
     const reyting = await text(st2.page, '[data-section="klass-reyting"]');
     check(
