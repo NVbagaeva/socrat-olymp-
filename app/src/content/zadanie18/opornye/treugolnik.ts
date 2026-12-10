@@ -98,7 +98,7 @@ export const OP18_MEDIANA: Opornaya18 = {
   id: 'mediana-ploshchad',
   no: 3,
   gruppa: 'treugolnik',
-  nazvanie: 'Удвоение медианы',
+  nazvanie: 'Медиана и площадь треугольника',
   uslovie: 'В треугольнике $ABC$ проведена медиана $AM$.',
   a: 'Докажите, что $AM < \\dfrac{AB + AC}{2}$.',
   b: 'Найдите площадь треугольника $ABC$, если $AB = 13$, $AC = 15$ и $AM = 7$.',
