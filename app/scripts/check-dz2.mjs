@@ -15,7 +15,11 @@
      • задачи на настоящих генераторах: запас тренажёра №5 и №8 по
        выбранным типам — без повторов, ответы в нормальной записи;
        каждый тип тренажёра №5 и №8 есть у генератора; блоки опорных
-       №8 и №5 собираются целиком (кроме задач с выбором варианта). */
+       №8 и №5 собираются целиком (кроме задач с выбором варианта);
+     • лист генератора в ДЗ (lib/dz2/generator.ts): у каждого раздела с
+       кнопкой лист с фиксированным кодом → элемент, ключи в записи базы,
+       пересборка из spec — те же задачи, другой код — другие числа,
+       индивидуальные числа и «каждому свой вариант» при выдаче. */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +28,7 @@ import { requireSrc, SRC } from './lib/load-ts.mjs';
 const M = requireSrc('lib/dz2/model.ts');
 const Z = requireSrc('lib/dz2/zadachi.ts');
 const O = requireSrc('lib/dz2/oshibki.ts');
+const { DZ2: DZ2T } = requireSrc('content/dz2.ts');
 
 let checks = 0;
 const failures = [];
@@ -234,7 +239,7 @@ function vneDopuska(svg) {
     if (!SAN.TAGS.has(tag)) out.push(`<${tag}>`);
     for (const at of m[2].matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) {
       const name = at[1].toLowerCase();
-      if (!(SAN.ATTRS.has(name) || (name === 'id' && tag === 'pattern') || name.startsWith('data-'))) {
+      if (!(SAN.ATTRS.has(name) || (name === 'id' && SAN.S_ID.has(tag)) || name.startsWith('data-'))) {
         out.push(`${tag}@${name}`);
       }
       for (const u of at[2].match(/url\s*\([^)]*\)/gi) ?? []) {
@@ -769,6 +774,227 @@ const chertezhiRazdelov = [];
   check(o[1].baza === true && o[1].razdel === 17 && o[1].prototip === 'P01', 'база: задача варианта — номер задания из ссылки');
   const uzhe = O.zadachiDz(dz);
   check(uzhe.has('8:P03-05') && uzhe.has('17:P01-04'), 'база: похожая не совпадёт с задачами ДЗ (ключи банка базы)');
+}
+
+/* ── Лист генератора в ДЗ (lib/dz2/generator.ts) ───────────────── */
+/* Движки разделов с кнопкой «В домашку» — те же, что у вкладки
+   «Генератор» и доски (lab/bank/istochniki.ts), данные — с диска. Для
+   каждого: лист с фиксированным кодом → элемент корзины; у каждой задачи
+   ключ в записи, которую сверяет база; пересборка из spec даёт те же
+   задачи; другой код — другие числа; рамки теории и примеры в ДЗ не идут. */
+{
+  const GD = requireSrc('lib/dz2/generator.ts');
+  const ST = requireSrc('lib/generator/obshchiy/state.ts');
+  const { kod } = await import('./lib/adres.mjs');
+  const base = (n) => `/zadaniya/${kod(n)}`;
+  const izDiska = (z) => {
+    const dir = path.join(SRC, '..', 'public', 'data', `zadanie${z}`);
+    const indeks = JSON.parse(fs.readFileSync(path.join(dir, 'indeks.json'), 'utf8'));
+    const vse = new Map();
+    for (const pr of [...new Set(indeks.map((x) => x.p))])
+      for (const x of JSON.parse(fs.readFileSync(path.join(dir, `${pr}.json`), 'utf8'))) vse.set(x.id, x);
+    return {
+      indeks,
+      dannye: {
+        indeks: async () => indeks,
+        zadachi: async (ps) => new Map([...vse].filter(([, x]) => ps.includes(x.prototypeId))),
+      },
+    };
+  };
+  const DVIZHKI = {
+    1: () => {
+      const d = requireSrc('lib/planimetriya/trenazher/dannye.ts').dannyeTrenazhera1();
+      const m = requireSrc('lib/planimetriya/generator1.ts');
+      const config = m.config1(d.razdely, base(1));
+      return { config, engine: m.engine1(config, d.razdely, d.bank, base(1)) };
+    },
+    2: () => {
+      const m = requireSrc('lib/vektory/generator2.ts');
+      const config = m.config2(base(2));
+      return { config, engine: m.engine2(config, base(2)) };
+    },
+    3: () => {
+      const m = requireSrc('lib/zadanie3/gen/generator3.ts');
+      const razdely = requireSrc('lib/zadanie3/gen/info.ts').info3();
+      const dannye = requireSrc('lib/variant/data/z03.ts').dannye();
+      const config = m.config3(razdely, `${base(3)}/generator/`);
+      return { config, engine: m.engine3(config, razdely, base(3), async () => dannye) };
+    },
+    ...Object.fromEntries(
+      [4, 5].map((z) => [
+        z,
+        () => {
+          const P = requireSrc('lib/veroyatnost/pool.ts');
+          const C = requireSrc('lib/veroyatnost/generator45.ts');
+          const { navykiZadaniya } = requireSrc('components/tasks/veroyatnost/metody.ts');
+          const { syuzhetyPrototipov } = requireSrc('components/tasks/veroyatnost/navyki.tsx');
+          const dannye = requireSrc('lib/variant/data/z04.ts').dannyeVeroyatnosti(z);
+          const config = C.config45(z, base(z), navykiZadaniya(z), syuzhetyPrototipov(z === 4 ? P.bank4Pool() : P.bank5Pool()));
+          return { config, engine: requireSrc('lib/veroyatnost/engine45.ts').engine45(config, base(z), z, async () => dannye) };
+        },
+      ]),
+    ),
+    7: () => {
+      const { indeks, dannye } = izDiska(7);
+      const P = requireSrc('lib/zadanie7/protoInfo.ts');
+      const config = requireSrc('lib/zadanie7/generator7.ts').config7(base(7), P.protoInfo7(), P.gruppy7(), indeks);
+      return { config, engine: requireSrc('lib/zadanie7/engine7.ts').engine7(config, base(7), dannye) };
+    },
+    8: () => {
+      const m = requireSrc('lib/vychisleniya/generator8.ts');
+      const config = m.config8(base(8));
+      return { config, engine: m.engine8(config, base(8)) };
+    },
+    9: () => {
+      const m = requireSrc('lib/proizvodnaya/generator9.ts');
+      const config = m.config9(base(9));
+      return { config, engine: m.engine9(config, base(9)) };
+    },
+    10: () => {
+      const { indeks, dannye } = izDiska(10);
+      const P = requireSrc('lib/zadanie10/protoInfo.ts');
+      const ill = requireSrc('lib/zadanie10/illyustracii.ts').kartinkiPrototipov();
+      const config = requireSrc('lib/zadanie10/generator10.ts').config10(base(10), P.protoInfo10(), P.gruppy10(), indeks);
+      return { config, engine: requireSrc('lib/zadanie10/engine10.ts').engine10(config, base(10), ill, dannye) };
+    },
+    11: () => {
+      const d = requireSrc('lib/zadanie11/trenazher/dannye.ts').dannyeTrenazhera();
+      const m = requireSrc('lib/zadanie11/generator11.ts');
+      const config = m.config11(d.razdely, base(11));
+      return { config, engine: m.engine11(config, d.razdely, d.bank, base(11)) };
+    },
+    12: () => {
+      const b = `${base(12)}/generator`;
+      const config = requireSrc('lib/ves12/generator12.ts').config12(b);
+      return { config, engine: requireSrc('lib/ves12/engine12.ts').engine12(config, b, (q) => `${b}/?${q}`) };
+    },
+    13: () => {
+      const m = requireSrc('lib/zadanie13/gen/generator13.ts');
+      const config = m.config13();
+      return { config, engine: m.engine13(config) };
+    },
+    21: () => {
+      const m = requireSrc('lib/zadanie21/generator21.ts');
+      const config = m.config21(base(21));
+      return { config, engine: m.engine21(config, base(21)) };
+    },
+  };
+  const bazy = requireSrc('lib/baza/razdely.ts')
+    .napolnennyeRazdely()
+    .filter((r) => r.prototipy !== undefined)
+    .map((razdel) => [
+      `baza-${razdel.slug}`,
+      () => {
+        const GB = requireSrc('lib/baza/generatorBazy.ts');
+        const task = requireSrc('content/baza/tasks.ts').bazaTasks.find((t) => t.slug === razdel.slug);
+        const b = `/baza/zadaniya/${razdel.slug}`;
+        const config = GB.configBazy(task, razdel, `${b}/generator/`);
+        const dir = path.join(SRC, '..', 'public', 'data', 'baza', razdel.slug);
+        const vse = new Map();
+        for (const f of fs.readdirSync(dir))
+          for (const x of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) vse.set(x.id, x);
+        const reshit = (x) => razdel.prototipy.find((p) => p.id === x.prototypeId).solve(x.params);
+        const zadachi = { zadacha: (id) => vse.get(id), reshit };
+        return { config, engine: requireSrc('lib/baza/engineBazy.ts').engineBazy(config, b, `${b}/generator/`, async () => zadachi), prototipy: new Set(razdel.prototipy.map((p) => p.id)) };
+      },
+    ]);
+  const RAZDELY_S_KNOPKOY = [...Object.entries(DVIZHKI), ...bazy];
+  /* Подсказки банка базы №20 пишут кириллицу в формуле ($v_{ср}$): KaTeX
+     предупреждает при наборе, как и в варианте базы. Здесь это шум. */
+  const warn = console.warn;
+  console.warn = (...x) => (String(x[0]).includes('unicodeTextInMathMode') ? undefined : warn(...x));
+  check(RAZDELY_S_KNOPKOY.length > 13, `генератор: разделов с кнопкой ${RAZDELY_S_KNOPKOY.length}`);
+  for (const n of ['6', '14', '16', '18', '20']) check(GD.generatorDz(n) === null, `генератор №${n}: кнопки нет`);
+  const NORM_DZ = /^-?[0-9]+(\.[0-9]+)?$/;
+  const vsegoVypalo = { vybor: 0, ne_chislo: 0, tip: 0 };
+  const plohie = [];
+  for (const [id, sobrat] of RAZDELY_S_KNOPKOY) {
+    const { config, engine, prototipy } = sobrat();
+    const scope = config.scope;
+    const g = GD.generatorDz(scope);
+    const imya = scope.startsWith('baza-') ? `база №${scope.slice(5)}` : `№${id}`;
+    if (g === null) {
+      check(false, `генератор ${imya}: нет в списке ДЗ`);
+      continue;
+    }
+    /* Два варианта, рамки теории и примеры — если раздел их умеет. */
+    const d = ST.defaultState(config);
+    const extras = { ...d.extras, ...(config.extras?.theory === false ? {} : { theory: true }), ...(config.extras?.examples === false ? {} : { examples: 1 }) };
+    const st = { ...d, variants: Math.min(2, config.limits.variantsMax), seed: '7K3F', extras };
+    const sheet = await engine.build(st);
+    const link = engine.hrefs(st).link;
+    const { element: e, vypali } = GD.elementIzLista(g, sheet, st, link, 1, 'проверка');
+    for (const k of Object.keys(vsegoVypalo)) vsegoVypalo[k] += vypali[k];
+    const vsego = sheet.variants[0]?.length ?? 0;
+    check(sheet.variants[0]?.every((t) => t.klyuch !== undefined), `генератор ${imya}: у каждой задачи листа есть ключ или причина`);
+    if (e === null) {
+      check(false, `генератор ${imya}: лист по умолчанию не дал задач для ДЗ`);
+      continue;
+    }
+    check(e.tasks.length + GD.skolkoVypalo(vypali) === vsego, `генератор ${imya}: задачи и выпавшие = лист (${e.tasks.length}+${GD.skolkoVypalo(vypali)}/${vsego})`);
+    check(e.vid === 'opornye' && e.task_no === g.taskNo && (e.uroven === 'base') === g.baza, `генератор ${imya}: элемент opornye своего раздела`);
+    check(GD.specGeneratora(e.spec)?.nabor === link.slice(link.indexOf('?') + 1) && e.spec.seed === '7K3F' && e.spec.nomer === 1 && e.spec.variantov === sheet.variants.length,
+      `генератор ${imya}: spec — ссылка на набор, код, вариант`);
+    check(new Set(e.tasks.map((t) => t.task_ref)).size === e.tasks.length, `генератор ${imya}: task_ref без повторов`);
+    for (const t of e.tasks) {
+      const ok = g.baza ? M.klyuchDz({ tip: t.tip ?? 'chislo', otvet: t.answer, ...(t.dopustimye ? { dopustimye: t.dopustimye } : {}) }) !== null : NORM_DZ.test(t.answer) && t.tip === undefined;
+      if (!ok || M.normalnayaZapis(t.answer) === null && (t.tip ?? 'chislo') === 'chislo') plohie.push(`${imya} ${t.task_ref}: ключ «${t.answer}» ${t.tip ?? ''}`);
+      if (/gen-recap|gen-example|sheet-task-answer|Ответ:/.test(t.question_html)) plohie.push(`${imya} ${t.task_ref}: в условии теория, пример или ответ`);
+      if (t.question_html.trim() === '') plohie.push(`${imya} ${t.task_ref}: пустое условие`);
+      plohie.push(...vneDopuska(t.question_html).map((x) => `${imya} ${t.task_ref}: очистка вырежет ${x}`));
+      if (g.baza && !prototipy.has(t.kind)) plohie.push(`${imya} ${t.task_ref}: тип «${t.kind}» — не прототип базы (похожие в «Работе над ошибками»)`);
+    }
+    check(e.title.startsWith(g.baza ? `Генератор базы №${g.taskNo}: проверка, ` : 'Генератор №'), `генератор ${imya}: название «${e.title}»`);
+    /* Пересборка из spec — те же задачи; другой код — другие числа. */
+    const spec = GD.specGeneratora(e.spec);
+    const snova = await GD.sobratIzSpec(engine, g, spec, 1);
+    const sut = (zs) => zs.map((z) => `${z.task_ref}|${z.answer}|${z.question_html}`).join('\n');
+    check(snova !== null && sut(snova) === sut(e.tasks), `генератор ${imya}: пересборка из spec даёт те же задачи`);
+    const drugoy = await GD.sobratIzSpec(engine, g, spec, 1, GD.seedUchenika('7K3F', 'u-2'));
+    check(drugoy !== null && drugoy.length > 0 && drugoy.map((z) => z.question_html).join() !== e.tasks.map((z) => z.question_html).join(),
+      `генератор ${imya}: другой код — другие числа`);
+    /* Выдача: индивидуальные числа — свой набор; отмеченные задачи — по позициям. */
+    const vybor = e.tasks.slice(0, Math.max(1, e.tasks.length - 1)).map((z) => z.task_ref);
+    const sVyborom = { ...e, vybrany: vybor };
+    const ind = await GD.zadachiElementaGeneratora(sVyborom, engine, true, ['u-1', 'u-2']);
+    check('poUchenikam' in ind && ind.poUchenikam['u-1'].length === vybor.length && ind.poUchenikam['u-2'].length === vybor.length,
+      `генератор ${imya}: индивидуальные числа — у каждого свои задачи, отмеченные позиции`);
+    check('poUchenikam' in ind && ind.poUchenikam['u-1'].map((z) => z.question_html).join() !== ind.poUchenikam['u-2'].map((z) => z.question_html).join(),
+      `генератор ${imya}: у учеников разные числа`);
+    const obsh = await GD.zadachiElementaGeneratora(sVyborom, engine, false, ['u-1', 'u-2']);
+    check('obshchie' in obsh && sut(obsh.obshchie) === sut(M.vybrannye(sVyborom)), `генератор ${imya}: без индивидуальных — тот же лист, отмеченные задачи`);
+    if (sheet.variants.length > 1) {
+      const kazhdomu = GD.elementIzLista(g, sheet, st, link, 0, 'проверка').element;
+      const r = await GD.zadachiElementaGeneratora(kazhdomu, engine, true, ['u-1', 'u-2', 'u-3']);
+      const v2 = GD.zadachiVarianta(sheet, 2, '7K3F', g).tasks;
+      check('poUchenikam' in r && sut(r.poUchenikam['u-1']) === sut(kazhdomu.tasks) && sut(r.poUchenikam['u-2']) === sut(v2) && sut(r.poUchenikam['u-3']) === sut(kazhdomu.tasks),
+        `генератор ${imya}: «каждому свой вариант» — варианты листа по очереди`);
+    }
+  }
+  console.warn = warn;
+  check(plohie.length === 0, `генератор: задачи ДЗ\n    ${plohie.slice(0, 20).join('\n    ')}`);
+  console.log(`  генератор → ДЗ: разделов ${RAZDELY_S_KNOPKOY.length}; выпало на листах по умолчанию — выбор ${vsegoVypalo.vybor}, не число ${vsegoVypalo.ne_chislo}, «Определи тип» ${vsegoVypalo.tip}`);
+
+  /* Выпавшие задачи — по причине; ключ не из HTML. */
+  const g11 = GD.generatorDz('11');
+  const t = (klyuch) => ({ pos: '1.X-01_0', no: 1, questionHtml: '<p>?</p>', answerHtml: '<b>5</b>', solutionHtml: '', fromBank: false, ...(klyuch === undefined ? {} : { klyuch }) });
+  const r = GD.zadachiVarianta({ variants: [[t({ tip: 'chislo', otvet: '2,5' }), t('vybor'), t('vybor'), t('tip'), t({ tip: 'chislo', otvet: '1/3' }), t({ tip: 'chislo', otvet: '0.3333333333' }), t(undefined), t({ tip: 'cifry', otvet: '12' })]], note: null }, 1, 'K7Q2', g11);
+  check(r.tasks.length === 1 && r.tasks[0].answer === '2.5', 'генератор: ключ-число в нормальной записи');
+  check(r.vypali.vybor === 2 && r.vypali.tip === 1 && r.vypali.ne_chislo === 4, `генератор: выпавшие по причинам ${JSON.stringify(r.vypali)}`);
+  check(DZ2T.generator.neIdut(r.vypali).startsWith('2 задачи с выбором ответа, 4 задачи с ответом не числом, 1 задача «Определи тип» в ДЗ не пойдут'),
+    `генератор: подпись учителю «${DZ2T.generator.neIdut(r.vypali)}»`);
+  check(DZ2T.generator.neIdut({ vybor: 3, ne_chislo: 0, tip: 0 }).startsWith('3 задачи с выбором ответа в ДЗ не пойдут'), 'генератор: «3 задачи с выбором ответа в ДЗ не пойдут»');
+  const rb = GD.zadachiVarianta({ variants: [[t({ tip: 'cifry', otvet: '4132' }), t({ tip: 'nomera', otvet: '31' })]], note: null }, 1, 'K7Q2', { istochnik: 'b-7', taskNo: 7, baza: true });
+  check(rb.tasks.map((z) => `${z.answer}:${z.tip}`).join() === '4132:cifry,13:nomera', 'генератор базы: ключ по типу ответа');
+  check(GD.seedUchenika('7K3F', 'a') === GD.seedUchenika('7K3F', 'a') && GD.seedUchenika('7K3F', 'a') !== GD.seedUchenika('7K3F', 'b') && /^[0-9A-Z]{8}$/.test(GD.seedUchenika('7K3F', 'a')),
+    'генератор: код ученика — свой, постоянный, 8 знаков алфавита комплектов');
+  /* «Каждому свой вариант» — только с индивидуальными числами. */
+  const kor = { v: 1, elementy: [{ key: 'g', vid: 'opornye', task_no: 11, title: 'g', spec: { generator: 'p11', nabor: 's=1', seed: 'K7Q2', nomer: 0, variantov: 2 }, tasks: r.tasks }] };
+  const nast = { ...M.NASTROYKI_PO_UMOLCHANIYU, title: 'x', klassy: ['c'] };
+  check(M.proverit(kor, nast).includes('kazhdomu_bez_individualnyh') && !M.proverit(kor, { ...nast, individual: true }).includes('kazhdomu_bez_individualnyh'),
+    'генератор: «каждому свой вариант» без индивидуальных чисел выдать нельзя');
+  const mnogo = await GD.zadachiElementaGeneratora(kor.elementy[0], { parse: () => ({}), build: async () => ({ variants: [1, 2].map((v) => Array.from({ length: 40 }, (_, i) => ({ ...t({ tip: 'chislo', otvet: '1' }), pos: `${v}.X-01_${i}` }))), note: null }) }, true, Array.from({ length: 16 }, (_, i) => `u${i}`)).catch((x) => x.code);
+  check(mnogo === 'mnogo_zadach_generatora', `генератор: больше 600 задач в элементе — понятная ошибка (${mnogo})`);
 }
 
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
