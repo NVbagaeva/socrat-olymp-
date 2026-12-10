@@ -181,7 +181,7 @@ export function Kartochki({ koloda }: { koloda: KolodaGotovaya }) {
     zapis?.popytka(znayu ? 'знаю' : 'не знаю', znayu);
     zapis?.zakrytKak(znayu ? 'right' : 'wrong');
     /* Пришли из ДЗ (PR 2в): пройденная карточка засчитывается в элемент ДЗ. */
-    if (DZ2_ON && koloda.klyuch === undefined) otmetitKartochku(koloda.task, id);
+    if (DZ2_ON && koloda.klyuch === undefined) otmetitKartochku(koloda.task, id, znayu);
     if (menyaetKorobki(nachataya.s))
       zapisatProgress(task, otsenit(progress, id, znayu, Date.now()));
     const dalshe = otmetit(nachataya.s, znayu);

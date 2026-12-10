@@ -8,6 +8,7 @@
 import { getClient } from '@/lib/auth/client';
 import type { HintStep } from '@/lib/variant/types';
 import type { Itogi, OtvetUchenika } from './itogi';
+import type { Otchet, PrimerOtcheta } from './otchet';
 import type { DomashkaUchenika, ItogProverki, MoyaDomashka, Progress, ShagRazbora } from './uchenik';
 
 export class Dz2Error extends Error {
@@ -125,9 +126,15 @@ export const dz2Check = (task: string, answer: string, seconds: number) =>
 export const dz2Hint = (task: string, step: number) =>
   rpc<{ step: ShagRazbora | null }>('dz2_hint', { p_task: task, p_step: step });
 export const dz2Mark = (item: string, done: number) => rpc<Progress>('dz2_mark', { p_item: item, p_done: done });
-/** Подход устного счёта закончен: база прибавит верные или секунды. */
+/** Старая запись подхода числом верных — запасной путь, пока на базе нет dz2_ustnyy_podhod. */
 export const dz2Ustnyy = (item: string, verno: number, sek: number) =>
   rpc<Progress>('dz2_ustnyy', { p_item: item, p_verno: verno, p_sek: sek });
+/** Подход устного счёта целиком (lib/dz2/ustnyyPodhody.ts): верные считает база. */
+export const dz2UstnyyPodhod = (item: string, p: Record<string, unknown>) =>
+  rpc<Progress>('dz2_ustnyy_podhod', { p_item: item, p });
+/** Карточка в ДЗ пройдена: знаю / не знаю. */
+export const dz2Kartochka = (item: string, card: string, znayu: boolean) =>
+  rpc<Progress>('dz2_kartochka', { p_item: item, p_card: card, p_znayu: znayu });
 /** Подсказки-вопросы к ошибке после сдачи; null — у задачи их нет. */
 export const dz2Voprosy = (task: string) =>
   rpc<{ voprosy: HintStep[] | null }>('dz2_voprosy', { p_task: task });
@@ -142,6 +149,13 @@ export const dz2Vernut = (id: string, student: string, comment: string) =>
   rpc<null>('dz2_vernut', { p_id: id, p_student: student, p_comment: comment });
 export const dz2Comment = (id: string, student: string, comment: string) =>
   rpc<null>('dz2_comment', { p_id: id, p_student: student, p_comment: comment });
+
+/* ── Подробный отчёт по ДЗ: учителю и ученику после сдачи ───────── */
+
+export const dz2Otchet = (id: string, student: string | null) =>
+  rpc<Otchet>('dz2_otchet', student === null ? { p_id: id } : { p_id: id, p_student: student });
+export const dz2UstnyyPrimery = (podhod: string) =>
+  rpc<PrimerOtcheta[]>('dz2_ustnyy_primery', { p_podhod: podhod });
 
 /** Состав ДЗ для списка учителя: вариант ли это и какие разделы внутри.
  *  Одним запросом по строкам homework2_items (учитель читает свои). */
