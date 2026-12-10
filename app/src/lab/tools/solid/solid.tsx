@@ -19,6 +19,7 @@ import { cherezDve, geometriya, novoeImyaLinii, opisanieLinii, takayaZhe, type L
 import { geometriyaPl, novoeImyaPl, opisaniePl, pochemuNet, sechenie, takayaZhePl, udalitVse, type PlOpora, type Ploskost } from '../../math/ploskosti';
 import type { V3 } from '../../math/vec';
 import { StroykaTela, type Instrument } from './StroykaTela';
+import { postroenieDlyaTela } from '../../math/smenaTela';
 import { noviyPoryadok, protokol, type Zapis } from '../../math/protokol';
 import { chertezhSvg } from './chertezhSvg';
 import { download } from '../../core/exportPng';
@@ -145,6 +146,57 @@ function poleTela(p: Pick<SolidProps, 'kind' | 'n' | 'a' | 'b' | 'c' | 'h' | 'na
   const b = polyOf(p);
   return b && p.nachaloA ? nachaloV(b) : b;
 }
+
+/** Сменить тело в той же системе координат (что остаётся из построений — math/smenaTela.ts). */
+export function smenaTela(p: SolidProps, kind: BodyKind): Partial<SolidProps> {
+  if (kind === p.kind) return {};
+  const pr = PRESETS.find((x) => x.kind === kind);
+  const telo: Partial<SolidProps> = {
+    kind,
+    n: pr?.n ?? 4,
+    h: kind === 'cone' || kind === 'cylinder' ? 1.4 : kind === 'pyramid' ? 1.2 : 1,
+    section: null,
+    unfold: 0,
+    revolve: 1,
+    animTo: null,
+    nachaloA: false,
+    // Пустое пространство без осей ничего не показывает
+    ...(kind === 'prostranstvo' ? { osi: true } : {}),
+  };
+  const b = postroenieDlyaTela(
+    {
+      tochki: p.tochki ?? NET,
+      linii: p.linii ?? NET_LINIY,
+      ploskosti: p.ploskosti ?? NET_PL,
+      izmereniya: p.izmereniya ?? NET_IZM,
+      poryadok: p.poryadok ?? NET_ID,
+      skryto: p.skryto ?? NET_ID,
+      poShagam: p.poShagam ?? null,
+    },
+    poleTela(p),
+    poleTela({ ...p, ...telo }),
+  );
+  return {
+    ...telo,
+    tochki: b.tochki as Tochka[],
+    linii: b.linii as Liniya[],
+    ploskosti: b.ploskosti as Ploskost[],
+    izmereniya: b.izmereniya as Izmerenie[],
+    poryadok: b.poryadok as string[],
+    skryto: b.skryto as string[],
+    poShagam: b.poShagam,
+    protokolShag: null,
+  };
+}
+
+/** Выбор тела в панели фигуры: «Пространство» и все тела плиток. */
+const TELO_V_PANELI = (): ContextAction<SolidProps> => ({
+  kind: 'select',
+  label: 'Фигура',
+  key: 'kind',
+  options: PRESETS.map((x) => ({ value: x.kind, label: x.kind === 'prostranstvo' ? 'Без тела' : x.title })),
+  pick: (v, it) => smenaTela(it.props, v as BodyKind),
+});
 
 function SolidWindow({
   item,
@@ -726,6 +778,14 @@ function SolidWindow({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [selected, aktivnaya, aktivnayaL, aktivnayaPl, aktivnoeI, instr, pervaya, udalitTochku]);
+  /* Видимые объекты — отдельно от ракурса: новый массив на каждый поворот
+     пересобирал всю сцену (сетки, материалы, шейдеры) на каждое движение
+     пальца, и фигура с построениями «висла». */
+  const tochkiVidno = useMemo(() => naydeny.filter((t) => vidimo(t.id)), [naydeny, vidimo]);
+  const liniiVidno = useMemo(() => liniiSceny.filter((l) => vidimo(l.id)), [liniiSceny, vidimo]);
+  const ploskostiVidno = useMemo(() => ploskostiNaChertezhe.filter((q) => vidimo(q.id)), [ploskostiNaChertezhe, vidimo]);
+  const izmVidno = useMemo(() => izmSceny.filter((x) => vidimo(x.id)), [izmSceny, vidimo]);
+  const vydelenaPl = sbor.pl && 'pl' in sbor.pl ? sbor.pl.pl : obj && 'pl' in obj ? obj.pl : aktivnayaPl;
   const spec: SceneSpec = useMemo(
     () => ({
       poly,
@@ -744,18 +804,18 @@ function SolidWindow({
       osi: p.osi,
       setka: p.setka,
       color: p.color,
-      tochki: naydeny.filter((t) => vidimo(t.id)),
+      tochki: tochkiVidno,
       vydeleno,
-      linii: liniiSceny.filter((l) => vidimo(l.id)),
+      linii: liniiVidno,
       vydelenaLiniya,
       podsvetka,
-      ploskosti: ploskostiNaChertezhe.filter((q) => vidimo(q.id)),
+      ploskosti: ploskostiVidno,
       shagi: shagiSceny,
-      vydelenaPl: sbor.pl && 'pl' in sbor.pl ? sbor.pl.pl : obj && 'pl' in obj ? obj.pl : aktivnayaPl,
-      izmereniya: izmSceny.filter((x) => vidimo(x.id)),
+      vydelenaPl,
+      izmereniya: izmVidno,
       vydelenoIzm: aktivnoeI,
     }),
-    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, naydeny, vydeleno, liniiSceny, vydelenaLiniya, podsvetka, ploskostiNaChertezhe, shagiSceny, sbor, obj, aktivnayaPl, izmSceny, aktivnoeI, vidimo],
+    [poly, p.kind, p.a, p.h, p.mode, p.labels, p.unfold, p.revolve, p.section, p.diagonals, p.height, p.measure, p.yaw, p.pitch, p.zoom, p.osi, p.setka, p.color, tochkiVidno, vydeleno, liniiVidno, vydelenaLiniya, podsvetka, ploskostiVidno, shagiSceny, vydelenaPl, izmVidno, aktivnoeI],
   );
   /* Чертёж — в SVG и на печать: та же проекция, видимое сплошным, невидимое пунктиром */
   const svg = () => chertezhSvg(spec, p.w, p.hgt);
@@ -1094,9 +1154,10 @@ const SOLID_TOOL = registerTool<SolidProps>({
     };
     const izmerit: ContextAction<SolidProps> = { kind: 'text', label: 'Измерить', key: 'measure', placeholder: 'AC1 · A, BCD · AC1, ABC' };
     // Пустое пространство — оси, сетка и измерения по точкам
-    if (p.kind === 'prostranstvo') return (p.tochki?.length ?? 0) > 1 ? [...osi, { ...izmerit, placeholder: 'KL · K, LMN' }] : osi;
+    if (p.kind === 'prostranstvo') return [TELO_V_PANELI(), ...osi, ...((p.tochki?.length ?? 0) > 1 ? [{ ...izmerit, placeholder: 'KL · K, LMN' }] : [])];
     const poly = !ROUND.has(p.kind);
     const acts: ContextAction<SolidProps>[] = [
+      TELO_V_PANELI(),
       {
         kind: 'select',
         label: 'Вид',

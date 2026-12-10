@@ -1334,6 +1334,27 @@ async function section(name, fn) {
       );
       const vsego = await page.evaluate(() => window.__lab.getState().board.items.filter((i) => i.type === 'solid').length);
       ok(vsego === 1 && !!pid, 'пространство — один объект');
+      // Тело — прямо в эту систему координат: «Фигура» в панели; точка на оси остаётся
+      await page.evaluate((pid) => window.__lab.updateProps(pid, { tochki: [{ id: 'k', imya: 'K', gde: { t: 'os', a: 2, k: 1 } }] }), pid);
+      const figura = page.locator('.lab-field:has(span:text-is("Фигура")) select');
+      ok((await figura.count()) === 1 && (await figura.inputValue()) === 'prostranstvo', 'у пространства в панели — «Фигура: Без тела»');
+      await figura.selectOption('cube');
+      await page.waitForSelector('.lab-solid3d__labels [data-imya="B"]');
+      let pp = await page.evaluate((pid) => window.__lab.itemById(pid).props, pid);
+      ok(pp.kind === 'cube' && pp.osi && pp.setka && pp.tochki.length === 1, `куб встал в пространство, оси, сетка и точка K остались (${pp.kind}, точек ${pp.tochki.length})`);
+      // Поворот не пересобирает сцену: только камера и кадр
+      const sborok = () => page.locator('.lab-solid3d').first().getAttribute('data-sborok');
+      const s0 = await sborok();
+      const ob = await page.locator('.lab-solid3d').first().boundingBox();
+      await page.mouse.move(ob.x + ob.width / 2 + 60, ob.y + ob.height / 2 + 40);
+      await page.mouse.down();
+      for (let k = 1; k <= 12; k++) await page.mouse.move(ob.x + ob.width / 2 + 60 + k * 6, ob.y + ob.height / 2 + 40);
+      await page.mouse.up();
+      const yaw1 = (await page.evaluate((pid) => window.__lab.itemById(pid).props, pid)).yaw;
+      ok(yaw1 !== pp.yaw && (await sborok()) === s0, `поворот с построениями не пересобирает сцену (сборок ${s0} → ${await sborok()})`);
+      await figura.selectOption('prostranstvo');
+      pp = await page.evaluate((pid) => window.__lab.itemById(pid).props, pid);
+      ok(pp.kind === 'prostranstvo' && pp.tochki.length === 1, '«Без тела» — снова пространство, точка на оси на месте');
       await page.evaluate(() => window.__lab.removeItems(window.__lab.getState().board.items.filter((i) => i.type === 'solid').map((i) => i.id)));
     } finally {
       await page.setViewportSize(razmerDo);

@@ -320,6 +320,8 @@ export function Solid3D({
     }
     const info = build(c, spec, w, h);
     c.sobrano = { spec, w, h };
+    /* Счётчик сборок сцены — для проверки, что поворот её не пересобирает. */
+    if (host.current) host.current.dataset.sborok = String(Number(host.current.dataset.sborok ?? 0) + 1);
     drawLabels(c, spec, labelsRef.current, w, h);
     onInfo?.(info);
     /* Шрифт подписей мог ещё грузиться: размеры подписей — заново. */

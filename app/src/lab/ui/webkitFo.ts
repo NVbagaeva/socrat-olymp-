@@ -24,6 +24,47 @@ export function nuzhnaPopravkaFo(ua = typeof navigator === 'undefined' ? '' : na
   return /AppleWebKit/.test(ua) && !/(Chrome|Chromium|Edg|OPR|SamsungBrowser)\/|Android/.test(ua);
 }
 
+let proverka: boolean | null = null;
+
+/**
+ * Рисует ли этот WebKit слои внутри foreignObject мимо места. Новые Safari
+ * ошибку исправили: там поправка сдвигает и масштабирует содержимое второй
+ * раз — окно 3D-фигуры уезжает из своей рамки, заголовок двоится. Поэтому
+ * не верим версии, а проверяем один раз: слой в сдвинутом foreignObject и
+ * попадание в него (WebKit считает попадание по нарисованному). Попали на
+ * своё место — поправка не нужна; нет — нужна, как в старых Safari.
+ */
+export function oshibkaFoEst(): boolean {
+  if (proverka !== null) return proverka;
+  if (typeof document === 'undefined' || !document.body || typeof document.elementFromPoint !== 'function') return true;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', '120');
+  svg.setAttribute('height', '120');
+  svg.setAttribute('style', 'position:fixed;left:0;top:0;z-index:2147483647;opacity:0;pointer-events:auto;overflow:visible');
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('transform', 'translate(60 60)');
+  const fo = document.createElementNS(NS, 'foreignObject');
+  fo.setAttribute('width', '40');
+  fo.setAttribute('height', '40');
+  const sloy = document.createElement('div');
+  sloy.setAttribute('style', 'position:relative;width:40px;height:40px;will-change:transform;transform:translateZ(0)');
+  fo.appendChild(sloy);
+  g.appendChild(fo);
+  svg.appendChild(g);
+  document.body.appendChild(svg);
+  try {
+    void sloy.offsetWidth;
+    const naMeste = document.elementFromPoint(80, 80) === sloy;
+    proverka = !naMeste;
+  } catch {
+    proverka = true;
+  } finally {
+    svg.remove();
+  }
+  return proverka;
+}
+
 /** Метка корня содержимого, которому выставлен transform поправки. */
 export const METKA = 'data-fo-webkit';
 
