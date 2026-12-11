@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
 import type { ReactNode } from 'react';
 import {
   Abzacy,
@@ -374,19 +375,29 @@ function Telo({ r, trenazher }: { r: RazdelTeorii10; trenazher: string }) {
  * Вкладка «Теория» задания №10: девять разделов подряд, содержание
  * рядом (оболочка теории №4/№11). Разделы — в content/teoriya10.ts.
  */
-export function Teoriya10({ vkladka, base }: { vkladka: string; base: string }) {
+export function Teoriya10({
+  vkladka,
+  base,
+  glava,
+}: {
+  vkladka: string;
+  base: string;
+  glava?: string;
+}) {
   const tela = Object.fromEntries(
     RAZDELY_TEORII_10.map((r) => [
       r.id,
       <Telo r={r} trenazher={`${base}/trenazher/`} key={r.id} />,
     ]),
   );
+  const poG = poGlavamTeorii(`${base}/teoriya/`, RAZDELY_TEORII_10, glava);
   return (
     <TeoriyaShell
       taskNo={10}
       vkladka={vkladka}
       razdely={RAZDELY_TEORII_10.map((r) => ({ id: r.id, title: r.title }))}
-      tela={tela}
+      tela={telaGlavy(tela, poG.tekushchaya)}
+      poGlavam={poG}
       dekor={{
         kartinka: <Most10 params={{ a: 0.0043, b: -0.74, c: 35, x: 70 }} rezhim="uchenik" />,
         note: 'Формула дана — найди букву и подставь числа',

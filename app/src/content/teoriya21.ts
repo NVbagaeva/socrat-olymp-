@@ -373,7 +373,7 @@ export const RAZDELY_TEORII_21: RazdelTeorii21[] = [
               'Это сложная функция: внешняя функция — $\\ln u$, внутренняя — линейная $u=x+3$.',
             ],
             link: {
-              href: '/zadaniya/uravneniya/teoriya/#svoystva-log',
+              href: '/zadaniya/uravneniya/teoriya/#t7-svoystva-log',
               label: 'Повторить свойство логарифма: вынесение степени из аргумента',
             },
           },

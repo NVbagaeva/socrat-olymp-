@@ -187,7 +187,7 @@ export function OZadanii7({ base }: { base: string }) {
         </div>
         <Link
           className="stk-btn stk-btn--tihaya z7-skhemy__knopka"
-          href={`${base}/teoriya/#irracionalnye`}
+          href={`${base}/teoriya/irracionalnye/`}
         >
           {SHAPKA7.skhemyKnopka}
         </Link>

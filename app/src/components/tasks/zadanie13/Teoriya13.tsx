@@ -1,4 +1,7 @@
 import { Details } from '@/components/ui';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
+import { ZADANIE13 } from '@/content/zadanie13';
+import { razdelBase } from '@/lib/paths';
 import { Tex } from '@/components/ui/Tex';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
 import {
@@ -357,7 +360,7 @@ function BlokView({ b }: { b: Blok }) {
  * (общая оболочка TeoriyaShell, та же, что у №2, №4 и №11).
  * Страница серверная: формулы и разборы движка собираются на сборке.
  */
-export function Teoriya13({ vkladka }: { vkladka: string }) {
+export function Teoriya13({ vkladka, glava }: { vkladka: string; glava?: string }) {
   const tela = Object.fromEntries(
     GLAVY_13.map((g) => [
       g.id,
@@ -378,6 +381,7 @@ export function Teoriya13({ vkladka }: { vkladka: string }) {
       </div>,
     ]),
   );
+  const poG = poGlavamTeorii(`${razdelBase(ZADANIE13.slug)}/teoriya/`, GLAVY_13, glava);
   return (
     <div className="z13-teoriya teor-steklo">
       <TeoriyaShell
@@ -388,7 +392,8 @@ export function Teoriya13({ vkladka }: { vkladka: string }) {
           title: g.title.replace(/\$/g, ''),
           podpunkty: g.podrazdely.map((p) => ({ id: p.id, title: p.title })),
         }))}
-        tela={tela}
+        tela={telaGlavy(tela, poG.tekushchaya)}
+        poGlavam={poG}
         dekor={{ kartinka: <LesenkaDif />, note: TEORIYA_13.dekor }}
         trackKey={TEORIYA_13.trackKey}
       />

@@ -1,4 +1,7 @@
 import { Badge, EmptyState } from '@/components/ui';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
+import { ZADANIE16 } from '@/content/zadanie16';
+import { razdelBase } from '@/lib/paths';
 import { Tex } from '@/components/ui/Tex';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
 import { PROGRESS_16 } from '@/content/zadanie16';
@@ -273,10 +276,11 @@ function Dekor() {
  * содержание открывается шторкой. Главы «Скоро» — с замком.
  * Тексты — content/teoriya16.ts.
  */
-export function Teoriya16({ vkladka }: { vkladka: string }) {
+export function Teoriya16({ vkladka, glava }: { vkladka: string; glava?: string }) {
   const tela = Object.fromEntries(
     GLAVY_16.map((g, i) => [g.id, <Telo g={g} nomer={i + 1} key={g.id} />]),
   );
+  const poG = poGlavamTeorii(`${razdelBase(ZADANIE16.slug)}/teoriya/`, GLAVY_16, glava);
   return (
     <TeoriyaShell
       taskNo={16}
@@ -286,7 +290,8 @@ export function Teoriya16({ vkladka }: { vkladka: string }) {
         title: g.title,
         ...(g.skoro ? { skoro: true } : {}),
       }))}
-      tela={tela}
+      tela={telaGlavy(tela, poG.tekushchaya)}
+      poGlavam={poG}
       dekor={{ kartinka: <Dekor />, note: 'Знаки — по промежуткам, ответ — по штриховке' }}
       trackKey={PROGRESS_16.teoriyaKey}
     />

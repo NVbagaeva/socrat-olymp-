@@ -1,4 +1,6 @@
 import Image from 'next/image';
+import { typesetZagolovok } from '@/lib/tex';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
 import Link from 'next/link';
 import { Details } from '@/components/ui';
 import { EdinicyStepeni } from '@/components/teoriya/EdinicyStepeni';
@@ -429,7 +431,15 @@ function Telo({ r, trenazher }: { r: RazdelTeorii11; trenazher: string }) {
  * теории (TeoriyaShell), та же, что у №2 и №4. Тексты —
  * content/teoriya11.ts, плитки типов — из дерева подтипов.
  */
-export function Teoriya11({ vkladka, base }: { vkladka: string; base: string }) {
+export function Teoriya11({
+  vkladka,
+  base,
+  glava,
+}: {
+  vkladka: string;
+  base: string;
+  glava?: string;
+}) {
   const tela = Object.fromEntries(
     RAZDELY_TEORII_11.map((r) => [
       r.id,
@@ -439,6 +449,7 @@ export function Teoriya11({ vkladka, base }: { vkladka: string; base: string }) 
   /* .teor-steklo — общий слой рамок теории «Стеклянной сцены»
      (components/tasks/teoriya/teoriya-steklo.css), карточки №11 —
      в тонах ролей (z11-steklo.css). Содержание не меняется. */
+  const poG = poGlavamTeorii(`${base}/teoriya/`, RAZDELY_TEORII_11, glava);
   return (
     <div className="z11-teoriya teor-steklo">
       <TeoriyaShell
@@ -447,9 +458,12 @@ export function Teoriya11({ vkladka, base }: { vkladka: string; base: string }) 
         razdely={RAZDELY_TEORII_11.map((r) => ({
           id: r.id,
           title: r.title,
-          podpunkty: podpunkty(r),
+          podpunkty: podpunkty(r).map((p) =>
+            p.title.includes('$') ? { ...p, titleHtml: typesetZagolovok(p.title) } : p,
+          ),
         }))}
-        tela={tela}
+        tela={telaGlavy(tela, poG.tekushchaya)}
+        poGlavam={poG}
         dekor={{
           kartinka: <IkonkaRazdela section="DP" className="z11-dekor" />,
           note: 'Таблица — половина решения',
