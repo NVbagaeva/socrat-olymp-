@@ -316,8 +316,10 @@ for (const [imya, zapros, sPrimerami, klyuch] of [
      маленькая «Скачать», и она отдаёт тот же файл, что выбран. */
   const mini = page.locator('.topic-side .spr1-pdf-mini');
   proverka(!(await mini.isVisible()), 'веб: маленькая «Скачать» видна, пока видна панель');
+  /* Справочник по главам: на вкладке — первый раздел; прокрутка к его
+     последней карточке уводит панель за верх экрана. */
   await page.evaluate(() =>
-    document.getElementById('teoriya-treugolnik')?.scrollIntoView({ block: 'start' }),
+    [...document.querySelectorAll('.spr1-card')].at(-1)?.scrollIntoView({ block: 'start' }),
   );
   await page.waitForTimeout(400);
   proverka(await mini.isVisible(), 'веб: после прокрутки маленькой «Скачать» нет');
