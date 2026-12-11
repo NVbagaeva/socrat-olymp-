@@ -54,9 +54,6 @@ create table public.homework2_ustnyy_primery (
   d text[] not null check (cardinality(d) between 0 and 8),
   v text check (length(v) <= 40),
   expr text not null check (length(expr) between 1 and 120),
-  -- Как пример видел ученик, если запись не совпадает с expr («15 % от 360»,
-  -- уравнение у Виета); только для показа в отчёте, в счёте не участвует.
-  tekst text check (length(tekst) <= 160),
   -- Ответ, посчитанный базой (у уравнения — меньший корень); null — не вычислился.
   otvet text,
   -- Корни уравнения, по возрастанию.
@@ -218,7 +215,7 @@ as $$ select public.normalize_ege_answer(trim_scale(p)::text) $$;
 /* ── Подход целиком ───────────────────────────────────────────── */
 
 -- p: {id, rezhim: 'seriya'|'vremya', sek, primery: [{priyom, d, v?, expr,
---     tekst?, otvety?, vvod, ms}]}. Верные считает база; в done идут верные по её
+--     otvety?, vvod, ms}]}. Верные считает база; в done идут верные по её
 -- счёту (цель «верно») или секунды (цель «время») — как в dz2_ustnyy.
 create or replace function public.dz2_ustnyy_podhod(p_item uuid, p jsonb)
 returns jsonb
@@ -298,8 +295,6 @@ begin
                    where jsonb_typeof(e) <> 'string' or (e #>> '{}') !~ '^-?[0-9]{1,12}(\.[0-9]{1,8})?$')
        or (x ? 'v' and jsonb_typeof(x -> 'v') <> 'null' and length(x ->> 'v') > 40)
        or length(coalesce(x ->> 'expr', '')) not between 1 and 120
-       or (x ? 'tekst' and jsonb_typeof(x -> 'tekst') not in ('string', 'null'))
-       or length(coalesce(x ->> 'tekst', '')) > 160
        or length(coalesce(x ->> 'vvod', '')) > 40
        or coalesce(x ->> 'ms', '') !~ '^[0-9]{1,6}$' or (x ->> 'ms')::int > 600000
        or (x ? 'otvety' and jsonb_typeof(x -> 'otvety') <> 'null'
@@ -338,10 +333,9 @@ begin
       v_ok := v_otvet is not null and public.normalize_ege_answer(v_vvod) = v_otvet;
     end if;
 
-    insert into public.homework2_ustnyy_primery (podhod_id, user_id, pos, priyom, d, v, expr, tekst, otvet, otvety,
-                                                 vvod, verno, ms)
-    values (v_id, v_uid, v_pos, x ->> 'priyom', v_d, nullif(x ->> 'v', ''), x ->> 'expr',
-            nullif(x ->> 'tekst', ''), v_otvet, v_otvety,
+    insert into public.homework2_ustnyy_primery (podhod_id, user_id, pos, priyom, d, v, expr, otvet, otvety, vvod,
+                                                 verno, ms)
+    values (v_id, v_uid, v_pos, x ->> 'priyom', v_d, nullif(x ->> 'v', ''), x ->> 'expr', v_otvet, v_otvety,
             v_vvod, coalesce(v_ok, false), (x ->> 'ms')::int);
     if coalesce(v_ok, false) then v_verno := v_verno + 1; end if;
   end loop;
