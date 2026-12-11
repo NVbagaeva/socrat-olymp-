@@ -25,7 +25,8 @@ import { Icon } from './icons';
 import { TextEditor } from './TextEditor';
 import { insertImages, pasteFromClipboard } from './insertImage';
 import { insertPdf, isPdf } from './insertPdf';
-import { CollabBadge, CollabContext, CollabDialog, useCollabProvider } from './CollabUi';
+import { CollabBadge, CollabContext, CollabDialog, roomFromUrl, useCollabProvider } from './CollabUi';
+import { autosaveFitsRoom, setAutosaveRoom } from '../core/collab';
 import { ToolPanel } from './ToolPanel';
 import { PageBar } from './PageBar';
 import { HeaderMenu } from './HeaderMenu';
@@ -97,7 +98,8 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
           store.toast(e instanceof Error ? e.message : 'Не получилось открыть доску по ссылке');
         }
       }
-      if (variant === 'full' && !noAutosave) {
+      // Ссылка на чужую комнату: своя прошлая доска туда не идёт — доску пришлёт комната
+      if (variant === 'full' && !noAutosave && autosaveFitsRoom(roomFromUrl())) {
         const saved = await boardStore.load(AUTOSAVE_ID);
         if (saved && alive) {
           store.loadBoard(saved);
@@ -158,6 +160,8 @@ export default function LabApp({ variant = 'full', initialBoard, aside, noAutosa
     let warned = false;
     let cloudT: number | null = null;
     const keepHistory = () => {
+      // Автосохранение помнит комнату, в которой сделано (autosaveFitsRoom)
+      setAutosaveRoom(roomFromUrl());
       try {
         localStorage.setItem(HISTORY_KEY, store.exportHistory());
       } catch {
@@ -242,7 +246,7 @@ function Shell({ variant, aside, ready }: { variant: 'full' | 'embed'; aside?: R
 
   useKeyboard();
   useFastTap(root);
-  const collab = useCollabProvider();
+  const collab = useCollabProvider(ready);
 
   /* Первая доска — сетка в центре экрана */
   const screen = useLab((s) => s.screen);

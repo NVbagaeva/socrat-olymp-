@@ -255,6 +255,22 @@ const SUITES = [
     ],
   },
   {
+    /* Рейтинг класса (…_klass_reyting.sql): ученику — места и аватарки
+       одноклассников без имён и идентификаторов, учителю класса — с
+       именами; чужим — отказ. На фоне прав своего сервера. */
+    name: 'Рейтинг класса',
+    db: 'klass_reyting',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['klass-reyting.test.sql', path.join(SUPA, 'tests', 'klass-reyting.test.sql')],
+    ],
+  },
+  {
     /* Условие задачи в журнале (…_zhurnal_uslovie.sql): формулы и текст
        хранятся как есть, скрипты, картинки, обработчики, javascript: и
        url() — нет; условие видит только свой учитель. На фоне прав своего

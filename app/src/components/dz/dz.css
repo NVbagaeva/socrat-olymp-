@@ -560,3 +560,18 @@
   margin: 0;
   color: var(--color-text);
 }
+/* По ссылке-приглашению: большая цветная кнопка — главное на странице. */
+.dz-join-confirm--link {
+  gap: var(--space-3);
+  border-color: var(--color-primary);
+}
+.dz-join-big.btn--lg {
+  height: auto;
+  min-height: 3.5rem;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.dz-join-confirm p.dz-join-confirm__note {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-caption);
+}

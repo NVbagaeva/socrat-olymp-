@@ -251,6 +251,19 @@ export function createDzMock({ profiles, classes, members }) {
         },
       };
     }
+    /* Как klass_reyting (…_klass_reyting.sql): места и аватарки без имён;
+       решённых задач в моке нет — у всех ноль. */
+    if (table === 'rpc/klass_reyting' && method === 'POST') {
+      const k = classes.find((c) => c.id === body.p_class);
+      const mine =
+        k !== undefined &&
+        (k.tutor_id === me.id || members.some((m) => m.class_id === k.id && m.user_id === me.id));
+      if (!mine) return pgErr(403, 'not_your_class: чужой класс');
+      const rows = members
+        .filter((m) => m.class_id === k.id && roleOf(m.user_id) === 'student')
+        .map((m) => ({ mesto: 1, avatar: null, verno: 0, ya: m.user_id === me.id }));
+      return { status: 200, body: { period: body.p_period ?? 'nedelya', rows } };
+    }
     if (table === 'rpc/join_class' && method === 'POST') {
       ensureCodes();
       if (roleOf(me.id) !== 'student') return pgErr(403, 'forbidden: вступает ученик');

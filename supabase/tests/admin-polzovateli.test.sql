@@ -1,4 +1,4 @@
--- Проверка supabase/migrations/20261217120000_admin_polzovateli.sql:
+-- Проверка supabase/migrations/20261218120000_admin_polzovateli.sql:
 -- администратор видит всех с последним заходом, остальным — отказ;
 -- touch_last_seen пишет не чаще раза в 10 минут и только себе.
 -- Запуск: SUITE=admin_polzovateli node app/scripts/check-soglasiya-sql.mjs

@@ -77,7 +77,7 @@ export function JoinScreen() {
     <div className="dz-page" data-page="vstupit">
       <Card className="kabinet__card" title={DZ.join.pageTitle}>
         <p className="auth-form__text">{DZ.join.pageText}</p>
-        <JoinClassForm initial={code} onJoined={forgetCode} />
+        <JoinClassForm initial={code} fromLink onJoined={forgetCode} />
         <p className="dz-actions">
           <Link className="btn btn--ghost" href={DZ_HREF.kabinet}>
             {DZ.join.toKabinet}
