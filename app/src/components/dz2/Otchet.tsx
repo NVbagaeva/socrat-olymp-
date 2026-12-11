@@ -14,14 +14,12 @@
  * и фильтра — lib/dz2/otchet.ts.
  */
 
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Card, Checkbox, EmptyState } from '@/components/ui';
 import { NeedLogin } from '@/components/dz/common';
 import { DZ2 } from '@/content/dz2';
-import { USTNYY } from '@/content/ustnyySchet';
 import { useSessionUser } from '@/lib/auth/session';
 import { sanitizeHtml } from '@/lib/dz/sanitize';
 import { podpisYacheyki } from '@/lib/dz2/itogi';
@@ -60,11 +58,32 @@ import './dz2.css';
 const t = DZ2.otchet;
 const ti = DZ2.itogi;
 
-/* KaTeX — только когда на экране есть карточки с формулами. */
-const Tex = dynamic(() => import('@/components/ui/Tex').then((m) => m.Tex), {
-  ssr: false,
-  loading: () => <span>…</span>,
-});
+/* KaTeX — только когда на экране есть карточки с формулами. Пока он
+   грузится, текст карточки виден без набора формул. */
+type TexKomponent = (p: { text: string }) => React.ReactElement;
+function KartaTekst({ text }: { text: string }) {
+  const [Tex, setTex] = useState<TexKomponent | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void import('@/components/ui/Tex').then((m) => {
+      if (alive) setTex(() => m.Tex);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (Tex !== null) return <Tex text={text} />;
+  return (
+    <span>
+      {text.replace(/\$([^$]*)\$/g, (_m, f: string) =>
+        f
+          .replace(/\\[a-zA-Z]+/g, ' ')
+          .replace(/[{}\\]/g, '')
+          .trim(),
+      )}
+    </span>
+  );
+}
 
 type Kto = 'uchitel' | 'uchenik';
 type Zagruzka = { vid: 'gruzim' } | { vid: 'oshibka'; kod: string } | { vid: 'est'; o: OtchetDz };
@@ -90,8 +109,21 @@ function sekundy(s: number): string {
   return s <= 0 ? '—' : vremya(s * 1000);
 }
 
-function nazvaniePriyoma(id: string): string {
-  return (USTNYY.priyomy as Record<string, { nazvanie: string } | undefined>)[id]?.nazvanie ?? id;
+/** Названия приёмов — из content/ustnyySchet (большой файл теории):
+    грузится, только когда в ДЗ есть устный счёт. */
+type Nazvaniya = Record<string, { nazvanie: string } | undefined>;
+function useNazvaniyaPriyomov(): (id: string) => string {
+  const [n, setN] = useState<Nazvaniya | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void import('@/content/ustnyySchet').then((m) => {
+      if (alive) setN(m.USTNYY.priyomy as Nazvaniya);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (id) => n?.[id]?.nazvanie ?? (n === null ? '…' : id);
 }
 
 export function Otchet({ kto }: { kto: Kto }) {
@@ -516,7 +548,7 @@ function KartyElementa({ o, e, oshibki }: { o: OtchetDz; e: OtchetElement; oshib
                 {k.tekst === undefined || k.tekst === '' ? (
                   t.karty.bezTeksta
                 ) : (
-                  <Tex text={k.tekst} />
+                  <KartaTekst text={k.tekst} />
                 )}
               </span>
               <span className="t-caption">
@@ -544,6 +576,7 @@ function UstnyyElementa({ o, e, oshibki }: { o: OtchetDz; e: OtchetElement; oshi
   const bez = e.bez_podrobnostey ?? 0;
   const hudshiy = hudshiyPriyom(e);
   const priyomy = e.priyomy ?? [];
+  const nazvaniePriyoma = useNazvaniyaPriyomov();
   return (
     <>
       {bez > 0 && o.podrobno_s.ustnyy !== undefined ? (
