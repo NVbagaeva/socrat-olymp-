@@ -69,6 +69,10 @@ export function ProgressUchenik() {
       try {
         const api = await zhurnalApi();
         const p = { ...periodIz(period), taskNo };
+        /* ДЗ — без периода: весь список; сбой не мешает остальным вкладкам.
+           Запрос — сразу, вместе с остальными, а не после них
+           (perf/kabinet.md); показывается вкладка, когда готова сводка. */
+        const dzLoad = api.uchitelUchenikDz(id).catch((): DzView[] => []);
         const [u, l, m] = await Promise.all([
           api.uchitelUchenik(id, p),
           api.uchitelLenta(id, p),
@@ -77,15 +81,9 @@ export function ProgressUchenik() {
         if (!alive) return;
         setData(u);
         setMesta(m);
-        /* ДЗ — без периода: весь список; сбой не мешает остальным вкладкам. */
-        api
-          .uchitelUchenikDz(id)
-          .then((d) => {
-            if (alive) setDz(d);
-          })
-          .catch(() => {
-            if (alive) setDz([]);
-          });
+        void dzLoad.then((d) => {
+          if (alive) setDz(d);
+        });
         setError(null);
         setLenta(l);
         setEshche(l.length === 50);
