@@ -35,12 +35,7 @@ export default function Trenazher18Tab() {
   return (
     <>
       <h2 className="t-h2 vtab__title">{VKLADKA}</h2>
-      <Trenazher18Lazy
-        config={config}
-        refs={zadachi18()}
-        backHref={`${base}/`}
-        ssylki={ssylki}
-      />
+      <Trenazher18Lazy config={config} refs={zadachi18()} backHref={`${base}/`} ssylki={ssylki} />
     </>
   );
 }

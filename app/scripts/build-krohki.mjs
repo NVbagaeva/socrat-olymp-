@@ -47,7 +47,9 @@ function nazvanie(html) {
       .trim();
     if (tekst !== '' && tekst.length <= 110) return tekst;
   }
-  return raz(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '').replace(SUFFIKS, '').trim();
+  return raz(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '')
+    .replace(SUFFIKS, '')
+    .trim();
 }
 
 /** Название, отличное от предыдущей крошки: H1 вкладки бывает тем же, что
@@ -55,7 +57,9 @@ function nazvanie(html) {
 function razlichnoe(html, cep) {
   const imya = nazvanie(html);
   if (imya !== cep.at(-1)?.name) return imya;
-  return raz(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '').replace(SUFFIKS, '').trim();
+  return raz(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '')
+    .replace(SUFFIKS, '')
+    .trim();
 }
 
 /**

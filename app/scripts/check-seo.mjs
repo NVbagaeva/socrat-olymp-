@@ -101,7 +101,9 @@ for (const { url, file } of stranicySborki(OUT)) {
   if (h1 !== 1) oshibka(`<h1> на странице: ${h1}, нужен один`);
 
   const tipy = [];
-  for (const m of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+  for (const m of html.matchAll(
+    /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+  )) {
     try {
       const j = JSON.parse(m[1]);
       for (const x of Array.isArray(j) ? j : (j['@graph'] ?? [j])) tipy.push(x['@type']);
