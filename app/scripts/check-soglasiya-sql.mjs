@@ -391,6 +391,18 @@ const SUITES = [
     ],
   },
   {
+    /* Раздел «Пользователи» у администратора: список всех и последний
+       заход; touch_last_seen — не чаще раза в 10 минут; чужим закрыто. */
+    name: 'Пользователи (администратор)',
+    db: 'admin_polzovateli',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      ['admin-polzovateli.test.sql', path.join(SUPA, 'tests', 'admin-polzovateli.test.sql')],
+    ],
+  },
+  {
     /* Письма по расписанию (docs/pisma.md): серия лиду по дням, сбой и
        повтор, отписка и оплата её останавливают; брошенный чекаут через
        сутки; пробная — только с согласием; за 3 дня до конца 30 дней. */

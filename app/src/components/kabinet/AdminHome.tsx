@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button, Card, ErrorState, FieldMessage } from '@/components/ui';
 import { VORONKA, VORONKA_HREF } from '@/content/voronka';
 import { ADMIN_SHKOLY } from '@/content/shkoly';
+import { POLZOVATELI, POLZOVATELI_HREF } from '@/content/polzovateli';
 import { SHKOLY_HREF } from '@/lib/shkoly/links';
 import { kabinetApi } from '@/lib/kabinet/client';
 import type { KabinetApi } from '@/lib/kabinet/api';
@@ -45,6 +46,9 @@ export function AdminHome({ me }: { me: Me }) {
       <div className="kab-title-row">
         <h1 className="t-h1">{me.name}</h1>
         <span className="kab-actions">
+          <Link className="btn btn--secondary" href={POLZOVATELI_HREF} data-testid="admin-polzovateli">
+            {POLZOVATELI.title}
+          </Link>
           <Link className="btn btn--secondary" href={VORONKA_HREF} data-testid="voronka">
             {VORONKA.title}
           </Link>

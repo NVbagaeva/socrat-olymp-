@@ -1,0 +1,270 @@
+/* Раздел «Пользователи» администратора. Стекло как у кабинета; таблица
+   на широком экране, на узком (≤ 720 px) каждая строка — карточка. */
+
+.plz {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-radius: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-ring), var(--glass-shadow);
+  min-width: 0;
+}
+
+.plz__shapka {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.plz__h {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.plz__lead {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.plz__svodka {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.plz__stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-soft);
+}
+.plz__stat dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.plz__stat dt {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.plz__filtry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.plz__poisk {
+  flex: 1 1 260px;
+}
+.plz__filtry .select,
+.plz__filtry select {
+  flex: 0 1 200px;
+}
+
+.plz__tablica-obertka {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.plz__tablica {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.plz__tablica th {
+  text-align: left;
+  padding: 0;
+  background: var(--color-surface-soft);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.plz__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.plz__sort:hover {
+  color: var(--color-text);
+}
+.plz__sort:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.plz__strelka {
+  opacity: 0.6;
+  font-size: 0.75rem;
+}
+th[aria-sort='ascending'] .plz__strelka,
+th[aria-sort='descending'] .plz__strelka {
+  opacity: 1;
+  color: var(--color-primary-text);
+}
+
+.plz__tablica td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+.plz__stroka:last-child td {
+  border-bottom: 0;
+}
+.plz__stroka:hover td {
+  background: var(--color-surface-soft);
+}
+
+.plz__kto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.plz__kto-tekst {
+  display: grid;
+  min-width: 0;
+}
+.plz__imya {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.plz__pochta {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.plz__nepodtv {
+  color: var(--color-warning);
+}
+.plz__klass {
+  display: block;
+  margin-top: 4px;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--color-text-tertiary);
+}
+.plz__data {
+  white-space: nowrap;
+}
+.plz__nikogda {
+  color: var(--color-text-tertiary);
+}
+
+.plz__tochka {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--color-border-strong);
+}
+.plz__tochka--svezh {
+  background: var(--color-success);
+  box-shadow: 0 0 0 3px var(--color-success-soft);
+}
+.plz__tochka--nedavno {
+  background: var(--color-warning);
+  box-shadow: 0 0 0 3px var(--color-warning-soft);
+}
+.plz__tochka--nikogda {
+  background: transparent;
+  border: 1.5px solid var(--color-border-strong);
+}
+
+.plz__niz {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.plz__schet,
+.plz__pusto {
+  color: var(--color-text-secondary);
+}
+.plz__pusto {
+  margin: 0;
+}
+
+.plz__skelet {
+  height: 88px;
+  border-radius: 14px;
+  background: var(--color-skeleton);
+}
+.plz__skelet--vysokiy {
+  height: 320px;
+}
+
+/* ── Узкий экран: карточки ────────────────────────────────────── */
+
+@media (max-width: 720px) {
+  .plz__svodka {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plz {
+    padding: var(--space-4);
+  }
+  .plz__h {
+    font-size: 1.375rem;
+  }
+  .plz__tablica-obertka {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .plz__tablica thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .plz__tablica,
+  .plz__tablica tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .plz__stroka {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+  }
+  .plz__stroka:hover td {
+    background: none;
+  }
+  .plz__tablica td {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+  }
+  .plz__tablica td:first-child {
+    padding-bottom: var(--space-2);
+  }
+  .plz__tablica td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 9.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-text-tertiary);
+  }
+}

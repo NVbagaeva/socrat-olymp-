@@ -22,6 +22,8 @@ create table auth.users (
   -- подтверждена: проверки, которым нужна неподтверждённая, ставят null.
   email_confirmed_at timestamptz default now(),
   raw_user_meta_data jsonb,
+  -- Последний вход паролем или ссылкой — его ставит служба входа.
+  last_sign_in_at timestamptz,
   created_at timestamptz not null default now()
 );
 create function auth.uid() returns uuid language sql stable as $$
