@@ -381,6 +381,22 @@ const SUITES = [
     ],
   },
   {
+    /* Карточки в ДЗ (…_dz2_kartochki.sql): каждый ответ пишется, число
+       пройденных считает база, мусор и чужие — отказ, после сдачи —
+       нельзя. На фоне прав своего сервера. */
+    name: 'Карточки в ДЗ: ответы',
+    db: 'dz2_kartochki',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['dz2-kartochki.test.sql', path.join(SUPA, 'tests', 'dz2-kartochki.test.sql')],
+    ],
+  },
+  {
     /* Тарифы и оплата (docs/tarify-oplata.md): пробный доступ один раз,
        конец срока закрывает сразу, ученик за счёт учителя, цена платежа
        из базы, провести платёж может только сервер; чужое не видно. */

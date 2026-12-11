@@ -129,6 +129,9 @@ export const dz2Mark = (item: string, done: number) => rpc<Progress>('dz2_mark',
 /** Подход устного счёта закончен: база прибавит верные или секунды. */
 export const dz2Ustnyy = (item: string, verno: number, sek: number) =>
   rpc<Progress>('dz2_ustnyy', { p_item: item, p_verno: verno, p_sek: sek });
+/** Ответ на карточку элемента ДЗ: база пишет его и сама считает пройденные. */
+export const dz2Kartochka = (item: string, card: string, znayu: boolean, tekst: string) =>
+  rpc<Progress>('dz2_kartochka', { p_item: item, p_card: card, p_znayu: znayu, p_tekst: tekst });
 /** Подход устного счёта целиком (lib/dz2/ustnyyPodhod.ts): верные база считает сама. */
 export const dz2UstnyyPodhod = (item: string, p: Podhod) =>
   rpc<Progress & { verno: number; vsego: number }>('dz2_ustnyy_podhod', { p_item: item, p });

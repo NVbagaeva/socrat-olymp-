@@ -1780,6 +1780,7 @@ function makeMock() {
     'dz2_check',
     'dz2_hint',
     'dz2_mark',
+    'dz2_kartochka',
     'dz2_ustnyy',
     'dz2_ustnyy_podhod',
     'dz2_submit',
@@ -1792,6 +1793,7 @@ function makeMock() {
       sdano: new Map(),
       vozvrat: new Map(),
       kommentarii: new Map(),
+      kartochki: new Map(),
       events: [],
     };
     (d.p.items ?? []).forEach((it, i) => {
@@ -2030,6 +2032,30 @@ function makeMock() {
           ? { answer: t.answer, razbor: t.razbor ?? null }
           : null,
       });
+    }
+    /* Ответ по карточке: как в базе (20261218130000_dz2_kartochki.sql) —
+       done = число разных карточек, не меньше прежнего. */
+    if (fn === 'dz2_kartochka') {
+      const found = dz2Najti(uid, (d, it) =>
+        it.id === body.p_item && it.kind === 'kartochki' ? { d, it } : undefined,
+      );
+      if (found === null) return pg('42501', 'not_your_task');
+      const { d, it } = found;
+      const why = dz2Zakryto(d, uid);
+      if (why !== null) return pg('23514', why);
+      if (typeof body.p_card !== 'string' || typeof body.p_znayu !== 'boolean') {
+        return pg('22023', 'bad_kartochka');
+      }
+      const key = `${uid}|${it.id}`;
+      const karty = d.u.kartochki.get(key) ?? new Map();
+      const k = karty.get(body.p_card) ?? { znayu: 0, ne_znayu: 0, tekst: '' };
+      if (body.p_znayu) k.znayu += 1;
+      else k.ne_znayu += 1;
+      k.tekst = String(body.p_tekst ?? k.tekst).slice(0, 300);
+      karty.set(body.p_card, k);
+      d.u.kartochki.set(key, karty);
+      d.u.marks.set(key, Math.max(d.u.marks.get(key) ?? 0, karty.size));
+      return ok(dz2Progress(d, it, uid));
     }
     if (fn === 'dz2_mark') {
       const found = dz2Najti(uid, (d, it) =>
@@ -6048,6 +6074,12 @@ async function runDz2Uchenik(mock, errors, snap) {
     check(
       (dSvoe.u.marks.get(`${uid}|${kartEl.id}`) ?? 0) >= 2,
       `ДЗ ученик ${width}: две карточки засчитаны в ДЗ (${dSvoe.u.marks.get(`${uid}|${kartEl.id}`) ?? 0})`,
+    );
+    const otvetyKart = [...(dSvoe.u.kartochki.get(`${uid}|${kartEl.id}`)?.values() ?? [])];
+    check(
+      otvetyKart.length >= 2 &&
+        otvetyKart.every((k) => k.znayu + k.ne_znayu >= 1 && k.tekst.trim() !== ''),
+      `ДЗ ученик ${width}: ответы по карточкам записаны с текстом (${otvetyKart.length})`,
     );
 
     /* «Сдать». */

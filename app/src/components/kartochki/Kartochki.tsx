@@ -31,7 +31,7 @@ import { useZapisZadachi } from '@/lib/zhurnal/zapis';
 import { VDomashkuKartochki } from '@/components/dz2/knopki';
 import { Dz2PlashkaKartochek } from '@/components/dz2/Dz2Plashka';
 import { DZ2_ON } from '@/lib/dz2/config';
-import { otmetitKartochku } from '@/lib/dz2/otmetka';
+import { otmetitKartochku, tekstKarty } from '@/lib/dz2/otmetka';
 import { KartochkaFlip } from './KartochkaFlip';
 
 /** Начатая сессия: переживает переход в теорию и перезагрузку. */
@@ -181,7 +181,8 @@ export function Kartochki({ koloda }: { koloda: KolodaGotovaya }) {
     zapis?.popytka(znayu ? 'знаю' : 'не знаю', znayu);
     zapis?.zakrytKak(znayu ? 'right' : 'wrong');
     /* Пришли из ДЗ (PR 2в): пройденная карточка засчитывается в элемент ДЗ. */
-    if (DZ2_ON && koloda.klyuch === undefined) otmetitKartochku(koloda.task, id);
+    if (DZ2_ON && koloda.klyuch === undefined)
+      otmetitKartochku(koloda.task, id, znayu, () => tekstKarty(poId.get(id)?.front ?? ''));
     if (menyaetKorobki(nachataya.s))
       zapisatProgress(task, otsenit(progress, id, znayu, Date.now()));
     const dalshe = otmetit(nachataya.s, znayu);
