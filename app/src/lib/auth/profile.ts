@@ -10,6 +10,7 @@
  * данные сам, а права считает база по profiles.role.
  */
 
+import type { User } from '@supabase/supabase-js';
 import { storage } from '@/lib/storage';
 import { parseAvatarConfig, type AvatarConfig } from '@/lib/avatar';
 import { getClient, signOut } from './client';
@@ -78,12 +79,17 @@ export class ProfileError extends Error {
   }
 }
 
-/** Профиль вошедшего. null — сессии нет. */
-export async function loadProfile(): Promise<Profile | null> {
+/** Кого читать: пользователь из сессии или ответа службы входа. */
+type ProfileUser = Pick<User, 'id' | 'user_metadata' | 'created_at'>;
+
+/**
+ * Профиль вошедшего. null — сессии нет. `known` — пользователь, которого
+ * экран уже знает (из сессии): тогда службу входа повторно не спрашиваем,
+ * это лишний запрос по сети перед профилем (perf/kabinet.md).
+ */
+export async function loadProfile(known?: ProfileUser): Promise<Profile | null> {
   const supabase = await getClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = known ?? (await supabase.auth.getUser()).data.user;
   if (user === null) return null;
   const { data, error } = await supabase
     .from('profiles')
@@ -256,7 +262,9 @@ export async function loadConsents(): Promise<AccountConsents> {
 }
 
 /** «Отправить письмо родителю ещё раз» (roditel_pismo_snova). Возвращает код ошибки или null. */
-export async function resendParentLetter(): Promise<'too_soon' | 'too_many' | 'already_confirmed' | 'error' | null> {
+export async function resendParentLetter(): Promise<
+  'too_soon' | 'too_many' | 'already_confirmed' | 'error' | null
+> {
   try {
     const supabase = await getClient();
     const { error } = await supabase.rpc('roditel_pismo_snova');

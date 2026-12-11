@@ -9,7 +9,7 @@
  * Модуль базы грузится только здесь и только у вошедшего.
  */
 
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button, Card, FieldLabel, FieldMessage, Input } from '@/components/ui';
@@ -91,9 +91,9 @@ export function TutorClassesCard() {
         <ul className="dz-klassy">
           {classes.map((klass) => (
             <li key={klass.id} className="dz-klassy__item">
-              <Link className="dz-klassy__name" href={klassHref(klass.id)}>
+              <LinkPoNamereniyu className="dz-klassy__name" href={klassHref(klass.id)}>
                 {klass.name}
-              </Link>
+              </LinkPoNamereniyu>
               <span className="dz-klassy__meta">{DZ.classes.students(klass.members.length)}</span>
               <span className="dz-klassy__code" aria-label={DZ.classes.code}>
                 {klass.joinCode}
@@ -150,9 +150,12 @@ export function TutorHomeworkCard() {
       title={DZ.list.tutorTitle}
       data-section="homework"
       action={
-        <Link className="btn btn--primary btn--sm" href={issueHref({ origin: 'kabinet' })}>
+        <LinkPoNamereniyu
+          className="btn btn--primary btn--sm"
+          href={issueHref({ origin: 'kabinet' })}
+        >
           {DZ.list.issue}
-        </Link>
+        </LinkPoNamereniyu>
       }
     >
       {items === null ? (
@@ -168,9 +171,9 @@ export function TutorHomeworkCard() {
             const done = recipients.filter((r) => r.submittedAt !== null).length;
             return (
               <li key={hw.id} className="dz-list__item">
-                <Link className="dz-list__title" href={homeworkHref(hw.id)}>
+                <LinkPoNamereniyu className="dz-list__title" href={homeworkHref(hw.id)}>
                   {hw.title}
-                </Link>
+                </LinkPoNamereniyu>
                 <span className="dz-list__meta">
                   {hw.dueAt === null ? DZ.list.noDue : DZ.list.due(dueRu(hw.dueAt))}
                   {' · '}
@@ -223,9 +226,9 @@ export function StudentHomeworkCard() {
             const status = statusOf(hw, mine);
             return (
               <li key={hw.id} className="dz-list__item" data-status={status}>
-                <Link className="dz-list__title" href={homeworkHref(hw.id)}>
+                <LinkPoNamereniyu className="dz-list__title" href={homeworkHref(hw.id)}>
                   {hw.title}
-                </Link>
+                </LinkPoNamereniyu>
                 <span className="dz-list__meta">
                   {hw.dueAt === null ? DZ.list.noDue : DZ.list.due(dueRu(hw.dueAt))}
                   {' · '}

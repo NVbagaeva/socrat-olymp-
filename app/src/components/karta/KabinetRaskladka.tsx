@@ -11,11 +11,12 @@
  */
 
 import { clsx } from 'clsx';
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { SiteFooter, SiteHeader } from '@/components/layout';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
+import { SdkZaranee } from '@/components/auth/SdkZaranee';
 import { NavIcon, type NavIconName } from '@/components/ui/NavIcons';
 import { tasksPage } from '@/content/tasks';
 import { VARIANT_HREF } from '@/content/variant';
@@ -56,6 +57,7 @@ export function KabinetRaskladka({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
     <>
+      <SdkZaranee />
       <SiteHeader />
       <div className="kab">
         <aside className="kab-menu" aria-label="Меню кабинета">
@@ -63,18 +65,22 @@ export function KabinetRaskladka({ children }: { children: ReactNode }) {
             <ul className="kab-menu__spisok">
               {PUNKTY.map((p) => (
                 <li key={p.id}>
-                  <Link
+                  <LinkPoNamereniyu
                     className={clsx('kab-menu__punkt', tekushchiy(pathname, p) && 'is-tekushchiy')}
                     href={p.href}
                     aria-current={tekushchiy(pathname, p) ? 'page' : undefined}
                   >
                     <NavIcon name={p.icon} />
                     <span>{p.label}</span>
-                  </Link>
+                  </LinkPoNamereniyu>
                 </li>
               ))}
             </ul>
-            <Link className="kab-skhemy stk-glass" href={SKHEMY_HREF} aria-label={SKHEMY.aria}>
+            <LinkPoNamereniyu
+              className="kab-skhemy stk-glass"
+              href={SKHEMY_HREF}
+              aria-label={SKHEMY.aria}
+            >
               <span className="kab-skhemy__kartinka" aria-hidden="true">
                 <svg viewBox="0 0 64 64">
                   <defs>
@@ -100,7 +106,7 @@ export function KabinetRaskladka({ children }: { children: ReactNode }) {
               <span className="kab-skhemy__strelka" aria-hidden="true">
                 →
               </span>
-            </Link>
+            </LinkPoNamereniyu>
           </nav>
         </aside>
         <div className="kab-telo">

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SiteFooter, SiteHeader } from '@/components/layout';
+import { SdkZaranee } from './SdkZaranee';
 import './auth.css';
 
 /**
@@ -9,6 +10,7 @@ import './auth.css';
 export function AuthShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <>
+      <SdkZaranee />
       <SiteHeader />
       <main className={wide ? 'auth-page auth-page--wide' : 'auth-page'}>
         <div className="wrap auth-page__in">{children}</div>

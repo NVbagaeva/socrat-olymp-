@@ -4,7 +4,7 @@
  * (классы, ДЗ, статистика, коды комплектов) — ниже, карточками.
  */
 
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { KABINET } from '@/content/auth';
 import { VARIANT_HREF } from '@/content/variant';
 import { DZ_HREF } from '@/lib/dz/links';
@@ -44,7 +44,7 @@ export function UchitelPult({ imya, chas }: { imya: string; chas: number }) {
       <ul className="pult__deystviya">
         {DEYSTVIYA.map((d) => (
           <li key={d.id}>
-            <Link className={`pult__plitka pult__plitka--${d.id}`} href={d.href}>
+            <LinkPoNamereniyu className={`pult__plitka pult__plitka--${d.id}`} href={d.href}>
               <span className="pult__ikonka" aria-hidden="true">
                 <Ikona id={d.id} />
               </span>
@@ -53,7 +53,7 @@ export function UchitelPult({ imya, chas }: { imya: string; chas: number }) {
               <span className="pult__strelka" aria-hidden="true">
                 →
               </span>
-            </Link>
+            </LinkPoNamereniyu>
           </li>
         ))}
       </ul>

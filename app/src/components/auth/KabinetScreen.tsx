@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -12,6 +12,7 @@ import {
   FieldMessage,
   Input,
   Modal,
+  Skeleton,
   SuccessState,
   Tabs,
 } from '@/components/ui';
@@ -92,53 +93,86 @@ export function KabinetScreen() {
         import('@/lib/auth/profile'),
       ]);
       const supabase = await getClient();
+      /* Сессия из хранилища — без сети (кроме обновления просроченного
+         токена). Всё, что кабинету нужно с сервера, запрашивается разом:
+         проверка входа службой входа, профиль, согласия, классы, перенос
+         прогресса. Раньше это были 4–5 волн одна за другой
+         (perf/kabinet.md, № 3). */
       const {
-        data: { user: me },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
       if (cancelled) return;
-      if (me === null) {
+      if (session === null) {
+        setView('needLogin');
+        return;
+      }
+      const second = Promise.all([
+        import('@/lib/progressImport'),
+        import('@/lib/auth/klassy'),
+        import('@/lib/accountSync'),
+      ]).then(([{ loadImportedKeys }, { loadKlassy }, { hasStash }]) =>
+        Promise.all([
+          loadConsents(),
+          loadImportedKeys(),
+          /* Классы ученика («Мои классы») учителю не показываются. */
+          currentUser()?.role === 'tutor' ? Promise.resolve([]) : loadKlassy(),
+          hasStash,
+        ]),
+      );
+      /* Ошибку второй волны разберёт её await ниже; здесь — только чтобы
+         браузер не счёл её необработанной, пока ждём профиль. */
+      second.catch(() => {});
+      const [checked, loadedResult] = await Promise.all([
+        supabase.auth.getUser(),
+        loadProfile(session.user).then(
+          (value) => ({ ok: true as const, value }),
+          (error: unknown) => ({ ok: false as const, error }),
+        ),
+      ]);
+      if (cancelled) return;
+      const me = checked.data.user;
+      /* Вход отозван (вышли на другом устройстве) — профиль не важен. */
+      if (me === null || me.id !== session.user.id) {
         setView('needLogin');
         return;
       }
       setEmail(me.email ?? '');
-      const loaded = await loadProfile();
-      if (cancelled || loaded === null) {
-        if (!cancelled) setView('needLogin');
+      if (!loadedResult.ok) throw loadedResult.error;
+      const loaded = loadedResult.value;
+      if (loaded === null) {
+        setView('needLogin');
         return;
       }
-      const synced = await syncOnboarding(loaded);
-      if (cancelled) return;
-      setProfile(synced);
+      setProfile(loaded);
       /* Вкладка из адреса: /kabinet/?vkladka=profil. */
       if (new URLSearchParams(window.location.search).get('vkladka') === PROFILE_QUERY) {
         setTab('profile');
       }
       setView('ready');
+      /* Факты онбординга — фоном: экран их не ждёт. */
+      void syncOnboarding(loaded).then((synced) => {
+        if (!cancelled && synced !== loaded) setProfile(synced);
+      });
+      const kitsLoad =
+        loaded.role === 'tutor'
+          ? import('@/lib/auth/kits').then(({ loadKits }) => loadKits())
+          : null;
+      kitsLoad?.catch(() => {});
 
-      const [{ loadImportedKeys }, { loadKlassy }, { hasStash }] = await Promise.all([
-        import('@/lib/progressImport'),
-        import('@/lib/auth/klassy'),
-        import('@/lib/accountSync'),
-      ]);
-      const [given, keys, classes] = await Promise.all([
-        loadConsents(),
-        loadImportedKeys(),
-        synced.role === 'admin' ? Promise.resolve([]) : loadKlassy(),
-      ]);
+      const [given, keys, classes, hasStash] = await second;
       if (cancelled) return;
       setConsents(given);
       setImported(keys);
-      setKlassy(classes);
+      setKlassy(loaded.role === 'admin' ? [] : classes);
       /* Вопрос о переносе — один раз на аккаунт в этом браузере. Ученику
          младше 18 до согласия родителя его не задаём: база такой перенос
          всё равно не примет. */
       const parentPending = given.parent !== null && given.parent.confirmedAt === null;
-      if (!parentPending && shouldAskImport(synced.id)) setAsk(localProgress());
+      if (!parentPending && shouldAskImport(loaded.id)) setAsk(localProgress());
       setStash(!parentPending && hasStash());
 
-      if (synced.role === 'tutor') {
-        const { loadKits } = await import('@/lib/auth/kits');
-        const list = await loadKits();
+      if (kitsLoad !== null) {
+        const list = await kitsLoad;
         if (!cancelled) setKits(list);
       }
     })().catch((failure: unknown) => {
@@ -161,10 +195,15 @@ export function KabinetScreen() {
   const shown: View = view === 'ready' && user === null ? 'needLogin' : view;
 
   if (shown === 'loading') {
+    /* Скелетон вместо строки «Загружаем…»: место под приветствие и
+       карточки занято сразу, содержимое не прыгает (perf/kabinet.md). */
     return (
-      <p className="auth-busy" role="status">
-        {KABINET.loading}
-      </p>
+      <div className="kabinet-skelet" role="status" aria-busy="true">
+        <span className="sr-only">{KABINET.loading}</span>
+        <Skeleton height={32} width="55%" />
+        <Skeleton height={160} radius="var(--radius-lg)" />
+        <Skeleton height={120} radius="var(--radius-lg)" />
+      </div>
     );
   }
   if (shown === 'needLogin') {
@@ -173,9 +212,9 @@ export function KabinetScreen() {
         title={KABINET.needLogin.title}
         description={KABINET.needLogin.text}
         action={
-          <Link className="btn btn--primary" href={AUTH_HREF.voyti}>
+          <LinkPoNamereniyu className="btn btn--primary" href={AUTH_HREF.voyti}>
             {KABINET.needLogin.go}
-          </Link>
+          </LinkPoNamereniyu>
         }
       />
     );
@@ -186,9 +225,9 @@ export function KabinetScreen() {
         title={KABINET.danger.removed.title}
         description={KABINET.danger.removed.text}
         action={
-          <Link className="btn btn--primary" href="/">
+          <LinkPoNamereniyu className="btn btn--primary" href="/">
             {KABINET.danger.removed.go}
-          </Link>
+          </LinkPoNamereniyu>
         }
       />
     );
@@ -337,9 +376,12 @@ function StudentHome({ klassy, onJoined }: { klassy: KlassView[] | null; onJoine
       </div>
       {/* «Моя статистика» (кабинет v2, docs/kabinet-zhurnal.md) — за флагом. */}
       {PROGRESS_UCHENIK_ON ? (
-        <Link className="btn btn--secondary kabinet__statistika" href={PROGRESS_HREF.statistika}>
+        <LinkPoNamereniyu
+          className="btn btn--secondary kabinet__statistika"
+          href={PROGRESS_HREF.statistika}
+        >
           {PROGRESS.statistika.zagolovok}
-        </Link>
+        </LinkPoNamereniyu>
       ) : null}
       {/* «Мои домашки» новой выдачи ДЗ (docs/kabinet-dz2.md) — за флагом. */}
       {DZ2_ON ? <MoiDomashkiKartochka /> : null}
@@ -406,9 +448,9 @@ function TutorHome({ kits, imya }: { kits: SavedKit[] | null; imya: string }) {
       {DZ2_ON ? (
         <Card className="kabinet__card" title={DZ2.spisok.zagolovok} data-section="dz2">
           <p className="auth-form__text">{DZ2.spisok.pustoLead}</p>
-          <Link className="btn btn--primary" href={DZ2_HREF.spisok}>
+          <LinkPoNamereniyu className="btn btn--primary" href={DZ2_HREF.spisok}>
             {DZ2.spisok.zagolovok}
-          </Link>
+          </LinkPoNamereniyu>
         </Card>
       ) : null}
       {PROGRESS_UCHITEL_ON ? <StatistikaUchenikov /> : null}

@@ -5,7 +5,7 @@
  * состоит в школе (docs/shkoly.md). Не в школе или школы выключены — ничего.
  */
 
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui';
 import { SHKOLA as T } from '@/content/shkoly';
@@ -34,9 +34,13 @@ export function ShkolaKartochka() {
           ? T.pilotDo(posledniyDen(shkola.pilot_do))
           : T.pilotKonchilsya(posledniyDen(shkola.pilot_do))}
       </p>
-      <Link className="btn btn--secondary" href={SHKOLY_HREF.kabinet} data-testid="kabinet-shkola">
+      <LinkPoNamereniyu
+        className="btn btn--secondary"
+        href={SHKOLY_HREF.kabinet}
+        data-testid="kabinet-shkola"
+      >
         {T.ssylka}
-      </Link>
+      </LinkPoNamereniyu>
     </Card>
   );
 }

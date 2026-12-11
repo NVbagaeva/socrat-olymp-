@@ -6,7 +6,7 @@
  * статусом и тем, сколько элементов выполнено.
  */
 
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { useEffect, useState } from 'react';
 import { Badge, Card, EmptyState } from '@/components/ui';
 import type { BadgeTone } from '@/components/ui/Badge';
@@ -98,12 +98,12 @@ function Stroka({ d }: { d: MoyaDomashka }) {
         />
       </div>
       <div className="kab-actions">
-        <Link
+        <LinkPoNamereniyu
           className={sdano(d.status) ? 'btn btn--secondary btn--sm' : 'btn btn--primary btn--sm'}
           href={dz2ReshatHref(d.id)}
         >
           {deystvie}
-        </Link>
+        </LinkPoNamereniyu>
       </div>
     </Card>
   );
@@ -177,7 +177,7 @@ export function MoiDomashkiKartochka() {
         <ul className="dz2-u-mini">
           {aktivnye.slice(0, 3).map((d) => (
             <li key={d.id} className="dz2-u-mini__stroka">
-              <Link href={dz2ReshatHref(d.id)}>{d.title}</Link>
+              <LinkPoNamereniyu href={dz2ReshatHref(d.id)}>{d.title}</LinkPoNamereniyu>
               <span className="t-caption">
                 {t.statusy[d.status]} ·{' '}
                 {d.due_at === undefined ? t.bezSroka : t.srok(dataRu(d.due_at, true))}
@@ -186,10 +186,10 @@ export function MoiDomashkiKartochka() {
           ))}
         </ul>
       )}
-      <Link className="btn btn--secondary" href={DZ2_HREF.moi}>
+      <LinkPoNamereniyu className="btn btn--secondary" href={DZ2_HREF.moi}>
         {t.vseDomashki}
         {aktivnye.length > 0 ? ` (${aktivnye.length})` : ''}
-      </Link>
+      </LinkPoNamereniyu>
     </Card>
   );
 }

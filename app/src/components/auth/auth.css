@@ -203,6 +203,13 @@
   opacity: 0.6;
 }
 
+/* Кабинет, пока проверяется вход: скелетон приветствия и карточек. */
+.kabinet-skelet {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) 0;
+}
+
 .auth-busy {
   text-align: center;
   color: var(--color-text-tertiary);
