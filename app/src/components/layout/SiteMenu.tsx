@@ -125,6 +125,14 @@ export function SiteMenu() {
   /* Вход — только при включённом флаге: без него пункта нет вообще.
      Вошедшему вместо «Войти» — «Мой кабинет» и «Выйти». */
   const user = useSessionUser();
+  /* Отметка «последний заход» для раздела «Пользователи» администратора:
+     отдельным куском и только у вошедших (lib/polzovateli/zahod.ts). */
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (AUTH_ENABLED && userId !== null) {
+      void import('@/lib/polzovateli/zahod').then((m) => m.otmetitZahod(userId));
+    }
+  }, [userId]);
   const { glavnoe, oge, ogeVarianty, groups, tarify, akkaunt } = site.menu;
   const account =
     AUTH_IN_HEADER && user === null
