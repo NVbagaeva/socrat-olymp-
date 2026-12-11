@@ -1,4 +1,5 @@
 import { Tex } from '@/components/ui/Tex';
+import { typesetZagolovok } from '@/lib/tex';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
 import {
   BLOKI_SPRAVOCHNIKA,
@@ -110,7 +111,13 @@ export function Spravochnik1({
   const razdely = RAZDELY_SPRAVOCHNIKA_1.map((r) => ({
     id: r.id,
     title: r.title,
-    podpunkty: r.temy.map((t) => ({ id: `k-${t.id}`, title: bezTex(t.title) })),
+    /* С формулами — ещё и набранный KaTeX: простым текстом «углы A и B»
+       ловит test:math-markup. */
+    podpunkty: r.temy.map((t) => ({
+      id: `k-${t.id}`,
+      title: bezTex(t.title),
+      ...(t.title.includes('$') ? { titleHtml: typesetZagolovok(t.title) } : {}),
+    })),
   }));
   /* Тела — только раздела на странице: остальные в HTML не идут. */
   const tela = Object.fromEntries(

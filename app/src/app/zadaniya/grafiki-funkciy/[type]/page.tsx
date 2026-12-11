@@ -34,11 +34,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
      (data/functionTypes.ts), одни и те же в заголовке, описании и
      карточке при отправке ссылки. */
   /* task — часть адреса; номер задания ЕГЭ — у раздела. Номер — и в
-     заголовке: по нему ищут («задание 11 ЕГЭ парабола»). */
+     заголовке: по нему ищут («задание 11 ЕГЭ парабола»); начало — название
+     из таблицы разделов. */
   const no = findSection(task)?.no ?? task;
-  const title = `Задание ${no} ЕГЭ. ${subtopic.title} — Будет на ЕГЭ`;
-  const grafik = subtopic.graphName.replace(/^График — /, '');
-  const description = `Задание №${no} ЕГЭ профиль: ${subtopic.title.toLowerCase()}, график — ${grafik}. Теория, разборы задач по графику, опорные задачи и тренажёр с проверкой ответа.`;
+  const title = `${subtopic.title} — задание ${no} ЕГЭ — Будет на ЕГЭ`;
+  /* Название и название графика — дословно из таблицы разделов
+     (проверяет test:razdely-names). */
+  const description = `${subtopic.title}. ${subtopic.graphName}. Задание №${no} ЕГЭ профиль: теория, разборы задач по графику, опорные задачи и тренажёр с проверкой ответа.`;
   return { title, description, openGraph: ogStranicy(title, description) };
 }
 

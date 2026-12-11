@@ -1,5 +1,6 @@
 import '@/components/stereo/teoriya3-steklo.css';
 import type { Metadata } from 'next';
+import { nomerRazdela } from '@/content/struktura';
 import { notFound } from 'next/navigation';
 import { TeoriyaStereo } from '@/components/stereo/TeoriyaStereo';
 import { GLAVY_3 } from '@/content/stereo/glavy';
@@ -20,9 +21,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { glava } = await params;
   const g = GLAVY_3.find((x) => x.id === glava);
   if (g === undefined) return {};
-  const title = `${g.title} — теория к заданию 3 ЕГЭ — Будет на ЕГЭ`;
+  const title = `${g.title} — теория к заданию ${nomerRazdela('stereometriya')} ЕГЭ — Будет на ЕГЭ`;
   const podglavy = g.podglavy.slice(0, 3).map((p) => p.charAt(0).toLowerCase() + p.slice(1));
-  const description = `Теория стереометрии к заданию №3 ЕГЭ профиль, глава «${g.title}»: ${podglavy.join('; ')}. Чертежи, формулы и разобранные задачи.`;
+  const description = `Теория стереометрии к заданию №${nomerRazdela('stereometriya')} ЕГЭ профиль, глава «${g.title}»: ${podglavy.join('; ')}. Чертежи, формулы и разобранные задачи.`;
   return {
     title,
     description,

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { nomerRazdela } from '@/content/struktura';
 import { notFound } from 'next/navigation';
 import { RAZDELY_SPRAVOCHNIKA_1 } from '@/content/spravochnik1';
 import { glava1Href, glavy1sostranicey } from '@/lib/planimetriya/teoriyaHref';
@@ -12,18 +13,17 @@ export const dynamicParams = false;
 
 type Params = Promise<{ glava: string }>;
 
-/** Название карточки без TeX: «$30^\circ$» → «30°». */
-const bezTex = (s: string) =>
-  s.replace(/\$([^$]*)\$/g, (_, f: string) => f.replace(/\^\\circ/g, '°').replace(/\\/g, ''));
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { glava } = await params;
   const r = RAZDELY_SPRAVOCHNIKA_1.find((x) => x.id === glava);
   if (r === undefined) return {};
-  const title = `${r.title} — справочник по планиметрии к заданию 1 ЕГЭ — Будет на ЕГЭ`;
-  const temy = r.temy.slice(0, 4).map((t) => bezTex(t.title).toLowerCase());
-  const description = `Справочник к заданию №1 ЕГЭ профиль, раздел «${r.title}»: ${temy.join(', ')}${
-    r.temy.length > 4 ? ' и другое' : ''
+  const title = `${r.title} — справочник по планиметрии к заданию ${nomerRazdela('planimetriya')} ЕГЭ — Будет на ЕГЭ`;
+  /* Только названия без формул: в описании формулу KaTeX не набрать, а
+     «углы A и B» простым текстом ловит test:math-markup. */
+  const bezFormul = r.temy.filter((t) => !t.title.includes('$'));
+  const temy = bezFormul.slice(0, 4).map((t) => t.title.toLowerCase());
+  const description = `Справочник к заданию №${nomerRazdela('planimetriya')} ЕГЭ профиль, раздел «${r.title}»: ${temy.join(', ')}${
+    r.temy.length > temy.length ? ' и другое' : ''
   }. Определения, свойства, формулы и разборы задач.`;
   return {
     title,
