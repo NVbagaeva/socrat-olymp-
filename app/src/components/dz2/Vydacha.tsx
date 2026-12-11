@@ -120,7 +120,13 @@ export function Vydacha() {
         out[e.key] = await zadachiGeneratora(e, { individual: n.individual, poluchateli: poluchateli(), seed });
         continue;
       }
-      if (e.vid === 'opornye' && e.tasks !== undefined) out[e.key] = { obshchie: vybrannye(e) };
+      if (e.vid === 'opornye' && e.tasks !== undefined) {
+        /* С индивидуальными числами база ждёт свои задачи у каждого
+           получателя (dz2_publish, иначе no_tasks): у опорных задачи одни
+           на всех — каждому своя копия выбранных. */
+        const vybor = vybrannye(e);
+        out[e.key] = n.individual ? { poUchenikam: Object.fromEntries(poluchateli().map((s) => [s, vybor])) } : { obshchie: vybor };
+      }
       if (e.vid === 'trenazher') {
         const tipy = e.tipy ?? [];
         const zapas = e.zapas ?? 10;
