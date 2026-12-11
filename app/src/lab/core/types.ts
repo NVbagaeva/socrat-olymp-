@@ -94,7 +94,14 @@ export type ContextAction<P> =
   | { kind: 'toggle'; label: string; key: keyof P & string }
   | { kind: 'slider'; label: string; key: keyof P & string; min: number; max: number; step: number; format?: (v: number) => string }
   | { kind: 'number'; label: string; key: keyof P & string; min?: number; max?: number; step?: number }
-  | { kind: 'select'; label: string; key: keyof P & string; options: { value: string | number; label: string }[] }
+  | {
+      kind: 'select';
+      label: string;
+      key: keyof P & string;
+      options: { value: string | number; label: string }[];
+      /** Что меняет выбор, если мало поменять одно поле (по умолчанию — { [key]: value }). */
+      pick?: (value: string | number, item: Item<P>) => Partial<P>;
+    }
   | { kind: 'text'; label: string; key: keyof P & string; placeholder?: string; wide?: boolean }
   | { kind: 'info'; text: (item: Item<P>) => string };
 

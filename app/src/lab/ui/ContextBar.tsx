@@ -88,7 +88,9 @@ function ActionControl({ a, item }: { a: ContextAction<Record<string, unknown>>;
           <span>{a.label}</span>
           <select value={String(item.props[a.key])} onChange={(e) => {
             const opt = a.options.find((o) => String(o.value) === e.target.value);
-            if (opt) set(a.key, opt.value);
+            if (!opt) return;
+            if (a.pick) store.updateProps(item.id, a.pick(opt.value, item));
+            else set(a.key, opt.value);
           }}>
             {a.options.map((o) => (
               <option key={String(o.value)} value={String(o.value)}>
