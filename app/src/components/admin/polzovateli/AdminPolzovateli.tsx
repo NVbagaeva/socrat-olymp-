@@ -8,16 +8,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Avatar,
-  Badge,
-  Button,
-  EmptyState,
-  Input,
-  Metric,
-  MetricRow,
-  Select,
-} from '@/components/ui';
+import { Avatar, Badge, Button, EmptyState, Input, Select } from '@/components/ui';
 import type { BadgeTone } from '@/components/ui';
 import { POLZOVATELI as T } from '@/content/polzovateli';
 import { AUTH_HREF } from '@/lib/auth/config';
@@ -305,18 +296,32 @@ function Spisok({ spisok }: { spisok: Polzovatel[] }) {
         </Button>
       </div>
 
-      <div className="plz__svodka">
-        <MetricRow columns={3}>
-          <Metric value={spisok.length} label={T.svodka.vsego} />
-          <Metric value={svodka.novyh} label={T.svodka.novyh} />
-          <Metric value={svodka.nikogda} label={T.svodka.nikogda} />
-        </MetricRow>
-        <MetricRow columns={3}>
-          <Metric value={svodka.dnya} label={T.svodka.segodnya} />
-          <Metric value={svodka.nedeli} label={T.svodka.nedelya} />
-          <Metric value={svodka.mesyaca} label={T.svodka.mesyac} />
-        </MetricRow>
-      </div>
+      <dl className="plz__svodka">
+        <div className="plz__stat">
+          <dt>{T.svodka.vsego}</dt>
+          <dd>{spisok.length}</dd>
+        </div>
+        <div className="plz__stat">
+          <dt>{T.svodka.novyh}</dt>
+          <dd>{svodka.novyh}</dd>
+        </div>
+        <div className="plz__stat">
+          <dt>{T.svodka.nikogda}</dt>
+          <dd>{svodka.nikogda}</dd>
+        </div>
+        <div className="plz__stat">
+          <dt>{T.svodka.segodnya}</dt>
+          <dd>{svodka.dnya}</dd>
+        </div>
+        <div className="plz__stat">
+          <dt>{T.svodka.nedelya}</dt>
+          <dd>{svodka.nedeli}</dd>
+        </div>
+        <div className="plz__stat">
+          <dt>{T.svodka.mesyac}</dt>
+          <dd>{svodka.mesyaca}</dd>
+        </div>
+      </dl>
 
       {spisok.length === 0 ? (
         <p className="plz__pusto">{T.pusto}</p>
@@ -391,17 +396,19 @@ function Stroka({ p, seychas }: { p: Polzovatel; seychas: Date }) {
   const akt = aktivnost(p, seychas.getTime());
   return (
     <tr className="plz__stroka">
-      <td className="plz__kto">
-        <Avatar initials={initialsOf({ name: p.imya, email: p.email })} size="sm" />
-        <span className="plz__kto-tekst">
-          <span className="plz__imya">{p.imya}</span>
-          <span className="plz__pochta">
-            {p.email}
-            {!p.pochta_podtverzhdena ? (
-              <span className="plz__nepodtv"> · {T.pochtaNePodtverzhdena}</span>
-            ) : null}
+      <td>
+        <div className="plz__kto">
+          <Avatar initials={initialsOf({ name: p.imya, email: p.email })} size="sm" />
+          <span className="plz__kto-tekst">
+            <span className="plz__imya">{p.imya}</span>
+            <span className="plz__pochta">
+              {p.email}
+              {!p.pochta_podtverzhdena ? (
+                <span className="plz__nepodtv"> · {T.pochtaNePodtverzhdena}</span>
+              ) : null}
+            </span>
           </span>
-        </span>
+        </div>
       </td>
       <td className="plz__rol" data-label={T.kolonki.rol}>
         <Badge tone={ROL_TON[p.rol]}>{T.rol[p.rol]}</Badge>

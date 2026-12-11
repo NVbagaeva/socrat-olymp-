@@ -31,7 +31,29 @@
 
 .plz__svodka {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
+  margin: 0;
+}
+.plz__stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-soft);
+}
+.plz__stat dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.plz__stat dt {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
 }
 
 .plz__filtry {
@@ -50,7 +72,7 @@
 .plz__tablica-obertka {
   border: 1px solid var(--color-border);
   border-radius: 14px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 .plz__tablica {
   width: 100%;
@@ -127,11 +149,14 @@ th[aria-sort='descending'] .plz__strelka {
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
+
 .plz__nepodtv {
   color: var(--color-warning);
 }
 .plz__klass {
-  margin-left: var(--space-2);
+  display: block;
+  margin-top: 4px;
+  white-space: nowrap;
   font-size: 0.875rem;
   color: var(--color-text-tertiary);
 }
@@ -191,6 +216,9 @@ th[aria-sort='descending'] .plz__strelka {
 /* ── Узкий экран: карточки ────────────────────────────────────── */
 
 @media (max-width: 720px) {
+  .plz__svodka {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .plz {
     padding: var(--space-4);
   }
@@ -230,7 +258,7 @@ th[aria-sort='descending'] .plz__strelka {
     padding: 0;
     border: 0;
   }
-  .plz__tablica td.plz__kto {
+  .plz__tablica td:first-child {
     padding-bottom: var(--space-2);
   }
   .plz__tablica td[data-label]::before {
