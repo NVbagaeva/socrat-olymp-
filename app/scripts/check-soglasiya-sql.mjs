@@ -397,6 +397,23 @@ const SUITES = [
     ],
   },
   {
+    /* Отчёт «Посмотреть подробнее» (…_dz2_otchet.sql): свой учитель
+       видит всё по своему получателю, ученик — своё после сдачи
+       (контрольная — после срока), ключ — по правилу решений ДЗ; чужой
+       учитель, другой ученик и аноним — нет. */
+    name: 'Отчёт по ДЗ: права',
+    db: 'dz2_otchet',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['dz2-otchet.test.sql', path.join(SUPA, 'tests', 'dz2-otchet.test.sql')],
+    ],
+  },
+  {
     /* Тарифы и оплата (docs/tarify-oplata.md): пробный доступ один раз,
        конец срока закрывает сразу, ученик за счёт учителя, цена платежа
        из базы, провести платёж может только сервер; чужое не видно. */

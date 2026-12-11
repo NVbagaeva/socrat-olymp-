@@ -63,3 +63,4 @@ supabase/migrations/20261216120000_dz2_baza.sql
 supabase/migrations/20261217120000_uchitel_varianty.sql
 supabase/migrations/20261218120000_dz2_ustnyy_podhody.sql
 supabase/migrations/20261218130000_dz2_kartochki.sql
+supabase/migrations/20261218140000_dz2_otchet.sql
