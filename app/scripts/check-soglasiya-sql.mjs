@@ -192,7 +192,7 @@ function ustnyyPrimerySql() {
             const p = gen.next();
             if (p === null) break;
             rows.push(
-              `(${lit(p.priyom)}, ${arr(p.d)}, ${lit(p.v)}, ${lit(p.expr)}, ${lit(p.otvet)}, ${arr(p.otvety)})`,
+              `(${lit(p.priyom)}, ${arr(p.d)}, ${lit(p.v)}, ${lit(p.expr)}, ${lit(p.text)}, ${lit(p.otvet)}, ${arr(p.otvety)})`,
             );
           }
         }
@@ -200,7 +200,8 @@ function ustnyyPrimerySql() {
     }
   }
   return (
-    'create temp table ustnyy_primery (priyom text, d text[], v text, expr text, otvet text, otvety text[]);\n' +
+    'create temp table ustnyy_primery (priyom text, d text[], v text, expr text, tekst text, otvet text,' +
+    ' otvety text[]);\n' +
     `insert into ustnyy_primery values\n${rows.join(',\n')};\n`
   );
 }

@@ -803,6 +803,9 @@ const chertezhiRazdelov = [];
   check(q.primery[1].otvety.join() === '2,3' && q.primery[1].v === '13,53,47,43,57', 'подход: корни и вид записи');
   check(q.primery[2].vvod.length === 40 && q.primery[2].ms === 600000, 'подход: ввод и время в пределах базы');
   check(!('otvety' in q.primery[0]) && !('v' in q.primery[0]), 'подход: лишних полей нет');
+  const r = U.sobratPodhod({ tip: 'seriya', n: 2 }, 5, [hod(4, { text: 'x² − 5x + 6 = 0' }), hod(5, { text: 'я'.repeat(200) })]);
+  check(r.primery[0].tekst === 'x² − 5x + 6 = 0' && r.primery[1].tekst.length === 160 && !('tekst' in q.primery[0]),
+    'подход: запись примера для отчёта, не длиннее 160');
   /* Очередь: подход без связи ждёт, повтор — один раз. */
   U.vOchered('item-1', q, { verno: 0, sek: 12 });
   U.vOchered('item-1', q, { verno: 0, sek: 12 });

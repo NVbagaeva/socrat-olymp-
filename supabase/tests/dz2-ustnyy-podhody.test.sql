@@ -65,6 +65,7 @@ begin
                                   where cardinality(d) > 8 or exists (select 1 from unnest(d) x
                                     where x !~ '^-?[0-9]{1,12}(\.[0-9]{1,8})?$')), 'данные приёма не проходят');
   perform pg_temp.ok(not exists (select 1 from ustnyy_primery p where length(p.v) > 40), 'вид записи длиннее 40');
+  perform pg_temp.ok(not exists (select 1 from ustnyy_primery p where length(p.tekst) > 160), 'запись длиннее 160');
   perform pg_temp.ok((select count(distinct priyom) from ustnyy_primery) = 31, 'не все 31 приём в сверке');
   perform pg_temp.ok((select count(*) from ustnyy_primery where otvety is not null) > 50, 'нет уравнений с корнями');
 end $$;
@@ -135,7 +136,8 @@ select public.dz2_ustnyy_podhod(:'it1', pg_temp.podhod(:'p1', jsonb_build_array(
   pg_temp.pr('kvadraty-11-30', '{12}', '12^2', '144'),
   -- Браузер «говорит», что верно и ответ 170, — не верим.
   pg_temp.pr('kvadraty-11-30', '{13}', '13^2', '170', '{"verno": true, "otvet": "170"}'),
-  pg_temp.pr('vieta-privedennoe', '{1,-5,6}', '(5-sqrt(1))/2', '3;2', '{"otvety": ["2", "3"]}'),
+  pg_temp.pr('vieta-privedennoe', '{1,-5,6}', '(5-sqrt(1))/2', '3;2',
+             '{"otvety": ["2", "3"], "tekst": "x² − 5x + 6 = 0"}'),
   -- Корни не по Виету: «верно» не засчитать.
   pg_temp.pr('vieta-privedennoe', '{1,-5,6}', '(5-sqrt(1))/2', '1;6', '{"otvety": ["1", "6"]}'),
   pg_temp.pr('kvadraty-11-30', '{14}', 'мусор', '196'),
@@ -165,6 +167,9 @@ select pg_temp.ok((select otvet is null from public.homework2_ustnyy_primery whe
   'мусорное выражение вычислилось');
 select pg_temp.ok((select otvety = array['2', '3'] from public.homework2_ustnyy_primery where podhod_id = :'p1' and pos = 3),
   'корни уравнения');
+select pg_temp.ok((select tekst = 'x² − 5x + 6 = 0' from public.homework2_ustnyy_primery where podhod_id = :'p1' and pos = 3)
+                  and (select tekst is null from public.homework2_ustnyy_primery where podhod_id = :'p1' and pos = 1),
+  'запись примера для отчёта');
 select pg_temp.ok((select vsego = 6 and verno = 3 and plus = 3 from public.homework2_ustnyy_podhody where id = :'p1'),
   'строка подхода');
 set role authenticated;
@@ -179,6 +184,9 @@ select pg_temp.fails(format('select public.dz2_ustnyy_podhod(%L, %L)', :'it1',
 select pg_temp.fails(format('select public.dz2_ustnyy_podhod(%L, %L)', :'it1',
   pg_temp.podhod('a1000000-0000-4000-8000-000000000002',
     jsonb_build_array(pg_temp.pr('kvadraty-11-30', '{12}', '12^2', repeat('1', 41))))), 'bad_podhod');
+select pg_temp.fails(format('select public.dz2_ustnyy_podhod(%L, %L)', :'it1',
+  pg_temp.podhod('a1000000-0000-4000-8000-000000000002',
+    jsonb_build_array(pg_temp.pr('kvadraty-11-30', '{12}', '12^2', '144', jsonb_build_object('tekst', repeat('я', 161)))))), 'bad_podhod');
 select pg_temp.fails(format('select public.dz2_ustnyy_podhod(%L, %L)', :'it1',
   pg_temp.podhod('a1000000-0000-4000-8000-000000000002',
     jsonb_build_array(pg_temp.pr('na-11', '{12}', '12*11', '132')))), 'bad_podhod');

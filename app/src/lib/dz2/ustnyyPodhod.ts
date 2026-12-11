@@ -26,6 +26,7 @@ export const PODHOD_PREDEL = {
   primerov: 500,
   expr: 120,
   vvod: 40,
+  tekst: 160,
   ms: 600_000,
   sek: 3600,
 } as const;
@@ -36,6 +37,8 @@ export interface PrimerPodhoda {
   d: string[];
   v?: string;
   expr: string;
+  /** Как пример видел ученик — только для отчёта учителю. */
+  tekst?: string;
   otvety?: string[];
   vvod: string;
   ms: number;
@@ -68,6 +71,9 @@ export function sobratPodhod(rezhim: Rezhim, sek: number, hody: readonly Hod[]):
         d,
         ...(p.v === undefined ? {} : { v: p.v.slice(0, 40) }),
         expr: p.expr,
+        ...(typeof p.text === 'string' && p.text !== ''
+          ? { tekst: p.text.slice(0, PODHOD_PREDEL.tekst) }
+          : {}),
         ...(p.otvety === undefined ? {} : { otvety: [...p.otvety] }),
         vvod: h.vvod.slice(0, PODHOD_PREDEL.vvod),
         ms: Math.min(PODHOD_PREDEL.ms, Math.max(0, Math.round(h.ms))),
