@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { glavaStereoHref } from '@/lib/stereo/teoriyaHref';
 import path from 'node:path';
 import { KartochkiTipov, type SsylkaTipa } from '@/components/ui/KartochkiTipov';
 import { Tex } from '@/components/ui/Tex';
@@ -137,7 +138,7 @@ export function OZadaniiStereo({ no, vkladka }: { no: StereoNo; vkladka: string 
               ssylki.push({ href: `${base}/razbor/${tip.id}/`, label: t.razbor, vid: 'primer' });
             }
             ssylki.push({
-              href: `${base}/teoriya/#teoriya-${tip.glava}`,
+              href: glavaStereoHref(no, tip.glava),
               label: glava === undefined ? t.kGlave : `${t.kGlave} ${glava.nomer}`,
               vid: 'glava',
             });

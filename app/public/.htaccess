@@ -166,9 +166,9 @@ ErrorDocument 404 /ne-naydeno/index.html
   # Задание №3: прежние разделы по фигурам.
   RewriteRule ^zadaniya/(?:3|stereometriya)/(parallelepiped|prizma|piramida|konus|cilindr|shar|vpisannyy-cilindr|vpisannaya-sfera)/(podgotovka|opornye-zadachi)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/opornye-zadachi/ [R=301,L]
   RewriteRule ^zadaniya/(?:3|stereometriya)/(parallelepiped|prizma|piramida|konus|cilindr|shar|vpisannyy-cilindr|vpisannaya-sfera)/trenazher(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/trenazher/ [R=301,L]
-  RewriteRule ^zadaniya/(?:3|stereometriya)/(parallelepiped|prizma|piramida)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/teoriya/#teoriya-mnogogranniki [R=301,L,NE]
-  RewriteRule ^zadaniya/(?:3|stereometriya)/(konus|cilindr|shar)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/teoriya/#teoriya-vrashcheniya [R=301,L,NE]
-  RewriteRule ^zadaniya/(?:3|stereometriya)/(vpisannyy-cilindr|vpisannaya-sfera)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/teoriya/#teoriya-kombinacii [R=301,L,NE]
+  RewriteRule ^zadaniya/(?:3|stereometriya)/(parallelepiped|prizma|piramida)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/teoriya/mnogogranniki/ [R=301,L]
+  RewriteRule ^zadaniya/(?:3|stereometriya)/(konus|cilindr|shar)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/teoriya/vrashcheniya/ [R=301,L]
+  RewriteRule ^zadaniya/(?:3|stereometriya)/(vpisannyy-cilindr|vpisannaya-sfera)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/teoriya/kombinacii/ [R=301,L]
   # Задание №3: разбор типа раскрывается на вкладке «О задании».
   RewriteRule ^zadaniya/(?:3|stereometriya)/razbor/([a-z0-9-]+)(/|/index\.html)?$ %{ENV:SITE_SCHEME}://%{HTTP_HOST}/zadaniya/stereometriya/#tip-$1 [R=301,L,NE]
   # Задание №1: разбор группы типов раскрывается на вкладке «О задании»

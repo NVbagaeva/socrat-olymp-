@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { glavaStereoHref } from '@/lib/stereo/teoriyaHref';
 import { notFound } from 'next/navigation';
 import { GLAVY_15, GLAVY_3 } from '@/content/stereo/glavy';
 import { RAZBOR_STEREO, TIPY_15, TIPY_3 } from '@/content/stereo/tipy';
@@ -66,7 +67,7 @@ export function RazborStranitsa({ no, tip }: { no: StereoNo; tip: string }) {
       <RazborStereo razbor={razbor} title={t.title} />
       <div className="stereo-razbor__foot">
         {glava === undefined ? null : (
-          <Link className="btn btn--secondary" href={`${base}/teoriya/#teoriya-${glava.id}`}>
+          <Link className="btn btn--secondary" href={glavaStereoHref(no, glava.id)}>
             {RAZBOR_STEREO.glava} {glava.nomer}. {glava.title}
           </Link>
         )}

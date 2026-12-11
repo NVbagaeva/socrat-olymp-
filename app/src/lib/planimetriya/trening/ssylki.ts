@@ -10,7 +10,8 @@ import { RAZDELY_SPRAVOCHNIKA_1 } from '../../../content/spravochnik1';
 import { PROTOTIPY } from '../stseny';
 import { opornyyDlya } from '../trenazher/dannye';
 import { klyuchProto } from '../trenazher/sessiya';
-import { RAZDEL1, blokHref1, tipHref1 } from './links';
+import { tema1Href } from '../teoriyaHref';
+import { blokHref1, tipHref1 } from './links';
 
 export interface SsylkiTipa1 {
   teoriya?: string;
@@ -33,8 +34,8 @@ export function ssylki1(): Record<string, SsylkiTipa1> {
       return [
         k,
         {
-          ...(teoriya === undefined ? {} : { teoriya: `${RAZDEL1}teoriya/#k-${teoriya.t.id}` }),
-          ...(fakt === undefined ? {} : { fakt: `${RAZDEL1}teoriya/#k-${fakt.t.id}` }),
+          ...(teoriya === undefined ? {} : { teoriya: tema1Href(teoriya.t.id) }),
+          ...(fakt === undefined ? {} : { fakt: tema1Href(fakt.t.id) }),
           opornye: blokHref1(opornyyDlya(p.id, p.blok)),
           razbor: tipHref1(k),
         },

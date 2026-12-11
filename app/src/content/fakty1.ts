@@ -3,7 +3,7 @@
  * подсказки тренажёра, опорные задачи, шаги решений.
  */
 
-import { RAZDEL1 } from '@/lib/planimetriya/trening/links';
+import { tema1Href } from '@/lib/planimetriya/teoriyaHref';
 
 export const FAKT1 = {
   /** Для читалок: кнопка открывает карточку факта. */
@@ -23,5 +23,5 @@ export const FAKT1 = {
   formula: 'Формула',
   tablica: 'Таблица',
   /** Адрес карточки темы в справочнике. */
-  href: (temaId: string) => `${RAZDEL1}teoriya/#k-${temaId}`,
+  href: tema1Href,
 } as const;

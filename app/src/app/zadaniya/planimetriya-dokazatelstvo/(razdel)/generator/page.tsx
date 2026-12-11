@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Generator18 } from '@/components/zadanie18/Generator18';
+import { Generator18Lazy } from '@/components/zadanie18/Lazy18';
 import { vkladka18, zadanie18Title } from '@/content/zadanie18';
 import { metaRazdela } from '@/lib/seoOpisanie';
 import { dannyeGeneratorov } from '@/lib/dannyeGeneratorov';
@@ -15,10 +15,12 @@ export const metadata: Metadata = metaRazdela(zadanie18Title(VKLADKA));
  * и решения закрыты; в браузер не уходят открытые ответы.
  */
 export default function Generator18Tab() {
+  /* Банк — файлом bank-18.json (Generator18Lazy), в HTML его нет. */
+  const { bank: _bank, ...bezBanka } = dannyeGeneratorov.p18();
   return (
     <>
       <h2 className="t-h2 vtab__title">{VKLADKA}</h2>
-      <Generator18 {...dannyeGeneratorov.p18()} />
+      <Generator18Lazy {...bezBanka} />
     </>
   );
 }

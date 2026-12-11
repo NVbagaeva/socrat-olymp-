@@ -1,3 +1,4 @@
+import { proverkaDlyaStranicy } from '@/lib/teoriya/proverka-fayly';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
 import '@/components/tasks/teoriya/teoriya-steklo.css';
 import {
@@ -14,8 +15,6 @@ import { Tex } from '@/components/ui/Tex';
 import { tex } from '@/lib/baza/chisla';
 import type { BlokTeorii, RazdelTeorii } from '@/lib/baza/types';
 import { katex } from '@/lib/graph/katex';
-import { NABORY_PROVERKI_BAZY } from '@/lib/baza/proverka-teorii';
-import { zadachiIzShablonov } from '@/lib/teoriya/proverka-server';
 import { renderPlan } from '@/lib/planimetriya/render';
 import { chertezhTemy } from '@/lib/planimetriya/spravochnik-chertezhi';
 import {
@@ -191,9 +190,9 @@ function Blok({ blok }: { blok: BlokTeorii }) {
         />
       );
     case 'proverka': {
-      const shablony = NABORY_PROVERKI_BAZY[blok.nabor];
-      if (shablony === undefined) throw new Error(`теория базы: нет набора ${blok.nabor}`);
-      return <ProverSebya klyuch={`baza:${blok.nabor}`} zadachi={zadachiIzShablonov(shablony)} />;
+      return (
+        <ProverSebya klyuch={`baza:${blok.nabor}`} {...proverkaDlyaStranicy('baza', blok.nabor)} />
+      );
     }
     case 'tekst':
       return (

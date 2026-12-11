@@ -1,3 +1,4 @@
+import { proverkaDlyaStranicy } from '@/lib/teoriya/proverka-fayly';
 import { clsx } from 'clsx';
 import katex from 'katex';
 import '@/lib/graph/katex-makrosy.js';
@@ -17,7 +18,6 @@ import {
   type TipRamki,
 } from '@/content/teoriya-edinicy';
 import { kartinkaStepeni } from '@/lib/teoriya/illyustracii-stepeni';
-import { zadachiProverki } from '@/lib/teoriya/proverka-server';
 import { ProverSebya } from './ProverSebya';
 
 /**
@@ -360,7 +360,9 @@ function Blok({ b, izBanka }: { b: BlokEdinic; izBanka?: ReactNode }): ReactNode
     case 'izBanka':
       return izBanka ?? null;
     case 'proverka':
-      return <ProverSebya klyuch={`edinicy:${b.nabor}`} zadachi={zadachiProverki(b.nabor)} />;
+      return (
+        <ProverSebya klyuch={`edinicy:${b.nabor}`} {...proverkaDlyaStranicy('edinicy', b.nabor)} />
+      );
     case 'gde':
       return (
         <Ramka tip="gde" metka={b.title}>

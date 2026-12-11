@@ -10,7 +10,10 @@
    - canonical ведёт на адрес самой страницы;
    - ровно один <h1>;
    - каждый JSON-LD разбирается; BreadcrumbList есть везде, кроме главной;
-   - страница есть в sitemap.xml, а страниц с noindex в карте нет.
+   - страница есть в sitemap.xml, а страниц с noindex в карте нет;
+   - HTML не тяжелее 2 МБ: Google читает только первые 2 МБ страницы.
+     Уже известные тяжёлые страницы — в seo-tyazhelye.json; страница
+     оттуда, ставшая легче порога, — тоже ошибка: убрать её из списка.
 
    Нарушение — код выхода 1 и список. Длинные title (больше 70 знаков)
    только считаются: шаблоны заголовков укорачиваются отдельно. */
@@ -30,6 +33,10 @@ const NOINDEX = /<meta\s+name="robots"\s+content="[^"]*noindex/i;
 const REFRESH = /<meta\s+http-equiv="refresh"/i;
 const MIN_OPISANIE = 70;
 const DLINNYY_TITLE = 70;
+const MAKS_VES = 2 * 1024 * 1024;
+const TYAZHELYE = new Set(
+  JSON.parse(fs.readFileSync(path.join(APP, 'scripts/seo-tyazhelye.json'), 'utf8')),
+);
 
 /** Общее описание из src/app/layout.tsx: на странице оно значит «своего нет». */
 function obshcheeOpisanie() {
@@ -105,6 +112,12 @@ for (const { url, file } of stranicySborki(OUT)) {
   if (url !== '/' && !tipy.includes('BreadcrumbList')) oshibka('нет BreadcrumbList');
 
   if (!karta.has(url)) oshibka('нет в sitemap.xml');
+
+  const ves = Buffer.byteLength(html);
+  if (ves > MAKS_VES && !TYAZHELYE.has(url))
+    oshibka(`HTML ${(ves / 1024 / 1024).toFixed(1)} МБ — больше 2 МБ`);
+  if (ves <= MAKS_VES && TYAZHELYE.has(url))
+    oshibka('стала легче 2 МБ — убрать из scripts/seo-tyazhelye.json');
 }
 
 for (const [title, adresa] of poTitle)

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { hrefyGlav3, yakoryaGlav3 } from '@/lib/stereo/teoriyaHref';
 import { RAZDEL3 } from '@/lib/zadanie3/links';
 import type { ReactNode } from 'react';
 import { Solid } from '@/components/solid/Solid';
@@ -137,46 +138,58 @@ function PlanGlavy({ glava, no }: { glava: GlavaStereo; no: StereoNo }) {
  * (общая оболочка TeoriyaShell — липкая колонка на компьютере, полоса
  * и шторка на телефоне, подсветка главы при прокрутке).
  */
-export function TeoriyaStereo({ no, vkladka }: { no: StereoNo; vkladka: string }) {
+export function TeoriyaStereo({
+  no,
+  vkladka,
+  glava: naStranice,
+}: {
+  no: StereoNo;
+  vkladka: string;
+  /** Глава на странице (только №3, lib/stereo/teoriyaHref.ts); нет — все главы подряд. */
+  glava?: string;
+}) {
   const glavy = GLAVY[no];
   const tela: Record<string, ReactNode> = {};
-  glavy.forEach((glava) => {
-    const napisana = NAPISANY[`${no}:${glava.id}`];
-    /* Якоря прежних глав №3 ведут в новые: ссылки извне не ломаются. */
-    const starye =
-      no === '3'
-        ? Object.entries(STARYE_GLAVY_3)
-            .filter(([, novaya]) => novaya === glava.id)
-            .map(([staraya]) => (
-              <span
-                key={staraya}
-                id={`teoriya-${staraya}`}
-                className="stereo-yakor"
-                aria-hidden="true"
-              />
-            ))
-        : null;
-    tela[glava.id] = (
-      <>
-        {starye}
-        {napisana === undefined ? (
-          <PlanGlavy glava={glava} no={no} />
-        ) : (
-          <>
-            {napisana()}
-            {/* Шпаргалка №3: те же формулы с чертежами и примерами — на
+  /* По главам — тело только у главы на странице: остальные в HTML не идут. */
+  glavy
+    .filter((glava) => naStranice === undefined || glava.id === naStranice)
+    .forEach((glava) => {
+      const napisana = NAPISANY[`${no}:${glava.id}`];
+      /* Якоря прежних глав №3 ведут в новые: ссылки извне не ломаются. */
+      const starye =
+        no === '3'
+          ? Object.entries(STARYE_GLAVY_3)
+              .filter(([, novaya]) => novaya === glava.id)
+              .map(([staraya]) => (
+                <span
+                  key={staraya}
+                  id={`teoriya-${staraya}`}
+                  className="stereo-yakor"
+                  aria-hidden="true"
+                />
+              ))
+          : null;
+      tela[glava.id] = (
+        <>
+          {starye}
+          {napisana === undefined ? (
+            <PlanGlavy glava={glava} no={no} />
+          ) : (
+            <>
+              {napisana()}
+              {/* Шпаргалка №3: те же формулы с чертежами и примерами — на
                 вкладке «О задании» (блок «Что нужно знать»). */}
-            {no === '3' && glava.id === 'formuly' ? (
-              <p className="stereo-about__p">
-                <Link href={`${RAZDEL3}#chto-nuzhno-znat`}>{SSYLKA_ZNAT}</Link>
-              </p>
-            ) : null}
-            {glava.prototipy === undefined ? null : <Prototipy nomera={glava.prototipy} />}
-          </>
-        )}
-      </>
-    );
-  });
+              {no === '3' && glava.id === 'formuly' ? (
+                <p className="stereo-about__p">
+                  <Link href={`${RAZDEL3}#chto-nuzhno-znat`}>{SSYLKA_ZNAT}</Link>
+                </p>
+              ) : null}
+              {glava.prototipy === undefined ? null : <Prototipy nomera={glava.prototipy} />}
+            </>
+          )}
+        </>
+      );
+    });
   const model = THUMBS['thumb-III'];
   const shell = (
     <TeoriyaShell
@@ -194,6 +207,9 @@ export function TeoriyaStereo({ no, vkladka }: { no: StereoNo; vkladka: string }
       soderzhanieRaskryvashka={no === '3'}
       tela={tela}
       trackKey={STEREO[no].teoriyaKey}
+      {...(naStranice === undefined
+        ? {}
+        : { poGlavam: { tekushchaya: naStranice, hrefs: hrefyGlav3(), yakorya: yakoryaGlav3() } })}
       dekor={{
         kartinka: model === undefined ? null : <Solid model={model} />,
         note: DEKOR_STEREO.note,
