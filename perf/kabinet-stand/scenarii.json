@@ -7,5 +7,6 @@
   { "name": "kartochka-uchenika-dz", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/progress/uchenik/?id=c0000000-0000-0000-0000-000000000001&klass=e0000000-0000-0000-0000-00000000000a#dz", "ready": ".pu-dz__ryad" },
   { "name": "dz2-spisok", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/dz2/", "ready": ".dz2-kartochka__nazvanie" },
   { "name": "dz2-itogi", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/dz2/itogi/?id=$HW1", "ready": ".dz2-tablica__imya" },
+  { "name": "dz2-otchet", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/dz2/otchet/?id=$HW1&u=c0000000-0000-0000-0000-000000000001", "ready": "[data-svodka]" },
   { "name": "statistika", "user": "c0000000-0000-0000-0000-000000000001", "path": "/kabinet/statistika/", "ready": ".pu .t-h2" }
 ]
