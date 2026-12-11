@@ -207,7 +207,7 @@ export function ProgressUchenik() {
           {dz === null ? (
             <p className="pu-zagruzka">{PROGRESS.zagruzka}</p>
           ) : (
-            <DzUchenika spisok={dz} />
+            <DzUchenika spisok={dz} uchenik={id} />
           )}
         </Card>
       ) : mesta === null ? (

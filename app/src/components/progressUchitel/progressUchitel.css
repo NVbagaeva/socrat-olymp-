@@ -1010,3 +1010,6 @@ thead .pu-zh__itog {
     font-size: 1.25rem;
   }
 }
+.pu-dz__podrobnee {
+  margin-top: var(--space-2);
+}

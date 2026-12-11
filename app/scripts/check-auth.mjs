@@ -1166,6 +1166,10 @@ function makeMock() {
           status: 400,
           body: { code, message, details: null, hint: null },
         });
+        /* Отчёт «Посмотреть подробнее»: права — как dz2_otchet_dostup. */
+        if (['dz2_otchet', 'dz2_otchet_usloviya', 'dz2_otchet_podhod'].includes(fn)) {
+          return dz2OtchetRpc(fn, body, me.id, pg);
+        }
         if (DZ2_UCHENIK.includes(fn)) {
           if (role !== 'student') return pg('42501', 'forbidden');
           return dz2Uchenik(fn, body, me.id, pg);
@@ -1894,6 +1898,127 @@ function makeMock() {
     }
     return null;
   }
+  /* Отчёт «Посмотреть подробнее» — как dz2_otchet (…_dz2_otchet.sql):
+     учитель-владелец по своему получателю; ученик — своё после сдачи
+     (контрольная — после срока); остальным — forbidden. */
+  function dz2OtchetDostup(d, student, me) {
+    if (d === undefined || student == null || !(d.recipients ?? []).includes(student)) return null;
+    dz2Prepare(d);
+    if (d.tutor_id === me) return 'uchitel';
+    if (
+      student === me &&
+      dz2Vidno(d, me) &&
+      d.u.sdano.has(me) &&
+      (!d.p.kontrol || d.p.due_at == null || dz2DuePassed(d))
+    )
+      return 'uchenik';
+    return null;
+  }
+  function dz2OtchetRpc(fn, body, me, pg) {
+    const ok = (b) => ({ status: 200, body: b });
+    if (fn === 'dz2_otchet_podhod') {
+      for (const d of dz2) {
+        const ph = (d.u?.podhody ?? []).find((x) => x.id === body.p_podhod);
+        if (ph === undefined) continue;
+        if (dz2OtchetDostup(d, ph.user_id, me) === null) return pg('42501', 'forbidden');
+        return ok(ph.primery.map(({ ms, ...x }) => ({ ...x, ms: Math.round(ms) })));
+      }
+      return pg('42501', 'forbidden');
+    }
+    const d = dz2.find((x) => x.id === body.p_id);
+    const uid = body.p_student ?? me;
+    const kto = dz2OtchetDostup(d, uid, me);
+    if (kto === null) return pg('42501', 'forbidden');
+    const items = d.p.items ?? [];
+    if (fn === 'dz2_otchet_usloviya') {
+      const it = items.find((x) => x.id === body.p_item);
+      if (it === undefined) return pg('42501', 'forbidden');
+      return ok(
+        dz2Tasks(d, it, uid).map((t) => ({
+          id: t.id,
+          question_html: t.question_html,
+          ...(t.risunok ? { risunok: t.risunok } : {}),
+        })),
+      );
+    }
+    const sdano = d.u.sdano.get(uid);
+    return ok({
+      id: d.id,
+      title: d.p.title,
+      kontrol: Boolean(d.p.kontrol),
+      ...(d.p.due_at == null ? {} : { due_at: d.p.due_at }),
+      kto,
+      student: uid,
+      ...(kto === 'uchitel' ? { name: profiles.get(uid)?.display_name } : {}),
+      status: dz2Status(d, uid),
+      ...(sdano ? { submitted_at: sdano.at } : {}),
+      podrobno_s: { ustnyy: '2026-12-11T09:00:00Z', kartochki: '2026-12-11T09:00:00Z' },
+      items: items.map((it) => {
+        const key = `${uid}|${it.id}`;
+        const progress = dz2Progress(d, it, uid);
+        const e = {
+          id: it.id,
+          position: it.position,
+          kind: it.kind,
+          ...(it.task_no == null ? {} : { task_no: it.task_no }),
+          title: it.title,
+          spec: it.spec ?? {},
+          goal_kind: it.goal_kind ?? 'all',
+          progress,
+          ...(progress.completed ? { completed_at: new Date().toISOString() } : {}),
+        };
+        if (['opornye', 'trenazher'].includes(it.kind)) {
+          e.tasks = dz2Tasks(d, it, uid).map((t) => {
+            const a = dz2Otvet(d, t, uid);
+            return {
+              id: t.id,
+              position: t.position,
+              kind: t.kind,
+              /* Ученику ключ — по правилу решений ДЗ (мок: «сразу»). */
+              ...(kto === 'uchitel' || a.state !== 'open' ? { answer_key: t.answer } : {}),
+              state: a.state,
+              attempts: a.attempts,
+              hint_steps: a.hint_steps,
+              seconds: 0,
+              ...(a.entries.length ? { answers: a.entries } : {}),
+            };
+          });
+        }
+        if (it.kind === 'variant') e.popytki = [];
+        if (it.kind === 'kartochki') {
+          e.karty = [...(d.u.kartochki.get(key)?.entries() ?? [])].map(([card_id, k]) => ({
+            card_id,
+            ...(k.tekst ? { tekst: k.tekst } : {}),
+            znayu: k.znayu,
+            ne_znayu: k.ne_znayu,
+            posledniy: k.posledniy ?? false,
+            first_at: '2026-12-11T10:00:00Z',
+            last_at: '2026-12-11T10:00:00Z',
+          }));
+        }
+        if (it.kind === 'ustnyy') {
+          const ph = (d.u.podhody ?? []).filter((x) => x.item_id === it.id && x.user_id === uid);
+          e.podhody = ph.map(({ primery: _p, item_id: _i, user_id: _u, ...x }) => x);
+          const po = new Map();
+          for (const x of ph.flatMap((q) => q.primery)) {
+            const r = po.get(x.priyom) ?? { priyom: x.priyom, vsego: 0, oshibok: 0, ms: 0 };
+            r.vsego += 1;
+            r.oshibok += x.verno ? 0 : 1;
+            r.ms += x.ms;
+            po.set(x.priyom, r);
+          }
+          e.priyomy = [...po.values()]
+            .map((r) => ({ ...r, ms: Math.round(r.ms / r.vsego) }))
+            .sort((a, b) => b.oshibok - a.oshibok || b.vsego - a.vsego);
+          e.bez_podrobnostey = Math.max(
+            0,
+            (d.u.marks.get(key) ?? 0) - ph.reduce((sum, x) => sum + x.plus, 0),
+          );
+        }
+        return e;
+      }),
+    });
+  }
   function dz2Uchenik(fn, body, uid, pg) {
     const ok = (b) => ({ status: 200, body: b });
     if (fn === 'dz2_moi') {
@@ -2051,6 +2176,7 @@ function makeMock() {
       const k = karty.get(body.p_card) ?? { znayu: 0, ne_znayu: 0, tekst: '' };
       if (body.p_znayu) k.znayu += 1;
       else k.ne_znayu += 1;
+      k.posledniy = body.p_znayu;
       k.tekst = String(body.p_tekst ?? k.tekst).slice(0, 300);
       karty.set(body.p_card, k);
       d.u.kartochki.set(key, karty);
@@ -5417,6 +5543,7 @@ async function runDz2() {
 
   await runDz2Uchenik(mock, errors, snap);
   await runDz2Ustnyy(mock, errors, snap);
+  await runDz2Otchet(mock, errors, snap);
   await runDz2Itogi(mock, errors, snap);
   if (DZ2_RAZDELY.includes(4) && DZ2_RAZDELY.includes(9)) await runDz2Etap4(mock, errors, snap);
   check(
@@ -5843,6 +5970,84 @@ async function runDz2Ustnyy(mock, errors, snap) {
   }
 }
 
+/* Отчёт «Посмотреть подробнее» (components/dz2/Otchet.tsx) после
+   runDz2Ustnyy: учитель — карточка ученика → «ДЗ» → «Посмотреть
+   подробнее»; сводка, подход раскрывается и грузит примеры, «Только
+   ошибки». На 1280 сервер был без подходов — честное «подробности
+   сохраняются с …», без пустых таблиц. Чужой ученик отчёт не открывает.
+   Права всерьёз — supabase/tests/dz2-otchet.test.sql. */
+async function runDz2Otchet(mock, errors, snap) {
+  for (const [width, email, chuzhoy] of [
+    [375, 'zhurnal@yandex.ru', 'zhurnal2@yandex.ru'],
+    [1280, 'zhurnal2@yandex.ru', 'zhurnal@yandex.ru'],
+  ]) {
+    const uid = mock.users.get(email).id;
+    const id = `dz2-ustnyy-${width}`;
+    {
+      const { context, page } = await newPage(mock, width, errors);
+      await welcomeSeen(context);
+      await login(page, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2');
+      await page.goto(`${SITE}/kabinet/progress/uchenik/?id=${uid}#dz`, { waitUntil: 'networkidle' });
+      const ryad = page.locator('.pu-dz__ryad', { hasText: `Устный счёт ${id}` });
+      await ryad.waitFor();
+      await ryad.locator('a:has-text("Посмотреть подробнее")').click();
+      await page.waitForSelector('[data-page="otchet-dz2"][data-dz2]');
+      check(
+        page.url().includes(`/kabinet/dz2/otchet/?id=${id}&u=${uid}`),
+        `ДЗ отчёт ${width}: «Посмотреть подробнее» ведёт в отчёт по ученику`,
+      );
+      const svod = (await page.locator('[data-svodka]').textContent()) ?? '';
+      const el = page.locator('.dz2-otchet__element[data-kind="ustnyy"]');
+      if (width === 375) {
+        check(
+          svod.includes('устный счёт: 5 из 5 примеров верно'),
+          `ДЗ отчёт 375: сводка по устному счёту (${svod})`,
+        );
+        const ph = el.locator('[data-podhod]');
+        check((await ph.count()) === 1, 'ДЗ отчёт 375: один подход');
+        check(
+          (await ph.locator('[data-primer]').count()) === 0,
+          'ДЗ отчёт 375: примеры не грузятся, пока подход свёрнут',
+        );
+        await ph.locator('summary').click();
+        await ph.locator('[data-primer]').nth(4).waitFor();
+        check(
+          (await ph.locator('[data-primer]').count()) === 5 &&
+            (await ph.locator('.dz2-otchet__primer.is-neverno').count()) === 0,
+          'ДЗ отчёт 375: при раскрытии — 5 примеров, все верные',
+        );
+        await snap(page, 'otchet-uchitel', width);
+        await page.locator('label:has-text("Только ошибки")').click();
+        await el.locator('text=Ошибок здесь нет.').waitFor();
+        check((await el.locator('[data-podhod]').count()) === 0, 'ДЗ отчёт 375: «Только ошибки» скрыл верный подход');
+      } else {
+        check(
+          ((await el.locator('[data-bez-podrobnostey]').textContent()) ?? '').includes(
+            'раньше записан только итог: +5 верных',
+          ) && (await el.locator('[data-podhod], .dz2-otchet__priyomy').count()) === 0,
+          'ДЗ отчёт 1280: подходы без подробностей — одной строкой, без пустых таблиц',
+        );
+        await snap(page, 'otchet-uchitel', width);
+      }
+      await context.close();
+    }
+    /* Чужой ученик (не получатель) свой отчёт по этой ДЗ не открывает. */
+    {
+      const { context, page } = await newPage(mock, width, errors);
+      await welcomeSeen(context);
+      await login(page, chuzhoy, 'zhurnal-parol-1');
+      await page.goto(`${SITE}/kabinet/domashki/otchet/?id=${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-page="otchet-dz2"]');
+      check(
+        (await page.locator('[data-page="otchet-dz2"]').getAttribute('data-oshibka')) === 'forbidden' &&
+          (await page.locator('[data-primer], [data-podhod]').count()) === 0,
+        `ДЗ отчёт ${width}: чужой ученик ответов не видит`,
+      );
+      await context.close();
+    }
+  }
+}
+
 async function runDz2Uchenik(mock, errors, snap) {
   const { prep5Pool } = requireSrc('lib/veroyatnost/pool.ts');
   const { otkrytRazbor } = requireSrc('lib/veroyatnost/razbor.ts');
@@ -6098,6 +6303,22 @@ async function runDz2Uchenik(mock, errors, snap) {
       `ДЗ ученик ${width}: после сдачи ответы не меняются`,
     );
     await snap(page, 'sdano', width);
+
+    /* После сдачи — свои ответы подробно: карточки с ответами. */
+    await page.locator('[data-moi-otvety]').click();
+    await page.waitForSelector('[data-page="otchet-dz2"][data-dz2]');
+    const kartyOtcheta = page.locator('.dz2-otchet__element[data-kind="kartochki"] [data-karta]');
+    check(
+      (await kartyOtcheta.count()) >= 2,
+      `ДЗ ученик ${width}: в своих ответах — карточки (${await kartyOtcheta.count()})`,
+    );
+    check(
+      (await page.locator('.dz2-otchet__element[data-kind="teoriya"] [data-teoriya]').textContent()).includes(
+        'прочитано',
+      ),
+      `ДЗ ученик ${width}: в своих ответах — отметка теории`,
+    );
+    await snap(page, 'otchet-uchenik', width);
     await context.close();
   }
 

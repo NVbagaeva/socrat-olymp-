@@ -1553,3 +1553,166 @@ button.dz2-vybor__plashka {
     padding: var(--space-4);
   }
 }
+
+/* ── Отчёт «Посмотреть подробнее» (Otchet.tsx) ─────────────────── */
+.dz2-otchet {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.dz2-otchet .card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dz2-otchet__zag,
+.dz2-otchet__podzag {
+  margin: 0;
+}
+.dz2-otchet__podzag {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.dz2-otchet__glavnoe {
+  margin: 0;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__stroka {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__krasnoe {
+  color: var(--color-error);
+  font-weight: 600;
+}
+.dz2-otchet__filtr {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+}
+.dz2-otchet__zadacha {
+  display: grid;
+  gap: var(--space-1);
+  border-left: 4px solid transparent;
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__zadacha.is-neverno,
+.dz2-otchet__zadacha.is-nachato {
+  border-left-color: var(--color-error);
+  background: var(--color-error-soft);
+}
+.dz2-otchet__zadacha.is-ne-srazu {
+  border-left-color: var(--color-warning);
+}
+.dz2-otchet__zadacha.is-verno {
+  border-left-color: var(--color-success);
+}
+.dz2-otchet__stroka-zadachi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+.dz2-otchet__ishod {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.dz2-otchet__ishod--verno {
+  color: var(--color-success);
+}
+.dz2-otchet__ishod--ne-srazu {
+  color: var(--color-warning);
+}
+.dz2-otchet__ishod--neverno,
+.dz2-otchet__ishod--nachato {
+  color: var(--color-error);
+}
+.dz2-otchet__ishod--ne-reshal {
+  color: var(--color-text-secondary);
+}
+.dz2-otchet__otvety {
+  margin: 0;
+  line-height: 1.9;
+}
+.dz2-u-otvety__otvet.is-format {
+  background: var(--color-warning-soft);
+}
+.dz2-otchet__uslovie > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+.dz2-otchet__uslovie img,
+.dz2-otchet__figura svg {
+  max-width: 100%;
+  height: auto;
+}
+.dz2-otchet__popytka {
+  display: grid;
+  gap: var(--space-2);
+}
+.dz2-otchet__karty,
+.dz2-otchet__priyomy,
+.dz2-otchet__primery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.dz2-otchet__karta,
+.dz2-otchet__priyomy > li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 12px);
+  border-left: 4px solid transparent;
+  background: var(--color-surface-soft);
+  overflow-wrap: anywhere;
+}
+.dz2-otchet__karta.is-neverno,
+.dz2-otchet__priyomy > li.is-neverno {
+  border-left-color: var(--color-error);
+}
+.dz2-otchet__podhod {
+  border-radius: var(--radius-md, 12px);
+  border-left: 4px solid var(--color-success);
+  background: var(--color-surface-soft);
+  padding: 0 var(--space-3);
+}
+.dz2-otchet__podhod.is-neverno {
+  border-left-color: var(--color-error);
+}
+.dz2-otchet__podhod + .dz2-otchet__podhod {
+  margin-top: var(--space-2);
+}
+.dz2-otchet__podhod > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.dz2-otchet__podhod[open] {
+  padding-bottom: var(--space-3);
+}
+.dz2-otchet__primer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid transparent;
+}
+.dz2-otchet__primer.is-neverno {
+  border-left-color: var(--color-error);
+  background: var(--color-error-soft);
+}
+.dz2-otchet__primer-tekst {
+  font-variant-numeric: tabular-nums;
+  min-width: 8ch;
+}

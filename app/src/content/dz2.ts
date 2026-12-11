@@ -344,6 +344,111 @@ export const DZ2 = {
       })[kod] ?? 'Не получилось. Обновите страницу и попробуйте ещё раз.',
   },
   /* Ученик (PR 2в): «Мои домашки» и решение. Ученику — на «ты». */
+  /* Отчёт «Посмотреть подробнее» (components/dz2/Otchet.tsx): всё, что
+     ученик делал в одной ДЗ. Один экран для учителя и для ученика — тексты
+     без обращения или с отдельным вариантом для ученика. */
+  otchet: {
+    zagolovok: 'Подробно по ДЗ',
+    kontrol: 'контрольная',
+    oshibkaLeadUchenik: 'Свои ответы подробно видны в «Моих домашках» у сданной ДЗ.',
+    nazadUchitel: '← Итоги ДЗ',
+    nazadUchenik: '← Мои домашки',
+    podrobnee: 'Посмотреть подробнее',
+    moiOtvety: 'Мои ответы подробно',
+    svodka: 'Сводка',
+    zadachi: (verno: number, vsego: number) => `${verno} из ${vsego} задач верно`,
+    oshibki: (metki: readonly string[]) => `ошибки в ${metki.join(', ')}`,
+    bezOshibok: 'ошибок нет',
+    neSrazu: (metki: readonly string[]) => `верно не с первой попытки: ${metki.join(', ')}`,
+    neReshal: (n: number) => `не решалось: ${n}`,
+    sPodskazkoy: (n: number) => `с подсказкой: ${n}`,
+    vremya: (s: string) => `время: ${s}`,
+    ustnyy: (verno: number, vsego: number) => `устный счёт: ${verno} из ${vsego} примеров верно`,
+    kartochki: (znayu: number, vsego: number) => `карточки: «знаю» — ${znayu} из ${vsego}`,
+    metki: 'Номер задачи — «элемент.задача»: 2.3 — третья задача второго элемента.',
+    tolkoOshibki: 'Только ошибки',
+    vFiltreNichego: 'Ошибок здесь нет.',
+    ishod: {
+      verno: 'верно',
+      'ne-srazu': 'верно не сразу',
+      neverno: 'неверно',
+      nachato: 'не дорешано',
+      'ne-reshal': 'не решалась',
+    } as Record<string, string>,
+    zadacha: (metka: string) => `№ ${metka}`,
+    otvety: 'Ответы по порядку:',
+    netOtvetov: 'ответа нет',
+    vidZapisi: {
+      format: 'запись не по правилам',
+      fraction: 'дробь вместо десятичной',
+    } as Record<string, string>,
+    vernyy: (o: string) => `верный ответ: ${o}`,
+    vernyySkryt: 'верный ответ откроется по правилам ДЗ',
+    popytok: (n: number) => `попыток: ${n}`,
+    podskazok: (n: number) => `шагов подсказки: ${n}`,
+    bezPodskazok: 'без подсказки',
+    uslovie: 'Условие',
+    usloviya: 'Показать условия',
+    zagruzka: 'Загружаю…',
+    teoriya: {
+      prochitano: (kogda: string) => `Отмечено «прочитано» ${kogda}.`,
+      net: 'Глава ещё не отмечена прочитанной.',
+      bezDaty: 'Глава отмечена прочитанной.',
+      lead: 'Хранится только отметка «прочитано»; когда открывали главу, не записывается.',
+    },
+    chast2: 'Вторая часть с фото решения пока не решается на сайте — ответов по ней нет.',
+    variant: {
+      pusto: 'Вариант ещё не сдавался.',
+      popytka: (n: number, kogda: string) => `Попытка ${n} · ${kogda}`,
+      bally: (b: number, iz: number) => `${b} из ${iz} первичных баллов`,
+      opozdanie: 'после срока',
+      zadanie: (ege: number) => `задание ${ege}`,
+      vtoroy: (o: string) => `вторая попытка: ${o}`,
+      podskazka: 'брал подсказку',
+      lead: 'В баллы идёт первый ответ; вторая попытка — после подсказки, для тренировки.',
+    },
+    karty: {
+      pusto: 'Ответов по карточкам нет.',
+      znayu: (n: number) => `«знаю» ×${n}`,
+      neZnayu: (n: number) => `«не знаю» ×${n}`,
+      posledniyDa: 'последний ответ: знаю',
+      posledniyNet: 'последний ответ: не знаю',
+      bezTeksta: 'карточка',
+      stariye: (n: number, s: string) =>
+        `Засчитано карточек без подробностей: ${n}. Какие карточки и что ответили, сохраняется с ${s}.`,
+    },
+    ustnyyR: {
+      priyomy: 'По приёмам — больше всего ошибок сверху',
+      priyom: (vsego: number, oshibok: number, sr: string) =>
+        `${vsego} примеров · ошибок ${oshibok} · в среднем ${sr} на пример`,
+      hudshiy: (nazvanie: string, oshibok: number, vsego: number) =>
+        `Больше всего ошибок: ${nazvanie} — ${oshibok} из ${vsego}.`,
+      podhody: 'Подходы',
+      podhod: (kogda: string, verno: number, vsego: number) =>
+        `${kogda} · верно ${verno} из ${vsego}`,
+      rezhim: { seriya: 'серия', vremya: 'на время' } as Record<string, string>,
+      dlilsya: (s: string) => `длился ${s}`,
+      primer: 'Пример',
+      vvod: 'Ввод',
+      otvet: 'Верно',
+      vremyaPrimera: 'Время',
+      pusto: 'Подходов с подробностями нет.',
+      netVvoda: '—',
+      bezPodrobnostey: (plus: string, s: string) =>
+        `Подробности сохраняются с ${s}; раньше записан только итог: ${plus}.`,
+      plusVerno: (n: number) => `+${n} верных`,
+      plusSek: (n: number) => `+${Math.round(n / 60)} мин`,
+      neVychislilsya: 'пример не проверить',
+    },
+    oshibka: (kod: string, uchenik: boolean) =>
+      ({
+        forbidden: uchenik
+          ? 'Подробные ответы откроются после сдачи ДЗ; у контрольной — после срока.'
+          : 'Отчёт виден только учителю, который выдал ДЗ, и только по ученику, которому оно выдано.',
+        net_otcheta: 'Подробный отчёт заработает после обновления сервера.',
+        ...(uchenik ? OBSHCHIE_TY : OBSHCHIE_VY),
+      })[kod] ?? 'Не получилось. Обновите страницу и попробуйте ещё раз.',
+  },
   uchenik: {
     zagolovok: 'Мои домашки',
     lead: 'Домашние задания от учителя. Ответы проверяются сразу, ход решения сохраняется.',

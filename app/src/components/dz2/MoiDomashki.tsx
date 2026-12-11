@@ -13,7 +13,8 @@ import type { BadgeTone } from '@/components/ui/Badge';
 import { NeedLogin } from '@/components/dz/common';
 import { DZ2 } from '@/content/dz2';
 import { useSessionUser } from '@/lib/auth/session';
-import { DZ2_HREF, dz2ReshatHref } from '@/lib/dz2/links';
+import { DZ2_HREF, dz2MoyOtchetHref, dz2ReshatHref } from '@/lib/dz2/links';
+import { otchetUchenikuOtkryt } from '@/lib/dz2/otchet';
 import {
   aktivnaya,
   poryadok,
@@ -63,7 +64,7 @@ function useMoi(vkl: boolean): { list: MoyaDomashka[] | null; error: boolean; se
   return { list, error, seychas };
 }
 
-function Stroka({ d }: { d: MoyaDomashka }) {
+function Stroka({ d, seychas }: { d: MoyaDomashka; seychas: number }) {
   const deystvie = sdano(d.status)
     ? t.posmotret
     : d.status === 'not_started'
@@ -104,6 +105,11 @@ function Stroka({ d }: { d: MoyaDomashka }) {
         >
           {deystvie}
         </LinkPoNamereniyu>
+        {otchetUchenikuOtkryt(d, seychas) ? (
+          <LinkPoNamereniyu className="btn btn--ghost btn--sm" href={dz2MoyOtchetHref(d.id)}>
+            {DZ2.otchet.moiOtvety}
+          </LinkPoNamereniyu>
+        ) : null}
       </div>
     </Card>
   );
@@ -142,7 +148,7 @@ export function MoiDomashki() {
                 {t.aktivnye}
               </h2>
               {aktivnye.map((d) => (
-                <Stroka key={d.id} d={d} />
+                <Stroka key={d.id} d={d} seychas={seychas} />
               ))}
             </section>
           ) : null}
@@ -152,7 +158,7 @@ export function MoiDomashki() {
                 {t.proshlye}
               </h2>
               {proshlye.map((d) => (
-                <Stroka key={d.id} d={d} />
+                <Stroka key={d.id} d={d} seychas={seychas} />
               ))}
             </section>
           ) : null}

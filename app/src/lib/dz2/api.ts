@@ -8,6 +8,7 @@
 import { getClient } from '@/lib/auth/client';
 import type { HintStep } from '@/lib/variant/types';
 import type { Itogi, OtvetUchenika } from './itogi';
+import type { Otchet, OtchetPrimer, Uslovie } from './otchet';
 import type { Podhod } from './ustnyyPodhod';
 import type { DomashkaUchenika, ItogProverki, MoyaDomashka, Progress, ShagRazbora } from './uchenik';
 
@@ -143,6 +144,17 @@ export const dz2Submit = (id: string) => rpc<{ status: 'submitted' | 'late' }>('
 /* ── Учитель: итоги ДЗ (PR 2г) ──────────────────────────────────── */
 
 export const dz2Itogi = (id: string) => rpc<Itogi>('dz2_itogi', { p_id: id });
+
+/* ── Отчёт «Посмотреть подробнее» (20261218140000_dz2_otchet.sql) ── */
+
+/** Всё, что ученик делал в ДЗ; student нет — свой отчёт ученика после сдачи. */
+export const dz2Otchet = (id: string, student?: string) =>
+  rpc<Otchet>('dz2_otchet', { p_id: id, p_student: student ?? null });
+/** Условия задач одного элемента — по раскрытию. */
+export const dz2OtchetUsloviya = (id: string, student: string | undefined, item: string) =>
+  rpc<Uslovie[]>('dz2_otchet_usloviya', { p_id: id, p_student: student ?? null, p_item: item });
+/** Примеры одного подхода устного счёта — по раскрытию. */
+export const dz2OtchetPodhod = (podhod: string) => rpc<OtchetPrimer[]>('dz2_otchet_podhod', { p_podhod: podhod });
 export const dz2Otvety = (id: string, student: string) =>
   rpc<OtvetUchenika[]>('dz2_otvety', { p_id: id, p_student: student });
 export const dz2Vernut = (id: string, student: string, comment: string) =>

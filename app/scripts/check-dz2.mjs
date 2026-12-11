@@ -815,6 +815,76 @@ const chertezhiRazdelov = [];
   check(!U.podhodVOcheredi(q.id), 'очередь: испорченная запись не ломает экран');
 }
 
+/* ── Отчёт «Посмотреть подробнее»: исход, сводка, фильтр ── */
+{
+  const O = requireSrc('lib/dz2/otchet.ts');
+  const zap = (a, ok, vid = 'answer') => ({ a, ok, vid, at: '2026-12-11T10:00:00Z' });
+  const zad = (position, state, answers = [], extra = {}) => ({
+    id: `t${position}`, position, kind: '8.A', state, attempts: answers.filter((x) => x.vid === 'answer').length,
+    hint_steps: 0, seconds: 30, answers, ...extra,
+  });
+  check(O.ishod(zad(1, 'right', [zap('1', true)])) === 'verno', 'отчёт: верно с первой попытки');
+  check(O.ishod(zad(2, 'right', [zap('2', false), zap('1', true)])) === 'ne-srazu', 'отчёт: верно не сразу');
+  check(O.ishod(zad(3, 'wrong', [zap('2', false), zap('3', false)])) === 'neverno', 'отчёт: неверно');
+  check(O.ishod(zad(4, 'open', [zap('5', false)])) === 'nachato', 'отчёт: начата, неверный ответ');
+  check(O.ishod(zad(5, 'open')) === 'ne-reshal', 'отчёт: не решалась');
+  check(O.ishod(zad(6, 'open', [zap('1/2', false, 'format')])) === 'nachato', 'отчёт: только запись не по правилам — начата');
+  check(O.ishod(zad(7, 'revealed', [], { hint_steps: 2 })) === 'neverno', 'отчёт: открыто решение — неверно');
+  const o = {
+    id: 'h', title: 'ДЗ', kontrol: false, kto: 'uchitel', student: 's', status: 'submitted', podrobno_s: {},
+    items: [
+      { id: 'e1', position: 1, kind: 'opornye', title: 'Опорные', spec: {}, goal_kind: 'all',
+        progress: { done: 1, need: 3, completed: false },
+        tasks: [zad(1, 'right', [zap('1', true)]), zad(2, 'right', [zap('2', false), zap('1', true)], { hint_steps: 1 }),
+                zad(3, 'wrong', [zap('3', false)]), zad(4, 'open')] },
+      { id: 'e2', position: 2, kind: 'variant', title: 'Вариант', spec: {}, goal_kind: 'all',
+        progress: { done: 1, need: 1, completed: true },
+        popytki: [
+          { id: 'a1', variant: 1, started_at: '', finished_at: '', seconds: 100,
+            tasks: [{ position: 1, ege_no: 8, answer: '1', right: false }] },
+          { id: 'a2', variant: 1, started_at: '', finished_at: '', seconds: 200,
+            tasks: [{ position: 1, ege_no: 8, answer: '7', right: true },
+                    { position: 2, ege_no: 9, answer: '5', right: false, second: '6', second_right: true },
+                    { position: 3, ege_no: 10, right: false }] },
+        ] },
+      { id: 'e3', position: 3, kind: 'ustnyy', title: 'Устный', spec: {}, goal_kind: 'all',
+        progress: { done: 7, need: 10, completed: false },
+        podhody: [{ id: 'p1', created_at: '', rezhim: 'seriya', sek: 40, vsego: 5, verno: 5, plus: 5 },
+                  { id: 'p2', created_at: '', rezhim: 'seriya', sek: 20, vsego: 3, verno: 1, plus: 1 }],
+        priyomy: [{ priyom: 'na-11', vsego: 4, oshibok: 2, ms: 1500 }, { priyom: 'kvadraty-11-30', vsego: 4, oshibok: 0, ms: 900 }] },
+      { id: 'e4', position: 4, kind: 'kartochki', title: 'Карточки', spec: {}, goal_kind: 'all',
+        progress: { done: 2, need: 2, completed: true },
+        karty: [{ card_id: 'a', znayu: 1, ne_znayu: 0, posledniy: true, first_at: '', last_at: '' },
+                { card_id: 'b', znayu: 1, ne_znayu: 2, posledniy: false, first_at: '', last_at: '' }] },
+    ],
+  };
+  const s = O.svodka(o);
+  check(s.zadach === 7 && s.verno === 3, `сводка: 3 из 7 верно (${s.verno} из ${s.zadach})`);
+  check(s.oshibki.join() === '1.3,2.2' && s.neSrazu.join() === '1.2', `сводка: ошибки ${s.oshibki} и «не сразу» ${s.neSrazu}`);
+  check(s.neReshal === 2 && s.podskazok === 1, 'сводка: не решались и с подсказкой');
+  check(s.sekund === 4 * 30 + 200 + 60, `сводка: время — задачи, последняя попытка варианта, подходы (${s.sekund})`);
+  check(s.ustnyy.verno === 6 && s.ustnyy.vsego === 8 && s.kartochki.znayu === 1 && s.kartochki.vsego === 2,
+    'сводка: устный счёт и карточки');
+  check(O.zadachiPoFiltru(o.items[0], true).map((z) => z.position).join() === '2,3', 'фильтр: только задачи с ошибками');
+  check(O.zadachiPoFiltru(o.items[0], false).length === 4, 'фильтр выключен — все задачи');
+  check(O.zadachiVariantaPoFiltru(o.items[1].popytki[1], true).length === 2, 'фильтр: задачи варианта с ошибкой');
+  check(O.podhodyPoFiltru(o.items[2], true).map((p) => p.id).join() === 'p2', 'фильтр: подходы с ошибками');
+  check(O.kartyPoFiltru(o.items[3], true).map((k) => k.card_id).join() === 'b', 'фильтр: карточки с «не знаю»');
+  check(O.hudshiyPriyom(o.items[2]).priyom === 'na-11', 'устный счёт: приём с наибольшим числом ошибок');
+  check(O.hudshiyPriyom({ ...o.items[2], priyomy: [{ priyom: 'x', vsego: 3, oshibok: 0, ms: 1 }] }) === null,
+    'устный счёт: без ошибок — худшего приёма нет');
+  check(O.primerKak({ expr: '12*11', tekst: '12 · 11' }) === '12 · 11', 'пример: запись ученика');
+  check(O.primerKak({ expr: '(5-sqrt(1))/2' }) === '(5 − √(1)) : 2', `пример: без записи — выражение знаками (${O.primerKak({ expr: '(5-sqrt(1))/2' })})`);
+  check(O.otvetPrimera({ otvety: ['2', '3'], otvet: '2' }) === '2; 3' && O.otvetPrimera({}) === null, 'пример: верный ответ');
+  const now = Date.parse('2026-12-11T12:00:00Z');
+  check(O.otchetUchenikuOtkryt({ status: 'submitted', kontrol: false }, now), 'ученику: после сдачи — открыт');
+  check(!O.otchetUchenikuOtkryt({ status: 'in_progress', kontrol: false }, now), 'ученику: до сдачи — нет');
+  check(!O.otchetUchenikuOtkryt({ status: 'late', kontrol: true, due_at: '2026-12-12T00:00:00Z' }, now),
+    'ученику: контрольная до срока — нет');
+  check(O.otchetUchenikuOtkryt({ status: 'late', kontrol: true, due_at: '2026-12-10T00:00:00Z' }, now),
+    'ученику: контрольная после срока — открыт');
+}
+
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);
 if (failures.length > 0) {
   for (const f of failures) console.error(`  НЕТ ${f}`);
