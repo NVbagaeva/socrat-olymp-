@@ -1,0 +1,11 @@
+[
+  { "name": "uchenik-kabinet", "user": "c0000000-0000-0000-0000-000000000001", "path": "/kabinet/", "ready": ".dz2-u-mini__stroka" },
+  { "name": "uchitel-kabinet", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/", "ready": "[data-testid=obzor-uchenikov]" },
+  { "name": "uchitel-kabinet-varianty", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/", "ready": ".pu-obzor__varianty" },
+  { "name": "progress-klass", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/progress/klass/?id=e0000000-0000-0000-0000-00000000000a", "ready": ".pu-obzor__u" },
+  { "name": "kartochka-uchenika", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/progress/uchenik/?id=c0000000-0000-0000-0000-000000000001&klass=e0000000-0000-0000-0000-00000000000a", "ready": ".pu-vkladki" },
+  { "name": "kartochka-uchenika-dz", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/progress/uchenik/?id=c0000000-0000-0000-0000-000000000001&klass=e0000000-0000-0000-0000-00000000000a#dz", "ready": ".pu-dz__ryad" },
+  { "name": "dz2-spisok", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/dz2/", "ready": ".dz2-kartochka__nazvanie" },
+  { "name": "dz2-itogi", "user": "a0000000-0000-0000-0000-000000000001", "path": "/kabinet/dz2/itogi/?id=$HW1", "ready": ".dz2-tablica__imya" },
+  { "name": "statistika", "user": "c0000000-0000-0000-0000-000000000001", "path": "/kabinet/statistika/", "ready": ".pu .t-h2" }
+]
