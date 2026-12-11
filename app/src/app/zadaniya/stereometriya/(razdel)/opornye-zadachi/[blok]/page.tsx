@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { glavaStereoHref } from '@/lib/stereo/teoriyaHref';
 import { notFound } from 'next/navigation';
 import { Chertezh3d } from '@/components/stereo/Chertezh3d';
 import { OpornyeStereoScreen } from '@/components/stereo/opornye/OpornyeStereoScreen';
@@ -67,7 +68,7 @@ export default async function Page({ params }: { params: Params }) {
         )}
         miniatyury={zadachi.map((z) => renderSolid(z.model, { tema: 'ekran', bezPodpisey: true }))}
         listHref={`${base}/opornye-zadachi/`}
-        teoriyaHref={`${base}/teoriya/#teoriya-${found.glava}`}
+        teoriyaHref={glavaStereoHref('3', found.glava)}
         glava={GLAVY_3.find((g) => g.id === found.glava)?.title ?? ''}
         trenazherHref={`${base}/trenazher/`}
       />

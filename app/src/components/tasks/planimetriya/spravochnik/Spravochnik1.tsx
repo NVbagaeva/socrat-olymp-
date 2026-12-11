@@ -1,4 +1,5 @@
 import { Tex } from '@/components/ui/Tex';
+import { typesetZagolovok } from '@/lib/tex';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
 import {
   BLOKI_SPRAVOCHNIKA,
@@ -11,6 +12,7 @@ import { PDF_SPRAVOCHNIKA_1 } from '@/content/spravochnik1/pdf';
 import { PROGRESS_1 } from '@/content/zadanie1';
 import { chertezhTemy } from '@/lib/planimetriya/spravochnik-chertezhi';
 import { renderPlan } from '@/lib/planimetriya/render';
+import { hrefyGlav1, yakoryaGlav1 } from '@/lib/planimetriya/teoriyaHref';
 import { Poisk1 } from './Poisk1';
 import { Nazad1 } from './Nazad1';
 import { SkachatIkonka1, SkachatPdf1 } from './SkachatPdf1';
@@ -93,8 +95,14 @@ export function Spravochnik1({
   trenazher,
   pdf,
   adresa,
+  glava,
 }: {
   trenazher?: (proto: number) => string;
+  /**
+   * Раздел на странице (lib/planimetriya/teoriyaHref.ts): справочник по
+   * главам, содержание ведёт на страницы остальных. Нет — весь справочник.
+   */
+  glava?: string;
   /** Раздел задания №1 и вкладка «Теория»: «← Назад» и крошки над заголовком. */
   adresa?: { zadanie: string; teoriya: string };
   /** Адрес печатной страницы: «Открыть для печати» под кнопкой «Скачать справочник». */
@@ -103,10 +111,20 @@ export function Spravochnik1({
   const razdely = RAZDELY_SPRAVOCHNIKA_1.map((r) => ({
     id: r.id,
     title: r.title,
-    podpunkty: r.temy.map((t) => ({ id: `k-${t.id}`, title: bezTex(t.title) })),
+    /* С формулами — ещё и набранный KaTeX: простым текстом «углы A и B»
+       ловит test:math-markup. */
+    podpunkty: r.temy.map((t) => ({
+      id: `k-${t.id}`,
+      title: bezTex(t.title),
+      ...(t.title.includes('$') ? { titleHtml: typesetZagolovok(t.title) } : {}),
+    })),
   }));
+  /* Тела — только раздела на странице: остальные в HTML не идут. */
   const tela = Object.fromEntries(
-    RAZDELY_SPRAVOCHNIKA_1.map((r) => [r.id, <Razdel r={r} trenazher={trenazher} key={r.id} />]),
+    RAZDELY_SPRAVOCHNIKA_1.filter((r) => glava === undefined || r.id === glava).map((r) => [
+      r.id,
+      <Razdel r={r} trenazher={trenazher} key={r.id} />,
+    ]),
   );
   const dekor = chertezhTemy('centralnyy-vpisannyy');
   const d = Array.isArray(dekor) ? dekor[0] : dekor;
@@ -144,6 +162,9 @@ export function Spravochnik1({
         note: 'Вписанный угол — половина центрального: с этого начинаются все задачи на окружность.',
       }}
       trackKey={PROGRESS_1.teoriyaKey}
+      {...(glava === undefined
+        ? {}
+        : { poGlavam: { tekushchaya: glava, hrefs: hrefyGlav1(), yakorya: yakoryaGlav1() } })}
     />
   );
 }

@@ -11,7 +11,16 @@ import { TopicContents, ZamokIkonka } from '@/components/tasks/TopicContents';
 import { scrollToSection, useActiveSection } from '@/components/tasks/useActiveSection';
 import { markSectionRead } from '@/lib/theoryRead';
 import { teoriyaYakor } from '@/lib/paths-teoriya';
-import { SODERZHANIE, TEORIYA_DEKOR, type TeoriyaRazdel } from '@/content/veroyatnost-teoriya';
+import {
+  SODERZHANIE,
+  TEORIYA_DEKOR,
+  type TeoriyaRazdel as RazdelSoderzhaniya,
+} from '@/content/veroyatnost-teoriya';
+
+/** Раздел содержания; у подпункта — ещё вёрстка с формулами KaTeX (справочник №1). */
+type TeoriyaRazdel = Omit<RazdelSoderzhaniya, 'podpunkty'> & {
+  podpunkty?: { id: string; title: string; titleHtml?: string }[];
+};
 
 export interface TeoriyaDekor {
   src: string;
@@ -70,7 +79,12 @@ export interface TeoriyaShellProps {
    * ссылки с якорем главы (…/teoriya/#teoriya-<глава>, а также якоря
    * внутри главы «<глава>-…») переводятся на страницу главы.
    */
-  poGlavam?: { tekushchaya: string; hrefs: Readonly<Record<string, string>> };
+  poGlavam?: {
+    tekushchaya: string;
+    hrefs: Readonly<Record<string, string>>;
+    /** Якоря, которых нет в подпунктах (прежние карточки), → глава. */
+    yakorya?: Readonly<Record<string, string>>;
+  };
 }
 
 /**
@@ -212,7 +226,15 @@ export function TeoriyaShell({
     if (poGlavam === undefined) return;
     const hash = decodeURIComponent(window.location.hash.slice(1));
     if (hash === '' || document.getElementById(hash) !== null) return;
-    const glava = razdely.find((r) => hash === razdelId(r.id) || hash.startsWith(`${r.id}-`));
+    /* Глава — по якорю раздела, по приставке «<глава>-…», по подпункту
+       содержания (#k-<карточка> у справочника №1) или по таблице якорей. */
+    const glava = razdely.find(
+      (r) =>
+        hash === razdelId(r.id) ||
+        hash.startsWith(`${r.id}-`) ||
+        r.podpunkty?.some((p) => p.id === hash) === true ||
+        poGlavam.yakorya?.[hash] === r.id,
+    );
     if (glava === undefined || glava.id === poGlavam.tekushchaya) return;
     const tail = hash === razdelId(glava.id) ? '' : `#${hash}`;
     router.replace(`${poGlavam.hrefs[glava.id] ?? ''}${tail}`);

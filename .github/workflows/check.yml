@@ -922,6 +922,13 @@ jobs:
         working-directory: app
         run: pnpm test:links
 
+      # SEO: у каждой страницы без noindex свои title и description,
+      # canonical на себя, один H1, крошки в JSON-LD, адрес в sitemap.xml
+      # (scripts/check-seo.mjs).
+      - name: Проверить SEO-разметку страниц
+        working-directory: app
+        run: pnpm test:seo
+
       # То же на собранных страницах: формулы, склеенные из кусков.
       - name: Проверить, что математика набрана KaTeX (сайт)
         working-directory: app

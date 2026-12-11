@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { nomerRazdela } from '@/content/struktura';
 import { Suspense } from 'react';
 import { ZachyotSetup } from '@/components/tasks/ves12/ZachyotSetup';
 import { vesRazdel, zachyotText } from '@/content/ves12';
@@ -10,7 +11,9 @@ import '@/components/tasks/ves12/zachyot-setup.css';
 
 export const metadata: Metadata = {
   title: `${zachyotText.pageTitle} — Будет на ЕГЭ`,
-  description: zachyotText.lead,
+  /* Лид экрана короткий («Контроль по всем типам функций…»): для выдачи
+     к нему — что это за работа и для кого. */
+  description: `Зачётная работа по заданию №${nomerRazdela('grafiki-funkciy')} ЕГЭ — графики всех типов функций. ${zachyotText.lead} Учитель выдаёт работу ссылкой и видит результаты класса.`,
 };
 
 /**

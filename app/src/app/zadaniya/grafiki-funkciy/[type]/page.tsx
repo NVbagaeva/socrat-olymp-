@@ -33,9 +33,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   /* Название и название графика — из общего списка разделов
      (data/functionTypes.ts), одни и те же в заголовке, описании и
      карточке при отправке ссылки. */
-  const title = `${subtopic.title} — Будет на ЕГЭ`;
-  /* task — часть адреса; номер задания ЕГЭ — у раздела. */
-  const description = `Задание №${findSection(task)?.no ?? task}. ${subtopic.title}. ${subtopic.graphName}.`;
+  /* task — часть адреса; номер задания ЕГЭ — у раздела. Номер — и в
+     заголовке: по нему ищут («задание 11 ЕГЭ парабола»); начало — название
+     из таблицы разделов. */
+  const no = findSection(task)?.no ?? task;
+  const title = `${subtopic.title} — задание ${no} ЕГЭ — Будет на ЕГЭ`;
+  /* Название и название графика — дословно из таблицы разделов
+     (проверяет test:razdely-names). */
+  const description = `${subtopic.title}. ${subtopic.graphName}. Задание №${no} ЕГЭ профиль: теория, разборы задач по графику, опорные задачи и тренажёр с проверкой ответа.`;
   return { title, description, openGraph: ogStranicy(title, description) };
 }
 

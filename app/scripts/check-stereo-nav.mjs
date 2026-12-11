@@ -169,7 +169,7 @@ for (const [figura, glava] of Object.entries(FIGURA_GLAVA)) {
   const file = (tail) => path.join(OUT, 'zadaniya', 'stereometriya', figura, tail, 'index.html');
   const html = fs.existsSync(file('')) ? fs.readFileSync(file(''), 'utf8') : '';
   check(
-    html.includes(`url=/zadaniya/stereometriya/teoriya/#teoriya-${glava}`),
+    html.includes(`url=/zadaniya/stereometriya/teoriya/${glava}/`),
     `/zadaniya/stereometriya/${figura}/ не уводит в главу ${glava}`,
   );
   for (const [tail, kuda] of [
@@ -399,7 +399,17 @@ for (const size of SIZES) {
       }),
       glavy.map((g) => g.id),
     );
-    check(teoriya.est === glavy.length, `${size.name}: №${no}: глав на странице ${teoriya.est}`);
+    /* №3 — по главам (lib/stereo/teoriyaHref.ts): на вкладке первая глава,
+       у остальных — своя страница /teoriya/<глава>/. №15 — все подряд. */
+    if (no === '3') {
+      check(teoriya.est === 1, `${size.name}: №3: глав на странице ${teoriya.est}, нужна одна`);
+      for (const g of glavy.slice(1)) {
+        const f = path.join(OUT, 'zadaniya', kod(no), 'teoriya', g.id, 'index.html');
+        check(fs.existsSync(f), `№3: нет страницы главы ${g.id}`);
+      }
+    } else {
+      check(teoriya.est === glavy.length, `${size.name}: №${no}: глав на странице ${teoriya.est}`);
+    }
     check(
       teoriya.pervyy === String(glavy[0].nomer),
       `${size.name}: №${no}: первая глава с номером ${teoriya.pervyy}`,

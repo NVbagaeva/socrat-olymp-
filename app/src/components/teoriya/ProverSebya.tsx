@@ -15,6 +15,11 @@ export interface ProverSebyaProps {
   /** Ключ сохранения решённых: «edinicy:kak-perevodit». */
   klyuch: string;
   zadachi: readonly ZadachaKlient[];
+  /**
+   * Файл со всеми экземплярами (lib/teoriya/proverka-fayly.ts): в
+   * странице — только первый, остальные качаются по «Ещё такое же».
+   */
+  dozagruzka?: string;
 }
 
 type Status = 'vybor' | 'verno' | 'neverno' | 'razbor';
@@ -119,7 +124,9 @@ function ZnakRazbor() {
  * Решённые задачи помнит браузер (localStorage) — только для счётчика
  * «Решено: N из M»; нет хранилища — счёт живёт до перезагрузки.
  */
-export function ProverSebya({ klyuch, zadachi }: ProverSebyaProps) {
+export function ProverSebya({ klyuch, zadachi: izStranicy, dozagruzka }: ProverSebyaProps) {
+  const [polnye, setPolnye] = useState<readonly ZadachaKlient[] | null>(null);
+  const zadachi = polnye ?? izStranicy;
   const [tekushchaya, setTekushchaya] = useState(0);
   const [sost, setSost] = useState<Record<string, SostoyanieZadachi>>({});
   const resheno = useResheno(klyuch);
@@ -164,7 +171,17 @@ export function ProverSebya({ klyuch, zadachi }: ProverSebyaProps) {
   }
 
   function eshche(): void {
-    obnovit({ ...NOVOE, n: s.n + 1 });
+    const dalshe = () => obnovit({ ...NOVOE, n: s.n + 1 });
+    if (polnye !== null || dozagruzka === undefined) {
+      dalshe();
+      return;
+    }
+    /* Сбой сети — тот же экземпляр по кругу, как без файла. */
+    fetch(dozagruzka)
+      .then((r) => (r.ok ? (r.json() as Promise<ZadachaKlient[]>) : Promise.reject(r.status)))
+      .then((z) => setPolnye(z))
+      .catch(() => undefined)
+      .finally(dalshe);
   }
 
   function sleduyushchaya(): void {

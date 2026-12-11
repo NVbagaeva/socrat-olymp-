@@ -1,3 +1,4 @@
+import { proverkaDlyaStranicy } from '@/lib/teoriya/proverka-fayly';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -19,7 +20,6 @@ import {
   type RazdelTeorii6,
 } from '@/content/teoriya6';
 import { PROGRESS_6 } from '@/content/zadanie6';
-import { zadachiIzShablonov } from '@/lib/teoriya/proverka-server';
 import { BANK } from '@/lib/zadanie6/bank/index';
 import { YAKOR_6 } from '@/lib/zadanie6/teoriya-yakorya';
 import { NABORY_PROVERKI_6 } from '@/lib/zadanie6/proverka';
@@ -267,7 +267,7 @@ export function Blok6({
     case 'proverka': {
       const shablony = NABORY_PROVERKI_6[b.nabor];
       return bezPrimerov || !shablony ? null : (
-        <ProverSebya klyuch={`z6:${b.nabor}`} zadachi={zadachiIzShablonov(shablony)} />
+        <ProverSebya klyuch={`z6:${b.nabor}`} {...proverkaDlyaStranicy('z6', b.nabor)} />
       );
     }
     default:
