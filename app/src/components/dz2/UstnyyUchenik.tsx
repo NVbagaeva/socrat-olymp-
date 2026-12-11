@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FieldMessage } from '@/components/ui';
 import { Igra } from '@/components/ustnyySchet/Igra';
 import { Itogi } from '@/components/ustnyySchet/Itogi';
 import { DZ2 } from '@/content/dz2';
-import { dz2Ustnyy } from '@/lib/dz2/api';
+import { doslat, otpravitPodhod, podhodVOcheredi, sobratPodhod } from '@/lib/dz2/ustnyyPodhod';
 import { specUstnyy } from '@/lib/dz2/model';
 import type { ElementUchenika } from '@/lib/dz2/uchenik';
 import { NASTROYKI_PO_UMOLCHANIYU, type Nabor } from '@/lib/ustnyySchet/nabor';
@@ -47,7 +47,13 @@ function zapisatVStatistiku(
 type Ekran =
   | { tip: 'start' }
   | { tip: 'igra'; n: number; rezhim: Rezhim }
-  | { tip: 'itogi'; it: ItogiT; rezhim: Rezhim; zapis: 'idet' | 'ok' | 'oshibka'; plus: string };
+  | {
+      tip: 'itogi';
+      it: ItogiT;
+      rezhim: Rezhim;
+      zapis: 'idet' | 'ok' | 'oshibka' | 'v-ocheredi';
+      plus: string;
+    };
 
 /**
  * Устный счёт в ДЗ: приёмы, уровень и цель задал учитель. Подход — та
@@ -70,6 +76,12 @@ export function UstnyyUchenik({
   const nast = { ...NASTROYKI_PO_UMOLCHANIYU, uroven: s.uroven };
   const [ekran, setEkran] = useState<Ekran>({ tip: 'start' });
 
+  /* Подходы, которые не ушли из-за связи, — дослать при открытии элемента. */
+  useEffect(() => {
+    if (!mozhno) return;
+    void doslat(e.id).then((n) => (n > 0 ? obnovit() : undefined));
+  }, [e.id, mozhno, obnovit]);
+
   /* Подход: серия до цели (не больше 100 примеров) или время до цели (от 30 с). */
   const rezhimPodhoda = (): Rezhim =>
     s.cel === 'vremya'
@@ -89,15 +101,25 @@ export function UstnyyUchenik({
     const it = poschitat(st, ms);
     const sek = Math.round(it.ms / 1000);
     zapisatVStatistiku(klyuchNabora, ekran.rezhim, s.uroven, st, ms, it.luchshayaSeriya);
-    const plus = s.cel === 'vremya' ? t.plusVremya(sek) : t.plusVerno(it.verno);
-    setEkran({ tip: 'itogi', it, rezhim: ekran.rezhim, zapis: 'idet', plus });
+    const plusKak = (verno: number) =>
+      s.cel === 'vremya' ? t.plusVremya(sek) : t.plusVerno(verno);
+    setEkran({ tip: 'itogi', it, rezhim: ekran.rezhim, zapis: 'idet', plus: plusKak(it.verno) });
     window.scrollTo({ top: 0 });
-    dz2Ustnyy(e.id, it.verno, sek)
-      .then(() => obnovit())
-      .then(
-        () => setEkran((x) => (x.tip === 'itogi' ? { ...x, zapis: 'ok' } : x)),
-        () => setEkran((x) => (x.tip === 'itogi' ? { ...x, zapis: 'oshibka' } : x)),
-      );
+    const podhod = sobratPodhod(ekran.rezhim, it.ms / 1000, st.hody);
+    otpravitPodhod(e.id, podhod, { verno: it.verno, sek }).then(
+      (r) => {
+        /* Верные — по счёту базы, если она их вернула. */
+        const plus = plusKak(r.verno ?? it.verno);
+        setEkran((x) => (x.tip === 'itogi' ? { ...x, zapis: 'ok', plus } : x));
+        void obnovit().catch(() => undefined);
+      },
+      () =>
+        setEkran((x) =>
+          x.tip === 'itogi'
+            ? { ...x, zapis: podhodVOcheredi(podhod.id) ? 'v-ocheredi' : 'oshibka' }
+            : x,
+        ),
+    );
   };
 
   if (ekran.tip === 'igra') {
@@ -129,6 +151,8 @@ export function UstnyyUchenik({
         </p>
         {ekran.zapis === 'oshibka' ? (
           <FieldMessage tone="error">{t.neZapisano}</FieldMessage>
+        ) : ekran.zapis === 'v-ocheredi' ? (
+          <FieldMessage tone="error">{t.vOcheredi}</FieldMessage>
         ) : null}
         {e.progress.completed ? <p className="dz2-ustnyy__gotovo">{t.gotovo}</p> : null}
         <Itogi

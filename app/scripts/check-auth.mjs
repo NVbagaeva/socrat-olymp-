@@ -97,6 +97,7 @@ import { welcomeSeen } from './lib/onboarding.mjs';
 import { applyFilters, createDzMock } from './lib/dz-mock.mjs';
 
 const { generate } = requireSrc('lib/vychisleniya/generate.ts');
+const { vychislit: chisloVychislit, str: chisloStr } = requireSrc('lib/ustnyySchet/chislo.ts');
 const { parseTaskId } = requireSrc('lib/vychisleniya/ids.ts');
 const { ru } = requireSrc('lib/vychisleniya/numbers.ts');
 /* Областей на «Карте ЕГЭ» — по действующей структуре экзамена. */
@@ -1780,6 +1781,7 @@ function makeMock() {
     'dz2_hint',
     'dz2_mark',
     'dz2_ustnyy',
+    'dz2_ustnyy_podhod',
     'dz2_submit',
   ];
   function dz2Prepare(d) {
@@ -2060,6 +2062,63 @@ function makeMock() {
           : Math.min(Math.max(body.p_verno, 0), 500);
       d.u.marks.set(key, Math.min((d.u.marks.get(key) ?? 0) + plus, 3600));
       return ok(dz2Progress(d, it, uid));
+    }
+    if (fn === 'dz2_ustnyy_podhod') {
+      /* Как в базе (…_dz2_ustnyy_podhody.sql): подход целиком, верные
+         считает «база» по выражению примера, повтор id не удваивает. */
+      const found = dz2Najti(uid, (d, it) =>
+        it.id === body.p_item && it.kind === 'ustnyy' ? { d, it } : undefined,
+      );
+      if (found === null) return pg('42501', 'not_your_task');
+      const { d, it } = found;
+      /* Сервер без новой миграции: функции нет — сайт пишет прежним dz2_ustnyy. */
+      if (d.netPodhoda === true)
+        return {
+          status: 404,
+          body: {
+            code: 'PGRST202',
+            message: 'Could not find the function public.dz2_ustnyy_podhod(p, p_item) in the schema cache',
+            details: null,
+            hint: null,
+          },
+        };
+      const p = body.p ?? {};
+      d.u.podhody ??= [];
+      if (d.u.podhody.some((x) => x.id === p.id)) return ok(dz2Progress(d, it, uid));
+      const why = dz2Zakryto(d, uid);
+      if (why !== null) return pg('23514', why);
+      if (!Array.isArray(p.primery) || p.primery.length > 500) return pg('23514', 'bad_podhod');
+      const primery = p.primery.map((x, i) => {
+        let otvet = null;
+        try {
+          otvet = chisloStr(chisloVychislit(x.expr));
+        } catch {
+          otvet = null;
+        }
+        const otvety = Array.isArray(x.otvety) ? [...x.otvety] : undefined;
+        const verno =
+          otvety === undefined
+            ? otvet !== null && x.vvod === otvet
+            : x.vvod.split(';').sort().join(';') === [...otvety].sort().join(';');
+        return { ...x, pos: i + 1, otvet: otvety?.[0] ?? otvet, verno };
+      });
+      const verno = primery.filter((x) => x.verno).length;
+      const plus = it.spec?.cel === 'vremya' ? Math.min(Math.max(p.sek, 0), 3600) : verno;
+      d.u.podhody.push({
+        id: p.id,
+        item_id: it.id,
+        user_id: uid,
+        created_at: new Date().toISOString(),
+        rezhim: p.rezhim,
+        sek: p.sek,
+        vsego: primery.length,
+        verno,
+        plus,
+        primery,
+      });
+      const key = `${uid}|${it.id}`;
+      d.u.marks.set(key, Math.min((d.u.marks.get(key) ?? 0) + plus, 3600));
+      return ok({ ...dz2Progress(d, it, uid), verno, vsego: primery.length });
     }
     return pg('P0001', 'unknown');
   }
@@ -5695,6 +5754,8 @@ async function runDz2Ustnyy(mock, errors, snap) {
     const id = `dz2-ustnyy-${width}`;
     mock.dz2.push(dz(id, uid));
     const d = mock.dz2.find((x) => x.id === id);
+    /* На 1280 — сервер без миграции подходов: прогресс уходит прежним способом. */
+    if (width === 1280) d.netPodhoda = true;
     const { context, page } = await newPage(mock, width, errors);
     await welcomeSeen(context);
     await login(page, email, 'zhurnal-parol-1');
@@ -5727,6 +5788,21 @@ async function runDz2Ustnyy(mock, errors, snap) {
       d.u.marks.get(`${uid}|${d.p.items[0].id}`) === 5,
       `ДЗ устный ${width}: база получила 5 верных`,
     );
+    if (width === 1280) {
+      check(
+        (d.u.podhody ?? []).length === 0,
+        'ДЗ устный: без функции подходов на сервере — откат на dz2_ustnyy',
+      );
+    } else {
+      const ph = d.u.podhody ?? [];
+      check(
+        ph.length === 1 &&
+          ph[0].primery.length === 5 &&
+          ph[0].verno === 5 &&
+          ph[0].primery.every((x) => typeof x.expr === 'string' && x.ms >= 0),
+        'ДЗ устный: подход ушёл целиком — 5 примеров, верные посчитала база',
+      );
+    }
     await el
       .locator('.dz2-u-element.is-gotovo, .dz2-u-element__gotovo')
       .first()

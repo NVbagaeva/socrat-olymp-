@@ -33,6 +33,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireSrc } from './lib/load-ts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SUPA = path.join(ROOT, 'supabase');
@@ -164,6 +165,43 @@ function formatyCasesSql() {
   return (
     'create temp table formaty_cases (id text, tip text, sek int, n int, mn numeric, mx numeric, cifr int, priyomy text[]);\n' +
     `insert into formaty_cases values\n${rows.join(',\n')};\n`
+  );
+}
+
+/* Примеры всех приёмов устного счёта — из генераторов сайта, каждый раз
+   заново: база считает ответ ДЗ по выражению примера
+   (…_dz2_ustnyy_podhody.sql) и должна сойтись с сайтом. Уравнения —
+   с корнями (otvety), их база проверяет по Виету. */
+function ustnyyPrimerySql() {
+  const { VSE } = requireSrc('lib/ustnyySchet/registry.ts');
+  const { sozdatGenerator } = requireSrc('lib/ustnyySchet/nabor.ts');
+  const lit = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
+  const arr = (a) => (a === undefined ? 'null' : `array[${a.map(lit).join(', ')}]::text[]`);
+  const rows = [];
+  for (const pr of VSE) {
+    for (const u of [1, 2, 3]) {
+      for (const vk of [true, false]) {
+        const rezhimy = pr.gruppa === 'uravneniya' ? [undefined, 'men', 'bol'] : [undefined];
+        for (const ege of rezhimy) {
+          const nast = { uroven: u, desyatichnye: vk, otricatelnye: vk, predel: null };
+          if (ege !== undefined) nast.ege = ege;
+          const gen = sozdatGenerator({ tip: 'priyomy', ids: [pr.id] }, nast, {
+            seed: `dz2-${pr.id}-${u}-${vk}-${ege}`,
+          });
+          for (let i = 0; i < 25; i += 1) {
+            const p = gen.next();
+            if (p === null) break;
+            rows.push(
+              `(${lit(p.priyom)}, ${arr(p.d)}, ${lit(p.v)}, ${lit(p.expr)}, ${lit(p.otvet)}, ${arr(p.otvety)})`,
+            );
+          }
+        }
+      }
+    }
+  }
+  return (
+    'create temp table ustnyy_primery (priyom text, d text[], v text, expr text, otvet text, otvety text[]);\n' +
+    `insert into ustnyy_primery values\n${rows.join(',\n')};\n`
   );
 }
 
@@ -318,6 +356,27 @@ const SUITES = [
       ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
       ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
       ['dz2.test.sql', path.join(SUPA, 'tests', 'dz2.test.sql')],
+    ],
+  },
+  {
+    /* Устный счёт в ДЗ с подробностями (…_dz2_ustnyy_podhody.sql): ответ
+       считает база по выражению (сверка со всеми приёмами сайта) и корни
+       по Виету, «верно» от браузера не принимается, повтор подхода не
+       удваивает, мусор и чужие — отказ. На фоне прав своего сервера. */
+    name: 'Устный счёт в ДЗ: подходы',
+    db: 'dz2_ustnyy',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      [
+        'dz2-ustnyy-podhody.test.sql',
+        path.join(SUPA, 'tests', 'dz2-ustnyy-podhody.test.sql'),
+        ustnyyPrimerySql,
+      ],
     ],
   },
   {

@@ -15,7 +15,9 @@
      • задачи на настоящих генераторах: запас тренажёра №5 и №8 по
        выбранным типам — без повторов, ответы в нормальной записи;
        каждый тип тренажёра №5 и №8 есть у генератора; блоки опорных
-       №8 и №5 собираются целиком (кроме задач с выбором варианта). */
+       №8 и №5 собираются целиком (кроме задач с выбором варианта);
+     • подход устного счёта (lib/dz2/ustnyyPodhod.ts): пределы базы,
+       очередь неотправленных подходов в браузере. */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -769,6 +771,45 @@ const chertezhiRazdelov = [];
   check(o[1].baza === true && o[1].razdel === 17 && o[1].prototip === 'P01', 'база: задача варианта — номер задания из ссылки');
   const uzhe = O.zadachiDz(dz);
   check(uzhe.has('8:P03-05') && uzhe.has('17:P01-04'), 'база: похожая не совпадёт с задачами ДЗ (ключи банка базы)');
+}
+
+/* ── Подход устного счёта: что уходит в базу, очередь без связи ── */
+{
+  const mem = new Map();
+  globalThis.window ??= {};
+  globalThis.window.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+  const U = requireSrc('lib/dz2/ustnyyPodhod.ts');
+  const hod = (i, extra = {}) => ({
+    primer: { priyom: 'kvadraty-11-30', d: [String(10 + (i % 20))], expr: `${10 + (i % 20)}^2`, otvet: '1', ...extra },
+    vvod: '1',
+    verno: false,
+    ms: 1234.6,
+  });
+  const p = U.sobratPodhod({ tip: 'vremya', sek: 3600 }, 4000.4, Array.from({ length: 600 }, (_, i) => hod(i)));
+  check(p.primery.length === U.PODHOD_PREDEL.primerov, `подход: не больше ${U.PODHOD_PREDEL.primerov} примеров`);
+  check(p.sek === 3600 && p.rezhim === 'vremya', 'подход: секунды не больше часа');
+  check(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(p.id), 'подход: id — uuid');
+  check(p.primery[0].ms === 1235 && p.primery[0].vvod === '1' && p.primery[0].expr === '10^2', 'подход: пример');
+  const q = U.sobratPodhod({ tip: 'seriya', n: 2 }, 12, [
+    hod(1, { d: ['1', 'x'] }),
+    hod(2, { otvety: ['2', '3'], v: '13,53,47,43,57' }),
+    { ...hod(3), vvod: '1'.repeat(60), ms: 10_000_000 },
+  ]);
+  check(q.primery[0].d.length === 0, 'подход: данные приёма не числом — не отправляются');
+  check(q.primery[1].otvety.join() === '2,3' && q.primery[1].v === '13,53,47,43,57', 'подход: корни и вид записи');
+  check(q.primery[2].vvod.length === 40 && q.primery[2].ms === 600000, 'подход: ввод и время в пределах базы');
+  check(!('otvety' in q.primery[0]) && !('v' in q.primery[0]), 'подход: лишних полей нет');
+  /* Очередь: подход без связи ждёт, повтор — один раз. */
+  U.vOchered('item-1', q, { verno: 0, sek: 12 });
+  U.vOchered('item-1', q, { verno: 0, sek: 12 });
+  check(U.podhodVOcheredi(q.id), 'очередь: подход сохранён');
+  check(JSON.parse([...mem.values()][0]).length === 1, 'очередь: повтор того же подхода — одна запись');
+  mem.set([...mem.keys()][0], '{сломано');
+  check(!U.podhodVOcheredi(q.id), 'очередь: испорченная запись не ломает экран');
 }
 
 console.log(`Новая выдача ДЗ: ${checks} проверок, не прошло ${failures.length}.`);

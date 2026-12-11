@@ -8,6 +8,7 @@
 import { getClient } from '@/lib/auth/client';
 import type { HintStep } from '@/lib/variant/types';
 import type { Itogi, OtvetUchenika } from './itogi';
+import type { Podhod } from './ustnyyPodhod';
 import type { DomashkaUchenika, ItogProverki, MoyaDomashka, Progress, ShagRazbora } from './uchenik';
 
 export class Dz2Error extends Error {
@@ -128,6 +129,9 @@ export const dz2Mark = (item: string, done: number) => rpc<Progress>('dz2_mark',
 /** Подход устного счёта закончен: база прибавит верные или секунды. */
 export const dz2Ustnyy = (item: string, verno: number, sek: number) =>
   rpc<Progress>('dz2_ustnyy', { p_item: item, p_verno: verno, p_sek: sek });
+/** Подход устного счёта целиком (lib/dz2/ustnyyPodhod.ts): верные база считает сама. */
+export const dz2UstnyyPodhod = (item: string, p: Podhod) =>
+  rpc<Progress & { verno: number; vsego: number }>('dz2_ustnyy_podhod', { p_item: item, p });
 /** Подсказки-вопросы к ошибке после сдачи; null — у задачи их нет. */
 export const dz2Voprosy = (task: string) =>
   rpc<{ voprosy: HintStep[] | null }>('dz2_voprosy', { p_task: task });
