@@ -248,16 +248,47 @@ export function StudentHomeworkCard() {
 export function JoinClassForm({
   onJoined,
   initial = '',
+  fromLink = false,
 }: {
   onJoined?: () => void;
   initial?: string;
+  /** Код пришёл из ссылки-приглашения: класс находим сразу, без «Дальше». */
+  fromLink?: boolean;
 }) {
   const [code, setCode] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [preview, setPreview] = useState<ClassPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  /* По ссылке: пока ищем класс, поле кода не показываем. */
+  const [auto, setAuto] = useState(fromLink && initial.trim() !== '');
   const id = useId();
+
+  useEffect(() => {
+    if (!auto) return;
+    let alive = true;
+    void (async () => {
+      setBusy(true);
+      try {
+        const found = await (await api()).previewClass(initial);
+        if (!alive) return;
+        if (found.already) setDone(DZ.join.already);
+        else setPreview(found);
+      } catch (e) {
+        /* Код из ссылки не подошёл — обычная форма с ошибкой. */
+        if (alive) {
+          setError(dzError(errorCode(e)));
+          setAuto(false);
+        }
+      } finally {
+        if (alive) setBusy(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз при открытии ссылки
+  }, []);
 
   /* Шаг 1: к кому вступаешь и что увидит учитель. */
   async function check(event: FormEvent) {
@@ -289,13 +320,51 @@ export function JoinClassForm({
       setDone(DZ.join.done(joined.className, joined.tutorName));
       setCode('');
       setPreview(null);
+      setAuto(false);
       onJoined?.();
     } catch (e) {
       setError(dzError(errorCode(e)));
       setPreview(null);
+      setAuto(false);
     } finally {
       setBusy(false);
     }
+  }
+
+  /* Ссылка-приглашение: одна большая кнопка «Вступить в класс». */
+  if (auto || (fromLink && preview !== null)) {
+    return (
+      <div className="dz-join-link" data-form="join" data-join="link">
+        {preview === null ? (
+          done === null ? (
+            <p className="auth-form__muted">{DZ.join.finding}</p>
+          ) : (
+            <p className="dz-ok" role="status">
+              {done}
+            </p>
+          )
+        ) : (
+          <div className="dz-join-confirm dz-join-confirm--link" data-join="confirm">
+            <p className="dz-join-confirm__title">
+              <strong>{DZ.join.confirmTitle(preview.className, preview.tutorName)}</strong>
+            </p>
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              fullWidth
+              className="dz-join-big"
+              loading={busy}
+              onClick={() => void join()}
+            >
+              {DZ.join.confirm}
+            </Button>
+            <p className="dz-join-confirm__note">{DZ.join.confirmText}</p>
+          </div>
+        )}
+        {error === null ? null : <FieldMessage tone="error">{error}</FieldMessage>}
+      </div>
+    );
   }
 
   return (

@@ -60,3 +60,4 @@ supabase/migrations/20261212120000_oplata_sverka.sql
 supabase/migrations/20261213120000_dz2_voprosy.sql
 supabase/migrations/20261215120000_zanyatiya.sql
 supabase/migrations/20261216120000_dz2_baza.sql
+supabase/migrations/20261217120000_klass_reyting.sql

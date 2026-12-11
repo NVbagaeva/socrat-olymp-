@@ -591,3 +591,63 @@
 .oplata-promo__ryad .btn {
   flex: 0 0 auto;
 }
+/* Рейтинг класса (KlassReyting.tsx): аватарки без имён. */
+.klass-reyting {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.klass-reyting__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.klass-reyting__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.klass-reyting__periods {
+  display: flex;
+  gap: var(--space-1);
+}
+.klass-reyting__lead {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.klass-reyting__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.klass-reyting__row {
+  display: grid;
+  grid-template-columns: 2rem 40px 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+}
+.klass-reyting__row--ya {
+  background: var(--color-surface-soft);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.klass-reyting__mesto {
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.klass-reyting__kto {
+  font-weight: 600;
+}
+.klass-reyting__verno {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}

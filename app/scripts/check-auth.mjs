@@ -3597,13 +3597,13 @@ async function runEnabled() {
     await st1.page.waitForSelector('text=войди в кабинет ученика');
     check(true, 'ДЗ: ссылка-приглашение без входа — «войди в кабинет ученика»');
     await login(st1.page, 'dz-uchenik1@yandex.ru', 'dz-uchenik-1');
-    await st1.page.waitForSelector('[data-form="join"] input[name="class-code"]');
+    /* По ссылке — без «Дальше»: класс найден сразу, большая кнопка «Вступить в класс». */
+    await st1.page.waitForSelector('[data-join="link"] [data-join="confirm"]');
     check(
-      (await st1.page.inputValue('[data-form="join"] input[name="class-code"]')) === code,
-      'ДЗ: после входа код из ссылки уже в форме «Вступить»',
+      (await st1.page.locator('[data-form="join"] button:has-text("Дальше")').count()) === 0 &&
+        (await st1.page.locator('[data-join="confirm"] button.btn--primary.btn--lg').count()) === 1,
+      'ДЗ: после входа по ссылке — сразу большая кнопка «Вступить в класс», без «Дальше»',
     );
-    await st1.page.locator('[data-form="join"] button:has-text("Дальше")').click();
-    await st1.page.waitForSelector('[data-join="confirm"]');
     check(
       (await text(st1.page, '[data-join="confirm"]')).includes('Группа по средам') &&
         (await text(st1.page, '[data-join="confirm"]')).includes('будет видеть'),
@@ -3638,6 +3638,19 @@ async function runEnabled() {
     await st2.page.locator('[data-join="confirm"] button:has-text("Вступить в класс")').click();
     await st2.page.waitForSelector('[data-form="join"] .dz-ok');
     check(true, 'ДЗ: код строчными и с дефисом тоже подходит');
+
+    /* Рейтинг класса (вкладка «Профиль»): двое, аватарки, ни одного имени. */
+    await st2.page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
+    await openProfile(st2.page);
+    await st2.page.waitForSelector('[data-section="klass-reyting"] .klass-reyting__row');
+    const reyting = await text(st2.page, '[data-section="klass-reyting"]');
+    check(
+      (await st2.page.locator('.klass-reyting__row').count()) === 2 &&
+        (await st2.page.locator('.klass-reyting__row svg.avatar-illustration').count()) === 2 &&
+        (await st2.page.locator('.klass-reyting__row--ya').count()) === 1 &&
+        !['Аня', 'Смирнова', 'Петя', 'Иванов'].some((imya) => reyting.includes(imya)),
+      'ДЗ: рейтинг класса — двое с аватарками, «Ты» отмечен, имён нет',
+    );
 
     /* Репетитор: двое в классе, псевдоним ученика. */
     await tutor.page.goto(classUrl, { waitUntil: 'networkidle' });
