@@ -20,7 +20,9 @@
      — роли: ведущий разрешает всем или одному только смотреть — изменения
        «смотрящего» никто не принимает; указка работает и у него;
      — «все за мной»: ученик видит ту же часть доски, что учитель, сам
-       сдвинул — появляется «Вернуться к учителю».
+       сдвинул — появляется «Вернуться к учителю»;
+     — новая ссылка учителя: прошлая доска ученика из браузера не
+       открывается и не затирает доску учителя, кто бы ни пришёл первым.
    Сам сервер (Caddy + Realtime) проверяет infra/lite/test/realtime.mjs,
    разрешение веб-сокета в политике сайта — pnpm test:headers. */
 import path from 'node:path';
@@ -419,6 +421,63 @@ const second = await H.evaluate(() => window.__lab.getState().board.pages.find((
 await H.evaluate((id) => window.__lab.dropPage(id), second);
 ok(await until(S, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 1'), 'учитель удалил страницу — у ученика она тоже пропала');
 ok(await until(N, () => document.querySelector('.lab-pages__num')?.textContent.trim() === '1 / 1'), 'и у новичка');
+
+console.log('• новая ссылка учителя: у ученика не открывается его прошлая доска');
+{
+  const colors = (p) => p.evaluate(() => window.__lab.getState().board.items.map((i) => i.props.color).sort().join(','));
+  const go = async (p, q) => {
+    await p.goto(`${base}/lab/${q}`, { timeout: 120000 });
+    await p.waitForSelector('.lab-canvas', { timeout: 120000 });
+    await p.waitForFunction(() => !!window.__lab);
+  };
+  const kontekst = async (host, room) => {
+    const c = await browser.newContext({ viewport: { width: 1100, height: 700 } });
+    await mock.attach(c);
+    if (host) await c.addInitScript((r) => localStorage.setItem('lab:host:' + r, '{"all":"write","follow":false}'), room);
+    return c;
+  };
+  const OLD = '#00aa00';
+  const NEW = '#ff0000';
+  for (const uchitelPervym of [true, false]) {
+    const room = 'nov' + Date.now().toString(36) + (uchitelPervym ? 'a' : 'b');
+    // Ученик: доска прошлого занятия — в автосохранении браузера
+    const sc = await kontekst(false, room);
+    const st = await sc.newPage();
+    st.on('pageerror', (e) => errors.push(String(e)));
+    await go(st, '');
+    await draw(st, OLD, 0);
+    await draw(st, OLD, 40);
+    await st.waitForTimeout(1200);
+    // Учитель: новая доска, новая комната — он ведущий
+    const tc = await kontekst(true, room);
+    const te = await tc.newPage();
+    te.on('pageerror', (e) => errors.push(String(e)));
+    if (uchitelPervym) {
+      await go(te, `?room=${room}`);
+      await draw(te, NEW, 0);
+      await te.waitForTimeout(800);
+      await go(st, `?room=${room}`);
+    } else {
+      // Ученик открыл ссылку раньше, учитель пришёл (или обновил страницу) потом
+      await go(st, `?room=${room}`);
+      await st.waitForTimeout(800);
+      await go(te, '');
+      await draw(te, NEW, 0);
+      await te.waitForTimeout(1200);
+      await go(te, `?room=${room}`);
+    }
+    const kak = uchitelPervym ? 'учитель в комнате раньше' : 'ученик в комнате раньше';
+    ok(await until(st, (c) => window.__lab.getState().board.items.some((i) => i.props.color === c), NEW), `${kak}: у ученика доска учителя`);
+    await st.waitForTimeout(1500);
+    ok(!(await colors(st)).includes(OLD), `${kak}: прошлой доски ученика у него нет (${await colors(st)})`);
+    ok((await colors(te)) === NEW, `${kak}: доска учителя не затёрта (${await colors(te)})`);
+    // Ученик обновил страницу в той же комнате — доска комнаты остаётся
+    await go(st, `?room=${room}`);
+    ok(await until(st, (c) => window.__lab.getState().board.items.some((i) => i.props.color === c), NEW), `${kak}: после обновления страницы у ученика та же доска`);
+    await sc.close();
+    await tc.close();
+  }
+}
 
 ok(errors.length === 0, 'нет ошибок страницы: ' + errors.slice(0, 2).join(' | '));
 await browser.close();

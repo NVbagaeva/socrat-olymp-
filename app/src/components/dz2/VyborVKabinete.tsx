@@ -11,11 +11,11 @@ import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { DZ2 } from '@/content/dz2';
 import { vkladkaBazy } from '@/content/baza/razdely';
-import { OPORNYE } from '@/content/opornye';
 import { taskBase, taskHasPage, tasksOf } from '@/content/tasks';
 import { DZ2_ON, dz2Razdel } from '@/lib/dz2/config';
 import { levelInfo } from '@/lib/level';
 import { useKorzina } from '@/lib/dz2/korzina';
+import { dz2VyborHref } from '@/lib/dz2/vybor';
 import { href, VARIANT } from '@/lib/paths';
 
 const t = DZ2.vyborVKabinete;
@@ -32,7 +32,7 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
   const bazy = DZ2_ON ? tasksOf('base').filter((x) => taskHasPage(x)) : [];
   const variantBazySrc = levelInfo('base').variant;
   const [src, setSrc] = useState(
-    rezhim === 'variant' || razdely[0] === undefined ? variantSrc : href(taskBase(razdely[0]), OPORNYE.tail),
+    rezhim === 'variant' || razdely[0] === undefined ? variantSrc : dz2VyborHref(razdely[0]),
   );
   const spisok = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -71,7 +71,7 @@ export function VyborVKabinete({ rezhim, onGotovo }: { rezhim: RezhimVybora; onG
           </button>
           <p className="dz2-vk__gruppa">{t.razdely}</p>
           {razdely.map((x) => {
-            const s = href(taskBase(x), OPORNYE.tail);
+            const s = dz2VyborHref(x);
             return (
               <button
                 key={x.slug}

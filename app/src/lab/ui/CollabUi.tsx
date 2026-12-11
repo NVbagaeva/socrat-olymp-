@@ -14,6 +14,12 @@ import { StrokeArt } from './StrokeArt';
 export const CollabContext = createContext<{ collab: Collab | null; start: (room?: string) => Promise<void>; stop: () => void } | null>(null);
 
 const NAME_KEY = 'lab:name';
+
+/** Комната из адреса (?room=…); null — нет или код не похож на код комнаты. */
+export function roomFromUrl(): string | null {
+  const room = new URLSearchParams(location.search).get('room');
+  return room && /^[a-z0-9]{4,32}$/i.test(room) ? room : null;
+}
 function savedName() {
   try {
     return localStorage.getItem(NAME_KEY) ?? '';
@@ -22,8 +28,12 @@ function savedName() {
   }
 }
 
-/** Комната из ?room=… и кнопка «Вместе». */
-export function useCollabProvider() {
+/**
+ * Комната из ?room=… и кнопка «Вместе». В комнату входим, когда доска
+ * загружена (ready): иначе своя доска из браузера, догрузившись позже,
+ * затёрла бы доску, которую прислала комната.
+ */
+export function useCollabProvider(ready: boolean) {
   const store = useStore();
   const [collab, setCollab] = useState<Collab | null>(null);
   /** Текущее подключение — и вне рендера: повторный вызов start (двойной эффект, второй тап) не плодит второе. */
@@ -57,12 +67,14 @@ export function useCollabProvider() {
     u.searchParams.delete('room');
     history.replaceState(null, '', u);
   };
+  const entered = useRef(false);
   useEffect(() => {
-    const room = new URLSearchParams(location.search).get('room');
-     
-    if (room && /^[a-z0-9]{4,32}$/i.test(room)) void start(room);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз при открытии
-  }, []);
+    if (!ready || entered.current) return;
+    entered.current = true;
+    const room = roomFromUrl();
+    if (room) void start(room);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз, когда доска загружена
+  }, [ready]);
   // Вкладку закрывают — уйти из комнаты сразу, а не ждать, пока сервер заметит обрыв
   useEffect(() => {
     const bye = () => cur.current?.disconnect();

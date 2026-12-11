@@ -6,7 +6,8 @@
    промежуточной страницы (так было с опорными задачами №4, №5, №8:
    карточки блоков вели на …/podgotovka/{блок}/).
 
-   Смотрит на собранный сайт (out/):
+   Смотрит на собранный сайт (out/) — и на адреса, которые собирает код
+   (п. 5: окно выбора заданий кабинета, lib/dz2/vybor.ts):
 
    1. Заглушки — страницы с <meta http-equiv="refresh">. Их новый адрес
       (<link rel="canonical">) должен существовать и сам не быть заглушкой.
@@ -17,6 +18,8 @@
       передаются пропсом (listHref и т.п.) или собираются в коде.
    4. В public/.htaccess у каждой заглушки есть 301 на тот же адрес,
       что у неё самой: до заглушки браузер не должен доходить вовсе.
+   5. Окно выбора заданий кабинета (dz2VyborHref): у каждого раздела
+      профиля его адрес есть в сборке и это не заглушка.
 
    Запуск после pnpm build:  node scripts/check-links.mjs
    Пустой список проблем — код 0, иначе 1. */
@@ -25,6 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { internalPath } from './check-trailing-slash.mjs';
+import { requireSrc } from './lib/load-ts.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(app, 'out');
@@ -177,6 +181,17 @@ function main() {
       const got = redirectOf(rules, variant);
       if (got !== to) add(`нет 301 в .htaccess (получилось ${got ?? '—'})`, variant, to);
     }
+  }
+
+  /* 5. Адреса, которые собирает код, а не разметка: окно выбора заданий
+     кабинета открывает раздел профиля (lib/dz2/vybor.ts → dz2VyborHref).
+     У каждого раздела этот адрес должен быть в сборке. */
+  const { dz2VyborHref } = requireSrc('lib/dz2/vybor.ts');
+  const { tasksOf, taskHasPage } = requireSrc('content/tasks.ts');
+  for (const x of tasksOf('profile').filter((t) => taskHasPage(t) && t.hranenie !== undefined)) {
+    const p = dz2VyborHref(x);
+    if (stubDirs.has(p)) add('выбор заданий в кабинете ведёт на заглушку', `№${x.no}`, p);
+    else if (!exists(p)) add('выбор заданий в кабинете ведёт в 404', `№${x.no}`, p);
   }
 
   if (problems.length > 0) {

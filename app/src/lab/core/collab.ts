@@ -64,6 +64,33 @@ function saveHost(room: string, p: Policy) {
     /* не сохранится — не беда */
   }
 }
+/**
+ * Комната, в которой сделано автосохранение доски браузера (нет — доска
+ * не из комнаты). Ученик открыл ссылку на другую комнату — его прошлая
+ * доска туда не загружается: иначе он увидел бы её вместо доски учителя,
+ * а придя в комнату первым, разослал бы её всем.
+ */
+const AUTOSAVE_ROOM_KEY = 'lab:autosave:room';
+export function autosaveRoom(): string | null {
+  try {
+    return localStorage.getItem(AUTOSAVE_ROOM_KEY);
+  } catch {
+    return null;
+  }
+}
+export function setAutosaveRoom(room: string | null) {
+  try {
+    if (room) localStorage.setItem(AUTOSAVE_ROOM_KEY, room);
+    else localStorage.removeItem(AUTOSAVE_ROOM_KEY);
+  } catch {
+    /* приватный режим */
+  }
+}
+/** Своя доска из браузера годится для этой комнаты: ведущий, та же комната или комнаты нет. */
+export function autosaveFitsRoom(room: string | null): boolean {
+  return room === null || savedHost(room) !== null || autosaveRoom() === room;
+}
+
 export function markHost(room: string) {
   saveHost(room, OPEN_POLICY);
 }
@@ -333,6 +360,14 @@ export class Collab {
           this.seen.clear();
           this.sentImages.clear();
           this.joinedAt = Date.now();
+          if (this.timer === null) this.timer = window.setTimeout(() => this.flush(), 400);
+        } else if (this.host) {
+          // Ведущий пришёл в комнату, где уже кто-то есть (ученик открыл ссылку раньше, учитель обновил
+          // страницу): его доска не заменяется присланной, а сливается с ней (onState, как после обрыва),
+          // и своё он рассылает целиком — ученики получают доску учителя.
+          this.rejoined = true;
+          this.synced.clear();
+          this.seen.clear();
           if (this.timer === null) this.timer = window.setTimeout(() => this.flush(), 400);
         }
         this.wasOnline = true;
