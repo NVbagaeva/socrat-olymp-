@@ -1201,6 +1201,16 @@ function makeMock() {
             if (t.student_id) ids.add(t.student_id);
           }
           if (ids.size === 0) return pg('P0001', 'no_recipients');
+          /* Как в базе: у элементов с задачами — общие задачи или, с
+             индивидуальными числами, свои у каждого получателя. */
+          for (const it of d.p.items ?? []) {
+            if (!['opornye', 'trenazher'].includes(it.kind)) continue;
+            const tasks = it.tasks ?? [];
+            const est = d.p.individual
+              ? [...ids].every((id) => tasks.some((t) => t.student_id === id))
+              : tasks.some((t) => t.student_id == null);
+            if (!est) return pg('23514', 'no_tasks');
+          }
           d.status = 'published';
           d.recipients = [...ids];
           for (const id of ids) uvedDobavit(id, 'dz_novoe', d.id);
@@ -5348,6 +5358,42 @@ async function runDz2() {
   await runDz2Itogi(mock, errors, snap);
   if (DZ2_RAZDELY.includes(4) && DZ2_RAZDELY.includes(9)) await runDz2Etap4(mock, errors, snap);
   if (DZ2_RAZDELY.includes(11)) await runDz2Generator(mock, errors, snap);
+  /* Опорные с индивидуальными числами: база ждёт свои задачи у каждого
+     получателя (иначе no_tasks) — у опорных это копия выбранных задач. */
+  {
+    const { context, page } = await newPage(mock, 1280, errors);
+    await welcomeSeen(context);
+    await login(page, 'zhurnal-uchitel@yandex.ru', 'zhurnal-parol-2');
+    await page.goto(`${SITE}/zadaniya/vychisleniya/opornye-zadachi/${blok.slug}/`, {
+      waitUntil: 'networkidle',
+    });
+    await page.locator('.dz2-ryad .dz2-knopka__glavnaya').click();
+    await page.waitForSelector('.dz2-ryad .dz2-knopka__glavnaya[aria-pressed="true"]');
+    await page.goto(`${SITE}/kabinet/dz2/vydat/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.dz2-element');
+    await page.locator('input[placeholder="ДЗ к пятнице"]').fill('Опорные каждому');
+    await page.locator('label:has-text("11 «А» (2)")').click();
+    await page.locator('label:has-text("Индивидуальные числа")').click();
+    await page.locator('.dz2-deystviya button:has-text("Выдать")').click();
+    const vydano = await page.waitForSelector('.dz2-uspeh', { timeout: 15000 }).then(
+      () => true,
+      () => false,
+    );
+    check(vydano, 'ДЗ: опорные с индивидуальными числами выдаются');
+    const d = mock.dz2.find((x) => x.p.title === 'Опорные каждому');
+    const it = d?.p.items?.[0];
+    check(
+      d?.status === 'published' &&
+        d.p.individual === true &&
+        it?.kind === 'opornye' &&
+        d.recipients.length === 2 &&
+        d.recipients.every((u) => it.tasks.filter((t) => t.student_id === u).length > 0) &&
+        it.tasks.every((t) => t.student_id),
+      'ДЗ: у каждого ученика своя копия опорных задач',
+    );
+    await context.close();
+  }
+
   check(
     errors.length === 0,
     `ДЗ: ошибок в консоли нет${errors.length ? `: ${errors.join(' | ')}` : ''}`,
@@ -5392,9 +5438,16 @@ async function runDz2Generator(mock, errors, snap) {
     /* №16 — развёрнутый ответ: у его генератора кнопки нет. */
     await page.goto(`${SITE}/zadaniya/neravenstvo/generator/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.gen-go', { state: 'attached' });
-    await page.locator('.gen-go').first().click().catch(() => undefined);
+    await page
+      .locator('.gen-go')
+      .first()
+      .click()
+      .catch(() => undefined);
     await page.waitForTimeout(1500);
-    check((await page.locator('.dz2-gen').count()) === 0, 'ДЗ генератор: у №16 (развёрнутый ответ) кнопки нет');
+    check(
+      (await page.locator('.dz2-gen').count()) === 0,
+      'ДЗ генератор: у №16 (развёрнутый ответ) кнопки нет',
+    );
 
     await page.goto(`${SITE}/kabinet/dz2/vydat/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.dz2-element');
@@ -5426,7 +5479,10 @@ async function runDz2Generator(mock, errors, snap) {
   const [g11, gb] = d.p.items;
   const svoi = (it, uid) => it.tasks.filter((t) => t.student_id === uid);
   check(
-    g11?.kind === 'opornye' && g11.task_no === 11 && g11.spec.generator === '11' && g11.spec.variant === undefined,
+    g11?.kind === 'opornye' &&
+      g11.task_no === 11 &&
+      g11.spec.generator === '11' &&
+      g11.spec.variant === undefined,
     'ДЗ генератор: №11 — элемент opornye раздела 11, набор в spec',
   );
   check(
@@ -5445,7 +5501,9 @@ async function runDz2Generator(mock, errors, snap) {
       `ДЗ генератор ${it.task_no ?? 'база'}: индивидуальные числа — условия разные`,
     );
     check(
-      it.tasks.every((t) => NORM.test(t.answer) && t.question_html.length > 0 && t.task_ref.startsWith('g')),
+      it.tasks.every(
+        (t) => NORM.test(t.answer) && t.question_html.length > 0 && t.task_ref.startsWith('g'),
+      ),
       `ДЗ генератор ${it.task_no ?? 'база'}: ответы в нормальной записи`,
     );
     check(
@@ -5492,7 +5550,8 @@ async function runDz2Generator(mock, errors, snap) {
   const razmetka = (await page.content()) + html.join('');
   const z0 = svoi(g11, anya.id)[0];
   check(
-    !razmetka.includes(`"answer":"${z0.answer}"`) && !razmetka.includes(z0.task_ref.replace(/@.*/, '') + '","answer'),
+    !razmetka.includes(`"answer":"${z0.answer}"`) &&
+      !razmetka.includes(z0.task_ref.replace(/@.*/, '') + '","answer'),
     'ДЗ генератор: ключа нет в разметке страницы ученицы',
   );
   await page.goto(`${SITE}/zadaniya/tekstovye-zadachi/generator/`, { waitUntil: 'networkidle' });
