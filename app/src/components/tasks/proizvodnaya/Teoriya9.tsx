@@ -1,4 +1,7 @@
 import { clsx } from 'clsx';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
+import { PROIZVODNAYA } from '@/content/proizvodnaya';
+import { razdelBase } from '@/lib/paths';
 import { Fragment, type ReactNode } from 'react';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
 import { Tex } from '@/components/ui/Tex';
@@ -264,7 +267,7 @@ function renderBlock(block: PBlock): ReactNode {
  * примеры, плашки «Запомни». Тексты — content/theoryProizvodnaya.ts,
  * рисунки — lib/proizvodnaya/stseny.ts.
  */
-export function Teoriya9({ vkladka }: { vkladka: string }) {
+export function Teoriya9({ vkladka, glava }: { vkladka: string; glava?: string }) {
   const tela = Object.fromEntries(
     RAZDELY_TEORII_9.map((razdel) => [
       razdel.id,
@@ -292,12 +295,14 @@ export function Teoriya9({ vkladka }: { vkladka: string }) {
     { ...dekor.fig, alt: '', pomoshch: undefined },
     { rezhim: 'student' },
   );
+  const poG = poGlavamTeorii(`${razdelBase(PROIZVODNAYA.slug)}/teoriya/`, RAZDELY_TEORII_9, glava);
   return (
     <TeoriyaShell
       taskNo={9}
       vkladka={vkladka}
       razdely={razdely}
-      tela={tela}
+      tela={telaGlavy(tela, poG.tekushchaya)}
+      poGlavam={poG}
       dekor={{
         kartinka: <span className="z9-dekor" dangerouslySetInnerHTML={{ __html: dekorSvg }} />,
         note: 'Производная — это наклон: куда идёт график, такой и знак.',

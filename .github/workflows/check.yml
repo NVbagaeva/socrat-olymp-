@@ -928,6 +928,9 @@ jobs:
       - name: Проверить SEO-разметку страниц
         working-directory: app
         run: pnpm test:seo
+      - name: Проверить якоря глав теории
+        working-directory: app
+        run: pnpm test:yakorya-glav
 
       # То же на собранных страницах: формулы, склеенные из кусков.
       - name: Проверить, что математика набрана KaTeX (сайт)

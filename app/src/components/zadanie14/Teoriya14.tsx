@@ -1,7 +1,10 @@
 import { Badge, Callout } from '@/components/ui';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
+import { ZADANIE14 } from '@/content/zadanie14';
+import { razdelBase } from '@/lib/paths';
 import { Tex } from '@/components/ui/Tex';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
-import { GLAVY_14 } from '@/content/teoriya14';
+import { GLAVY_14_STRANICY as GLAVY_14 } from '@/lib/zadanie14/glavyStranic';
 import { PROGRESS_14, SKORO_14, TIPY_14 } from '@/content/zadanie14';
 import { katex } from '@/lib/graph/katex';
 import { krugSerii } from '@/lib/zadanie14/krugHtml';
@@ -165,8 +168,9 @@ function Telo({ g }: { g: Glava14 }) {
  * уравнения» с пунктами 3.0–3.12; остальные — «Скоро».
  * Тексты — content/teoriya14.ts.
  */
-export function Teoriya14({ vkladka }: { vkladka: string }) {
+export function Teoriya14({ vkladka, glava }: { vkladka: string; glava?: string }) {
   const tela = Object.fromEntries(GLAVY_14.map((g) => [g.id, <Telo g={g} key={g.id} />]));
+  const poG = poGlavamTeorii(`${razdelBase(ZADANIE14.slug)}/teoriya/`, GLAVY_14, glava);
   return (
     <TeoriyaShell
       taskNo={14}
@@ -184,7 +188,8 @@ export function Teoriya14({ vkladka }: { vkladka: string }) {
             }
           : {}),
       }))}
-      tela={tela}
+      tela={telaGlavy(tela, poG.tekushchaya)}
+      poGlavam={poG}
       dekor={{
         kartinka: <Krug14 spec={krugSerii([s(u(1, 6)), s(u(5, 6))])} className="z14-dekor" />,
         note: 'Значения читаем с окружности, а не зубрим',

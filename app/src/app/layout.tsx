@@ -43,7 +43,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
+    /* Иконка на экране «Домой». Размер — явно; копия
+       apple-touch-icon-precomposed.png в public — для браузеров на iPhone
+       (Chrome, Яндекс), которые ищут её по адресу, а не по ссылке: без неё
+       iOS рисует вместо иконки букву «Б». */
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
   },
   /* Push (PR 3г): на iPhone push работает только у сайта, добавленного на
      экран «Домой», — для этого нужен manifest. Без флага его нет. */

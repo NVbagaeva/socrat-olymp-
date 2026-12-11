@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { poGlavamTeorii, telaGlavy } from '@/lib/teoriya/glavy';
 import {
   Abzacy,
   RamkaFormula,
@@ -260,16 +261,26 @@ function Telo({ r, trenazher }: { r: RazdelTeorii7; trenazher: string }) {
  * Вкладка «Теория» задания №7: девять разделов подряд, содержание
  * рядом (оболочка теории №4/№10/№11). Разделы — в content/teoriya7.ts.
  */
-export function Teoriya7({ vkladka, base }: { vkladka: string; base: string }) {
+export function Teoriya7({
+  vkladka,
+  base,
+  glava,
+}: {
+  vkladka: string;
+  base: string;
+  glava?: string;
+}) {
   const tela = Object.fromEntries(
     RAZDELY_TEORII_7.map((r) => [r.id, <Telo r={r} trenazher={`${base}/trenazher/`} key={r.id} />]),
   );
+  const poG = poGlavamTeorii(`${base}/teoriya/`, RAZDELY_TEORII_7, glava);
   return (
     <TeoriyaShell
       taskNo={7}
       vkladka={vkladka}
       razdely={RAZDELY_TEORII_7.map((r) => ({ id: r.id, title: r.title }))}
-      tela={tela}
+      tela={telaGlavy(tela, poG.tekushchaya)}
+      poGlavam={poG}
       dekor={{
         kartinka: (
           <span className="z7-dekor">
