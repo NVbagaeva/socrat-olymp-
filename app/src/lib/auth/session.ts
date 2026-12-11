@@ -115,11 +115,29 @@ function parse(raw: string | null): SessionUser | null {
 }
 
 let cache: SessionUser | null | undefined;
+/* Последний отданный объект: SDK сообщает о сессии часто (вход, обновление
+   токена), а поля пользователя при этом обычно те же. Тот же объект —
+   эффекты экранов с зависимостью от пользователя не перезапускаются и не
+   повторяют запросы в базу (perf/kabinet.md, № 1). */
+let last: SessionUser | null = null;
+
+function same(a: SessionUser | null, b: SessionUser | null): boolean {
+  return (
+    a !== null &&
+    b !== null &&
+    a.id === b.id &&
+    a.email === b.email &&
+    a.name === b.name &&
+    a.role === b.role
+  );
+}
 
 /** Текущий пользователь по хранилищу; null — не вошёл. */
 export function currentUser(): SessionUser | null {
   if (cache === undefined) {
-    cache = parse(readStoredSession(SESSION_KEY));
+    const next = parse(readStoredSession(SESSION_KEY));
+    cache = same(last, next) ? last : next;
+    last = cache;
   }
   return cache;
 }
