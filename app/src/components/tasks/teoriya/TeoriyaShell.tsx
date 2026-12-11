@@ -11,7 +11,16 @@ import { TopicContents, ZamokIkonka } from '@/components/tasks/TopicContents';
 import { scrollToSection, useActiveSection } from '@/components/tasks/useActiveSection';
 import { markSectionRead } from '@/lib/theoryRead';
 import { teoriyaYakor } from '@/lib/paths-teoriya';
-import { SODERZHANIE, TEORIYA_DEKOR, type TeoriyaRazdel } from '@/content/veroyatnost-teoriya';
+import {
+  SODERZHANIE,
+  TEORIYA_DEKOR,
+  type TeoriyaRazdel as RazdelSoderzhaniya,
+} from '@/content/veroyatnost-teoriya';
+
+/** Раздел содержания; у подпункта — ещё вёрстка с формулами KaTeX (справочник №1). */
+type TeoriyaRazdel = Omit<RazdelSoderzhaniya, 'podpunkty'> & {
+  podpunkty?: { id: string; title: string; titleHtml?: string }[];
+};
 
 export interface TeoriyaDekor {
   src: string;

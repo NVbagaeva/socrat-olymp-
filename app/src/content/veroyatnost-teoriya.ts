@@ -28,8 +28,7 @@ export interface TeoriyaRazdel {
   /** Раздел ещё не открыт: замок вместо номера (теория №16). */
   skoro?: boolean;
   /** Подпункты открытого раздела в содержании: id элемента на странице. */
-  /** titleHtml — тот же пункт с формулами, набранными KaTeX. */
-  podpunkty?: { id: string; title: string; titleHtml?: string }[];
+  podpunkty?: { id: string; title: string }[];
 }
 
 /**
