@@ -4,7 +4,7 @@ import { ZADANIE14 } from '@/content/zadanie14';
 import { razdelBase } from '@/lib/paths';
 import { Tex } from '@/components/ui/Tex';
 import { TeoriyaShell } from '@/components/tasks/teoriya/TeoriyaShell';
-import { GLAVY_14 } from '@/content/teoriya14';
+import { GLAVY_14_STRANICY as GLAVY_14 } from '@/lib/zadanie14/glavyStranic';
 import { PROGRESS_14, SKORO_14, TIPY_14 } from '@/content/zadanie14';
 import { katex } from '@/lib/graph/katex';
 import { krugSerii } from '@/lib/zadanie14/krugHtml';

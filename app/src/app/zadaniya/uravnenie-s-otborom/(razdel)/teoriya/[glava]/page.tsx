@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Teoriya14 } from '@/components/zadanie14/Teoriya14';
 import { nomerRazdela } from '@/content/struktura';
-import { GLAVY_14 } from '@/content/teoriya14';
+import { GLAVY_14_STRANICY as GLAVY_14 } from '@/lib/zadanie14/glavyStranic';
 import { ZADANIE14 } from '@/content/zadanie14';
 import { razdelBase } from '@/lib/paths';
 import { glavySoStranicey, metaGlavyTeorii } from '@/lib/teoriya/glavy';
