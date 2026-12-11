@@ -108,26 +108,51 @@ async function studentNames(
   );
 }
 
-export async function loadTutorClasses(): Promise<TutorClass[]> {
+/* Одновременные вызовы — один запрос: на главной кабинета классы нужны
+   сразу двум карточкам («Мои классы» и «Статистика учеников»). Ответ не
+   хранится: как только он пришёл, следующий вызов идёт в базу заново, так
+   что после изменений класса данные всегда свежие (perf/kabinet.md, № 5). */
+let classesInFlight: { userId: string; promise: Promise<TutorClass[]> } | null = null;
+
+function forgetTutorClasses(): void {
+  classesInFlight = null;
+}
+
+export function loadTutorClasses(): Promise<TutorClass[]> {
+  let userId: string;
+  try {
+    userId = me();
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  if (classesInFlight !== null && classesInFlight.userId === userId) return classesInFlight.promise;
+  const promise = fetchTutorClasses(userId);
+  classesInFlight = { userId, promise };
+  const done = () => {
+    if (classesInFlight?.promise === promise) classesInFlight = null;
+  };
+  promise.then(done, done);
+  return promise;
+}
+
+async function fetchTutorClasses(userId: string): Promise<TutorClass[]> {
   const supabase = await getClient();
+  /* Ученики — вместе с классами, одним запросом (встраивание PostgREST по
+     внешнему ключу class_members → classes); имена — следом. */
   const classes = await supabase
     .from('classes')
-    .select('id, name, join_code, join_open, created_at')
-    .eq('tutor_id', me())
+    .select('id, name, join_code, join_open, created_at, class_members(user_id, joined_at)')
+    .eq('tutor_id', userId)
     .is('archived_at', null)
     .order('created_at', { ascending: true });
   if (classes.error) fail(classes.error);
-  const rows = (classes.data ?? []) as ClassRow[];
+  const rows = (classes.data ?? []) as (ClassRow & {
+    class_members: { user_id: string; joined_at: string }[] | null;
+  })[];
   if (rows.length === 0) return [];
-  const members = await supabase
-    .from('class_members')
-    .select('class_id, user_id, joined_at')
-    .in(
-      'class_id',
-      rows.map((r) => r.id),
-    );
-  if (members.error) fail(members.error);
-  const list = (members.data ?? []) as { class_id: string; user_id: string; joined_at: string }[];
+  const list = rows.flatMap((r) =>
+    (r.class_members ?? []).map((m) => ({ class_id: r.id, user_id: m.user_id, joined_at: m.joined_at })),
+  );
   const names = await studentNames([...new Set(list.map((m) => m.user_id))]);
   return rows.map((row) => ({
     id: row.id,
@@ -148,6 +173,7 @@ export async function loadTutorClasses(): Promise<TutorClass[]> {
 }
 
 export async function createClass(name: string): Promise<string> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase
     .from('classes')
@@ -159,18 +185,21 @@ export async function createClass(name: string): Promise<string> {
 }
 
 export async function renameClass(id: string, name: string): Promise<void> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase.from('classes').update({ name: name.trim() }).eq('id', id);
   if (result.error) fail(result.error);
 }
 
 export async function setJoinOpen(id: string, open: boolean): Promise<void> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase.from('classes').update({ join_open: open }).eq('id', id);
   if (result.error) fail(result.error);
 }
 
 export async function rotateCode(id: string): Promise<string> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase.rpc('rotate_class_code', { p_class: id });
   if (result.error) fail(result.error);
@@ -178,6 +207,7 @@ export async function rotateCode(id: string): Promise<string> {
 }
 
 export async function archiveClass(id: string): Promise<void> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase
     .from('classes')
@@ -187,6 +217,7 @@ export async function archiveClass(id: string): Promise<void> {
 }
 
 export async function removeMember(classId: string, userId: string): Promise<void> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase
     .from('class_members')
@@ -197,6 +228,7 @@ export async function removeMember(classId: string, userId: string): Promise<voi
 }
 
 export async function setAlias(userId: string, alias: string): Promise<void> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const value = alias.trim();
   const result = await supabase
@@ -233,6 +265,7 @@ export async function previewClass(code: string): Promise<ClassPreview> {
 }
 
 export async function joinClass(code: string): Promise<Joined> {
+  forgetTutorClasses();
   const supabase = await getClient();
   const result = await supabase.rpc('join_class', { p_code: code });
   if (result.error) fail(result.error);

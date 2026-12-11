@@ -142,7 +142,24 @@ export function createDzMock({ profiles, classes, members }) {
           (k) =>
             k.tutor_id === me.id || members.some((m) => m.class_id === k.id && m.user_id === me.id),
         );
-        return one(applyFilters(visible, params));
+        const rows = applyFilters(visible, params);
+        /* Встраивание, как у PostgREST: select=…,class_members(user_id,joined_at)
+           — ученики класса вложенным массивом (lib/dz/api.ts, loadTutorClasses).
+           Видимость та же, что у запроса class_members ниже. */
+        if (/(^|,)\s*class_members\(/.test(params.get('select') ?? '')) {
+          return one(
+            rows.map((k) => ({
+              ...k,
+              class_members: members
+                .filter((m) => m.class_id === k.id && (k.tutor_id === me.id || m.user_id === me.id))
+                .map((m) => ({
+                  user_id: m.user_id,
+                  joined_at: m.joined_at ?? '2026-11-01T00:00:00Z',
+                })),
+            })),
+          );
+        }
+        return one(rows);
       }
       if (method === 'POST') {
         if (roleOf(me.id) !== 'tutor')
