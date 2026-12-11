@@ -7,7 +7,7 @@
  * ученика. Данные — функция базы uchitel_klass (по классу).
  */
 
-import Link from 'next/link';
+import { LinkPoNamereniyu } from '@/components/ui/LinkPoNamereniyu';
 import { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { Card } from '@/components/ui';
@@ -75,21 +75,31 @@ export function StatistikaUchenikov() {
           import('@/lib/dz/api'),
           zhurnalApi(),
         ]);
-        const classes = await loadTutorClasses();
         const p = { ...periodIz(period), taskNo: null };
+        /* Варианты всех учеников — одним запросом и одновременно с классами
+           (perf/kabinet.md, № 4); раньше — по запросу на каждого ученика. */
+        const vse = api.uchitelVariantyUchenikov(p);
+        vse.catch(() => {});
+        const classes = await loadTutorClasses();
         const views = await Promise.all(classes.map((c) => api.uchitelKlass(c.id, p)));
         if (!alive) return;
         setKlassy(views);
-        const ids = [...new Set(views.flatMap((v) => v.ucheniki.map((u) => u.id)))];
-        const svodki = await Promise.all(
-          ids.map((id) => api.uchitelUchenik(id, p).catch(() => null)),
-        );
-        if (!alive) return;
         const m = new Map<string, VariantView[]>();
-        svodki.forEach((u, i) => {
-          const id = ids[i];
-          if (u !== null && id !== undefined) m.set(id, u.svodka.varianty);
-        });
+        const ids = [...new Set(views.flatMap((v) => v.ucheniki.map((u) => u.id)))];
+        try {
+          const po = await vse;
+          for (const id of ids) m.set(id, po[id] ?? []);
+        } catch {
+          /* База ещё без uchitel_varianty_uchenikov — как раньше, по ученику. */
+          const svodki = await Promise.all(
+            ids.map((id) => api.uchitelUchenik(id, p).catch(() => null)),
+          );
+          svodki.forEach((u, i) => {
+            const id = ids[i];
+            if (u !== null && id !== undefined) m.set(id, u.svodka.varianty);
+          });
+        }
+        if (!alive) return;
         setVarianty(m);
       } catch {
         if (alive) setError(true);
@@ -147,9 +157,12 @@ export function StatistikaUchenikov() {
               const vv = varianty?.get(r.id) ?? [];
               return (
                 <li key={`${r.classId}:${r.id}`} className="pu-obzor__u">
-                  <Link className="pu-obzor__imya" href={progressUchenikHref(r.id, r.classId)}>
+                  <LinkPoNamereniyu
+                    className="pu-obzor__imya"
+                    href={progressUchenikHref(r.id, r.classId)}
+                  >
                     {r.name}
-                  </Link>
+                  </LinkPoNamereniyu>
                   <span className="t-caption muted">
                     {r.className} ·{' '}
                     {r.lastDay === undefined ? t.nikogda : `${t.zahodil}: ${dataRu(r.lastDay)}`}
@@ -179,9 +192,9 @@ export function StatistikaUchenikov() {
                           .slice(0, 5)
                           .map((v) => (
                             <li key={v.id}>
-                              <Link href={progressVariantHref(r.id, v.id)}>
+                              <LinkPoNamereniyu href={progressVariantHref(r.id, v.id)}>
                                 {v.title ?? ISTOCHNIKI_VARIANTA[istochnikVarianta(v)]}
-                              </Link>
+                              </LinkPoNamereniyu>
                               <span className="t-caption muted">
                                 {' '}
                                 {v.finished_at === undefined

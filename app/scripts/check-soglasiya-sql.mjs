@@ -255,6 +255,22 @@ const SUITES = [
     ],
   },
   {
+    /* Варианты всех своих учеников одним запросом (…_uchitel_varianty.sql,
+       perf/kabinet.md): только свои ученики и с дня связи; чужой учитель,
+       ученик и аноним — ничего. На фоне прав своего сервера. */
+    name: 'Варианты учеников учителя',
+    db: 'uchitel_varianty',
+    files: [
+      stub,
+      ['lite-defaults.sql', path.join(SUPA, 'tests', 'lite-defaults.sql')],
+      ...migrations.map(migration),
+      pochtaOk,
+      ['kabinet_katalog.sql', path.join(SUPA, 'seed', 'kabinet_katalog.sql')],
+      ['domeny-x-ru.sql', path.join(SUPA, 'tests', 'domeny-x-ru.sql')],
+      ['uchitel-varianty.test.sql', path.join(SUPA, 'tests', 'uchitel-varianty.test.sql')],
+    ],
+  },
+  {
     /* Условие задачи в журнале (…_zhurnal_uslovie.sql): формулы и текст
        хранятся как есть, скрипты, картинки, обработчики, javascript: и
        url() — нет; условие видит только свой учитель. На фоне прав своего

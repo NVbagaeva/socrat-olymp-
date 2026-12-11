@@ -204,6 +204,14 @@ export const uchitelKlassDni = (classId: string, p: Period) =>
     p_task_no: p.taskNo,
   });
 
+/**
+ * Варианты всех своих учеников за период одним запросом
+ * (uchitel_varianty_uchenikov): ключ — id ученика. Ученика без вариантов
+ * в ответе нет.
+ */
+export const uchitelVariantyUchenikov = (p: Period) =>
+  rpc<Record<string, VariantView[]>>('uchitel_varianty_uchenikov', { p_from: p.from, p_to: p.to });
+
 export const uchitelUchenik = (studentId: string, p: Period) =>
   rpc<UchenikView>('uchitel_uchenik', { p_student: studentId, ...periodArgs(p) });
 
