@@ -3,6 +3,9 @@
 export const MOY_TARIF = {
   zagolovok: 'Мой тариф',
   zagruzka: 'Проверяем доступ…',
+  neZagruzhen:
+    'Не удалось загрузить тариф: сервер сейчас не отвечает. Оплаченный доступ никуда не делся — пробуем снова.',
+  povtorit: 'Проверить ещё раз',
   probnyy: 'Пробный доступ',
   do: (data: string) => `до ${data} включительно`,
   otUchitelya: (imya: string) =>

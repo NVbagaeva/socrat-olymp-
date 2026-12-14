@@ -17,6 +17,7 @@ import {
   nachatProbnyy,
   obnovitDostup,
   TarifError,
+  useDostupNeZagruzhen,
   useMoyDostup,
   vydatDostup,
   type MoyDostup,
@@ -43,6 +44,7 @@ function nazvanie(d: MoyDostup): string {
 export function MoyTarif() {
   const user = useSessionUser();
   const dostup = useMoyDostup();
+  const neZagruzhen = useDostupNeZagruzhen();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -62,7 +64,21 @@ export function MoyTarif() {
   };
 
   let telo: React.ReactNode;
-  if (dostup === null) {
+  if (dostup === null && neZagruzhen) {
+    /* Сервер не ответил: тариф неизвестен — не «бесплатный», купить не предлагаем. */
+    telo = (
+      <>
+        <p className="moy-tarif__stroka" data-testid="moy-tarif-oshibka" role="status">
+          {T.neZagruzhen}
+        </p>
+        <div className="auth-form__actions">
+          <Button variant="secondary" onClick={() => void obnovitDostup(user.id)}>
+            {T.povtorit}
+          </Button>
+        </div>
+      </>
+    );
+  } else if (dostup === null) {
     telo = <p className="t-caption">{T.zagruzka}</p>;
   } else if (dostupDeystvuet(dostup)) {
     telo = (
