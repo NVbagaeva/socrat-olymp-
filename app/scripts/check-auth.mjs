@@ -6634,6 +6634,27 @@ async function runOplata() {
         /Ученик — до .+ включительно/.test((await tarifText()) ?? ''),
         'Мой тариф: оплаченный «Ученик» со сроком',
       );
+      /* Сервер не ответил на moy_dostup (PostgREST завис 14.12.2026): тариф
+         неизвестен — не «бесплатный», купить не предлагаем, можно повторить. */
+      const sboy = '**/rest/v1/rpc/moy_dostup';
+      await page.route(sboy, (route) => route.fulfill({ status: 503, body: '' }));
+      await page.goto(`${SITE}/kabinet/`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid="moy-tarif-oshibka"]');
+      check(
+        (await page.locator('[data-testid="moy-tarif"]').count()) === 0,
+        'Мой тариф при сбое сервера: не «бесплатный доступ»',
+      );
+      check(
+        (await page.locator('.moy-tarif a:has-text("Выбрать тариф")').count()) === 0,
+        'Мой тариф при сбое сервера: купить не предлагаем',
+      );
+      await page.unroute(sboy);
+      await page.click('.moy-tarif button:has-text("Проверить ещё раз")');
+      await page.waitForSelector('[data-testid="moy-tarif"]');
+      check(
+        /Ученик — до .+ включительно/.test((await tarifText()) ?? ''),
+        'Мой тариф после повтора: снова оплаченный «Ученик»',
+      );
     }
     check(
       (await page.locator('[data-testid="probnyy-nachat"]').count()) === 0,
