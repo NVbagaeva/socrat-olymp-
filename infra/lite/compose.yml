@@ -173,7 +173,9 @@ services:
   rest:
     image: postgrest/postgrest:v14.17
     restart: unless-stopped
-    mem_limit: ${REST_MEM:-96m}
+    # 96m не хватило: за 4 недели без перезапуска PostgREST дошёл до
+    # 90,7 МБ и завис в unhealthy (14.12.2026) — кабинет не грузился.
+    mem_limit: ${REST_MEM:-192m}
     logging: *logging
     depends_on:
       db: { condition: service_healthy }
