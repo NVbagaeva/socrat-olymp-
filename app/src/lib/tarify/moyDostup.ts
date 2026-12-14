@@ -56,22 +56,50 @@ export const vydatDostup = (email: string, srok: Srok) =>
 /* ── Общее состояние на странице ──────────────────────────────── */
 
 const EVENT = 'budetege:dostup';
-let sostoyanie: { userId: string; dostup: MoyDostup } | null = null;
+/**
+ * dostup: null и oshibka: true — сервер не ответил. Это не «тарифа нет»:
+ * платный тариф в базе может быть, просто его не прочитать. Окна тарифов
+ * и «бесплатный доступ» тогда не показываем, запрос повторяем сами.
+ */
+let sostoyanie: { userId: string; dostup: MoyDostup | null; oshibka: boolean } | null = null;
 let zapros: { userId: string; promise: Promise<void> } | null = null;
+let povtor: { userId: string; timer: number } | null = null;
+let pauza = 0;
+
+/** Повторы после сбоя: 5 с, 10 с, 20 с… не реже раза в минуту. */
+const PAUZA_PERVAYA = 5_000;
+const PAUZA_MAKS = 60_000;
 
 function soobshchit(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT));
 }
 
+function otmenitPovtor(): void {
+  if (povtor !== null) window.clearTimeout(povtor.timer);
+  povtor = null;
+}
+
 /** Перечитать доступ (после оплаты, пробного или выдачи). */
 export function obnovitDostup(userId: string): Promise<void> {
+  if (typeof window !== 'undefined') otmenitPovtor();
   const promise = zagruzitDostup()
     .then((dostup) => {
-      sostoyanie = { userId, dostup };
+      sostoyanie = { userId, dostup, oshibka: false };
+      pauza = 0;
     })
     .catch(() => {
-      /* Нет сети или сервера — доступа по тарифу нет, сайт работает как без входа. */
-      sostoyanie = { userId, dostup: { est: false, probnyy_mozhno: false } };
+      /* Нет сети или сервера: тариф неизвестен — не «бесплатный». */
+      sostoyanie = { userId, dostup: null, oshibka: true };
+      if (typeof window !== 'undefined') {
+        pauza = Math.min(pauza === 0 ? PAUZA_PERVAYA : pauza * 2, PAUZA_MAKS);
+        povtor = {
+          userId,
+          timer: window.setTimeout(() => {
+            povtor = null;
+            if (sostoyanie?.userId === userId) void obnovitDostup(userId);
+          }, pauza),
+        };
+      }
     })
     .finally(() => {
       if (zapros?.promise === promise) zapros = null;
@@ -95,7 +123,7 @@ export function dostupDeystvuet(d: MoyDostup | null | undefined, now = Date.now(
 
 /**
  * Доступ вошедшего человека. null — ещё не знаем (нет входа, флаг
- * выключен, идёт запрос, сервер и гидратация).
+ * выключен, идёт запрос, сервер не ответил, сервер и гидратация).
  */
 export function useMoyDostup(): MoyDostup | null {
   const user = useSessionUser();
@@ -122,6 +150,14 @@ export function useMoyDostup(): MoyDostup | null {
   }, [konets]);
 
   return dostup;
+}
+
+/** Сервер не ответил на запрос доступа: тариф неизвестен, идут повторы. */
+export function useDostupNeZagruzhen(): boolean {
+  const user = useSessionUser();
+  const s = useSyncExternalStore(subscribe, snapshot, () => null);
+  const userId = PAYMENTS_ENABLED ? (user?.id ?? null) : null;
+  return userId !== null && s?.userId === userId && s.oshibka;
 }
 
 /** Открыт ли платный доступ сейчас (тариф, пробный или от учителя). */

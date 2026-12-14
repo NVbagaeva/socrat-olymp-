@@ -26,6 +26,19 @@ import {
 
 let client: Promise<SupabaseClient> | null = null;
 
+/**
+ * Запрос к серверу, который не ответил за это время, обрывается с
+ * ошибкой. Без предела зависший сервер (PostgREST unhealthy 14.12.2026)
+ * держал кабинет на «Загрузка…» бесконечно: fetch сам не сдаётся.
+ */
+export const ZAPROS_TIMEOUT_MS = 30_000;
+
+/** fetch с пределом времени, если у запроса нет своего сигнала отмены. */
+export const fetchSTaymautom: typeof fetch = (input, init) => {
+  if (init?.signal || typeof AbortSignal.timeout !== 'function') return fetch(input, init);
+  return fetch(input, { ...init, signal: AbortSignal.timeout(ZAPROS_TIMEOUT_MS) });
+};
+
 /* Условие написано буквально, через process.env, а не через AUTH_ENABLED:
    webpack вычисляет его при сборке и без флага выбрасывает ветку вместе
    с import() — кусок SDK в сборку не попадает (scripts/check-auth.mjs
@@ -41,6 +54,7 @@ export function getClient(): Promise<SupabaseClient> {
   if (client === null) {
     client = loadSdk().then(({ createClient }) => {
       const made = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        global: { fetch: fetchSTaymautom },
         auth: {
           storageKey: SESSION_KEY,
           storage: {
