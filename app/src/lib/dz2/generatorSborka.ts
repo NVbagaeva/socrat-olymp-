@@ -20,7 +20,7 @@ import { vybrannye, type ElementKorziny, type ZadachaDz, type ZadachiElementa } 
 
 export async function zadachiGeneratora(
   e: ElementKorziny,
-  o: { individual: boolean; poluchateli: readonly string[]; seed: string },
+  o: { individual: boolean; poluchateli: readonly string[]; seed: string; pauza?: () => Promise<void> },
 ): Promise<ZadachiElementa> {
   const spec = specIzElementa(e);
   if (spec === null) throw new Error('spec');
@@ -34,6 +34,7 @@ export async function zadachiGeneratora(
   }
   const po: Record<string, ZadachaDz[]> = {};
   for (const [i, s] of o.poluchateli.entries()) {
+    await o.pauza?.();
     po[s] = await zadachiIzSpec(ist, spec, {
       nomer: variantUchenika(spec, i),
       ...(o.individual ? { seed: seedUchenika(`${spec.seed}|${o.seed}`, s) } : {}),

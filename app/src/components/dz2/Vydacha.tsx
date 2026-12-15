@@ -23,7 +23,8 @@ import { useSessionUser } from '@/lib/auth/session';
 import type { TutorClass } from '@/lib/dz/api';
 import { specIzElementa } from '@/lib/dz2/generator';
 import { korzina, useKorzina } from '@/lib/dz2/korzina';
-import { DZ2_HREF } from '@/lib/dz2/links';
+import { vydatSProverkoy } from '@/lib/dz2/publikaciya';
+import { DZ2_HREF, dz2VydatHref } from '@/lib/dz2/links';
 import { VyborVKabinete, type RezhimVybora } from './VyborVKabinete';
 import { PochtaPlashka } from '@/components/auth/PochtaPlashka';
 import {
@@ -56,7 +57,9 @@ export function Vydacha() {
   const [n, setN] = useState<Nastroyki>(NASTROYKI_PO_UMOLCHANIYU);
   const [klassy, setKlassy] = useState<TutorClass[] | null>(null);
   const [id, setId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [etap, setEtap] = useState<string | null>(null);
+  const busy = etap !== null;
+  const [otkrytie, setOtkrytie] = useState(true);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pokazatOshibki, setPokazatOshibki] = useState(false);
@@ -67,15 +70,21 @@ export function Vydacha() {
     if (user === null || user.role !== 'tutor') return;
     let alive = true;
     void (async () => {
+      const draft = param('id');
+      if (draft === null) setOtkrytie(false);
       const dzApi = await import('@/lib/dz/api');
       const list = await dzApi.loadTutorClasses().catch(() => []);
       if (alive) setKlassy(list);
-      const draft = param('id');
-      if (draft === null) return;
+      if (draft === null || !alive) return;
       try {
         const api = await import('@/lib/dz2/api');
         const { dz, chernovik } = await api.dz2ProchestChernovik(draft);
         if (!alive) return;
+        if (dz.status === 'published' || dz.status === 'closed') {
+          setNote(t.uzheVydano);
+          return;
+        }
+        setOtkrytie(false);
         setId(dz.id);
         const saved = (chernovik?.nastroyki ?? {}) as Partial<Nastroyki>;
         setN({
@@ -111,13 +120,21 @@ export function Vydacha() {
   async function zadachi(): Promise<Record<string, ZadachiElementa>> {
     const out: Record<string, ZadachiElementa> = {};
     const { sobratZapas } = await import('@/lib/dz2/sborka');
+    // При индивидуальной генерации даём браузеру время на отрисовку и ввод.
+    let start = performance.now();
+    const pauza = async () => {
+      if (performance.now() - start < 50) return;
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      start = performance.now();
+    };
     const seed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     for (const e of k.elementy) {
+      await pauza();
       if (e.vid === 'opornye' && specIzElementa(e) !== null) {
         /* Лист генератора — заново из spec: тот же лист, у ученика свой
            вариант или свои числа (lib/dz2/generatorSborka.ts). */
         const { zadachiGeneratora } = await import('@/lib/dz2/generatorSborka');
-        out[e.key] = await zadachiGeneratora(e, { individual: n.individual, poluchateli: poluchateli(), seed });
+        out[e.key] = await zadachiGeneratora(e, { individual: n.individual, poluchateli: poluchateli(), seed, pauza });
         continue;
       }
       if (e.vid === 'opornye' && e.tasks !== undefined) {
@@ -133,7 +150,10 @@ export function Vydacha() {
         const baza = e.uroven === 'base';
         if (n.individual) {
           const po: Record<string, Awaited<ReturnType<typeof sobratZapas>>> = {};
-          for (const s of poluchateli()) po[s] = await sobratZapas(e.task_no, tipy, zapas, `${seed}|${s}`, baza);
+          for (const s of poluchateli()) {
+            await pauza();
+            po[s] = await sobratZapas(e.task_no, tipy, zapas, `${seed}|${s}`, baza);
+          }
           out[e.key] = { poUchenikam: po };
         } else {
           out[e.key] = { obshchie: await sobratZapas(e.task_no, tipy, zapas, seed, baza) };
@@ -147,33 +167,45 @@ export function Vydacha() {
     setPokazatOshibki(true);
     setError(null);
     setNote(null);
-    if (chto === 'vydat' && oshibki.length > 0) return;
+    if (busy || (chto === 'vydat' && oshibki.length > 0)) return;
     if (n.title.trim() === '') return;
-    setBusy(true);
+    setEtap(t.sobirayu);
+    let publikaciya = false;
     try {
       const api = await import('@/lib/dz2/api');
       const status = chto === 'template' ? 'template' : 'draft';
+      const zadaniya = await zadachi();
+      setEtap(t.sohranyayu);
       const novyy = await api.dz2Save(
-        zapros(k, n, await zadachi(), status, chto === 'template' ? undefined : (id ?? undefined)),
+        zapros(k, n, zadaniya, status, chto === 'template' ? undefined : (id ?? undefined)),
       );
+      if (chto !== 'template') setId(novyy);
       await api.dz2SaveChernovik(novyy, { korzina: k, nastroyki: n });
       if (chto === 'vydat') {
-        const r = await api.dz2Publish(novyy);
+        // При перезагрузке возвращаемся к этой же работе.
+        window.history.replaceState(null, '', dz2VydatHref(novyy));
+        publikaciya = true;
+        setEtap(t.vydaetsya);
+        const r = await vydatSProverkoy(novyy, api, () => setEtap(t.proveryayu));
+        window.history.replaceState(null, '', dz2VydatHref());
         korzina.ochistit();
         setN(NASTROYKI_PO_UMOLCHANIYU);
         setId(null);
         setNote(t.vydano(r.recipients, n.publish_msk === '' ? null : dataRu(`${n.publish_msk}:00+03:00`, true)));
       } else {
-        if (chto === 'draft') setId(novyy);
         setNote(chto === 'template' ? t.shablonSohranen : t.sohraneno);
       }
     } catch (e) {
       const kod = kodOshibki(e);
+      if (publikaciya && (kod === 'unknown' || kod === 'set')) {
+        setError(t.netOtveta);
+        return;
+      }
       const prichina = kod === 'unknown' ? prichinaOshibki(e) : null;
       /* Неизвестную ошибку — с причиной: учитель сможет её переслать. */
       setError(prichina === null ? t.oshibkaBazy(kod) : `${t.oshibkaBazy(kod)} ${t.prichina(prichina)}`);
     } finally {
-      setBusy(false);
+      setEtap(null);
     }
   }
 
@@ -196,13 +228,14 @@ export function Vydacha() {
           {note}
         </p>
       )}
-      {error === null ? null : (
+      {error === null || !otkrytie ? null : (
         <p className="dz2-oshibka" role="alert">
           {error}
         </p>
       )}
 
-      {vybor !== null ? (
+      {otkrytie && !error && !note ? <p role="status">{t.zagruzka}</p> : null}
+      {otkrytie ? null : vybor !== null ? (
         <VyborVKabinete rezhim={vybor} onGotovo={() => setVybor(null)} />
       ) : k.elementy.length === 0 && id === null ? (
         <VyborVida onVybor={setVybor} />
@@ -381,9 +414,10 @@ export function Vydacha() {
         </ul>
       ) : null}
 
+      {error && <p className="dz2-oshibka" role="alert">{error}</p>}
       <div className="kab-actions dz2-deystviya">
         <Button onClick={() => void sohranit('vydat')} disabled={busy}>
-          {busy ? t.vydaetsya : t.vydat}
+          {etap ?? t.vydat}
         </Button>
         <Button variant="secondary" onClick={() => void sohranit('draft')} disabled={busy}>
           {t.sohranit}
