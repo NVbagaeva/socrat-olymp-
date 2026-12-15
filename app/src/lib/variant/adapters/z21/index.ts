@@ -122,6 +122,14 @@ function build(c: Candidate, isNew: boolean): VariantTask | null {
   };
 }
 
+/** Фиксированный ключ для готового варианта. */
+export function zadacha21PoKlyuchu(key: string): VariantTask {
+  const c = candidate(key);
+  const t = c && cached(c, false);
+  if (!t) throw new Error(`Не удалось собрать задачу на экстремум: ${key}`);
+  return t;
+}
+
 /* Партия собирается заново при каждой замене: готовые задачи
    запоминаются. build — чистая функция от ключа. */
 const CACHE_MAX = 300;

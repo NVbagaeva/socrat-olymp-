@@ -5,7 +5,9 @@
  * без второго решателя: им нужен только набор.
  */
 
-import { sostavNabora, vChasti1 } from '@/lib/variant/struktura';
+import { zadacha21PoKlyuchu } from '@/lib/variant/adapters/z21';
+import { klyuchEkstremuma } from './dannye/ekstremumy';
+import { CHAST1, sostavNabora, vChasti1 } from '@/lib/variant/struktura';
 import type { VariantSet } from '@/lib/variant/types';
 import { zagruzitVariant } from './dannye';
 import { povKod } from './kod';
@@ -13,7 +15,7 @@ import { zadachaVersii } from './shablony';
 import type { Zapis } from './types';
 
 /** Версия набора: меняется, когда меняются шаблоны или данные. */
-export const POV_VERSION = 'pv1';
+export const POV_VERSION = 'pv2';
 
 export async function povSet(k: number): Promise<VariantSet | null> {
   const d = await zagruzitVariant(k);
@@ -28,7 +30,10 @@ export function povSetIz(k: number, versii: Zapis[][]): VariantSet {
     index: i + 1,
     /* Задачи разделов, которых в первой части нет (в ЕГЭ-2027 — №6 и
        экономика с кратким ответом), в вариант не идут; данные остаются. */
-    tasks: vChasti1(zapisi.map((z) => zadachaVersii(k, i + 1, z))),
+    tasks: vChasti1([
+      ...zapisi.map((z) => zadachaVersii(k, i + 1, z)),
+      ...(CHAST1.includes(21) ? [zadacha21PoKlyuchu(klyuchEkstremuma(k, i + 1))] : []),
+    ]),
   }));
   return {
     code,

@@ -33,6 +33,11 @@ const JSON_OUT = args.includes('--json') ? args[args.indexOf('--json') + 1] : nu
 const REPORT = args.includes('--report');
 
 const { povSetIz } = requireSrc('lib/povyshennye/set');
+const { CHAST1 } = requireSrc('lib/variant/struktura');
+const { zadachaVersii } = requireSrc('lib/povyshennye/shablony');
+const { zadachaPoKlyuchu } = requireSrc('lib/zadanie21/zadacha');
+const { proverit } = requireSrc('lib/zadanie21/selftest');
+const usloviya21 = new Set();
 const { SHABLONY } = requireSrc('lib/povyshennye/shablony');
 const { normalizeAnswer } = requireSrc('lib/variant/online/normalize');
 const VER = requireSrc('lib/veroyatnost/povyshennye');
@@ -976,13 +981,36 @@ for (const k of nomera) {
   if (JSON.stringify(set) !== JSON.stringify(again))
     fail(`вариант ${k}`, 'сборка не детерминирована');
 
+  if (set.config.tasks.join() !== CHAST1.join()) fail(k, 'неполный состав набора');
+  const tipy21 = new Set();
+  for (const { tasks, index } of set.variants) {
+    const kv = `${k}.${index}`;
+    if (tasks.map((t) => t.egeNumber).join() !== CHAST1.join()) fail(kv, 'нарушен состав первой части');
+    if (CHAST1.includes(21)) {
+      const t = tasks.find((z) => z.egeNumber === 21);
+      if (!t?.statement || !t.solutionTeacher || !t.solutionStudent || !t.hints.length)
+        throw new Error(`${kv}: неполная задача на экстремум`);
+      const z = zadachaPoKlyuchu(t.taskId);
+      tipy21.add(z.proto.id);
+      if (usloviya21.has(z.uslovie)) fail(kv, 'повтор задачи на экстремум');
+      usloviya21.add(z.uslovie);
+      if (!normalizeAnswer(t.answer).ok || !close(num(t.answer), z.solved.answer) || !num(t.answer))
+        fail(kv, 'ответ на задачу об экстремуме');
+      for (const err of proverit(z.proto, z.params, t.taskId)) fail(kv, JSON.stringify(err));
+    }
+  }
+  if (tipy21.size > 1) fail(k, 'разные прототипы экстремума у параллельных версий');
+
   for (let i = 0; i < 13; i += 1) {
     const ege = i + 1;
     const sh = new Set();
     let ok = true;
     for (let v = 0; v < VARIANT.versii.length; v += 1) {
       const z = VARIANT.versii[v][i];
-      const t = set.variants[v].tasks[i];
+      /* Пересчитываем и архивные задания, скрытые действующей структурой. */
+      const t = CHAST1.includes(ege)
+        ? set.variants[v].tasks.find((task) => task.egeNumber === ege)
+        : zadachaVersii(k, v + 1, z);
       const kv = `${k}.${v + 1} №${ege}`;
       if (SHABLONY[z.s]?.ege !== ege) {
         fail(kv, `шаблон ${z.s} не для задания ${ege}`);
@@ -1054,7 +1082,7 @@ for (const k of nomera) {
     const info = SHABLONY[VARIANT.versii[0][i].s];
     otchet.push({ k, ege, prototip: info?.prototip ?? '?', otkuda: info?.otkuda, ok });
   }
-  console.log(`  вариант ${k}: 6 версий × 13 заданий, ${Date.now() - t0} мс`);
+  console.log(`  вариант ${k}: 6 версий × ${CHAST1.length} заданий, ${Date.now() - t0} мс`);
 }
 
 if (JSON_OUT !== null) {
