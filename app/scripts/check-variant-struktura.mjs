@@ -29,8 +29,7 @@
       заданий и 32 балла, «Уравнения» — №6, экономика с кратким ответом
       и «Случайные величины» без номера.
    7. Варианты повышенной сложности и ежемесячные: в каждой версии —
-      задания первой части по структуре, кроме раздела 21 (у готовых
-      наборов свой состав, задач «Наибольшего и наименьшего» в них нет),
+      полная первая часть у повышенных, у ежемесячных без раздела 21,
       номера подряд; во второй части
       номера по структуре, у задачи прежнего №17 в ЕГЭ-2027 — пометка
       вида (экономическая или на оптимизацию). */
@@ -329,16 +328,11 @@ if (S.STRUKTURA.id === '2027-19') {
   const { ezhSetIz } = requireSrc('lib/ezhemesyachnye/set');
   const { zagruzitVariant: zagruzitEV } = requireSrc('lib/ezhemesyachnye/dannye');
   const { chast2EV } = requireSrc('lib/ezhemesyachnye/chast2/index');
-  /* Готовые наборы составлены без раздела 21: у них свой состав. */
-  const sostav = V.VARIANT_NUMBERS.filter((n) => n !== 21);
-  const nadoNomera = sostav.map((n) => V.podpis1(n));
-
-  const chast1 = (set, gde) => {
+  const mesyac = V.VARIANT_NUMBERS.filter((n) => n !== 21);
+  const chast1 = (set, gde, sostav, polnaya) => {
+    const nadoNomera = sostav.map((n) => V.podpis1(n));
     ravno(set.config.tasks, sostav, `${gde}: задания набора — по структуре`);
-    ok(
-      !fullPartOne(set.config.tasks) || !V.CHAST1.includes(21),
-      `${gde}: тестового балла по первой части нет — её набор неполный`,
-    );
+    ravno(fullPartOne(set.config.tasks), polnaya, `${gde}: полнота первой части`);
     for (const v of set.variants) {
       ravno(
         v.tasks.map((t) => V.podpis1(t.egeNumber)),
@@ -364,7 +358,7 @@ if (S.STRUKTURA.id === '2027-19') {
   let versiy = 0;
   for (const k of GOTOVY) {
     const { VARIANT } = requireSrc(`lib/povyshennye/dannye/v${String(k).padStart(2, '0')}`);
-    chast1(povSetIz(k, VARIANT.versii), `повышенные, вариант ${k}`);
+    chast1(povSetIz(k, VARIANT.versii), `повышенные, вариант ${k}`, V.VARIANT_NUMBERS, true);
     if (S_CHAST2.includes(k) && VARIANT.chast2 !== undefined) {
       VARIANT.chast2.forEach((zapisi, i) =>
         proverit2(zapisi.map(zadacha2), `повышенные ${k}.${i + 1}, часть 2`),
@@ -374,7 +368,7 @@ if (S.STRUKTURA.id === '2027-19') {
   }
   for (const k of [1, 2, 3, 4]) {
     const d = await zagruzitEV(k);
-    chast1(ezhSetIz(k, d.versii), `ежемесячный ${k}`);
+    chast1(ezhSetIz(k, d.versii), `ежемесячный ${k}`, mesyac, !V.CHAST1.includes(21));
     const c2 = await chast2EV(k);
     if (c2 !== null) proverit2(c2, `ежемесячный ${k}, часть 2`);
   }
