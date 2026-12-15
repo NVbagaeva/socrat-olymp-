@@ -262,6 +262,12 @@ export const DZ2 = {
     shablon: 'Сохранить как шаблон',
     vydat: 'Выдать',
     vydaetsya: 'Выдаю…',
+    zagruzka: 'Открываю ДЗ…',
+    sobirayu: 'Собираю задачи…',
+    sohranyayu: 'Сохраняю…',
+    proveryayu: 'Проверяю, выдано ли ДЗ…',
+    netOtveta: 'Не удалось подтвердить выдачу. Проверьте «Мои ДЗ». Если работа уже выдана, повторно отправлять её не нужно.',
+    uzheVydano: 'Эта работа уже выдана. Откройте её в «Моих ДЗ».',
     sohraneno: 'Черновик сохранён.',
     shablonSohranen: 'Шаблон сохранён.',
     vydano: (n: number, kogda: string | null) =>

@@ -51,4 +51,39 @@ if (prichinaOshibki(new Dz2Error('unknown', 'Could not find  the\nfunction')) !=
 if ((prichinaOshibki(new Error('x'.repeat(500))) ?? '').length > 160) plokho('причина длиннее 160 знаков');
 
 console.log(`Ошибки новой выдачи ДЗ: случаев ${SLUCHAI.length}, не прошло ${oshibok}.`);
-process.exit(oshibok === 0 ? 0 : 1);
+if (oshibok) process.exit(1);
+
+const { vydatSProverkoy } = requireSrc('lib/dz2/publikaciya.ts');
+const { default: assert } = await import('node:assert/strict');
+const vydano = { id: 'my', recipients: 5 };
+const published = { ...vydano, status: 'published' };
+const poterya = new Error('Failed to fetch');
+const net = async () => { throw poterya; };
+const zhdat = () => new Promise(() => {});
+let zapisi = 0;
+async function vydat(write, read) {
+  const count = zapisi;
+  try {
+    return await vydatSProverkoy('my', {
+      dz2Publish: (id) => {
+        assert.equal(id, 'my');
+        zapisi++;
+        return write();
+      },
+      dz2Spisok: read,
+    }, () => {}, 10);
+  } finally {
+    assert.equal(zapisi, count + 1);
+  }
+}
+let reads = 0;
+assert.deepEqual(await vydat(async () => vydano, async () => { reads++; return []; }), vydano);
+assert.equal(reads, 0);
+for (const write of [net, zhdat]) {
+  assert.deepEqual(await vydat(write, async () => [published]), vydano);
+}
+for (const read of [net, zhdat, async () => [{ ...published, id: 'other' }, { ...published, status: 'draft' }]]) {
+  await assert.rejects(vydat(net, read), poterya);
+}
+await assert.rejects(vydat(zhdat, zhdat), /Timeout/);
+console.log('Публикация ДЗ: 7 случаев, повторных записей нет.');
