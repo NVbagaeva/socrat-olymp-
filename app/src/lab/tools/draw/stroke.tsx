@@ -48,7 +48,7 @@ export default registerTool<Props>({
   render: ({ props: p }) => {
     const brush: Brush = p.brush ?? (p.marker ? 'highlighter' : 'gel');
     if (p.points.length === 2 && brush !== 'highlighter')
-      return <line x1={p.points[0]![0]} y1={p.points[0]![1]} x2={p.points[1]![0]} y2={p.points[1]![1]} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" strokeDasharray={dashArrayOf(p.dash, p.width)} />;
+      return <line opacity={p.opacity} x1={p.points[0]![0]} y1={p.points[0]![1]} x2={p.points[1]![0]} y2={p.points[1]![1]} stroke={p.color} strokeWidth={p.width} strokeLinecap="round" strokeDasharray={dashArrayOf(p.dash, p.width)} />;
     const art = <StrokeArt pts={p.points} color={p.color} width={!p.brush && p.marker ? p.width / 4 : p.width} brush={brush} fill={p.fill} dash={p.dash} />;
     return (
       <>
