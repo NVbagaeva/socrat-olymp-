@@ -1,3 +1,4 @@
+import { widthAt } from './inkWidth';
 import type { P2 } from '../math/vec';
 import { dashedLine, dashPattern, isDashed, type Brush, type StrokeDash } from './strokes';
 
@@ -20,27 +21,6 @@ export interface InkStyle {
 }
 
 const ALPHA: Record<Brush, number> = { gel: 1, ballpoint: 1, fountain: 1, pencil: 0.72, pastel: 0.66, highlighter: 0.38 };
-
-/** Ширина линии кисти на экране — те же формулы, что у контуров в strokes.ts. */
-function widthAt(s: InkStyle, pressure: number, dx: number, dy: number): number {
-  const w = s.width * s.zoom;
-  switch (s.brush) {
-    case 'highlighter':
-      return w * 4;
-    case 'pastel':
-      return w * 3;
-    case 'pencil':
-      return Math.max(1, w * 0.8);
-    case 'ballpoint':
-      return w * 0.75 * (0.85 + 0.3 * pressure);
-    case 'fountain': {
-      const n = Math.SQRT1_2;
-      return w * 1.4 * (0.25 + 1.6 * Math.abs(dx * -n - dy * n)) * (0.7 + 0.6 * pressure);
-    }
-    default:
-      return w * (0.35 + pressure * 1.1);
-  }
-}
 
 export class LiveInk {
   private ctx: CanvasRenderingContext2D | null;

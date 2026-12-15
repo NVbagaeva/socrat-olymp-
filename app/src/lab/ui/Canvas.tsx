@@ -21,6 +21,7 @@ import { INK_OVER, type BoardSettings, type Item, type Viewport } from '../core/
 import { useLab, useStore } from '../core/useLab';
 import type { LabStore } from '../core/store';
 import { dashArrayOf, settle, thin, type Brush, type SP, type StrokeDash } from './strokes';
+import { straightWidth } from './inkWidth';
 import { LiveInk } from './liveInk';
 import { cacheable, coversIndex, StrokeCache, strokeAt } from './strokeCache';
 import { StrokeArt } from './StrokeArt';
@@ -86,7 +87,7 @@ type Gesture =
   | { kind: 'rotate'; id: string; center: P2; a0: number; r0: number }
   | { kind: 'scale'; id: string; center: P2; d0: number; s0: number }
   | { kind: 'stretch'; axis: 'x' | 'y'; c: P2; rot: number; d0: number; items: Item[] }
-  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; edgeOwner?: string; brush: Brush; shape: Shape | null; hold: number | null; still: P2; ptype: string }
+  | { kind: 'draw'; pts: SP[]; edge: [P2, P2] | null; edgeOwner?: string; brush: Brush; lineWidth?: number; shape: Shape | null; hold: number | null; still: P2; ptype: string }
   | { kind: 'xform'; ids: [number, number]; mid: P2; dist: number; prev: number; turn: number; items: Map<string, Start>; kMin: number; kMax: number; single: boolean; snapped: boolean }
   | { kind: 'line'; a: P2; b: P2; arrow: boolean }
   | { kind: 'erase'; last: P2 }
@@ -1015,7 +1016,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
           // Выпрямленная линия: тянем её конец
           const sh: Shape = { kind: 'line', a: g.shape.a, b: world };
           g.shape = sh;
-          frame(() => setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} dash={store.getState().dash} />));
+          frame(() => setPreview(<ShapePreview shape={sh} color={color} opacity={store.getState().opacity} width={g.lineWidth ?? width} brush={g.brush} dash={store.getState().dash} />));
           return;
         }
         if (g.shape) return;
@@ -1043,9 +1044,10 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
             // Пороги — в пикселях экрана и с допуском на дрожание мыши / пера / пальца
             const sh = recognize(g.pts.map(([x, y]) => ({ x, y })), { px: 1 / store.getState().board.viewport.zoom, pointerType: g.ptype });
             if (sh && gesture.current === g) {
+              if (sh.kind === 'line') g.lineWidth = straightWidth(g.pts, g.brush, width, store.getState().dash);
               g.shape = sh;
               ink.current?.clear();
-              setPreview(<ShapePreview shape={sh} color={color} width={width} brush={g.brush} dash={store.getState().dash} />);
+              setPreview(<ShapePreview shape={sh} color={color} opacity={store.getState().opacity} width={g.lineWidth ?? width} brush={g.brush} dash={store.getState().dash} />);
               navigator.vibrate?.(10);
             }
           }, 550);
@@ -1215,7 +1217,7 @@ export function Canvas({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | nul
         // Линия вдоль линейки — и линейка убирается сама (одним шагом отмены вместе с линией)
         const ruler = g.edge && g.edgeOwner && store.itemById(g.edgeOwner)?.type === 'ruler' && g.pts.length > 1 ? g.edgeOwner : null;
         if (ruler) store.beginGesture();
-        finishStroke(store, g.shape ? shapePoints(g.shape) : g.edge ? [g.pts[0]!, g.pts[g.pts.length - 1]!] : g.pts, g.brush, !!g.edge || !!g.shape);
+        finishStroke(store, g.shape ? shapePoints(g.shape) : g.edge ? [g.pts[0]!, g.pts[g.pts.length - 1]!] : g.pts, g.brush, !!g.edge || !!g.shape, g.lineWidth);
         if (ruler) {
           store.removeItems([ruler]);
           store.endGesture();
@@ -1452,7 +1454,7 @@ function inLasso(it: Item, poly: P2[]): boolean {
   return pointInPolygon({ x: it.x, y: it.y }, poly) !== 'outside';
 }
 
-function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolean) {
+function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolean, lineWidth?: number) {
   const s = store.getState();
   const unit = 1 / s.board.viewport.zoom;
   let pts = straight ? raw : settle(thin(raw, 1.5 * unit), unit);
@@ -1475,7 +1477,7 @@ function finishStroke(store: LabStore, raw: SP[], brush: Brush, straight: boolea
       type: 'stroke',
       x: cx,
       y: cy,
-      props: { points: pts, color: s.color, width: s.width, marker: false, brush, opacity: s.opacity, ...(s.dash !== 'solid' ? { dash: s.dash } : {}) },
+      props: { points: pts, color: s.color, width: lineWidth ?? s.width, marker: false, brush, opacity: s.opacity, ...(s.dash !== 'solid' ? { dash: s.dash } : {}) },
     },
     { select: false },
   );
@@ -1499,13 +1501,13 @@ function shapePoints(sh: Shape): SP[] {
   return out;
 }
 
-function ShapePreview({ shape, color, width, brush, dash }: { shape: Shape; color: string; width: number; brush: Brush; dash?: StrokeDash }) {
+function ShapePreview({ shape, color, width, brush, dash, opacity }: { shape: Shape; opacity: number; color: string; width: number; brush: Brush; dash?: StrokeDash }) {
   const pts = shapePoints(shape);
-  return pts.length === 2 ? (
+  return <g opacity={opacity}>{pts.length === 2 && brush !== 'highlighter' ? (
     <line x1={pts[0]![0]} y1={pts[0]![1]} x2={pts[1]![0]} y2={pts[1]![1]} stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={dashArrayOf(dash, width)} />
   ) : (
     <StrokeArt pts={pts} color={color} width={width} brush={brush} dash={dash} />
-  );
+  )}</g>;
 }
 
 function Marquee({ a, b }: { a: P2; b: P2 }) {
