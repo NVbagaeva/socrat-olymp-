@@ -80,6 +80,11 @@ export class ProfileError extends Error {
 
 /** Профиль вошедшего. null — сессии нет. */
 export async function loadProfile(): Promise<Profile | null> {
+  return (await loadAccount())?.profile ?? null;
+}
+
+/** Кабинет получает почту и профиль за одну проверку пользователя на сервере. */
+export async function loadAccount(): Promise<{ email: string; profile: Profile } | null> {
   const supabase = await getClient();
   const {
     data: { user },
@@ -91,11 +96,12 @@ export async function loadProfile(): Promise<Profile | null> {
     .eq('user_id', user.id)
     .maybeSingle<ProfileRow>();
   if (error) throw new ProfileError(error.message, error.code);
+  const email = user.email ?? '';
   if (data === null) {
     /* Триггер ещё не создал строку (редко, сразу после регистрации):
        показываем то, что есть в сессии. */
     const meta = user.user_metadata as { name?: unknown; role?: unknown };
-    return {
+    const profile: Profile = {
       id: user.id,
       name: typeof meta.name === 'string' ? meta.name : '',
       role: roleOf(meta.role),
@@ -106,8 +112,9 @@ export async function loadProfile(): Promise<Profile | null> {
       tourDone: false,
       createdAt: user.created_at,
     };
+    return { email, profile };
   }
-  return fromRow(data);
+  return { email, profile: fromRow(data) };
 }
 
 /**

@@ -89,60 +89,49 @@ export function KabinetScreen() {
         setView('needLogin');
         return;
       }
-      const [{ getClient }, { loadProfile, loadConsents, syncOnboarding }] = await Promise.all([
-        import('@/lib/auth/client'),
-        import('@/lib/auth/profile'),
-      ]);
-      const supabase = await getClient();
-      const {
-        data: { user: me },
-      } = await supabase.auth.getUser();
+      const { loadAccount, loadConsents, syncOnboarding } = await import('@/lib/auth/profile');
+      const account = await loadAccount();
       if (cancelled) return;
-      if (me === null) {
+      if (account === null) {
         setView('needLogin');
         return;
       }
-      setEmail(me.email ?? '');
-      const loaded = await loadProfile();
-      if (cancelled || loaded === null) {
-        if (!cancelled) setView('needLogin');
-        return;
-      }
-      const synced = await syncOnboarding(loaded);
-      if (cancelled) return;
-      setProfile(synced);
+      const loaded = account.profile;
+      setEmail(account.email);
+      setProfile(loaded);
       /* Вкладка из адреса: /kabinet/?vkladka=profil. */
       if (new URLSearchParams(window.location.search).get('vkladka') === PROFILE_QUERY) {
         setTab('profile');
       }
       setView('ready');
 
-      const [{ loadImportedKeys }, { loadKlassy }, { hasStash }] = await Promise.all([
-        import('@/lib/progressImport'),
-        import('@/lib/auth/klassy'),
-        import('@/lib/accountSync'),
+      // Независимые карточки открываются по мере готовности. Поздняя
+      // синхронизация тура не должна затереть изменения имени или аватара.
+      await Promise.all([
+        syncOnboarding(loaded).then((synced) => {
+          if (!cancelled) setProfile((prev) => (prev === loaded ? synced : prev));
+        }),
+        loaded.role === 'student' && import('@/lib/auth/klassy').then(async ({ loadKlassy }) => {
+          const classes = await loadKlassy();
+          if (!cancelled) setKlassy(classes);
+        }),
+        loaded.role === 'tutor' && import('@/lib/auth/kits').then(async ({ loadKits }) => {
+          const list = await loadKits();
+          if (!cancelled) setKits(list);
+        }),
+        import('@/lib/progressImport').then(async ({ loadImportedKeys }) => {
+          const keys = await loadImportedKeys();
+          if (!cancelled) setImported(keys);
+        }),
+        Promise.all([loadConsents(), import('@/lib/accountSync')]).then(([given, { hasStash }]) => {
+          if (cancelled) return;
+          setConsents(given);
+          // До согласия родителя не предлагаем перенос прогресса.
+          const pending = given.parent !== null && given.parent.confirmedAt === null;
+          if (!pending && shouldAskImport(loaded.id)) setAsk(localProgress());
+          setStash(!pending && hasStash());
+        }),
       ]);
-      const [given, keys, classes] = await Promise.all([
-        loadConsents(),
-        loadImportedKeys(),
-        synced.role === 'admin' ? Promise.resolve([]) : loadKlassy(),
-      ]);
-      if (cancelled) return;
-      setConsents(given);
-      setImported(keys);
-      setKlassy(classes);
-      /* Вопрос о переносе — один раз на аккаунт в этом браузере. Ученику
-         младше 18 до согласия родителя его не задаём: база такой перенос
-         всё равно не примет. */
-      const parentPending = given.parent !== null && given.parent.confirmedAt === null;
-      if (!parentPending && shouldAskImport(synced.id)) setAsk(localProgress());
-      setStash(!parentPending && hasStash());
-
-      if (synced.role === 'tutor') {
-        const { loadKits } = await import('@/lib/auth/kits');
-        const list = await loadKits();
-        if (!cancelled) setKits(list);
-      }
     })().catch((failure: unknown) => {
       if (cancelled) return;
       setLoadError(describeAuthError(failure as { message?: string }));
