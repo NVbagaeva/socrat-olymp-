@@ -221,6 +221,36 @@ const browser = await chromium.launch(
   await ctx.close();
 }
 
+/* iPad: плотность пикселей увеличивает буфер WebGL, но не саму
+   картинку. При смене ориентации шапка переходит на другую сетку. */
+{
+  const page = await browser.newPage({
+    viewport: { width: 768, height: 1024 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+    reducedMotion: 'reduce',
+  });
+  const stereo = RAZDELY.find((r) => r.kod === 'stereometriya');
+  await page.goto(`${BASE}/zadaniya/${stereo.kod}/`);
+  await page.tap('.zhk__poster');
+  const canvas = page.locator('.zhk.is-zhivoy .zhv-kub canvas');
+  await canvas.waitFor({ timeout: 15000 });
+  for (const [width, height] of [
+    [768, 1024],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const fits = await canvas.evaluate((el) => {
+      const area = el.closest('.zhk').getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return ['top', 'left', 'bottom', 'right'].every((k) => Math.abs(rect[k] - area[k]) < 1);
+    });
+    check(fits, `iPad ${width}×${height}: холст куба не совпадает с областью картинки`);
+  }
+  await page.close();
+}
+
 await browser.close();
 server.close();
 
