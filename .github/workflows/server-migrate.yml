@@ -9,11 +9,16 @@ name: 'Сервер: миграции'
 # пропускаются; поменять список приглашённых или опубликовать новую
 # редакцию документов — тоже эта кнопка.
 #
-# Ту же работу перед каждой публикацией сайта делает «Deploy»
-# (workflow_call): сайт не уезжает раньше миграций, которые ему нужны.
+# «Deploy» вызывает миграции перед публикацией сайта без назначения
+# администратора. Роль назначаем только по явному выбору при ручном запуске.
 
 on:
   workflow_dispatch:
+    inputs:
+      grant_admin:
+        description: 'Назначить администратора по адресу из ADMIN_EMAIL'
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -53,7 +58,7 @@ jobs:
           # Школьная и рабочая почта, добавленная вручную: домены и адреса через
           # запятую. Остальным регистрация — только с почтой российских сервисов.
           SIGNUP_EXTRA: ${{ secrets.SIGNUP_EXTRA }}
-          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_EMAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.grant_admin == true && secrets.ADMIN_EMAIL || '' }}
           DB_ADMIN_PASSWORD: ${{ secrets.DB_ADMIN_PASSWORD }}
           # Журнал решения задач: те же Variables, что у сборки сайта.
           ZHURNAL: ${{ vars.NEXT_PUBLIC_ZHURNAL || '1' }}
