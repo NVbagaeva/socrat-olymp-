@@ -227,7 +227,10 @@ class FallbackStore implements BoardStore {
     return this.run((s) => s.load(id));
   };
   save = async (id: string, board: Board) => {
-    if (isCloudId(id)) return cloudSave(id, board);
+    if (isCloudId(id)) {
+      await cloudSave(board, id);
+      return;
+    }
     await this.run((s) => s.save(id, board), true);
     dropTail(id);
   };
