@@ -74,13 +74,20 @@ async function device({ loggedIn }) {
       if ((req.headers().accept ?? '').includes('vnd.pgrst.object')) return rows.length === 1 ? json(200, pick(rows[0])) : json(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' });
       return json(200, rows.map(pick));
     }
-    if (req.method() === 'POST') {
-      const body = req.postDataJSON();
-      for (const row of Array.isArray(body) ? body : [body]) {
-        if (JSON.stringify(row.board).length > 6_000_000) return json(400, { code: '23514', message: 'new row for relation "lab_boards" violates check constraint "lab_boards_board_check"' });
-        table.set(row.id, { ...table.get(row.id), ...row, user_id: USER.id, updated_at: new Date().toISOString() });
+    if (req.method() === 'POST' || req.method() === 'PATCH') {
+      const row = req.postDataJSON();
+      const update = req.method() === 'PATCH';
+      // Как в lab_doski.sql: UPDATE не разрешён для id, в том числе при upsert.
+      if (update || req.headers().prefer?.includes('resolution=merge-duplicates')) {
+        if (Object.keys(row).some((key) => !['title', 'items_count', 'board'].includes(key))) {
+          return json(403, { code: '42501', message: 'permission denied for table lab_boards' });
+        }
       }
-      return route.fulfill({ status: 201, headers: cors });
+      if (update && !table.has(id)) return json(406, { code: 'PGRST116', message: 'No rows' });
+      if (JSON.stringify(row.board).length > 6_000_000) return json(400, { code: '23514', message: 'new row for relation "lab_boards" violates check constraint "lab_boards_board_check"' });
+      const key = update ? id : crypto.randomUUID();
+      table.set(key, { ...row, id: key, user_id: USER.id, updated_at: new Date().toISOString() });
+      return json(update ? 200 : 201, { id: key });
     }
     if (req.method() === 'DELETE') {
       if (id) table.delete(id);
@@ -161,6 +168,12 @@ const saved = async () => [...table.values()][0]?.items_count;
 for (let i = 0; i < 16 && (await saved()) !== 5; i++) await A.page.waitForTimeout(500);
 ok((await saved()) === 5, 'через несколько секунд они на сервере без нажатия «Сохранить»');
 
+console.log('• повторное сохранение в ту же доску');
+await A.page.locator('.lab-title input').fill('Дроби и проценты');
+const updated = A.page.waitForResponse((r) => r.url().includes('/rest/v1/lab_boards') && r.request().method() === 'PATCH');
+await menu(A.page, 'Сохранить в «Мои доски»');
+ok((await updated).ok() && table.size === 1 && table.get(row.id)?.title === 'Дроби и проценты', 'название изменилось у прежней доски, копии нет');
+
 console.log('• гость: браузер и подсказка войти; после входа — перенос в аккаунт');
 const G = await device({ loggedIn: false });
 await G.page.locator('.lab-title input').fill('Черновик гостя');
@@ -213,7 +226,7 @@ const guestOpens = async (url) => {
 };
 const g1 = await guestOpens(shortUrl);
 ok(await g1.waitForFunction(() => window.__lab.getState().board.items.length === 5, null, { timeout: 8000 }).then(() => true, () => false), 'гость без входа открывает доску по короткой ссылке');
-ok((await g1.evaluate(() => window.__lab.getState().board.title)) === 'Урок про дроби' && !(await g1.evaluate(() => window.__lab.getState().readOnly)), 'с названием; это его копия — менять можно');
+ok((await g1.evaluate(() => window.__lab.getState().board.title)) === 'Дроби и проценты' && !(await g1.evaluate(() => window.__lab.getState().readOnly)), 'с названием; это его копия — менять можно');
 ok(shareCalls.at(-1) === 'Bearer mock-anon-key', 'запрос гостя идёт с ключом сайта, без чужой сессии');
 const g2 = await guestOpens(viewUrl);
 ok(await g2.waitForFunction(() => window.__lab.getState().board.items.length === 5 && window.__lab.getState().readOnly, null, { timeout: 8000 }).then(() => true, () => false), 'ссылка «только посмотрит» открывает доску без правки');

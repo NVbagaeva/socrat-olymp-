@@ -8,7 +8,7 @@ import { newId } from '../core/ids';
 import { decodeBoard } from '../core/share';
 import { AUTOSAVE_ID, boardStore, localImageRefs } from '../core/storage';
 import { collectImages, imageRefsOf } from '../core/images';
-import { cloudUser, isCloudId, newCloudId, shareLoad } from '../core/cloud';
+import { cloudUser, isCloudId, cloudSave, shareLoad } from '../core/cloud';
 import { pageCount, pageId, pageList } from '../core/pages';
 import { AUTH_ENABLED } from '@/lib/auth/config';
 import { LabStore } from '../core/store';
@@ -417,8 +417,6 @@ function Header({
     }
     // Вошли — доска уходит в аккаунт (и доска из браузера при первом сохранении переезжает туда же)
     const account = !!cloudUser();
-    const wasLocal = !!id && !isCloudId(id);
-    if (!id || (account && wasLocal)) id = account ? newCloudId() : newId();
     // Миниатюра для списка «Мои доски» — с открытой страницы
     const svg = svgRef.current;
     if (svg) {
@@ -433,7 +431,13 @@ function Header({
       }
     }
     try {
-      await boardStore.save(id, store.getState().board);
+      const board = store.getState().board;
+      if (account && (!id || !isCloudId(id))) {
+        id = await cloudSave(board);
+      } else {
+        if (!id || (!account && isCloudId(id))) id = newId();
+        await boardStore.save(id, board);
+      }
       localStorage.setItem(SAVED_ID_KEY, id);
       store.toast(account ? 'Доска сохранена в аккаунт — откроется на любом устройстве' : AUTH_ENABLED ? 'Доска сохранена в этом браузере. Войдите — и она будет на всех устройствах' : 'Доска сохранена в «Мои доски»');
     } catch (e) {

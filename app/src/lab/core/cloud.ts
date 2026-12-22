@@ -16,7 +16,6 @@ import type { Board } from './types';
  */
 export const CLOUD = 'cloud:';
 export const isCloudId = (id: string) => id.startsWith(CLOUD);
-export const newCloudId = () => CLOUD + crypto.randomUUID();
 
 /** Кто вошёл; null — гость или сборка без входа. */
 export const cloudUser = () => (AUTH_ENABLED ? currentUser() : null);
@@ -58,11 +57,16 @@ export async function cloudLoad(id: string): Promise<Board | null> {
   }
 }
 
-export async function cloudSave(id: string, board: Board): Promise<void> {
+// PostgREST при upsert обновляет и id, а права UPDATE есть только на три поля ниже.
+// Новым доскам UUID выдаёт база. При обновлении проверяем, что строка нашлась.
+export async function cloudSave(board: Board, id?: string): Promise<string> {
   await ensureBoardImages(board);
   const sb = await getClient();
-  const { error } = await sb.from('lab_boards').upsert({ id: id.slice(CLOUD.length), title: board.title.slice(0, 120), items_count: totalItems(board), board: serializeBoard(board) }, { onConflict: 'id' });
-  if (!error) return;
+  const fields = { title: board.title.slice(0, 120), items_count: totalItems(board), board: serializeBoard(board) };
+  const boards = sb.from('lab_boards');
+  const query = id ? boards.update(fields).eq('id', id.slice(CLOUD.length)) : boards.insert(fields);
+  const { data, error } = await query.select('id').single<{ id: string }>();
+  if (!error) return CLOUD + data.id;
   if (/lab_boards_full/.test(error.message)) throw new Error('В аккаунте уже 200 досок — удалите ненужные');
   if (/lab_boards_board_check|violates check/.test(error.message)) throw new Error('Доска слишком большая для аккаунта (больше 6 МБ) — уберите часть картинок или скачайте файл');
   throw fail('Не получилось сохранить доску в аккаунт');

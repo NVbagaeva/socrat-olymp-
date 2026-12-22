@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { encodeBoard } from '../core/share';
 import { AUTH_ENABLED, AUTH_HREF } from '@/lib/auth/config';
-import { cloudUser, newCloudId, shareCreate } from '../core/cloud';
+import { cloudUser, cloudSave, shareCreate } from '../core/cloud';
 import { boardStore, type BoardMeta } from '../core/storage';
 import { useLab, useStore } from '../core/useLab';
 import { labEmbedHref, labHref } from '../paths';
@@ -152,7 +152,7 @@ export function BoardsDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
     try {
       const board = await boardStore.load(b.id);
       if (board) {
-        await boardStore.save(newCloudId(), board);
+        await cloudSave(board);
         await boardStore.remove(b.id);
         store.toast('Доска теперь в аккаунте');
       }
