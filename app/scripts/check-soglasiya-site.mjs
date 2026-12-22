@@ -23,6 +23,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { APP } from './lib/load-ts.mjs';
+import { welcomeSeen } from './lib/onboarding.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name) => {
@@ -141,7 +142,8 @@ async function sitePart(browser, base) {
     `/soglasie/#variant-b: заголовок не у верха экрана (${Math.round(top)}px)`,
   );
 
-  /* Подвал и баннер — на главной, первый визит. */
+  /* Решения по cookie ещё нет. Заставка не должна перекрыть баннер. */
+  await welcomeSeen(ctx);
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   const foot = page.locator('.site-foot');
   check(
@@ -201,9 +203,7 @@ async function sitePart(browser, base) {
     metrika2.push(route.request().url());
     return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
   });
-  await ctx2.addInitScript(() =>
-    localStorage.setItem('budetege:onboarding:v1', JSON.stringify({ welcomeSeen: true })),
-  );
+  await welcomeSeen(ctx2);
   const page2 = await ctx2.newPage();
   await page2.goto(`${base}/`, { waitUntil: 'networkidle' });
   await page2.locator('.cookie-notice button', { hasText: 'Хорошо' }).click();

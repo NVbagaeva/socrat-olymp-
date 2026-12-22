@@ -41,14 +41,13 @@ function check(ok, what) {
   if (!ok) failures.push(what);
 }
 
-/**
- * Пока открыта плашка cookie, кнопки «?» нет (onboarding.css): она
- * лежала бы на «Понятно». Как и человек, сначала отвечаем на плашку.
- */
+/* Баннер перекрывает «?». Выбираем только необходимые cookie, иначе
+   отложенная загрузка Метрики попадает в замер памяти заставки.
+   Оба варианта согласия проверяет check-soglasiya-site.mjs. */
 async function zakrytCookie(page) {
-  const cookie = page.locator('.cookie-notice .btn--primary');
-  await cookie.waitFor({ timeout: 5000 }).catch(() => {});
-  if ((await cookie.count()) > 0) await cookie.first().click();
+  const banner = page.locator('.cookie-notice');
+  await banner.getByRole('button', { name: 'Только необходимые', exact: true }).click();
+  await banner.waitFor({ state: 'hidden' });
 }
 
 const apache = await startApache(OUT, PORT);
@@ -266,6 +265,10 @@ try {
   {
     const context = await browser.newContext(desktop);
     await welcomeSeen(context);
+    let metrikaLoaded = false;
+    context.on('request', (request) => {
+      if (request.url().includes('/metrika/tag.js')) metrikaLoaded = true;
+    });
     const { page } = await open(context, PAGE);
     const cdp = await context.newCDPSession(page);
     const heap = async () => {
@@ -293,6 +296,7 @@ try {
       }
     }
     const after = await heap();
+    check(!metrikaLoaded, 'замер памяти прошёл без загрузки Метрики');
     /* Холсты заставки; снег зимнего декора (components/zima/Sneg.tsx,
        canvas.sneg) — постоянная часть страницы, не заставки. */
     check(
