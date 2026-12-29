@@ -462,7 +462,7 @@ export function zapros(
   zadachi: Record<string, ZadachiElementa>,
   status: 'draft' | 'template',
   id?: string,
-): Record<string, unknown> {
+) {
   const due = n.due_msk === '' ? null : mskVUtc(n.due_msk);
   const pub = n.publish_msk === '' ? null : mskVUtc(n.publish_msk);
   return {
