@@ -669,6 +669,53 @@ const chertezhiRazdelov = [];
   check(GD.seedUchenika('a', 's1') === GD.seedUchenika('a', 's1') && GD.seedUchenika('a', 's1') !== GD.seedUchenika('a', 's2') &&
     /^[0-9A-Z]{4}$/.test(GD.seedUchenika('a', 's1')), 'генератор: seed ученика — свой и повторяемый, формата кода набора');
   check(GD.specIzElementa({ spec: { variant: 'ABC', nomer: 1 } }) === null, 'генератор: вариант «Собрать вариант» — не лист генератора');
+
+  /* Два листа с формулами — каждый проходит, а вместе больше лимита Caddy. */
+  const O = requireSrc('lib/dz2/obyom.ts');
+  const bytes = (x) => Buffer.byteLength(JSON.stringify(x));
+  const listy = [];
+  for (const scope of ['9', '21']) {
+    const { config, engine } = generator(scope);
+    const st = {
+      ...ST.stateFromPreset(config, config.presets[0], config.sources[0]?.id ?? 'mix'),
+      variants: 1, seed: 'K7Q2',
+    };
+    st.plan = ST.setSubtypeCount(config, [], st.plan[0].id, 27);
+    const sheet = await engine.build(st);
+    listy.push(GD.elementIzLista({
+      config, state: st, link: engine.hrefs(st).link, variants: sheet.variants, variant: 1,
+      nazvanie: () => config.id,
+    }));
+  }
+  const k = { v: 1, elementy: listy };
+  const n = { ...M.NASTROYKI_PO_UMOLCHANIYU, title: 'Два листа', ucheniki: ['s'] };
+  const zad = Object.fromEntries(listy.map((e) => [e.key, { obshchie: e.tasks }]));
+  const copy = { korzina: k, nastroyki: n };
+  const snapshot = JSON.stringify(copy);
+  const p = M.zapros(k, n, zad, 'draft');
+  const before = JSON.stringify(p);
+  const ready = await O.podgotovitDz(p, copy);
+  check(bytes({ p: ready.p }) < 1_000_000 && bytes(ready.chernovik) < 999_900,
+    'два листа: обе записи помещаются в лимит');
+  check(JSON.stringify(copy) === snapshot && JSON.stringify(await O.otkrytKopiyu(ready.chernovik)) === snapshot,
+    'два листа: выбор и черновик не изменились');
+  for (const item of ready.p.items) for (const task of item.tasks) {
+    task.question_html = await O.htmlDz(task.question_html);
+    await O.otkrytReshenie(task);
+  }
+  check(JSON.stringify(ready.p) === before, 'два листа: условия, ответы и шаги совпали');
+  const e = listy[0];
+  const tasks = Array.from({ length: 61 }, (_, i) => ({ ...e.tasks[0], task_ref: String(i) }));
+  const big = M.zapros(k, n, { ...zad, [e.key]: { obshchie: tasks } }, 'draft');
+  const split = (await O.podgotovitDz(big, copy)).p.items;
+  check(split.length === 3 && split.every((it, i) => it.position === i + 1 &&
+    it.tasks.every((t, j) => t.position === j + 1 && t.position <= 60)) &&
+    split.slice(0, 2).flatMap((it) => it.tasks).map((t) => t.task_ref).join() === tasks.map((t) => t.task_ref).join(),
+    'длинный лист: позиции до 60, задачи по порядку, без потерь и повторов');
+  check(await O.htmlDz('обычный текст') === 'обычный текст' && await O.otkrytKopiyu(copy) === copy,
+    'прежние работы и черновики открываются без распаковки');
+  await O.htmlDz('dz2:gzip:1:!').then(() => check(false, 'повреждённая строка принята'),
+    (err) => check(err.code === 'dz_unpack', 'повреждённая строка не показывается ученику'));
 }
 
 /* ── Ученик (PR 2в): «Мои домашки» и экран решения ────────────── */

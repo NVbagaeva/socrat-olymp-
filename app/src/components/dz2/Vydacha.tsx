@@ -176,11 +176,13 @@ export function Vydacha() {
       const status = chto === 'template' ? 'template' : 'draft';
       const zadaniya = await zadachi();
       setEtap(t.sohranyayu);
-      const novyy = await api.dz2Save(
+      const { p, chernovik } = await api.podgotovitDz(
         zapros(k, n, zadaniya, status, chto === 'template' ? undefined : (id ?? undefined)),
+        { korzina: k, nastroyki: n },
       );
+      const novyy = await api.dz2Save(p);
       if (chto !== 'template') setId(novyy);
-      await api.dz2SaveChernovik(novyy, { korzina: k, nastroyki: n });
+      await api.dz2SaveChernovik(novyy, chernovik);
       if (chto === 'vydat') {
         // При перезагрузке возвращаемся к этой же работе.
         window.history.replaceState(null, '', dz2VydatHref(novyy));

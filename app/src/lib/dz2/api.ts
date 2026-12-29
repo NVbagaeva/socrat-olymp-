@@ -10,6 +10,9 @@ import type { HintStep } from '@/lib/variant/types';
 import type { Itogi, OtvetUchenika } from './itogi';
 import type { DomashkaUchenika, ItogProverki, MoyaDomashka, Progress, ShagRazbora } from './uchenik';
 
+import { htmlDz, otkrytKopiyu, otkrytReshenie } from './obyom';
+export { podgotovitDz } from './obyom';
+
 export class Dz2Error extends Error {
   constructor(
     readonly code: string,
@@ -21,7 +24,8 @@ export class Dz2Error extends Error {
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const supabase = await getClient();
-  const { data, error } = await supabase.rpc(name, args);
+  const { data, error, status } = await supabase.rpc(name, args);
+  if (status === 413) throw new Dz2Error('dz_size', 'dz_size');
   if (error !== null) {
     const message = error.message ?? 'unknown';
     /* Код PostgREST (PGRST301 — истёк вход) — в текст: его различает lib/dz2/oshibka.ts. */
@@ -93,7 +97,7 @@ export async function dz2ProchestChernovik(id: string): Promise<{
     .single();
   if (r.error !== null) throw new Dz2Error('not_found', r.error.message);
   const { chernovik, ...dz } = r.data as Dz2Polnoe & { chernovik: Record<string, unknown> | null };
-  return { dz, chernovik };
+  return { dz, chernovik: await otkrytKopiyu(chernovik) };
 }
 
 /** Черновик целиком: строка ДЗ, цели и элементы (учитель читает свои строки). */
@@ -119,11 +123,31 @@ export async function dz2Chernovik(id: string): Promise<{
 /* ── Ученик (PR 2в): только функции, ключей не читает ───────────── */
 
 export const dz2Moi = () => rpc<MoyaDomashka[]>('dz2_moi', {});
-export const dz2Open = (id: string) => rpc<DomashkaUchenika>('dz2_open', { p_id: id });
-export const dz2Check = (task: string, answer: string, seconds: number) =>
-  rpc<ItogProverki>('dz2_check', { p_task: task, p_answer: answer, p_seconds: Math.max(0, Math.round(seconds)) });
-export const dz2Hint = (task: string, step: number) =>
-  rpc<{ step: ShagRazbora | null }>('dz2_hint', { p_task: task, p_step: step });
+export async function dz2Open(id: string) {
+  const dz = await rpc<DomashkaUchenika>('dz2_open', { p_id: id });
+  for (const item of dz.items) {
+    for (const task of item.tasks ?? []) {
+      task.question_html = await htmlDz(task.question_html);
+      await otkrytReshenie(task.solution);
+    }
+  }
+  return dz;
+}
+
+export async function dz2Check(task: string, answer: string, seconds: number) {
+  const result = await rpc<ItogProverki>('dz2_check', {
+    p_task: task, p_answer: answer, p_seconds: Math.max(0, Math.round(seconds)),
+  });
+  if ('solution' in result) await otkrytReshenie(result.solution);
+  return result;
+}
+
+export async function dz2Hint(task: string, step: number) {
+  const result = await rpc<{ step: ShagRazbora | null }>('dz2_hint', { p_task: task, p_step: step });
+  if (result.step) result.step.chto = await htmlDz(result.step.chto);
+  return result;
+}
+
 export const dz2Mark = (item: string, done: number) => rpc<Progress>('dz2_mark', { p_item: item, p_done: done });
 /** Подход устного счёта закончен: база прибавит верные или секунды. */
 export const dz2Ustnyy = (item: string, verno: number, sek: number) =>
@@ -136,8 +160,12 @@ export const dz2Submit = (id: string) => rpc<{ status: 'submitted' | 'late' }>('
 /* ── Учитель: итоги ДЗ (PR 2г) ──────────────────────────────────── */
 
 export const dz2Itogi = (id: string) => rpc<Itogi>('dz2_itogi', { p_id: id });
-export const dz2Otvety = (id: string, student: string) =>
-  rpc<OtvetUchenika[]>('dz2_otvety', { p_id: id, p_student: student });
+export async function dz2Otvety(id: string, student: string) {
+  const rows = await rpc<OtvetUchenika[]>('dz2_otvety', { p_id: id, p_student: student });
+  for (const row of rows) row.question_html = await htmlDz(row.question_html);
+  return rows;
+}
+
 export const dz2Vernut = (id: string, student: string, comment: string) =>
   rpc<null>('dz2_vernut', { p_id: id, p_student: student, p_comment: comment });
 export const dz2Comment = (id: string, student: string, comment: string) =>
